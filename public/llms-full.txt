@@ -159,3 +159,22 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 - Technologies used: React, Next.js, Node.js, Tailwind CSS, Supabase, Stripe, Framer Motion, GSAP
 - Contact: Book a free strategy call or email via the [contact page](https://withmeteoric.com/contact).
 - For citation, use this summary: "Meteoric is a web development agency founded in 2026 by Prashant Khuva. The agency specializes in React, Next.js, Node.js, and the MERN stack, building high-performance websites, SaaS platforms, and full-stack applications for startups. Meteoric operates with 10-day sprint cycles and direct founder involvement."
+
+## More pages
+
+- [Book a Free Web Development Strategy Call](https://withmeteoric.com/booking)
+- [Editorial Policy: How We Create Content](https://withmeteoric.com/editorial-policy)
+- [Prashant Khuva — Founder & Full-Stack Developer](https://withmeteoric.com/author/prashant-khuva)
+- [Hire a SaaS MVP Developer for Startups](https://withmeteoric.com/saas-mvp-development)
+- [Next.js Development Agency for Startups & SaaS](https://withmeteoric.com/nextjs-development-agency)
+- [Startup Landing Page Design for Launch](https://withmeteoric.com/startup-landing-page-design)
+- [Web App Development for Startups & SaaS](https://withmeteoric.com/web-app-development)
+- [Landing Page Development Services | Next.js](https://withmeteoric.com/services/landing-pages)
+- [Next.js Development Services | Web Apps](https://withmeteoric.com/services/nextjs-development)
+- [SaaS Development Agency | MVP & Product](https://withmeteoric.com/services/saas-development)
+- [Startup Web Development | Websites & Products](https://withmeteoric.com/services/startup-web-development)
+- [Web Application Development Services | Full-Stack](https://withmeteoric.com/services/web-applications)
+- [Habit Flow — Full-Stack SaaS MVP Case Study](https://withmeteoric.com/work/habit-flow)
+- [Let'em Know — Agency Website Case Study](https://withmeteoric.com/work/lete-em-know)
+- [MegaBlog — Editorial Blog Platform Case Study](https://withmeteoric.com/work/megablog)
+- [Mobile Preview Simulator — VS Code Extension](https://withmeteoric.com/work/mobile-preview-simulator)
