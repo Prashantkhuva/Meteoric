@@ -661,7 +661,7 @@ This guide compares all three paths on cost, speed, quality, and risk, explains 
   },
   {
     slug: "how-much-does-it-cost-to-build-a-web-app",
-    seoTitle: "Web App Development Cost Guide (2026)",
+    seoTitle: "How Much Does It Cost to Build a Web App (2026)",
     title: "How Much Does It Cost to Build a Web App in 2026?",
     description:
       "Realistic 2026 web app development costs — internal tools, marketplaces, and SaaS. Price ranges, cost drivers, and how to budget without overpaying.",
@@ -791,7 +791,7 @@ This guide breaks down real 2026 price ranges by app type, the five variables th
   },
   {
     slug: "mongodb-schema-design-for-saas-billing",
-    seoTitle: "MongoDB Schema for SaaS Billing: Plans to Invoices",
+    seoTitle: "MongoDB Schema for SaaS Billing",
     title: "MongoDB Schema Design for SaaS Billing",
     description:
       "Production MongoDB schema for SaaS billing: plans, subscriptions, invoices with line items, credits, usage tracking, and indexes that keep it fast.",
@@ -1089,7 +1089,7 @@ This step-by-step guide covers scoping the core feature set, choosing your stack
   },
   {
     slug: "mongodb-vs-postgresql-for-saas",
-    seoTitle: "MongoDB vs PostgreSQL for SaaS: Which to Pick (2026)",
+    seoTitle: "MongoDB vs PostgreSQL for SaaS (2026)",
     title: "MongoDB vs PostgreSQL for SaaS: Which Database Should You Choose?",
     description:
       "PostgreSQL is the better SaaS default: stronger transactions, relational billing data, JSON support. When MongoDB wins and how costs compare at scale.",
@@ -1232,10 +1232,10 @@ This comparison covers schema flexibility, performance and scaling, ACID guarant
   },
   {
     slug: "gsap-vs-framer-motion-production-guide",
-    seoTitle: "GSAP vs Framer Motion (Motion): Bundle Sizes Tested",
+    seoTitle: "GSAP vs Framer Motion (2026): Which to Use",
     title: "GSAP vs Framer Motion (Now Motion): Which to Use in 2026",
     description:
-      "GSAP wins scroll timelines (27KB core, 44KB with ScrollTrigger); Motion wins React UI animation (6KB lazy shell). Measured sizes and when to use each.",
+      "GSAP vs Framer Motion: GSAP for scroll timelines (27KB core, 44KB with ScrollTrigger), Motion for React UI animation (6KB lazy shell). Verdict and measured sizes.",
     tagline:
       "Choose the right animation library for your next production project.",
     published: "2026-06-08",
@@ -2110,7 +2110,7 @@ This founder's guide covers each layer of the stack — frontend, backend, datab
   },
   {
     slug: "how-to-choose-a-web-development-agency",
-    seoTitle: "How to Choose a Web Development Agency (Scorecard)",
+    seoTitle: "Choose a Web Development Agency: Scorecard",
     title: "How to Choose a Web Development Agency",
     description:
       "How to choose a web development agency: what to check in portfolios and process, questions to ask, red flags, pricing models, and a scorecard.",
@@ -2228,7 +2228,7 @@ This founder's guide covers each layer of the stack — frontend, backend, datab
   },
   {
     slug: "react-vs-nextjs-for-startup-websites",
-    seoTitle: "React vs Next.js for Startups: Which to Use (2026)",
+    seoTitle: "React vs Next.js for Startups (2026)",
     title: "React vs Next.js for Startups (2026)",
     seoDescription:
       "React vs Next.js for startup websites — when plain React is enough, when Next.js pays off, and how it affects SEO, performance, and your roadmap.",
@@ -2642,7 +2642,7 @@ This guide covers the seven most common reasons visitors bounce, the exact techn
   },
   {
     slug: "high-converting-landing-page-structure-for-saas",
-    seoTitle: "SaaS Landing Page Structure: 8 Sections That Convert",
+    seoTitle: "SaaS Landing Page: 8 Sections That Convert",
     title:
       "High-Converting Landing Page Structure for SaaS: A Developer's Guide",
     description:

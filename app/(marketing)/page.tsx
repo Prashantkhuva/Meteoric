@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import { SITE_URL, pageMetadata } from "@/lib/seo/config";
 import JsonLd from "@/components/seo/JsonLd";
-import { buildHowToJsonLd, buildFaqJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo/jsonLd";
+import { buildFaqJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo/jsonLd";
 import { homeFaqs } from "@/data/faqs";
 import { processSteps } from "@/data/process-steps";
 
@@ -32,13 +32,6 @@ const speakableJsonLd = {
   },
 };
 
-const howToSchema = buildHowToJsonLd(
-  processSteps.map((step) => ({
-    name: step.title,
-    text: step.description,
-  })),
-  "How Meteoric builds web products",
-);
 
 const faqSchema = buildFaqJsonLd(homeFaqs);
 
@@ -201,7 +194,6 @@ export default async function Home() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={navigationSchema} />
       <JsonLd data={speakableJsonLd} />
-      <JsonLd data={howToSchema} />
       <JsonLd data={faqSchema} />
       <HomePage />
       <PopularServices />

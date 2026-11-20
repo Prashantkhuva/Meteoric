@@ -4,7 +4,6 @@ import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import {
   buildFaqJsonLd,
-  buildHowToJsonLd,
   buildBreadcrumbJsonLd,
   buildServiceJsonLd,
 } from "@/lib/seo/jsonLd";
@@ -76,14 +75,7 @@ export default async function ServicePage({
     },
   };
 
-  const howToJsonLd = buildHowToJsonLd(
-    (service.sections || []).map((s) => ({
-      name: s.heading,
-      text: s.body,
-    })),
-    `How Meteoric builds ${service.h1.join(" ")} products`,
-  );
-
+  
   const breadcrumbTrail = [
     { name: "Home", path: "" },
     { name: "Services", path: "/services" },
@@ -103,7 +95,6 @@ export default async function ServicePage({
     <>
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={speakableJsonLd} />
-      <JsonLd data={howToJsonLd} />
       <JsonLd data={serviceJsonLd} />
       <JsonLd data={faqJsonLd} />
       <Breadcrumbs items={breadcrumbTrail} containerClassName="max-w-4xl mx-auto px-6 md:px-12" />
