@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "email:dev": "email dev --dir src/emails",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "ship:release": "node scripts/ship-release.mjs",
     "ship:patch": "node scripts/ship-patch.mjs"
   },
