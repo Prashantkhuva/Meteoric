@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createLead } from "@/lib/actions";
+import TurnstileWidget, { turnstileEnabled } from "@/components/ui/TurnstileWidget";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import StepContent from "./StepContent";
 import type { LeadFormData } from "./StepContent";
@@ -28,10 +29,17 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
     budget: "",
   });
 
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cfToken, setCfToken] = useState("");
+  const [cfReset, setCfReset] = useState(0);
 
   const handleSubmit = async () => {
+    if (turnstileEnabled && !cfToken) {
+      setError("Please complete the verification check above, then send again.");
+      return;
+    }
     setSending(true);
     setError(null);
 
@@ -42,10 +50,14 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
       services: formData.services.join(", "),
       details: formData.details,
       budget: `${formData.currency} ${formData.budget}`,
+      hp: honeypotRef.current?.value || "",
+      cf: cfToken,
     });
 
-    if (result?.error) {
-      setError(result.error);
+    // Never show the success screen unless the server confirmed the enquiry was received.
+    if (!result?.success) {
+      setError(result?.error || "We could not send your enquiry. Please try again or book a call.");
+      setCfReset((n) => n + 1); // Turnstile tokens are single-use
       setSending(false);
       return;
     }
@@ -108,6 +120,15 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
           </div>
 
           <div className="p-6 ">
+            <input
+              ref={honeypotRef}
+              type="text"
+              name="hp_trap_x7"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+            />
             <StepContent
               step={step}
               setStep={setStep}
@@ -123,6 +144,9 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
               error={error}
               handleClose={handleClose}
             />
+            {step === 3 && !submitted && (
+              <TurnstileWidget onToken={setCfToken} resetKey={cfReset} />
+            )}
           </div>
         </div>
       </motion.div>
