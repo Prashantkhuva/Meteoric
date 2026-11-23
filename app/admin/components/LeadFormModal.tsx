@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { FormField } from "./FormField";
+import { DuplicatePhoneWarning } from "./LeadOutcome";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { FormEvent } from "react";
 
@@ -51,6 +52,7 @@ interface LeadFormModalProps {
 
 export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [phoneValue, setPhoneValue] = useState(lead?.phone || "");
   const [followUpAt, setFollowUpAt] = useState(lead?.follow_up_at || "");
   const trapRef = useFocusTrap(open);
   const isEdit = !!lead;
@@ -104,7 +106,10 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
               {isEdit && <input type="hidden" name="id" value={lead?.id} />}
               <FormField label="Name" name="name" placeholder="John Doe" defaultValue={lead?.name || ""} />
               <FormField label="Email" name="email" type="email" placeholder="john@example.com" defaultValue={lead?.email || ""} />
-              <FormField label="Phone" name="phone" placeholder="+1 234 567 890" defaultValue={lead?.phone || ""} />
+              <div>
+                <FormField label="Phone" name="phone" placeholder="+1 234 567 890" value={phoneValue} onChange={(e) => setPhoneValue(e.target.value)} />
+                <DuplicatePhoneWarning phone={phoneValue} />
+              </div>
               <FormField label="Company" name="company" placeholder="Acme Inc." defaultValue={lead?.company || ""} />
               <FormField label="Services" name="services" placeholder="Web Development, SEO, Design" defaultValue={lead?.services || ""} />
               <FormField label="Details" name="details" type="textarea" rows={3} placeholder="Project details, requirements, notes..." defaultValue={lead?.details || ""} />
