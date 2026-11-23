@@ -22,6 +22,7 @@ import { draftFollowUp } from "@/lib/ai/follow-up-draft";
 import { draftClientUpdate } from "@/lib/ai/client-update-draft";
 import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
 import { normalizePhone, samePhone } from "@/lib/phone";
+import { istDate } from "@/lib/ist";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -574,6 +575,10 @@ export async function logLeadActivity(formData: FormData) {
     const expRaw = formData.get("expected_follow_up_at");
     const expected = typeof expRaw === "string" && expRaw ? leadSchema.shape.follow_up_at.parse(expRaw) : null;
     const clear = formData.get("clear_follow_up") === "on";
+    const nextTimeRaw = formData.get("next_follow_up_time");
+    const nextTime = typeof nextTimeRaw === "string" && nextTimeRaw
+      ? z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).parse(nextTimeRaw)
+      : null;
 
     const { data, error } = await supabase.rpc("log_lead_activity", {
       p_lead_id: Number(leadId),
@@ -582,6 +587,7 @@ export async function logLeadActivity(formData: FormData) {
       p_next_follow_up: next,
       p_clear_follow_up: clear,
       p_expected_follow_up: expected,
+      p_next_follow_up_time: nextTime,
     });
     if (error) return { error: error.message };
 
@@ -599,18 +605,55 @@ export async function findPossibleDuplicateLeads(phone: string) {
   const supabase = await getSupabase();
   const normalized = normalizePhone(phone);
   if (!normalized.e164) return { success: true, matches: [], unverified: true };
-  const digitsTail = normalized.e164.replace(/\D/g, "").slice(-7);
+  // Formatting varies ("+91 98765 43201", "98765-43201"), so a digit-substring filter cannot be
+  // trusted. Compare normalised numbers in code. Bounded to the most recent 5000 leads with a phone.
   const { data, error } = await supabase
     .from("leads")
     .select("id, name, status, phone")
-    .ilike("phone", `%${digitsTail}%`)
-    .limit(50);
+    .not("phone", "is", null)
+    .order("id", { ascending: false })
+    .limit(5000);
   if (error) return { error: error.message };
   const matches = (data ?? [])
     .filter((row) => samePhone(row.phone, phone))
     .slice(0, 5)
     .map((row) => ({ id: row.id, name: row.name, status: row.status }));
   return { success: true, matches, unverified: false };
+}
+
+// Today view: leads with an active follow-up dated today or earlier, in IST. Computed on the server.
+// Overdue = dated before today; rescheduled = status 'rescheduled'. Closed (completed, skipped) are excluded.
+export async function getTodayLeads() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const today = istDate(new Date());
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, name, company, status, follow_up_at, follow_up_time, follow_up_status")
+    .not("follow_up_at", "is", null)
+    .lte("follow_up_at", today)
+    .or("follow_up_status.is.null,follow_up_status.in.(pending,rescheduled)")
+    .order("follow_up_at", { ascending: true })
+    .limit(200);
+  if (error) return { error: error.message };
+  return { success: true, today, leads: data ?? [] };
+}
+
+// Activity history for one lead. RLS allows admin and superadmin only; other roles get an empty list.
+export async function listLeadActivities(leadId: number | string) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const id = Number(idSchema.parse(leadId));
+  const { data, error } = await supabase
+    .from("lead_activities")
+    .select("id, outcome, note, previous_follow_up_at, previous_follow_up_time, new_follow_up_at, new_follow_up_time, created_at")
+    .eq("lead_id", id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) return { error: error.message };
+  return { success: true, activities: data ?? [] };
 }
 
 export async function convertLeadToClient(id: number | string) {

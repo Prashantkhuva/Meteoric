@@ -17,6 +17,9 @@ import { StatusSelect } from "../components/StatusSelect";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Pagination } from "../components/Pagination";
 import { Toolbar, FilterChip, SortDropdown, ClearFiltersButton } from "../components/Toolbar";
+import { LogOutcomeModal, LeadActivityHistory, TodayPanel, type OutcomeLead } from "../components/LeadOutcome";
+import { bucketFor } from "@/lib/lead-followup";
+import { istDate, istTime } from "@/lib/ist";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { IconButton } from "../components/IconButton";
 import { useFilters } from "@/hooks/useFilters";
@@ -213,10 +216,18 @@ export default function LeadsPage() {
   const addToast = useToast();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const fetchIdRef = useRef(0);
+  const [outcomeLead, setOutcomeLead] = useState<OutcomeLead | null>(null);
 
   useEffect(() => {
     fetchLeads();
   }, [search, statusFilter, scoreFilter, sourceFilter, sort, page, col, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The outcome form and the drawer announce changes; the table reloads.
+  useEffect(() => {
+    const refresh = () => fetchLeads();
+    window.addEventListener("leads:refresh", refresh);
+    return () => window.removeEventListener("leads:refresh", refresh);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts(
     useMemo(() => ({
@@ -476,6 +487,18 @@ export default function LeadsPage() {
           Add Lead
         </button>
       </div>
+
+      <div className="mb-4">
+        <TodayPanel onLog={(l) => setOutcomeLead(l)} />
+      </div>
+
+      {outcomeLead && (
+        <LogOutcomeModal
+          lead={outcomeLead}
+          onClose={() => setOutcomeLead(null)}
+          onSaved={() => window.dispatchEvent(new Event("leads:refresh"))}
+        />
+      )}
 
       <Toolbar search={search} onSearchChange={(v) => setFilters({ search: v, page: 1 })} resultCount={total} searchRef={searchRef}>
         <button
@@ -1255,6 +1278,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
     model?: string | null;
   } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [outcomeOpen, setOutcomeOpen] = useState(false);
 
   useEffect(() => {
     if (!lead) return;
@@ -1267,15 +1291,12 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
 
   const followUpStatus = lead.follow_up_status || "pending";
   const followUpActive = followUpStatus === "pending" || followUpStatus === "rescheduled";
-  const followUpOverdue = (() => {
-    if (!lead.follow_up_at || !followUpActive) return false;
-    const [y, mo, d] = lead.follow_up_at.split("-").map(Number);
-    const [h, m] = (lead.follow_up_time || "").split(":").map(Number);
-    const target = Number.isFinite(h)
-      ? new Date(y, mo - 1, d, h, Number.isFinite(m) ? m : 0)
-      : new Date(y, mo - 1, d, 23, 59);
-    return target.getTime() <= Date.now();
-  })();
+  // Overdue is decided in Asia/Kolkata, not the browser's local clock.
+  const followUpOverdue = followUpActive && bucketFor(
+    { date: lead.follow_up_at ?? null, time: lead.follow_up_time ?? null, status: lead.follow_up_status ?? null },
+    istDate(new Date()),
+    istTime(new Date()),
+  ) === "overdue";
 
   async function setFollowUp(status: string, date?: string, time?: string) {
     setFollowUpBusy(true);
@@ -1418,6 +1439,23 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-2">Notes</p>
                   <p className="text-sm text-white/50 leading-relaxed whitespace-pre-wrap">{lead.notes}</p>
                 </div>
+              )}
+
+              <div className="border border-white/[0.06] bg-white/[0.015] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">Outcome history</span>
+                  <button type="button" onClick={() => setOutcomeOpen(true)} className="border border-white/10 px-2 py-1 text-xs text-white/70">
+                    Log outcome
+                  </button>
+                </div>
+                <LeadActivityHistory leadId={lead.id} />
+              </div>
+              {outcomeOpen && (
+                <LogOutcomeModal
+                  lead={{ id: lead.id, name: lead.name ?? null, follow_up_at: lead.follow_up_at ?? null, follow_up_time: lead.follow_up_time ?? null, follow_up_status: lead.follow_up_status ?? null }}
+                  onClose={() => setOutcomeOpen(false)}
+                  onSaved={() => window.dispatchEvent(new Event("leads:refresh"))}
+                />
               )}
 
               {lead.follow_up_at && (
