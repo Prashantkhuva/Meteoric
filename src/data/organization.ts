@@ -31,6 +31,7 @@ export const organization: OrganizationDetails = {
   sameAs: [
     ...socialProfiles.filter((p) => p.id !== "twitter").map((p) => p.url),
     "https://www.wikidata.org/wiki/Q140453413",
+    "https://clutch.co/profile/metoric",
   ],
 };
 
