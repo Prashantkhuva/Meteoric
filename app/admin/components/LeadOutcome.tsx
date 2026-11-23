@@ -191,7 +191,7 @@ export function LeadActivityHistory({ leadId }: { leadId: number }) {
 type TodayLead = OutcomeLead & { company: string | null; status: string | null };
 
 // Today view. Grouped by IST: overdue, due today, rescheduled (dated today or later).
-export function TodayPanel({ onLog }: { onLog: (lead: OutcomeLead) => void }) {
+export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLead) => void; canLog?: boolean }) {
   const [leads, setLeads] = useState<TodayLead[] | null>(null);
   const [today, setToday] = useState<string>("");
   const [err, setErr] = useState<string | null>(null);
@@ -227,7 +227,9 @@ export function TodayPanel({ onLog }: { onLog: (lead: OutcomeLead) => void }) {
           {rows.map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="min-w-0 truncate">{l.name || "Lead"} · {l.follow_up_at}{l.follow_up_time ? " " + l.follow_up_time : ""} · {l.follow_up_status}</span>
-              <button type="button" onClick={() => onLog(l)} className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs">Log outcome</button>
+              {canLog && (
+                <button type="button" onClick={() => onLog(l)} className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs">Log outcome</button>
+              )}
             </li>
           ))}
         </ul>
