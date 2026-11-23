@@ -21,6 +21,7 @@ import { runDecisionForLead, runDecisionsForLeads } from "@/lib/decisions";
 import { draftFollowUp } from "@/lib/ai/follow-up-draft";
 import { draftClientUpdate } from "@/lib/ai/client-update-draft";
 import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
+import { normalizePhone, samePhone } from "@/lib/phone";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -553,6 +554,63 @@ export async function updateLeadFollowUp(formData: FormData) {
   } catch (err) {
     return { error: (err as Error).message || "Failed to update follow-up" };
   }
+}
+
+const ACTIVITY_OUTCOMES = ["contacted", "no_answer", "interested", "not_interested", "other"] as const;
+
+// Manual outcome log. One database transaction (log_lead_activity) saves the activity and any follow-up
+// change together. No date and no clear = the existing follow-up is kept. Notes are plain text.
+export async function logLeadActivity(formData: FormData) {
+  const denied = await assertCan("write");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  try {
+    const leadId = idSchema.parse(formData.get("lead_id"));
+    const outcome = z.enum(ACTIVITY_OUTCOMES).parse(formData.get("outcome"));
+    const noteRaw = formData.get("note");
+    const note = typeof noteRaw === "string" && noteRaw.trim() ? z.string().max(500).parse(noteRaw) : null;
+    const nextRaw = formData.get("next_follow_up_at");
+    const next = typeof nextRaw === "string" && nextRaw ? leadSchema.shape.follow_up_at.parse(nextRaw) : null;
+    const expRaw = formData.get("expected_follow_up_at");
+    const expected = typeof expRaw === "string" && expRaw ? leadSchema.shape.follow_up_at.parse(expRaw) : null;
+    const clear = formData.get("clear_follow_up") === "on";
+
+    const { data, error } = await supabase.rpc("log_lead_activity", {
+      p_lead_id: Number(leadId),
+      p_outcome: outcome,
+      p_note: note,
+      p_next_follow_up: next,
+      p_clear_follow_up: clear,
+      p_expected_follow_up: expected,
+    });
+    if (error) return { error: error.message };
+
+    revalidateAdmin("/admin/leads");
+    return { success: true, ...((data as Record<string, unknown>) ?? {}) };
+  } catch (err) {
+    return { error: (err as Error).message || "Could not log the outcome" };
+  }
+}
+
+// Warning only, never a block. Returns at most 5 matches with id and name (no phone or email).
+export async function findPossibleDuplicateLeads(phone: string) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const normalized = normalizePhone(phone);
+  if (!normalized.e164) return { success: true, matches: [], unverified: true };
+  const digitsTail = normalized.e164.replace(/\D/g, "").slice(-7);
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, name, status, phone")
+    .ilike("phone", `%${digitsTail}%`)
+    .limit(50);
+  if (error) return { error: error.message };
+  const matches = (data ?? [])
+    .filter((row) => samePhone(row.phone, phone))
+    .slice(0, 5)
+    .map((row) => ({ id: row.id, name: row.name, status: row.status }));
+  return { success: true, matches, unverified: false };
 }
 
 export async function convertLeadToClient(id: number | string) {
