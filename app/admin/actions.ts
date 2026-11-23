@@ -640,6 +640,13 @@ export async function getTodayLeads() {
   return { success: true, today, leads: data ?? [] };
 }
 
+// Whether the signed-in user may log outcomes. Used only to show or hide the button; the server
+// (log_lead_activity and RLS) enforces the rule regardless.
+export async function getOutcomeAccess() {
+  const caller = await getCallerPermissions();
+  return { canLog: !!caller?.perms?.write };
+}
+
 // Activity history for one lead. RLS allows admin and superadmin only; other roles get an empty list.
 export async function listLeadActivities(leadId: number | string) {
   const denied = await assertCan("view");

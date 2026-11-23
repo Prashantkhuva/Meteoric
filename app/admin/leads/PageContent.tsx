@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
-import { updateLeadStatus, updateLeadFollowUp, convertLeadToClient, addLead, updateLead, deleteLead, getLeadsPaginated, importLeads, getLeadById, draftFollowUpMessage } from "../actions";
+import { getOutcomeAccess, updateLeadStatus, updateLeadFollowUp, convertLeadToClient, addLead,updateLead, deleteLead, getLeadsPaginated, importLeads, getLeadById, draftFollowUpMessage } from "../actions";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Plus, ArrowRight, UserPlus, Trash2, Eye, Mail, Phone, Building2,
@@ -144,6 +144,7 @@ interface LeadDetailDrawerProps {
     patch: { follow_up_status?: string; follow_up_at?: string; follow_up_time?: string },
   ) => Promise<void>;
   converting?: number | null;
+  canLog?: boolean;
 }
 
 const CSV_COLUMNS = [
@@ -217,6 +218,11 @@ export default function LeadsPage() {
   const searchRef = useRef<HTMLInputElement | null>(null);
   const fetchIdRef = useRef(0);
   const [outcomeLead, setOutcomeLead] = useState<OutcomeLead | null>(null);
+  const [canLog, setCanLog] = useState(false);
+
+  useEffect(() => {
+    getOutcomeAccess().then((r) => setCanLog(!!(r as { canLog?: boolean })?.canLog));
+  }, []);
 
   useEffect(() => {
     fetchLeads();
@@ -489,7 +495,7 @@ export default function LeadsPage() {
       </div>
 
       <div className="mb-4">
-        <TodayPanel onLog={(l) => setOutcomeLead(l)} />
+        <TodayPanel canLog={canLog} onLog={(l) => setOutcomeLead(l)} />
       </div>
 
       {outcomeLead && (
@@ -613,7 +619,7 @@ export default function LeadsPage() {
 
       <LeadFormModal key={formResetKey} open={showAddLead || !!editLead} lead={editLead} onClose={() => { setShowAddLead(false); setEditLead(null); setFormResetKey(k => k + 1); }} onSubmit={handleAddLead} />
       <LeadImportModal key={importKey} open={showImport} onClose={() => setShowImport(false)} onImported={() => { setShowImport(false); fetchLeads(); }} />
-      <LeadDetailDrawer lead={viewLead} onClose={() => setViewLead(null)} onEdit={(lead) => { setViewLead(null); setEditLead(lead); }} onConvert={handleConvert} onDelete={promptDelete} onFollowUp={handleFollowUpChange} converting={converting} />
+      <LeadDetailDrawer lead={viewLead} onClose={() => setViewLead(null)} onEdit={(lead) => { setViewLead(null); setEditLead(lead); }} onConvert={handleConvert} onDelete={promptDelete} onFollowUp={handleFollowUpChange} converting={converting} canLog={canLog} />
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete lead"
@@ -1263,7 +1269,7 @@ function FollowUpStatusBadge({ status }: { status: string }) {
   );
 }
 
-function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollowUp, converting }: LeadDetailDrawerProps) {
+function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollowUp, converting, canLog = false }: LeadDetailDrawerProps) {
   const trapRef = useFocusTrap(!!lead);
   const [followUpBusy, setFollowUpBusy] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -1444,9 +1450,11 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
               <div className="border border-white/[0.06] bg-white/[0.015] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">Outcome history</span>
-                  <button type="button" onClick={() => setOutcomeOpen(true)} className="border border-white/10 px-2 py-1 text-xs text-white/70">
-                    Log outcome
-                  </button>
+                  {canLog && (
+                    <button type="button" onClick={() => setOutcomeOpen(true)} className="border border-white/10 px-2 py-1 text-xs text-white/70">
+                      Log outcome
+                    </button>
+                  )}
                 </div>
                 <LeadActivityHistory leadId={lead.id} />
               </div>

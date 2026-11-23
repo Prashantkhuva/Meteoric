@@ -85,3 +85,10 @@ test("time validation rejects bad formats and accepts HH:MM", () => {
   assert.equal(validFollowUpTime("9:05"), false);
   assert.equal(validFollowUpTime("10:60"), false);
 });
+
+test("a RESCHEDULED follow-up whose new date is today is due today (appears in Today)", () => {
+  const s = { date: "2026-11-23", time: "10:30", status: "rescheduled" };
+  assert.equal(bucketFor(s, "2026-11-23", "09:00"), "today");
+  assert.equal(bucketFor(s, "2026-11-23", "11:00"), "overdue");
+  assert.equal(bucketFor({ date: "2026-11-25", time: null, status: "rescheduled" }, "2026-11-23", "09:00"), "upcoming");
+});
