@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
-import { updateLeadStatus, updateLeadFollowUp, convertLeadToClient, addLead, updateLead, deleteLead, getLeadsPaginated, importLeads, getLeadById, draftFollowUpMessage } from "../actions";
+import { getOutcomeAccess, updateLeadStatus, updateLeadFollowUp, convertLeadToClient, addLead,updateLead, deleteLead, getLeadsPaginated, importLeads, getLeadById, draftFollowUpMessage } from "../actions";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Plus, ArrowRight, UserPlus, Trash2, Eye, Mail, Phone, Building2,
@@ -17,6 +17,9 @@ import { StatusSelect } from "../components/StatusSelect";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Pagination } from "../components/Pagination";
 import { Toolbar, FilterChip, SortDropdown, ClearFiltersButton } from "../components/Toolbar";
+import { LogOutcomeModal, LeadActivityHistory, TodayPanel, type OutcomeLead } from "../components/LeadOutcome";
+import { bucketFor } from "@/lib/lead-followup";
+import { istDate, istTime } from "@/lib/ist";
 import { BulkActionBar } from "../components/BulkActionBar";
 import { IconButton } from "../components/IconButton";
 import { useFilters } from "@/hooks/useFilters";
@@ -141,6 +144,7 @@ interface LeadDetailDrawerProps {
     patch: { follow_up_status?: string; follow_up_at?: string; follow_up_time?: string },
   ) => Promise<void>;
   converting?: number | null;
+  canLog?: boolean;
 }
 
 const CSV_COLUMNS = [
@@ -213,10 +217,28 @@ export default function LeadsPage() {
   const addToast = useToast();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const fetchIdRef = useRef(0);
+  const [outcomeLead, setOutcomeLead] = useState<OutcomeLead | null>(null);
+  const [canLog, setCanLog] = useState(false);
+  const [canWrite, setCanWrite] = useState(false);
+
+  useEffect(() => {
+    getOutcomeAccess().then((r) => {
+      const access = r as { canLog?: boolean; canWrite?: boolean };
+      setCanLog(!!access?.canLog);
+      setCanWrite(!!access?.canWrite);
+    });
+  }, []);
 
   useEffect(() => {
     fetchLeads();
   }, [search, statusFilter, scoreFilter, sourceFilter, sort, page, col, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The outcome form and the drawer announce changes; the table reloads.
+  useEffect(() => {
+    const refresh = () => fetchLeads();
+    window.addEventListener("leads:refresh", refresh);
+    return () => window.removeEventListener("leads:refresh", refresh);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts(
     useMemo(() => ({
@@ -468,14 +490,28 @@ export default function LeadsPage() {
           <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Leads</h1>
           <p className="mt-1 text-sm text-white/35 tabular-nums">{total} lead{total !== 1 ? "s" : ""}</p>
         </div>
-        <button
-          onClick={() => setShowAddLead(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
-        >
-          <Plus size={15} />
-          Add Lead
-        </button>
+        {canWrite && (
+          <button
+            onClick={() => setShowAddLead(true)}
+            className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          >
+            <Plus size={15} />
+            Add Lead
+          </button>
+        )}
       </div>
+
+      <div className="mb-4">
+        <TodayPanel canLog={canLog} onLog={(l) => setOutcomeLead(l)} />
+      </div>
+
+      {outcomeLead && (
+        <LogOutcomeModal
+          lead={outcomeLead}
+          onClose={() => setOutcomeLead(null)}
+          onSaved={() => window.dispatchEvent(new Event("leads:refresh"))}
+        />
+      )}
 
       <Toolbar search={search} onSearchChange={(v) => setFilters({ search: v, page: 1 })} resultCount={total} searchRef={searchRef}>
         <button
@@ -534,13 +570,15 @@ export default function LeadsPage() {
             {hasFilters ? "No leads match your filters" : "No leads yet \u2014 add your first lead to get started"}
           </p>
           {!hasFilters && (
-            <button
-              onClick={() => setShowAddLead(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
-            >
-              <Plus size={15} />
-              Add Lead
-            </button>
+            canWrite && (
+              <button
+                onClick={() => setShowAddLead(true)}
+                className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              >
+                <Plus size={15} />
+                Add Lead
+              </button>
+            )
           )}
         </div>
       ) : (
@@ -590,7 +628,7 @@ export default function LeadsPage() {
 
       <LeadFormModal key={formResetKey} open={showAddLead || !!editLead} lead={editLead} onClose={() => { setShowAddLead(false); setEditLead(null); setFormResetKey(k => k + 1); }} onSubmit={handleAddLead} />
       <LeadImportModal key={importKey} open={showImport} onClose={() => setShowImport(false)} onImported={() => { setShowImport(false); fetchLeads(); }} />
-      <LeadDetailDrawer lead={viewLead} onClose={() => setViewLead(null)} onEdit={(lead) => { setViewLead(null); setEditLead(lead); }} onConvert={handleConvert} onDelete={promptDelete} onFollowUp={handleFollowUpChange} converting={converting} />
+      <LeadDetailDrawer lead={viewLead} onClose={() => setViewLead(null)} onEdit={(lead) => { setViewLead(null); setEditLead(lead); }} onConvert={handleConvert} onDelete={promptDelete} onFollowUp={handleFollowUpChange} converting={converting} canLog={canLog} />
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete lead"
@@ -1240,7 +1278,7 @@ function FollowUpStatusBadge({ status }: { status: string }) {
   );
 }
 
-function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollowUp, converting }: LeadDetailDrawerProps) {
+function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollowUp, converting, canLog = false }: LeadDetailDrawerProps) {
   const trapRef = useFocusTrap(!!lead);
   const [followUpBusy, setFollowUpBusy] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -1255,6 +1293,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
     model?: string | null;
   } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [outcomeOpen, setOutcomeOpen] = useState(false);
 
   useEffect(() => {
     if (!lead) return;
@@ -1267,15 +1306,12 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
 
   const followUpStatus = lead.follow_up_status || "pending";
   const followUpActive = followUpStatus === "pending" || followUpStatus === "rescheduled";
-  const followUpOverdue = (() => {
-    if (!lead.follow_up_at || !followUpActive) return false;
-    const [y, mo, d] = lead.follow_up_at.split("-").map(Number);
-    const [h, m] = (lead.follow_up_time || "").split(":").map(Number);
-    const target = Number.isFinite(h)
-      ? new Date(y, mo - 1, d, h, Number.isFinite(m) ? m : 0)
-      : new Date(y, mo - 1, d, 23, 59);
-    return target.getTime() <= Date.now();
-  })();
+  // Overdue is decided in Asia/Kolkata, not the browser's local clock.
+  const followUpOverdue = followUpActive && bucketFor(
+    { date: lead.follow_up_at ?? null, time: lead.follow_up_time ?? null, status: lead.follow_up_status ?? null },
+    istDate(new Date()),
+    istTime(new Date()),
+  ) === "overdue";
 
   async function setFollowUp(status: string, date?: string, time?: string) {
     setFollowUpBusy(true);
@@ -1418,6 +1454,25 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-2">Notes</p>
                   <p className="text-sm text-white/50 leading-relaxed whitespace-pre-wrap">{lead.notes}</p>
                 </div>
+              )}
+
+              <div className="border border-white/[0.06] bg-white/[0.015] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">Outcome history</span>
+                  {canLog && (
+                    <button type="button" onClick={() => setOutcomeOpen(true)} className="border border-white/10 px-2 py-1 text-xs text-white/70">
+                      Log outcome
+                    </button>
+                  )}
+                </div>
+                <LeadActivityHistory leadId={lead.id} />
+              </div>
+              {outcomeOpen && (
+                <LogOutcomeModal
+                  lead={{ id: lead.id, name: lead.name ?? null, follow_up_at: lead.follow_up_at ?? null, follow_up_time: lead.follow_up_time ?? null, follow_up_status: lead.follow_up_status ?? null }}
+                  onClose={() => setOutcomeOpen(false)}
+                  onSaved={() => window.dispatchEvent(new Event("leads:refresh"))}
+                />
               )}
 
               {lead.follow_up_at && (

@@ -15,12 +15,14 @@ import { callAIJson } from "@/lib/ai/provider";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
 import { sanitizeSearch } from "@/lib/search";
-import { assertCan, getCallerPermissions } from "@/lib/admin-permissions";
+import { assertCan, bearerSupabase, getCallerPermissions, mobileBearerToken } from "@/lib/admin-permissions";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 import { runDecisionForLead, runDecisionsForLeads } from "@/lib/decisions";
 import { draftFollowUp } from "@/lib/ai/follow-up-draft";
 import { draftClientUpdate } from "@/lib/ai/client-update-draft";
 import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
+import { normalizePhone, samePhone } from "@/lib/phone";
+import { istDate } from "@/lib/ist";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -104,9 +106,26 @@ import {
 } from "@/lib/admin-validation";
 
 async function getSupabase() {
+  // Mobile API sends a Bearer token and no cookies: query as that user, not as anon.
+  const token = mobileBearerToken();
+  if (token) {
+    const bearer = bearerSupabase(token);
+    if (!bearer) throw new Error("Supabase not configured");
+    return bearer;
+  }
   const supabase = await createClient();
   if (!supabase) throw new Error("Supabase not configured");
   return supabase;
+}
+
+// Lead actions: invalid input is a 400 with fixed text; anything else is a 500 with fixed text.
+// Details go to the server log only, never into the response.
+function leadFailure(err: unknown, fallback: string) {
+  if (err instanceof z.ZodError) return { error: "Invalid input", status: 400 };
+  // validateFormData reports field-level input problems only (no database text), so the message is safe to return.
+  if (err instanceof Error && err.message.startsWith("Validation failed:")) return { error: err.message, status: 400 };
+  console.error(fallback, err);
+  return { error: fallback, status: 500 };
 }
 
 function getAdminClient() {
@@ -179,7 +198,7 @@ export async function updateLeadStatus(id: number | string, status: string) {
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update lead status" };
+    return leadFailure(err, "Failed to update lead status");
   }
 }
 
@@ -192,7 +211,7 @@ export async function addLead(formData: FormData) {
   try {
     data = validateFormData(leadSchema, formData);
   } catch (err) {
-    return { error: (err as Error).message };
+    return leadFailure(err, "Failed to add lead");
   }
 
   if (data.email) {
@@ -202,7 +221,7 @@ export async function addLead(formData: FormData) {
       .select("id")
       .eq("email", safeEmail)
       .maybeSingle();
-    if (existing) return { error: "A lead with this email already exists" };
+    if (existing) return { error: "A lead with this email already exists", status: 400 };
   }
 
   const { data: inserted, error } = await supabase
@@ -275,8 +294,8 @@ export async function importLeads(rows: unknown) {
     const denied = await assertCan("write");
     if (denied) return denied;
     const supabase = await getSupabase();
-    if (!Array.isArray(rows) || rows.length === 0) return { error: "No rows provided" };
-    if (rows.length > IMPORT_MAX_ROWS) return { error: `Maximum ${IMPORT_MAX_ROWS} rows per import` };
+    if (!Array.isArray(rows) || rows.length === 0) return { error: "No rows provided", status: 400 };
+    if (rows.length > IMPORT_MAX_ROWS) return { error: `Maximum ${IMPORT_MAX_ROWS} rows per import`, status: 400 };
 
     const prepared = [];
     const errors = [];
@@ -366,7 +385,7 @@ export async function importLeads(rows: unknown) {
     revalidateAdmin("/admin/leads");
     return { success: true, imported, skipped: errors.length, errors };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to import leads" };
+    return leadFailure(err, "Failed to import leads");
   }
 }
 
@@ -514,7 +533,7 @@ export async function updateLead(formData: FormData) {
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update lead" };
+    return leadFailure(err, "Failed to update lead");
   }
 }
 
@@ -551,8 +570,115 @@ export async function updateLeadFollowUp(formData: FormData) {
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update follow-up" };
+    return leadFailure(err, "Failed to update follow-up");
   }
+}
+
+const ACTIVITY_OUTCOMES = ["contacted", "no_answer", "interested", "not_interested", "other"] as const;
+
+// Manual outcome log. One database transaction (log_lead_activity) saves the activity and any follow-up
+// change together. No date and no clear = the existing follow-up is kept. Notes are plain text.
+export async function logLeadActivity(formData: FormData) {
+  const denied = await assertCan("write");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  try {
+    const leadId = idSchema.parse(formData.get("lead_id"));
+    const outcome = z.enum(ACTIVITY_OUTCOMES).parse(formData.get("outcome"));
+    const noteRaw = formData.get("note");
+    const note = typeof noteRaw === "string" && noteRaw.trim() ? z.string().max(500).parse(noteRaw) : null;
+    const nextRaw = formData.get("next_follow_up_at");
+    const next = typeof nextRaw === "string" && nextRaw ? leadSchema.shape.follow_up_at.parse(nextRaw) : null;
+    const expRaw = formData.get("expected_follow_up_at");
+    const expected = typeof expRaw === "string" && expRaw ? leadSchema.shape.follow_up_at.parse(expRaw) : null;
+    const clear = formData.get("clear_follow_up") === "on";
+    const nextTimeRaw = formData.get("next_follow_up_time");
+    const nextTime = typeof nextTimeRaw === "string" && nextTimeRaw
+      ? z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).parse(nextTimeRaw)
+      : null;
+
+    const { data, error } = await supabase.rpc("log_lead_activity", {
+      p_lead_id: Number(leadId),
+      p_outcome: outcome,
+      p_note: note,
+      p_next_follow_up: next,
+      p_clear_follow_up: clear,
+      p_expected_follow_up: expected,
+      p_next_follow_up_time: nextTime,
+    });
+    if (error) return { error: error.message };
+
+    revalidateAdmin("/admin/leads");
+    return { success: true, ...((data as Record<string, unknown>) ?? {}) };
+  } catch (err) {
+    return { error: (err as Error).message || "Could not log the outcome" };
+  }
+}
+
+// Warning only, never a block. Returns at most 5 matches with id and name (no phone or email).
+export async function findPossibleDuplicateLeads(phone: string) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const normalized = normalizePhone(phone);
+  if (!normalized.e164) return { success: true, matches: [], unverified: true };
+  // Formatting varies ("+91 98765 43201", "98765-43201"), so a digit-substring filter cannot be
+  // trusted. Compare normalised numbers in code. Bounded to the most recent 5000 leads with a phone.
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, name, status, phone")
+    .not("phone", "is", null)
+    .order("id", { ascending: false })
+    .limit(5000);
+  if (error) return { error: error.message };
+  const matches = (data ?? [])
+    .filter((row) => samePhone(row.phone, phone))
+    .slice(0, 5)
+    .map((row) => ({ id: row.id, name: row.name, status: row.status }));
+  return { success: true, matches, unverified: false };
+}
+
+// Today view: leads with an active follow-up dated today or earlier, in IST. Computed on the server.
+// Overdue = dated before today; rescheduled = status 'rescheduled'. Closed (completed, skipped) are excluded.
+export async function getTodayLeads() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const today = istDate(new Date());
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, name, company, status, follow_up_at, follow_up_time, follow_up_status")
+    .not("follow_up_at", "is", null)
+    .lte("follow_up_at", today)
+    .or("follow_up_status.is.null,follow_up_status.in.(pending,rescheduled)")
+    .order("follow_up_at", { ascending: true })
+    .limit(200);
+  if (error) return { error: error.message };
+  return { success: true, today, leads: data ?? [] };
+}
+
+// Whether the signed-in user may log outcomes. Used only to show or hide the button; the server
+// (log_lead_activity and RLS) enforces the rule regardless.
+export async function getOutcomeAccess() {
+  const caller = await getCallerPermissions();
+  // canWrite only hides UI. The server still checks "write" in addLead and the other actions.
+  return { canLog: !!caller?.perms?.write, canWrite: !!caller?.perms?.write };
+}
+
+// Activity history for one lead. RLS allows admin and superadmin only; other roles get an empty list.
+export async function listLeadActivities(leadId: number | string) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const id = Number(idSchema.parse(leadId));
+  const { data, error } = await supabase
+    .from("lead_activities")
+    .select("id, outcome, note, previous_follow_up_at, previous_follow_up_time, new_follow_up_at, new_follow_up_time, created_at")
+    .eq("lead_id", id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) return { error: error.message };
+  return { success: true, activities: data ?? [] };
 }
 
 export async function convertLeadToClient(id: number | string) {
@@ -568,8 +694,9 @@ export async function convertLeadToClient(id: number | string) {
       .eq("id", safeId)
       .single();
 
-    if (fetchError || !lead) return { error: "Lead not found" };
-    if (lead.status === "completed") return { error: "Lead has already been converted" };
+    if (fetchError && fetchError.code !== "PGRST116") return { error: fetchError.message };
+    if (!lead) return { error: "Lead not found", status: 404 };
+    if (lead.status === "completed") return { error: "Lead has already been converted", status: 400 };
 
     if (lead.email) {
       const safeEmail = emailSchema.parse(lead.email);
@@ -578,7 +705,7 @@ export async function convertLeadToClient(id: number | string) {
         .select("id")
         .eq("email", safeEmail)
         .maybeSingle();
-      if (existing) return { error: "A client with this email already exists" };
+      if (existing) return { error: "A client with this email already exists", status: 400 };
     }
 
     const { data: inserted, error: insertError } = await supabase
@@ -617,7 +744,7 @@ export async function convertLeadToClient(id: number | string) {
     revalidateAdmin("/admin/leads", "/admin/clients");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to convert lead to client" };
+    return leadFailure(err, "Failed to convert lead to client");
   }
 }
 
@@ -637,7 +764,7 @@ export async function deleteLead(id: number | string) {
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to delete lead" };
+    return leadFailure(err, "Failed to delete lead");
   }
 }
 
@@ -843,11 +970,12 @@ export async function getLeads() {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("leads")
     .select("id, name, email, company, notes, follow_up_at")
     .order("name", { ascending: true })
     .limit(200);
+  if (error) return { error: error.message };
   return data || [];
 }
 

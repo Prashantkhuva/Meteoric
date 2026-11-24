@@ -8,6 +8,7 @@ import { socialIcons } from "@/components/ui/social-icons";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import FaqAccordion from "@/components/sections/FaqAccordion";
 import { openCalModal } from "@/components/ui/cal-modal-store";
+import { openRequestModal } from "@/components/ui/request-modal-store";
 import { trackEvent } from "@/lib/analytics/gtag";
 import type { Faq } from "@/data/types";
 
@@ -89,6 +90,17 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
             }}
           >
             Book a Free Strategy Call
+          </button>
+          <button
+            onClick={() => {
+              trackEvent("enquiry_click", { button_location: "/contact" });
+              openRequestModal();
+            }}
+            data-no-magnetic
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-full transition-all outline-none cursor-pointer h-11 gap-2 px-6 text-sm font-medium hover:opacity-85"
+            style={{ border: "1px solid var(--border-color)", color: "var(--text-primary)", background: "transparent" }}
+          >
+            Send an enquiry
           </button>
           <a
             href="mailto:contact@withmeteoric.com"
