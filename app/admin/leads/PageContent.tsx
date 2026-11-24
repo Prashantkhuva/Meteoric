@@ -219,9 +219,14 @@ export default function LeadsPage() {
   const fetchIdRef = useRef(0);
   const [outcomeLead, setOutcomeLead] = useState<OutcomeLead | null>(null);
   const [canLog, setCanLog] = useState(false);
+  const [canWrite, setCanWrite] = useState(false);
 
   useEffect(() => {
-    getOutcomeAccess().then((r) => setCanLog(!!(r as { canLog?: boolean })?.canLog));
+    getOutcomeAccess().then((r) => {
+      const access = r as { canLog?: boolean; canWrite?: boolean };
+      setCanLog(!!access?.canLog);
+      setCanWrite(!!access?.canWrite);
+    });
   }, []);
 
   useEffect(() => {
@@ -485,13 +490,15 @@ export default function LeadsPage() {
           <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Leads</h1>
           <p className="mt-1 text-sm text-white/35 tabular-nums">{total} lead{total !== 1 ? "s" : ""}</p>
         </div>
-        <button
-          onClick={() => setShowAddLead(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
-        >
-          <Plus size={15} />
-          Add Lead
-        </button>
+        {canWrite && (
+          <button
+            onClick={() => setShowAddLead(true)}
+            className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          >
+            <Plus size={15} />
+            Add Lead
+          </button>
+        )}
       </div>
 
       <div className="mb-4">
@@ -563,13 +570,15 @@ export default function LeadsPage() {
             {hasFilters ? "No leads match your filters" : "No leads yet \u2014 add your first lead to get started"}
           </p>
           {!hasFilters && (
-            <button
-              onClick={() => setShowAddLead(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
-            >
-              <Plus size={15} />
-              Add Lead
-            </button>
+            canWrite && (
+              <button
+                onClick={() => setShowAddLead(true)}
+                className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              >
+                <Plus size={15} />
+                Add Lead
+              </button>
+            )
           )}
         </div>
       ) : (
