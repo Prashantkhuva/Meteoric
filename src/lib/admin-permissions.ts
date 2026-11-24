@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
 import { headers } from "next/headers";
@@ -38,8 +39,16 @@ function resolvePermissions(user: AuthUser, roleRow: RoleRow | null): Permission
     };
   }
 
-  const role = roleRow?.role || user.user_metadata?.role || "speaker";
-  const base = ROLE_DEFAULTS[role] || ROLE_DEFAULTS.speaker;
+  // user_roles is the only source of truth. user_metadata is editable by the signed-in user, so never trust it.
+  const role = roleRow?.role;
+  if (!role || !ROLE_DEFAULTS[role]) {
+    return {
+      userId: user.id,
+      role: "none",
+      perms: { view: false, write: false, send_email: false, manage_users: false, report: false, self_ops: false },
+    };
+  }
+  const base = ROLE_DEFAULTS[role];
 
   if (role === "superadmin") {
     return {
@@ -79,8 +88,17 @@ async function loadRoleRow(supabase: SupabaseClient, userId: string) {
   return data || null;
 }
 
-// For server actions (cookie-based session).
+// Set only by the mobile leads route, after authGuard verified the Bearer. Scoped to that request.
+export const leadsMobileToken = new AsyncLocalStorage<string>();
+
+export function mobileBearerToken(): string | null {
+  return leadsMobileToken.getStore() ?? null;
+}
+
+// For server actions (cookie-based session). Inside the mobile leads route, the Bearer is the only identity.
 export async function getCallerPermissions() {
+  const token = mobileBearerToken();
+  if (token) return bearerPermissions(token);
   const supabase = await createClient();
   if (!supabase) return null;
   const { data } = await supabase.auth.getUser();
@@ -101,23 +119,31 @@ export async function getPermissionsForAuth(auth: {
 
 // For API-route context: actions re-exported into routes run without cookies,
 // but request carries Bearer token (mobile + curl). Fall back to it.
+// Data client that runs as the Bearer caller, so RLS applies to that user. Never the service role.
+export function bearerSupabase(token: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  return createServerClient(url, key, {
+    cookies: { getAll: () => [], setAll: () => {} },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function bearerPermissions(token: string) {
+  const supabase = bearerSupabase(token);
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data?.user) return null;
+  return resolvePermissions(data.user, await loadRoleRow(supabase, data.user.id));
+}
+
 async function getBearerPermissions() {
   try {
-    const h = await headers();
-    const auth = h.get("authorization") || "";
+    const auth = (await headers()).get("authorization") || "";
     if (!auth.startsWith("Bearer ")) return null;
-    const token = auth.slice(7).trim();
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    if (!token || !url || !key) return null;
-    const supabase = createServerClient(url, key, {
-      cookies: { getAll: () => [], setAll: () => {} },
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data?.user) return null;
-    return resolvePermissions(data.user, await loadRoleRow(supabase, data.user.id));
+    return await bearerPermissions(auth.slice(7).trim());
   } catch {
     return null;
   }
