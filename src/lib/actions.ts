@@ -20,7 +20,7 @@ import { storeLead, storeReview } from "@/lib/submissions";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { sendNewLeadNotification, sendLeadAutoReply, sendHotLeadAlert } from "@/lib/email/email";
 import ReviewNotification from "@/emails/review-notification";
-import { sendMail } from "@/lib/email/resend";
+import { sendMail, emailErrorName } from "@/lib/email/resend";
 import { getSiteUrl } from "@/config/site-url";
 import { callAIJson } from "@/lib/ai/provider";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
@@ -266,7 +266,7 @@ export async function createReview(input: {
     if (process.env.RESEND_API_KEY) {
       try {
         const siteUrl = getSiteUrl();
-        await sendMail({
+        const notice = await sendMail({
           from: process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>",
           to: [process.env.ADMIN_EMAIL as string],
           subject: `New review from ${data.name}`,
@@ -281,8 +281,9 @@ export async function createReview(input: {
             siteUrl,
           }),
         });
+        if (notice.error) console.error("[resend] review notification failed:", emailErrorName(notice.error));
       } catch (emailErr) {
-        console.error("[resend] review notification failed:", emailErr);
+        console.error("[resend] review notification failed:", emailErrorName(emailErr));
       }
 
       if (!degraded) {
@@ -290,7 +291,7 @@ export async function createReview(input: {
           const { sendReviewThankYou } = await import("@/lib/email/email");
           await sendReviewThankYou(data.email, data.name);
         } catch (tyErr) {
-          console.error("[resend] review thank-you failed:", tyErr);
+          console.error("[resend] review thank-you failed:", emailErrorName(tyErr));
         }
       }
     }

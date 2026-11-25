@@ -251,26 +251,25 @@ export async function sendFollowUpReminder(
   minutes: number,
   note?: string | null
 ) {
-  if (!ADMIN) return;
-  try {
-    const result = await sendMail({
-      from: ADMIN_FROM,
-      to: [ADMIN],
-      subject: `Follow-up in ${minutes} min: ${lead.name || "lead"}`,
-      react: FollowUpReminder({
-        leadName: lead.name,
-        company: lead.company,
-        when,
-        minutes,
-        note,
-      }),
-    });
-    if (result?.error) console.error("[resend] follow-up reminder failed:", result.error);
-    return result;
-  } catch (raw) {
-    console.error("[resend] follow-up reminder threw:", raw);
-    return null;
+  if (!ADMIN) throw new Error("ADMIN_EMAIL is not set");
+  const result = await sendMail({
+    from: ADMIN_FROM,
+    to: [ADMIN],
+    subject: `Follow-up in ${minutes} min: ${lead.name || "lead"}`,
+    react: FollowUpReminder({
+      leadName: lead.name,
+      company: lead.company,
+      when,
+      minutes,
+      note,
+    }),
+  });
+  if (result?.error) {
+    const err = new Error(result.error.message || "Failed to send follow-up reminder");
+    err.name = result.error.name || "send_failed";
+    throw err;
   }
+  return result;
 }
 
 export async function sendCustomEmail({

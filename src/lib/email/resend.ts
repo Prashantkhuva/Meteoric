@@ -24,3 +24,9 @@ export async function sendMail(
   }
   return client.emails.send(options);
 }
+
+// Error name only, for logs: messages and payloads can contain customer details.
+export function emailErrorName(err: unknown): string {
+  const name = (err as { name?: unknown } | null)?.name;
+  return typeof name === "string" && name ? name : "unknown_error";
+}
