@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Star, Loader2, Check, Send, Sparkles } from "lucide-react";
 import { createReview } from "@/lib/actions";
+import TurnstileWidget, { turnstileEnabled } from "@/components/ui/TurnstileWidget";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface ReviewFormState {
@@ -56,6 +57,9 @@ export default function ReviewFormModal({ open, onClose }: ReviewFormModalProps)
     content: "",
   });
   const [hoveredStar, setHoveredStar] = useState(0);
+  const honeypotRef = useRef<HTMLInputElement>(null);
+  const [cfToken, setCfToken] = useState("");
+  const [cfReset, setCfReset] = useState(0);
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,14 +70,20 @@ export default function ReviewFormModal({ open, onClose }: ReviewFormModalProps)
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.name || !form.email || !form.content) return;
+    if (turnstileEnabled && !cfToken) {
+      setError("Please complete the verification check, then submit again.");
+      return;
+    }
 
     setSending(true);
     setError(null);
 
-    const result = await createReview(form);
+    const result = await createReview({ ...form, hp: honeypotRef.current?.value || "", cf: cfToken });
 
-    if (result?.error) {
-      setError(result.error);
+    // Only show the thank-you state when the server confirmed the review was stored.
+    if (!result?.success) {
+      setError(result?.error || "We could not submit your review. Please try again.");
+      setCfReset((n) => n + 1);
       setSending(false);
       return;
     }
@@ -166,6 +176,16 @@ export default function ReviewFormModal({ open, onClose }: ReviewFormModalProps)
                     </p>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
+                      <input
+                                  ref={honeypotRef}
+                                  type="text"
+                                  name="hp_trap_x7"
+                                  tabIndex={-1}
+                                  autoComplete="off"
+                                  aria-hidden="true"
+                                  style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+                      />
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[var(--text-muted)] text-[11px] uppercase tracking-wider mb-2.5" htmlFor="review-name">
@@ -298,10 +318,12 @@ export default function ReviewFormModal({ open, onClose }: ReviewFormModalProps)
                         />
                       </div>
 
+                      <TurnstileWidget onToken={setCfToken} resetKey={cfReset} />
+
                       {error && (
                         <p role="alert" className="text-red-400/70 text-xs flex items-center gap-1.5">
                           <span className="w-1 h-1 rounded-full bg-red-400/50 shrink-0" />
-                          Something went wrong. Email us at{" "}
+                          {error} Questions? Email{" "}
                           <a
                             href="mailto:contact@withmeteoric.com"
                             className="underline hover:text-red-300 transition-colors"
