@@ -20,7 +20,7 @@ import { storeLead, storeReview } from "@/lib/submissions";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { sendNewLeadNotification, sendLeadAutoReply, sendHotLeadAlert } from "@/lib/email/email";
 import ReviewNotification from "@/emails/review-notification";
-import { resend } from "@/lib/email/resend";
+import { sendMail } from "@/lib/email/resend";
 import { getSiteUrl } from "@/config/site-url";
 import { callAIJson } from "@/lib/ai/provider";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
@@ -77,7 +77,7 @@ async function recentVolume(supabase: Svc, kind: "lead" | "review") {
 async function emailLeadToAdmin(data: Lead): Promise<boolean> {
   if (!process.env.RESEND_API_KEY || !process.env.ADMIN_EMAIL) return false;
   try {
-    const res = await resend.emails.send({
+    const res = await sendMail({
       from: process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>",
       to: [process.env.ADMIN_EMAIL],
       subject: `ENQUIRY NOT SAVED (database error) - ${data.name}`,
@@ -173,6 +173,7 @@ export async function createLead(input: Lead & { hp?: string; cf?: string }): Pr
     }
 
     let emailError = null;
+    if (!process.env.RESEND_API_KEY) console.log("[resend] enquiry emails skipped: RESEND_API_KEY is not set");
     if (process.env.RESEND_API_KEY) {
       const emails = [];
 
@@ -261,10 +262,11 @@ export async function createReview(input: {
       }
     }
 
+    if (!process.env.RESEND_API_KEY) console.log("[resend] review emails skipped: RESEND_API_KEY is not set");
     if (process.env.RESEND_API_KEY) {
       try {
         const siteUrl = getSiteUrl();
-        await resend.emails.send({
+        await sendMail({
           from: process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>",
           to: [process.env.ADMIN_EMAIL as string],
           subject: `New review from ${data.name}`,

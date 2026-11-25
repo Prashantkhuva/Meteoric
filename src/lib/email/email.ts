@@ -1,4 +1,4 @@
-import { resend } from "@/lib/email/resend";
+import { sendMail } from "@/lib/email/resend";
 import NewLeadEmail from "@/emails/new-lead-notification";
 import HotLeadAlert from "@/emails/hot-lead-alert";
 import LeadAutoReply from "@/emails/lead-autoreply";
@@ -48,7 +48,7 @@ function testModeWarning(recipient?: string | null) {
 }
 
 export async function sendNewLeadNotification(lead: Lead) {
-  const result = await resend.emails.send({
+  const result = await sendMail({
     from: ADMIN_FROM,
     to: [ADMIN!],
     subject: `New lead from ${lead.name || lead.email}`,
@@ -65,7 +65,7 @@ export async function sendHotLeadAlert(
   summary?: string | null
 ) {
   if (!ADMIN) return;
-  const result = await resend.emails.send({
+  const result = await sendMail({
     from: ADMIN_FROM,
     to: [ADMIN],
     subject: `🔥 Hot lead (${score}): ${lead.name || lead.email}`,
@@ -88,7 +88,7 @@ export async function sendLeadAutoReply(lead: Lead) {
     return { success: false, message: "Cannot send in test mode — verify a domain first" };
   }
 
-  const result = await resend.emails.send({
+  const result = await sendMail({
     from: FROM,
     to: [lead.email],
     subject: "Thank you for reaching out — Meteoric",
@@ -110,7 +110,7 @@ export async function sendProposalEmail(proposal: Proposal, lead: Lead | null, p
 
   let result: CreateEmailResponse;
   try {
-    result = await resend.emails.send({
+    result = await sendMail({
       from: ADMIN_FROM,
       to: lead.email,
       subject: `Proposal: ${proposal.title}`,
@@ -144,7 +144,7 @@ export async function sendClientWelcome(client: Client) {
     return { success: false, message: "Cannot send in test mode" };
   }
 
-  const result = await resend.emails.send({
+  const result = await sendMail({
     from: FROM,
     to: [client.email],
     subject: "Welcome to Meteoric — Let's Build Something Great",
@@ -177,7 +177,7 @@ export async function sendInvoiceEmail(invoice: Invoice, client: Client | null, 
 
   let result: CreateEmailResponse;
   try {
-    result = await resend.emails.send({
+    result = await sendMail({
       from: BILLING_FROM,
       to: client.email,
       subject: `Invoice ${invoice.invoice_number} from Meteoric`,
@@ -223,7 +223,7 @@ export async function sendOverdueReminder(invoice: Invoice, client: Client | nul
 
   let result: CreateEmailResponse;
   try {
-    result = await resend.emails.send({
+    result = await sendMail({
       from: BILLING_FROM,
       to: client.email,
       subject: `Overdue: Invoice ${invoice.invoice_number} — ${daysOverdue} day${daysOverdue !== 1 ? "s" : ""} past due`,
@@ -253,7 +253,7 @@ export async function sendFollowUpReminder(
 ) {
   if (!ADMIN) return;
   try {
-    const result = await resend.emails.send({
+    const result = await sendMail({
       from: ADMIN_FROM,
       to: [ADMIN],
       subject: `Follow-up in ${minutes} min: ${lead.name || "lead"}`,
@@ -315,7 +315,7 @@ export async function sendCustomEmail({
       reply_to: fromAddress,
       attachments: safeAttachments.length > 0 ? safeAttachments : undefined,
     };
-    result = await resend.emails.send(payload);
+    result = await sendMail(payload);
   } catch (raw) {
     console.error("[resend] custom email threw:", raw);
     throw new Error((raw as { message?: string })?.message || "Failed to send custom email", { cause: raw });
@@ -346,7 +346,7 @@ export async function sendInvitationEmail({
 
   let result: CreateEmailResponse;
   try {
-    result = await resend.emails.send({
+    result = await sendMail({
       from: `Meteoric <${SENDER_MAP.admin}>`,
       to: email,
       subject: "You're invited to Meteoric Admin",
@@ -372,7 +372,7 @@ export async function sendPaymentConfirmation(invoice: Invoice, client: Client |
 
   let result: CreateEmailResponse;
   try {
-    result = await resend.emails.send({
+    result = await sendMail({
       from: BILLING_FROM,
       to: client.email,
       subject: `Payment Confirmed — Invoice ${invoice.invoice_number}`,
@@ -406,7 +406,7 @@ export async function sendReviewThankYou(email?: string | null, name?: string | 
     return { success: false, message: "Cannot send in test mode" };
   }
 
-  const result = await resend.emails.send({
+  const result = await sendMail({
     from: FROM,
     to: [email],
     subject: "Thank you for your review — Meteoric",
