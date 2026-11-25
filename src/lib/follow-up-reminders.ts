@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/service";
-import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
+import { createNotification, NOTIFICATION_TYPES, releaseNotificationClaim } from "@/lib/notifications";
 import { sendFollowUpReminder } from "@/lib/email/email";
+import { deliverReminderOnce } from "@/lib/follow-up-core";
 
 // Follow-up times are stored as IST wall time (Asia/Kolkata, UTC+5:30).
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -27,6 +28,7 @@ function formatWhen(date: string, time: string): string {
   return `${d} ${months[m - 1]} ${y}, ${hour12}:${String(mm).padStart(2, "0")} ${ampm} IST`;
 }
 
+// "sent" counts reminders the email provider accepted (not confirmed delivered).
 export async function checkFollowUpReminders(): Promise<{
   checked: number;
   sent: number;
@@ -70,30 +72,28 @@ export async function checkFollowUpReminders(): Promise<{
       const when = formatWhen(lead.follow_up_at!, time);
       const dedupeKey = `followup_${w.leadMinutes}m:${lead.id}:${lead.follow_up_at}`;
 
-      const inserted = await createNotification({
-        type: NOTIFICATION_TYPES.LEAD_FOLLOW_UP,
-        title: `Follow-up with ${name} in ${w.leadMinutes} min`,
-        body: lead.follow_up_note
-          ? `${when} · ${lead.follow_up_note}`
-          : when,
-        entityType: "lead",
-        entityId: lead.id,
-        dedupeKey,
+      const { outcome, reason } = await deliverReminderOnce(dedupeKey, {
+        claim: (key) =>
+          createNotification({
+            type: NOTIFICATION_TYPES.LEAD_FOLLOW_UP,
+            title: `Follow-up with ${name} in ${w.leadMinutes} min`,
+            body: lead.follow_up_note ? `${when} · ${lead.follow_up_note}` : when,
+            entityType: "lead",
+            entityId: lead.id,
+            dedupeKey: key,
+          }),
+        release: releaseNotificationClaim,
+        send: () =>
+          sendFollowUpReminder(
+            { name: lead.name, company: lead.company },
+            when,
+            w.leadMinutes,
+            lead.follow_up_note,
+          ),
       });
 
-      if (!inserted) continue;
-
-      try {
-        await sendFollowUpReminder(
-          { name: lead.name, company: lead.company },
-          when,
-          w.leadMinutes,
-          lead.follow_up_note,
-        );
-        sent++;
-      } catch (err) {
-        errors.push(`email lead ${lead.id}: ${(err as Error).message}`);
-      }
+      if (outcome === "accepted") sent++;
+      else if (outcome === "failed") errors.push(`email lead ${lead.id}: reminder not sent (${reason})`);
     }
   }
 

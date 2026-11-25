@@ -234,6 +234,14 @@ export async function createNotification({
   }
 }
 
+// Removes a claim row so the same reminder can be retried after its send failed.
+export async function releaseNotificationClaim(dedupeKey: string): Promise<void> {
+  const supabase = createServiceClient();
+  if (!supabase) throw new Error("service client unavailable");
+  const { error } = await supabase.from("notifications").delete().eq("dedupe_key", dedupeKey);
+  if (error) throw new Error(error.message);
+}
+
 export const NOTIFICATION_TYPES = {
   NEW_LEAD: "new_lead",
   NEW_BOOKING: "new_booking",
