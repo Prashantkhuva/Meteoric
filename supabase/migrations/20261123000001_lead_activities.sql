@@ -79,7 +79,7 @@ begin
 
   -- Optimistic check: refuse if the follow-up changed since the user loaded the form.
   if p_expected_follow_up is not null and p_expected_follow_up is distinct from v_current then
-    raise exception 'follow-up changed by someone else; reload and try again' using errcode = '40001';
+    raise exception 'follow-up changed by someone else; reload and try again' using errcode = 'P0001';
   end if;
 
   -- Explicit behaviour: no new date and no clear means the existing follow-up is KEPT.

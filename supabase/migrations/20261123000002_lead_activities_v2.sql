@@ -84,7 +84,7 @@ begin
   end if;
 
   if p_expected_follow_up is not null and p_expected_follow_up is distinct from v_cur_date then
-    raise exception 'follow-up changed by someone else; reload and try again' using errcode = '40001';
+    raise exception 'follow-up changed by someone else; reload and try again' using errcode = 'P0001';
   end if;
 
   if p_clear_follow_up then

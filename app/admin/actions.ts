@@ -22,7 +22,8 @@ import { draftFollowUp } from "@/lib/ai/follow-up-draft";
 import { draftClientUpdate } from "@/lib/ai/client-update-draft";
 import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
 import { normalizePhone, samePhone } from "@/lib/phone";
-import { istDate } from "@/lib/ist";
+import { istDate, istTime } from "@/lib/ist";
+import { addDaysIst } from "@/lib/lead-followup";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -638,6 +639,27 @@ export async function getTodayLeads() {
     .limit(200);
   if (error) return { error: error.message };
   return { success: true, today, leads: data ?? [] };
+}
+
+// Follow-ups overdue, due today, or due within the next `days` IST days. Closed leads and closed follow-ups are excluded.
+export async function getFollowUpWindow(days = 7) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const now = new Date();
+  const today = istDate(now);
+  const until = addDaysIst(today, Math.min(Math.max(Math.trunc(days), 0), 31));
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, name, company, status, follow_up_at, follow_up_time, follow_up_status")
+    .not("follow_up_at", "is", null)
+    .lte("follow_up_at", until)
+    .or("follow_up_status.is.null,follow_up_status.in.(pending,rescheduled)")
+    .not("status", "in", "(completed,lost)")
+    .order("follow_up_at", { ascending: true })
+    .limit(300);
+  if (error) return { error: error.message };
+  return { success: true, today, until, nowTime: istTime(now), leads: data ?? [] };
 }
 
 // Whether the signed-in user may log outcomes. Used only to show or hide the button; the server

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bucketFor, planFollowUp, validFollowUpTime } from "../src/lib/lead-followup.ts";
+import { addDaysIst, bucketFor, planFollowUp, validFollowUpTime } from "../src/lib/lead-followup.ts";
 import { istDate, istTime } from "../src/lib/ist.ts";
 
 test("istTime returns the IST clock time, across the UTC day boundary", () => {
@@ -91,4 +91,29 @@ test("a RESCHEDULED follow-up whose new date is today is due today (appears in T
   assert.equal(bucketFor(s, "2026-11-23", "09:00"), "today");
   assert.equal(bucketFor(s, "2026-11-23", "11:00"), "overdue");
   assert.equal(bucketFor({ date: "2026-11-25", time: null, status: "rescheduled" }, "2026-11-23", "09:00"), "upcoming");
+});
+
+test("addDaysIst rolls over month, year and leap-day boundaries", () => {
+  assert.equal(addDaysIst("2026-11-26", 7), "2026-12-03");
+  assert.equal(addDaysIst("2026-12-28", 7), "2027-01-04");
+  assert.equal(addDaysIst("2028-02-26", 2), "2028-02-28");
+  assert.equal(addDaysIst("2028-02-28", 1), "2028-02-29");
+  assert.equal(addDaysIst("2026-11-26", 0), "2026-11-26");
+});
+
+test("7-day window uses the IST date: 18:45 UTC on 25 Nov is already 26 Nov in IST", () => {
+  const now = new Date("2026-11-25T18:45:00Z");
+  assert.equal(istDate(now), "2026-11-26");
+  const until = addDaysIst(istDate(now), 7);
+  assert.equal(until, "2026-12-03");
+  // A follow-up dated 3 Dec is inside the window, 4 Dec is outside.
+  assert.ok("2026-12-03" <= until);
+  assert.ok(!("2026-12-04" <= until));
+});
+
+test("a follow-up at 00:30 IST today is due today; 23:30 IST yesterday is overdue", () => {
+  const today = "2026-11-26";
+  assert.equal(bucketFor({ date: today, time: "00:30", status: "pending" }, today, "08:00"), "overdue");
+  assert.equal(bucketFor({ date: today, time: "09:00", status: "pending" }, today, "08:00"), "today");
+  assert.equal(bucketFor({ date: "2026-11-25", time: "23:30", status: "pending" }, today, "08:00"), "overdue");
 });

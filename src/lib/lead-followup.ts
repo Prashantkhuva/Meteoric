@@ -59,3 +59,9 @@ export function planFollowUp(current: FollowUpState, choice: FollowUpChoice): { 
 export function validFollowUpTime(value: string): boolean {
   return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
 }
+
+// Calendar date (YYYY-MM-DD) `days` after `date`. UTC arithmetic on a date-only value, so no timezone drift.
+export function addDaysIst(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
