@@ -1,0 +1,13 @@
+.env
+.env.*
+.vercel
+supabase/.temp
+supabase/staging
+tests/rig/.*
+.tmp
+node_modules
+mobile
+screenshots
+claude-blog
+blog-export
+brag-output
