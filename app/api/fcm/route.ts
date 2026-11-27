@@ -1,5 +1,4 @@
 import { authGuard, fail } from "../admin/_lib/helpers";
-import { createClient } from "@/lib/supabase/server";
 import type { NextRequest } from "next/server";
 
 // POST /api/fcm — register or remove FCM token
@@ -18,8 +17,8 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   if (action === "register") {
     if (!token) return fail("Missing token");
-    const supabase = await createClient();
-    if (!supabase) return fail("DB unavailable", 500);
+    // auth.supabase carries the caller's own JWT, so RLS limits this to their rows.
+    const supabase = auth.supabase;
 
     const { error } = await supabase.from("fcm_tokens").upsert(
       {
@@ -37,13 +36,11 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   if (action === "remove") {
     if (!token) return fail("Missing token");
-    const supabase = await createClient();
-    if (!supabase) return fail("DB unavailable", 500);
-
-    const { error } = await supabase
+    const { error } = await auth.supabase
       .from("fcm_tokens")
       .delete()
-      .eq("token", token);
+      .eq("token", token)
+      .eq("user_id", auth.user.id);
 
     if (error) return fail(error.message);
     return Response.json({ success: true });

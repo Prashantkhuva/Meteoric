@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { checkFollowUpReminders } from "@/lib/follow-up-reminders";
+import { checkCronAuth } from "@/lib/cron-auth";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest): Promise<Response> {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = checkCronAuth(request.headers.get("authorization"), process.env.CRON_SECRET);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   try {

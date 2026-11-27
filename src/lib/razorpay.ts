@@ -17,10 +17,11 @@ export function isRazorpayConfigured() {
   return !!(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
 
-export async function createRazorpayOrder({ amount, currency, receipt }: {
+export async function createRazorpayOrder({ amount, currency, receipt, notes }: {
   amount: number | string;
   currency?: string;
   receipt?: string;
+  notes?: Record<string, string>;
 }): Promise<{ id?: string; amount?: number | string; currency?: string; error?: string }> {
   if (!isRazorpayConfigured()) {
     console.error("[razorpay] not configured — check NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET env vars");
@@ -32,6 +33,7 @@ export async function createRazorpayOrder({ amount, currency, receipt }: {
       amount: Math.round(Number(amount) * 100),
       currency: currency || "INR",
       receipt: receipt || undefined,
+      notes,
     });
     return order;
   } catch (err) {
@@ -48,10 +50,15 @@ export function verifyRazorpayPayment({ order_id, payment_id, signature }: {
   signature: string;
 }) {
   const generated = crypto
-    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET as string)
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "")
     .update(order_id + "|" + payment_id)
     .digest("hex");
-  return generated === signature;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(generated, "utf8"), Buffer.from(signature || "", "utf8"));
+  } catch {
+    // timingSafeEqual throws when lengths differ
+    return false;
+  }
 }
 
 export function verifyRazorpayWebhook(rawBody: string | null | undefined, signature: string | null | undefined) {
@@ -74,6 +81,16 @@ export async function fetchRazorpayOrder(orderId: string | null | undefined) {
     return await getClient().orders.fetch(orderId);
   } catch (err) {
     console.error("[razorpay] order fetch failed:", (err as Error)?.message);
+    return null;
+  }
+}
+
+export async function fetchRazorpayPayment(paymentId: string | null | undefined) {
+  if (!isRazorpayConfigured() || !paymentId) return null;
+  try {
+    return await getClient().payments.fetch(paymentId);
+  } catch (err) {
+    console.error("[razorpay] payment fetch failed:", (err as Error)?.message);
     return null;
   }
 }

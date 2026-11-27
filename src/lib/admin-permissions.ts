@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const SUPERADMIN_EMAIL = "work.prashantkhuva@gmail.com";
+export const SUPERADMIN_EMAIL = "work.prashantkhuva@gmail.com";
 
 const ROLE_DEFAULTS: Record<
   string,
