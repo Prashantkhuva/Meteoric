@@ -3,6 +3,12 @@
 const TARGET = "https://withmeteoric.com/api/cron/check-follow-ups";
 
 async function run(env) {
+  // Fail loudly instead of sending "Bearer undefined" (the endpoint now rejects
+  // requests when its own CRON_SECRET is missing, so a missing secret here
+  // would otherwise look like a generic 401/503).
+  if (!env.CRON_SECRET) {
+    throw new Error("CRON_SECRET secret is not set on this worker");
+  }
   const res = await fetch(TARGET, {
     headers: {
       Authorization: `Bearer ${env.CRON_SECRET}`,

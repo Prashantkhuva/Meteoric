@@ -66,3 +66,9 @@ probe*.mjs
 .tmp/
 meteoric-2026-firebase-*.json
 firebase-sa.json
+brag-output/*
+# local test rig
+tests/rig/.*
+
+.env*
+.vercel
