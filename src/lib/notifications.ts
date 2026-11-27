@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/service";
+import { SUPERADMIN_EMAIL } from "@/lib/admin-permissions";
 import { createSign } from "node:crypto";
 
 // ── FCM push (HTTP v1) ──────────────────────────────────────────────────
@@ -136,7 +137,22 @@ export async function pushToAllDevices(payload: {
   try {
     const supabase = createServiceClient();
     if (!supabase || !getFcmCreds()) return;
-    const { data: rows, error } = await supabase.from("fcm_tokens").select("token");
+    // Only staff devices get business push content. Any signed-in account can register a token,
+    // so never fan out to "every token": restrict to users that hold a user_roles row.
+    const { data: staff } = await supabase.from("user_roles").select("user_id");
+    const staffSet = new Set((staff || []).map((r) => r.user_id as string));
+    // The owner is superadmin by email in code and may have no user_roles row.
+    try {
+      const { data: list } = await supabase.auth.admin.listUsers({ perPage: 200 });
+      for (const u of list?.users || []) {
+        if ((u.email || "").toLowerCase() === SUPERADMIN_EMAIL) staffSet.add(u.id);
+      }
+    } catch {
+      /* keep role-holders only */
+    }
+    const staffIds = [...staffSet];
+    if (staffIds.length === 0) return;
+    const { data: rows, error } = await supabase.from("fcm_tokens").select("token").in("user_id", staffIds);
     if (error || !rows || rows.length === 0) return;
     await pushToTokens(
       rows.map((r) => r.token),
