@@ -1,78 +1,10 @@
 import { NextResponse } from "next/server";
-import { verifyRazorpayWebhook, fetchRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
-import { createServiceClient } from "@/lib/supabase/service";
-import { sendPaymentConfirmation } from "@/lib/email/email";
-import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
+import { verifyRazorpayWebhook, isRazorpayConfigured } from "@/lib/razorpay";
+import { settleRazorpayPayment } from "@/lib/razorpay-settle";
 import type { NextRequest } from "next/server";
 
 function ack() {
   return NextResponse.json({ received: true });
-}
-
-async function markInvoicePaid(orderId: string, paymentId: string) {
-  const supabase = createServiceClient();
-  if (!supabase) {
-    console.error("[razorpay:webhook] supabase not configured");
-    return;
-  }
-
-  // Orders are created with receipt = invoice_number (see razorpay_service.dart).
-  const order = await fetchRazorpayOrder(orderId);
-  const invoiceNumber = order?.receipt;
-  if (!invoiceNumber) {
-    console.error(`[razorpay:webhook] no receipt on order ${orderId}`);
-    return;
-  }
-
-  const { data: invoice } = await supabase
-    .from("invoices")
-    .select("id, invoice_number, status")
-    .eq("invoice_number", invoiceNumber)
-    .maybeSingle();
-  if (!invoice) {
-    console.error(`[razorpay:webhook] no invoice matching receipt "${invoiceNumber}"`);
-    return;
-  }
-
-  const paidAt = new Date().toISOString();
-  const { data: updated } = await supabase
-    .from("invoices")
-    .update({ status: "paid", paid_at: paidAt })
-    .eq("id", invoice.id)
-    .neq("status", "paid")
-    .select("id")
-    .maybeSingle();
-
-  // Duplicate webhook delivery or already paid manually — nothing to do.
-  if (!updated) return;
-
-  const { data: full } = await supabase
-    .from("invoices")
-    .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
-    .eq("id", invoice.id)
-    .single();
-
-  if (full?.client?.email) {
-    try {
-      await sendPaymentConfirmation({ ...full, paid_at: paidAt }, full.client);
-    } catch (err) {
-      console.error("[razorpay:webhook] confirmation email failed:", (err as Error).message);
-    }
-  }
-
-  await createNotification({
-    type: NOTIFICATION_TYPES.PAYMENT_RECEIVED,
-    title: `Payment received · ${full?.invoice_number || invoice.invoice_number}`,
-    body:
-      full?.total != null
-        ? `${full.currency || "USD"} ${Number(full.total).toFixed(2)}${full?.client?.name ? ` — ${full.client.name}` : ""}`
-        : null,
-    entityType: "invoice",
-    entityId: invoice.id,
-    dedupeKey: `invoice_paid:${invoice.id}`,
-  });
-
-  console.log(`[razorpay:webhook] invoice ${invoice.invoice_number} marked paid (payment ${paymentId})`);
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
@@ -100,10 +32,12 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const payment = event?.payload?.payment?.entity;
   const orderId = payment?.order_id;
-  if (!orderId) return ack();
+  if (!orderId || !payment?.id) return ack();
 
   try {
-    await markInvoicePaid(orderId, payment.id);
+    // Order/payment/invoice/amount are re-fetched and checked server-side;
+    // the event body only tells us which ids to look up. Duplicates are no-ops.
+    await settleRazorpayPayment(orderId, payment.id);
     return ack();
   } catch (err) {
     // 5xx makes Razorpay retry — transient failures get a second chance.
