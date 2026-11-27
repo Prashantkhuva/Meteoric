@@ -3,11 +3,7 @@
 import { useRef, useMemo, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float } from "@react-three/drei";
-import {
-  EffectComposer,
-  Bloom,
-  Vignette,
-} from "@react-three/postprocessing";
+import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 
 const STAR_COUNT = 500;
@@ -56,12 +52,7 @@ function createEarthTexture() {
     for (let k = 0; k < 16; k++) {
       const p = pts[k];
       const n = pts[(k + 1) % 16];
-      ctx.quadraticCurveTo(
-        p[0],
-        p[1],
-        (p[0] + n[0]) / 2,
-        (p[1] + n[1]) / 2,
-      );
+      ctx.quadraticCurveTo(p[0], p[1], (p[0] + n[0]) / 2, (p[1] + n[1]) / 2);
     }
     ctx.closePath();
     ctx.fill();
@@ -115,10 +106,7 @@ function StarField() {
   return (
     <points ref={ref}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
         size={0.04}
@@ -177,10 +165,7 @@ function SpaceDust({ mouse }: { mouse: { current: Mouse } }) {
   return (
     <points ref={ref}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
         size={0.025}
@@ -464,7 +449,10 @@ function Meteors() {
           <line
             ref={(el) => {
               lineRefs.current[i] = el as unknown as
-                | (THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial> | null)
+                | (THREE.Line<
+                    THREE.BufferGeometry,
+                    THREE.LineBasicMaterial
+                  > | null)
                 | null;
             }}
           >
@@ -485,7 +473,10 @@ function Meteors() {
           <points
             ref={(el) => {
               headRefs.current[i] = el as unknown as
-                | (THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null)
+                | (THREE.Points<
+                    THREE.BufferGeometry,
+                    THREE.PointsMaterial
+                  > | null)
                 | null;
             }}
           >
@@ -569,13 +560,9 @@ function Scene({
       />
       <StarField />
       <SpaceDust mouse={mouse} />
-      {/* Mobile: drop + slightly shrink the body so its top clears the CTA
-          row while the bottom crops on the hero fold (rising-planet look).
-          Rings scale/move with it. */}
-      <group
-        position={isMobile ? [0, -1.5, 0] : [0, 0, 0]}
-        scale={isMobile ? 0.9 : 1}
-      >
+      {/* Mobile: drop the body so its top clears the CTA row (camera is
+          closer on mobile so the planet stays large). Rings move with it. */}
+      <group position={isMobile ? [0, 0, 0] : [0, 0, 0]}>
         <Planet reduced={reduced} isMobile={isMobile} />
         <OrbitalRings reduced={reduced} isMobile={isMobile} />
       </group>
@@ -644,21 +631,22 @@ export default function HeroScene() {
       <Canvas
         dpr={isMobile ? 1 : [1, 1.5]}
         camera={{
-          position: [0, baseY, isMobile ? 16 : 6],
+          position: [0, baseY, isMobile ? 14 : 6],
           rotation: [0, 0, 0],
           fov: isMobile ? 50 : 55,
         }}
         gl={{ alpha: true, antialias: !isMobile }}
         style={{ background: "transparent" }}
         frameloop={
-          !heroVisible
-            ? "never"
-            : reduced || isMobile
-              ? "demand"
-              : "always"
+          !heroVisible ? "never" : reduced || isMobile ? "demand" : "always"
         }
       >
-        <Scene mouse={mouseRef} reduced={reduced} baseY={baseY} isMobile={isMobile} />
+        <Scene
+          mouse={mouseRef}
+          reduced={reduced}
+          baseY={baseY}
+          isMobile={isMobile}
+        />
       </Canvas>
     </div>
   );
