@@ -762,8 +762,8 @@ This guide breaks down real 2026 price ranges by app type, the five variables th
     ],
     relatedLinks: [
       {
-        href: "/services/web-applications",
-        label: "Web Applications",
+        href: "/web-app-development",
+        label: "Web App Development",
       },
       {
         href: "/services/saas-development",
@@ -1376,12 +1376,12 @@ This guide compares bundle size, scroll animation capability, React integration,
     ],
     relatedLinks: [
       {
-        href: "/services/nextjs-development",
-        label: "Next.js Development",
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
       },
       {
-        href: "/services/saas-development",
-        label: "SaaS Development",
+        href: "/services/nextjs-development",
+        label: "Next.js Development",
       },
     ],
     relatedBlogPosts: [
@@ -2625,8 +2625,8 @@ This guide covers the seven most common reasons visitors bounce, the exact techn
         label: "Web Applications",
       },
       {
-        href: "/services/landing-pages",
-        label: "Landing Page Design",
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
       },
     ],
     relatedBlogPosts: [
@@ -2759,8 +2759,8 @@ This developer's guide breaks the page into eight sections — hero, problem, so
     ],
     relatedLinks: [
       {
-        href: "/services/landing-pages",
-        label: "Landing Pages",
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
       },
       {
         href: "/services/saas-development",
@@ -3125,8 +3125,8 @@ This guide covers how AI search engines choose citations, the content patterns t
     ],
     relatedLinks: [
       {
-        href: "/services/landing-pages",
-        label: "Landing Page Design",
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
       },
       {
         href: "/services/web-applications",
@@ -3926,7 +3926,7 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
           "No named study we found compares the two directly. Landing pages tend to suit campaigns with one goal. Websites suit visitors who need to explore. Choose based on purpose and traffic source.",
       },
     ],
-    tags: ["Landing Page", "Website", "Startup", "Conversion"],
+    tags: ["Landing Pages", "Website", "Startup", "Conversion"],
     furtherReading: [
       {
         title: "Average Landing Page Conversion Rates",
@@ -4039,7 +4039,7 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
           "Typically hosting, a domain renewal, and optional maintenance or conversion testing. Check the provider's current pricing pages, since plans and prices change.",
       },
     ],
-    tags: ["Landing Page", "Cost", "Pricing", "Startup"],
+    tags: ["Landing Pages", "Cost", "Pricing", "Startup"],
     furtherReading: [
       {
         title: "Landing Page Cost: Pricing Guide",
@@ -4157,7 +4157,7 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
           "It can if URLs change without redirects or content is removed. Plan redirects, keep valuable pages and content, and monitor search performance after launch.",
       },
     ],
-    tags: ["Redesign", "Website", "UX", "Performance"],
+    tags: ["Redesign", "Website", "Web Design", "UX", "Performance"],
     furtherReading: [
       {
         title: "Radical vs. Incremental Redesign",
@@ -4281,7 +4281,7 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
           "Not at launch. Add one when you can publish useful content regularly. An outdated blog can hurt trust more than having none.",
       },
     ],
-    tags: ["Small Business", "Website", "Essentials", "Trust"],
+    tags: ["Small Business", "Website", "Web Design", "Essentials", "Trust"],
     furtherReading: [
       {
         title: "5 Essential Pages Your Small Business Website Needs",
