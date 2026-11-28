@@ -148,8 +148,8 @@ export default function WorkPage() {
             className="text-[15px] max-w-[260px] leading-[1.4] md:text-right"
             style={{ color: "#171717" }}
           >
-            Every project went from concept to production — on time, on budget,
-            and built to convert.
+            Selected projects, each labelled as client work, an internal
+            product, a concept, or open source.
           </p>
         </div>
 

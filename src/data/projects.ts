@@ -9,15 +9,50 @@ import type { Project } from "./types";
 
 export const projects: Project[] = [
   {
+    id: 5,
+    slug: "hotel-lee-platinum",
+    name: "Hotel Lee Platinum",
+    tagline: "A clear, fast website for a hotel in Naroda, Ahmedabad.",
+    metaTitle: "Hotel Lee Platinum | Hotel Website Case Study",
+    metaDescription:
+      "How Meteoric designed and built the website for Hotel Lee Platinum in Naroda, Ahmedabad: a multi-page Next.js site with rooms, hourly rates, location, and local search structured data.",
+    description:
+      "A multi-page website for Hotel Lee Platinum, a hotel in Naroda, Ahmedabad. It covers the room, hourly short-stay rates, amenities, a gallery, the location with an embedded map, and policies, with call, WhatsApp, and directions actions on every page and structured data for search.",
+    liveUrl: "https://hotelleeplatinum.com",
+    liveUrlVerified: true,
+    image: "/hotel-lee-platinum.webp",
+    imageAlt:
+      "Hotel Lee Platinum website home page with the headline 'A clean room on Ring Road, Naroda' and an arch-framed photo of the room",
+    projectType: "Web Design",
+    caseStudySlug: "hotel-lee-platinum",
+    workType: "client",
+    accent: "#1c1917",
+    technology: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "GSAP",
+      "Lenis",
+    ],
+    features: [
+      "Dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies",
+      "Hourly short-stay rate table",
+      "Call, WhatsApp, and directions actions, with a mobile bar that appears after the hero",
+      "Embedded Google map and exact address",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data",
+    ],
+  },
+  {
     id: 1,
     slug: "lete-em-know",
     name: "Let'em Know",
     tagline: "Premium agency site with GSAP animations & smooth scroll.",
     metaTitle: "Let'em Know | Premium Agency Website Case Study",
     metaDescription:
-      "See how Meteoric designed and developed Let'em Know, a modern agency website focused on interaction design, animation, responsive UI, and performance.",
+      "A concept agency website designed and built by Meteoric, focused on interaction design, animation, responsive UI, and performance.",
     description:
-      "A high-performance agency website built for Let'em Know, a Gurgaon-based marketing agency. Features a canvas particle hero, infinite-scroll testimonials, GSAP-powered animations, Lenis smooth scroll, and a Calendly-integrated contact flow — all shipped production-ready. Outcome: Faster load times vs previous site, seamless mobile experience across all breakpoints.",
+      "A concept marketing-agency website designed and built by Meteoric to show what a modern agency site can do. Features a canvas particle hero, infinite-scroll testimonials, GSAP-powered animations, Lenis smooth scroll, and a Calendly-integrated contact flow, responsive across all breakpoints.",
     liveUrl: "https://agency-v2-theta.vercel.app/",
     liveUrlVerified: true,
     image: "/letem-know.webp",
@@ -25,9 +60,16 @@ export const projects: Project[] = [
       "Let'em Know agency website preview with the interactive particle hero section",
     projectType: "Web Design",
     caseStudySlug: "letem-know",
-    workType: "client",
+    workType: "concept",
     accent: "#1c1917",
-    technology: ["React", "GSAP", "Framer Motion", "Lenis", "Tailwind CSS", "Calendly"],
+    technology: [
+      "React",
+      "GSAP",
+      "Framer Motion",
+      "Lenis",
+      "Tailwind CSS",
+      "Calendly",
+    ],
     features: [
       "Canvas particle system hero animation",
       "GSAP-powered scroll animations",
@@ -43,16 +85,16 @@ export const projects: Project[] = [
     tagline: "Build habits. Track streaks. Stay consistent.",
     metaTitle: "Habit Flow | Habit Tracker Web App Case Study",
     metaDescription:
-      "Explore how Meteoric built Habit Flow, a full-stack habit tracking application with authentication, habit management, streaks, analytics, and a modern dashboard.",
+      "Explore how Meteoric is building Habit Flow, a full-stack habit tracking application (in development) with authentication, habit management, streaks, analytics, and a modern dashboard.",
     description:
-      "A full-stack SaaS habit tracking application built for people who want to build better daily routines. Features include streak tracking, weekly analytics, reminder notifications, and a clean dashboard to visualize progress over time. Outcome: Shipped MVP in 3 weeks, validated concept with 200+ beta users.",
+      "A full-stack habit tracking application for people who want to build better daily routines, currently in development as a web app and a mobile app. Features include streak tracking, weekly analytics, reminder notifications, and a clean dashboard to visualize progress over time.",
     liveUrl: "https://habitflow.indevs.in/",
     liveUrlVerified: true,
     image: "/habit-flow.webp",
     imageAlt: "Preview of the Habit Flow habit-tracking web app",
     projectType: "SaaS",
     caseStudySlug: "habit-flow",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
+    workType: "internal",
     accent: "#1c1917",
     technology: ["React", "Node.js", "MongoDB", "Express", "JWT Auth"],
     features: [
@@ -72,16 +114,22 @@ export const projects: Project[] = [
     metaDescription:
       "How Meteoric built MegaBlog: a full-stack blogging platform with React, Appwrite, and TinyMCE, from auth to editorial UX.",
     description:
-      "A premium blog platform built with React 19 and Appwrite backend. Features a rich TinyMCE editor, full CRUD for posts, Redux Toolkit state management, and a dark editorial aesthetic with Framer Motion animations throughout. Outcome: Streamlined content publishing workflow, faster article turnaround for editors.",
+      "A premium blog platform built with React 19 and Appwrite backend. Features a rich TinyMCE editor, full CRUD for posts, Redux Toolkit state management, and a dark editorial aesthetic with Framer Motion animations throughout. A personal project, not a client engagement.",
     liveUrl: "https://megablog.vercel.app/",
     liveUrlVerified: true,
     image: "/megablog.webp",
     imageAlt: "Preview of the MegaBlog editorial publishing platform",
     projectType: "Web App",
     caseStudySlug: "megablog",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
+    workType: "concept",
     accent: "#1c1917",
-    technology: ["React", "Appwrite", "Redux Toolkit", "TinyMCE", "Framer Motion"],
+    technology: [
+      "React",
+      "Appwrite",
+      "Redux Toolkit",
+      "TinyMCE",
+      "Framer Motion",
+    ],
     features: [
       "Rich text editor with TinyMCE",
       "Full CRUD — create, edit, delete posts",
@@ -100,7 +148,8 @@ export const projects: Project[] = [
       "Explore Meteoric's Mobile Preview Simulator, a VS Code extension for previewing responsive web interfaces during development.",
     description:
       "A VS Code extension that helps developers preview responsive mobile layouts without leaving the editor. Built for frontend developers who want faster UI testing workflows with a clean in-editor mobile simulation experience. Verified on the VS Code Marketplace (Sept 2026): 1,000+ installs.",
-    liveUrl: "https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator",
+    liveUrl:
+      "https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator",
     liveUrlVerified: true,
     image: "/mobile-simulator.webp",
     imageAlt:

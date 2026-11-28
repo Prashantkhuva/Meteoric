@@ -11,18 +11,76 @@ import type { CaseStudy } from "./types";
 
 export const caseStudies: CaseStudy[] = [
   {
+    slug: "hotel-lee-platinum",
+    name: "Hotel Lee Platinum",
+    tagline: "A clear, fast website for a hotel in Naroda, Ahmedabad.",
+    projectType: "Web Design",
+    industry: "Hospitality",
+    workType: "client",
+    client: "Hotel Lee Platinum — hotel in Naroda, Ahmedabad",
+    timeline: "October–November 2026",
+    role: "Design, front-end development, and technical SEO",
+    metaTitle: "Hotel Lee Platinum — Hotel Website Case Study",
+    metaDescription:
+      "How Meteoric designed and built the website for Hotel Lee Platinum in Naroda, Ahmedabad, with dedicated pages, hourly rates, call and WhatsApp actions, and structured data.",
+    challenge:
+      "The hotel needed a website that states the essentials clearly — location, the room, hourly rates, check-in and check-out times, and parking — and makes calling or messaging the front desk a single tap, on a phone first.",
+    solution:
+      "A multi-page site with one page for each question a guest has: the room, short stays by the hour, amenities, gallery, location, and policies. Call, WhatsApp, and directions actions sit on every page. The visual direction is a warm, paper-like palette with sentence-case type and restrained motion, and the hourly prices are laid out as a simple rate table.",
+    whatWasBuilt:
+      "A multi-page website with a home page and dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies, plus a sitemap, robots file, web manifest, and llms.txt. It includes an embedded Google map, an hourly rate table, a policy accordion, and a call, WhatsApp, and directions bar that appears on phones after the hero.",
+    productDecisions: [
+      "One page per guest question instead of one long page, so each topic has its own address and title",
+      "Call, WhatsApp, and directions actions repeated across the site, because those are the actions a guest takes to book",
+      "Guest reviews summarised as themes from public Google reviews, with no quotes edited or invented",
+      "Motion respects the reduced-motion preference",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data, with the exact address and map coordinates",
+    ],
+    technicalImplementation:
+      "Built with Next.js (App Router), React, TypeScript, and Tailwind CSS. GSAP and Lenis provide restrained scroll motion. Fonts (Fraunces and Manrope) load through next/font. The site sets security headers and generates its sitemap, robots file, and web manifest from the app router.",
+    features: [
+      "Dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies",
+      "Hourly short-stay rate table",
+      "Call, WhatsApp, and directions actions on every page",
+      "Mobile action bar that appears after the hero",
+      "Embedded Google map and exact address",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data",
+    ],
+    results: [],
+    liveUrl: "https://hotelleeplatinum.com",
+    liveUrlVerified: true,
+    image: "/hotel-lee-platinum.webp",
+    imageAlt:
+      "Hotel Lee Platinum website home page with the headline 'A clean room on Ring Road, Naroda' and an arch-framed photo of the room",
+    gradient: "from-white/[0.04] to-white/[0.01]",
+    accent: "#1c1917",
+    technology: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "GSAP",
+      "Lenis",
+    ],
+    serviceLink: {
+      label: "Website Design & Development",
+      href: "/services/startup-web-development",
+    },
+    relatedProjects: ["lete-em-know", "habit-flow"],
+  },
+  {
     slug: "letem-know",
     name: "Let'em Know",
     tagline: "Premium agency site with GSAP animations & smooth scroll.",
     projectType: "Web Design",
     industry: "Marketing",
-    workType: "client",
-    client: "Let'em Know — Gurgaon-based marketing agency",
+    workType: "concept",
+    client: "Concept project by Meteoric (not a client engagement)",
     timeline: "4 weeks",
     role: "Full-stack development, animation engineering",
     metaTitle: "Let'em Know — Agency Website Case Study",
     metaDescription:
-      "How Meteoric built a high-performance marketing agency website with canvas particle hero, GSAP scroll animations, and Calendly booking flow.",
+      "A concept marketing agency website built by Meteoric with a canvas particle hero, GSAP scroll animations, and a Calendly booking flow.",
     challenge:
       "The project focused on building a modern, responsive marketing website with richer visual interactions and a clearer path from browsing to booking a call.",
     solution:
@@ -47,11 +105,6 @@ export const caseStudies: CaseStudy[] = [
       "Fully responsive across all breakpoints",
     ],
     results: [
-      {
-        metric: "Load Time",
-        value: "Faster",
-        description: "vs previous site",
-      },
       {
         metric: "Mobile",
         value: "Responsive",
@@ -89,17 +142,17 @@ export const caseStudies: CaseStudy[] = [
     name: "Habit Flow",
     tagline: "Build habits. Track streaks. Stay consistent.",
     projectType: "SaaS",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
-    client: "SaaS habit-tracking application",
-    timeline: "3 weeks (MVP)",
+    workType: "internal",
+    client: "Internal product by Meteoric (in development)",
+    timeline: "In development",
     role: "Full-stack development, product strategy",
-    metaTitle: "Habit Flow — Full-Stack SaaS MVP Case Study",
+    metaTitle: "Habit Flow — Full-Stack Habit Tracker Case Study",
     metaDescription:
-      "How Meteoric shipped a full-stack habit tracking SaaS MVP in 3 weeks with streak tracking, analytics, reminders, and 200+ beta users.",
+      "How Meteoric is building Habit Flow, a full-stack habit tracking app with streak tracking, analytics, and reminders, as a web app and a mobile app (in development).",
     challenge:
-      "The project required a production-ready MVP with authentication, persistent data, analytics, and a clean dashboard — shipped quickly enough to test with real users and validate the concept. Habit tracking is a daily-use product: if checking in takes more than a few seconds on a phone, or a streak resets because of a bug, users stop coming back. The MVP therefore had to be fast and reliable on mobile from day one, keep streak logic consistent across devices, and give users enough feedback — progress, streaks, and reminders — to make the habit stick, all within a three-week build.",
+      "The product needs authentication, persistent data, analytics, and a clean dashboard. Habit tracking is a daily-use product: if checking in takes more than a few seconds on a phone, or a streak resets because of a bug, users stop coming back. The product therefore has to be fast and reliable on mobile from day one, keep streak logic consistent across devices, and give users enough feedback — progress, streaks, and reminders — to make the habit stick.",
     solution:
-      "Shipped the core loop first — create habit, check in, track streak — then layered analytics, reminders, and polish on top. Streak tracking and check-in validation run on the server, so a streak is calculated the same way on every device and cannot drift on the client. Stateless JWT authentication lets users move between phone and desktop without server-side sessions. Weekly analytics are computed from stored habit data when the dashboard loads, which kept the data model simple for the MVP. The dashboard was designed mobile-first, because most check-ins happen on a phone.",
+      "The core loop comes first — create habit, check in, track streak — with analytics, reminders, and polish layered on top. Streak tracking and check-in validation run on the server, so a streak is calculated the same way on every device and cannot drift on the client. Stateless JWT authentication lets users move between phone and desktop without server-side sessions. Weekly analytics are computed from stored habit data when the dashboard loads, which kept the data model simple for the MVP. The dashboard was designed mobile-first, because most check-ins happen on a phone.",
     whatWasBuilt:
       "A full-stack SaaS application with user authentication, habit CRUD, daily check-in flow, streak tracking engine, weekly analytics dashboard, and reminder notifications. The backend is a Node.js/Express API with MongoDB persistence. The frontend is a React single-page application with a responsive dashboard.",
     productDecisions: [
@@ -120,18 +173,7 @@ export const caseStudies: CaseStudy[] = [
       "Reminder notifications system",
       "Mobile-responsive dashboard — designed for daily mobile use",
     ],
-    results: [
-      {
-        metric: "Timeline",
-        value: "3 weeks",
-        description: "concept to MVP launch",
-      },
-      {
-        metric: "Beta Users",
-        value: "200+",
-        description: "validated with real users",
-      },
-    ],
+    results: [],
     liveUrl: "https://habitflow.indevs.in/",
     liveUrlVerified: true,
     image: "/habit-flow.webp",
@@ -150,8 +192,8 @@ export const caseStudies: CaseStudy[] = [
     name: "MegaBlog",
     tagline: "A dark editorial blogging platform.",
     projectType: "Web App",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
-    client: "Blog / editorial platform",
+    workType: "concept",
+    client: "Personal project by Meteoric's founder (not a client engagement)",
     timeline: "5 weeks",
     role: "Full-stack development, UI/UX design",
     metaTitle: "MegaBlog — Editorial Blog Platform Case Study",
@@ -181,16 +223,6 @@ export const caseStudies: CaseStudy[] = [
       "Responsive design — readable on all screen sizes",
     ],
     results: [
-      {
-        metric: "Publishing",
-        value: "Hours to minutes",
-        description: "workflow improvement",
-      },
-      {
-        metric: "Turnaround",
-        value: "Faster",
-        description: "article editing cycle",
-      },
       {
         metric: "Tech Stack",
         value: "React 19",
