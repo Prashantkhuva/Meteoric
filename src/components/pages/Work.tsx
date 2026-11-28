@@ -148,8 +148,8 @@ export default function WorkPage() {
             className="text-[15px] max-w-[260px] leading-[1.4] md:text-right"
             style={{ color: "#171717" }}
           >
-            Selected projects, each labelled as client work, an internal
-            product, a concept, or open source.
+            Selected projects, each labelled by type: client work, personal
+            projects, and concepts.
           </p>
         </div>
 

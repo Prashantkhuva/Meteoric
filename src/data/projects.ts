@@ -94,7 +94,7 @@ export const projects: Project[] = [
     imageAlt: "Preview of the Habit Flow habit-tracking web app",
     projectType: "SaaS",
     caseStudySlug: "habit-flow",
-    workType: "internal",
+    workType: "personal",
     accent: "#1c1917",
     technology: ["React", "Node.js", "MongoDB", "Express", "JWT Auth"],
     features: [
@@ -121,7 +121,7 @@ export const projects: Project[] = [
     imageAlt: "Preview of the MegaBlog editorial publishing platform",
     projectType: "Web App",
     caseStudySlug: "megablog",
-    workType: "concept",
+    workType: "personal",
     accent: "#1c1917",
     technology: [
       "React",
@@ -156,7 +156,7 @@ export const projects: Project[] = [
       "Mobile Preview Simulator extension showing a phone frame preview inside VS Code",
     projectType: "Developer Tools",
     caseStudySlug: "mobile-preview-simulator",
-    workType: "internal",
+    workType: "personal",
     accent: "#1c1917",
     technology: [
       "VS Code Extension",
