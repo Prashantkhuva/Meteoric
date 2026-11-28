@@ -13,14 +13,16 @@ const CURRENCIES = [
   { label: "AUD", symbol: "A$" },
 ];
 
-const BASE_USD = 499;
-const OVERRIDES: Record<string, number> = { USD: 499, INR: 29999 };
+// Minimum budget: INR 8,000, other currencies scaled by the same ratio
+// as before (old INR 29,999 -> new 8,000).
+const BASE_USD = 135;
+const OVERRIDES: Record<string, number> = { USD: 135, INR: 8000 };
 const FALLBACK: Record<string, number> = {
-  USD: 499,
-  INR: 29999,
-  EUR: 400,
-  GBP: 350,
-  AUD: 750,
+  USD: 135,
+  INR: 8000,
+  EUR: 110,
+  GBP: 95,
+  AUD: 200,
 };
 
 function formatNum(n: number) {
@@ -60,7 +62,9 @@ function Step3({
         if (!cancelled && data.rates) setRates(data.rates);
       })
       .catch(() => {});
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function getMinPrice(currency: string) {
@@ -128,7 +132,8 @@ function Step3({
                     <span>{c.symbol}</span>
                     <span>{c.label}</span>
                     <span className="ml-auto text-[var(--text-muted)]/40 text-xs">
-                      Min {c.symbol}{formatNum(getMinPrice(c.label))}
+                      Min {c.symbol}
+                      {formatNum(getMinPrice(c.label))}
                     </span>
                   </button>
                 ))}
@@ -181,7 +186,9 @@ function Step3({
           </p>
           <p>
             <span className="text-[var(--text-muted)]">Services: </span>
-            <span className="text-[var(--text-primary)]">{formData.services.join(", ")}</span>
+            <span className="text-[var(--text-primary)]">
+              {formData.services.join(", ")}
+            </span>
           </p>
           {formData.budget && (
             <p>
