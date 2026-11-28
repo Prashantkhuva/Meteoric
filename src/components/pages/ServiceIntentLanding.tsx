@@ -160,6 +160,48 @@ export default function ServiceIntentLanding({
         </div>
       </div>
 
+      {/* Optional checklists (answer-style content for guide-like queries) */}
+      {page.checklists?.map((list, listIdx) => (
+        <section
+          key={list.heading}
+          aria-labelledby={`checklist-${listIdx}`}
+          className="border-t border-[var(--border-color)]"
+        >
+          <div className="max-w-4xl mx-auto px-6 md:px-12 py-16 md:py-20">
+            {sectionLabel(list.label)}
+            <h2
+              id={`checklist-${listIdx}`}
+              className="text-2xl md:text-3xl font-secondary-italic mb-7"
+            >
+              {list.heading}
+            </h2>
+            {list.intro && (
+              <p className="text-[15px] leading-relaxed text-[var(--text-secondary)] mb-6 max-w-2xl">
+                {list.intro}
+              </p>
+            )}
+            <ul className="space-y-3.5">
+              {list.items.map((item, i) => (
+                <li key={item}>
+                  <ScrollReveal
+                    direction="up"
+                    delay={0.05 * i}
+                    className="flex items-start gap-3 text-[15px] leading-relaxed text-[var(--text-secondary)]"
+                  >
+                    <Check
+                      size={16}
+                      className="text-[var(--accent)] mt-1 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </ScrollReveal>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+
       {/* Process */}
       <section
         aria-labelledby="process"

@@ -55,7 +55,7 @@ export function buildOrganizationJsonLd() {
     "@type": ["Organization", "ProfessionalService"],
     "@id": ORG_ID,
     name: organization.name,
-    alternateName: "Meteoric Agency",
+    alternateName: ["Meteoric Agency", "With Meteoric"],
     url: SITE_URL,
     logo: `${SITE_URL}${organization.logo}`,
     image: `${SITE_URL}${organization.image}`,

@@ -392,6 +392,14 @@ export interface InsightRef {
  * Top-level intent landing page (e.g. /saas-mvp-development).
  * Copy lives here — each page keeps its own wording, structure is shared.
  */
+export interface IntentChecklist {
+  /** Small uppercase label above the heading. */
+  label: string;
+  heading: string;
+  intro?: string;
+  items: string[];
+}
+
 export interface ServiceIntentPage {
   /** Root path, e.g. "/saas-mvp-development" — no trailing slash. */
   path: string;
@@ -409,6 +417,8 @@ export interface ServiceIntentPage {
   technologies?: IntentTechnology[];
   fits: string[];
   notFits: string[];
+  /** Optional checklist sections rendered between "what's included" and the process. */
+  checklists?: IntentChecklist[];
   /** Slugs resolved against projects.ts — never free-typed project facts. */
   projectSlugs: string[];
   faqs: Faq[];

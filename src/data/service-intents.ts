@@ -172,6 +172,22 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       "You want a large agency with account managers and workstream layers",
       "The project requires formal enterprise support contracts",
     ],
+    checklists: [
+      {
+        label: "Choosing an agency",
+        heading: "What to ask a Next.js development agency",
+        intro:
+          "Whichever agency you pick, these questions show whether they know how to build with Next.js, not just list it.",
+        items: [
+          "Which rendering mode will each page use (static, server-rendered, or incremental), and why?",
+          "Can they show a live Next.js project and explain where the App Router and Server Components are used?",
+          "How are caching and revalidation handled, so content stays fresh without slowing pages down?",
+          "How will Core Web Vitals be measured after launch, not just on a test run?",
+          "Who owns the repository, hosting account, and domain after handoff?",
+          "If you are moving from another framework or the Pages Router, how is the migration done without losing rankings?",
+        ],
+      },
+    ],
     projectSlugs: ["megablog", "lete-em-know"],
     faqs: [
       {
@@ -273,6 +289,37 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       "The product and offer are still undefined — nothing to anchor copy yet",
       "You need ongoing content production rather than a page build",
     ],
+    checklists: [
+      {
+        label: "The essentials",
+        heading: "What a startup landing page includes",
+        intro:
+          "A startup landing page has one job: explain the product and earn one action. These are the parts that carry it.",
+        items: [
+          "A headline that says what the product is and who it is for",
+          "One primary call to action, repeated where the visitor is ready to act",
+          "Proof: a customer quote, a recognisable logo, a demo, or a result you can verify",
+          "A short how-it-works section in three or four steps",
+          "Answers to the objections visitors raise before acting, such as pricing, security, and switching",
+          "A form or booking link wired to the tool you actually use",
+        ],
+      },
+      {
+        label: "Before you go live",
+        heading: "Launching a startup landing page: pre-launch checklist",
+        intro:
+          "Run through these before you send traffic to the page. Most launch problems are caught here.",
+        items: [
+          "Analytics and the conversion event are installed and firing",
+          "Form submissions reach the inbox or CRM you expect, and a test entry confirms it",
+          "The page is tested on a real phone and a slow connection",
+          "Core Web Vitals pass Google's thresholds: LCP of 2.5 seconds or less, INP of 200 milliseconds or less, CLS of 0.1 or less",
+          "Title, meta description, and social preview image are checked",
+          "The page is indexable, with a correct canonical URL and no stray noindex",
+          "Privacy notice and consent are in place where your audience needs them",
+        ],
+      },
+    ],
     projectSlugs: ["lete-em-know"],
     faqs: [
       {
@@ -312,9 +359,9 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       },
     ],
     insightSlugs: [
+      "landing-page-vs-website-what-startups-need-first",
+      "how-much-does-a-landing-page-cost",
       "high-converting-landing-page-structure-for-saas",
-      "why-visitors-leave-your-website-issues-and-solutions",
-      "how-much-does-a-startup-website-cost",
     ],
     relatedServiceSlug: "landing-pages",
     relatedLink: {
@@ -415,8 +462,8 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       },
     ],
     insightSlugs: [
+      "how-much-does-it-cost-to-build-a-web-app",
       "supabase-vs-firebase-2026-comparison",
-      "mongodb-schema-design-for-saas-billing",
       "the-meteoric-guide-to-choosing-your-tech-stack",
     ],
     relatedServiceSlug: "web-applications",
