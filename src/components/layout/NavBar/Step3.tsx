@@ -13,16 +13,17 @@ const CURRENCIES = [
   { label: "AUD", symbol: "A$" },
 ];
 
-// Minimum budget: INR 8,000, other currencies scaled by the same ratio
-// as before (old INR 29,999 -> new 8,000).
-const BASE_USD = 135;
-const OVERRIDES: Record<string, number> = { USD: 135, INR: 8000 };
+// Minimum budget: USD 150 for international clients; EUR/GBP/AUD are
+// converted from it with the live rate. INR is a fixed local minimum.
+// FALLBACK is only used if the live rate request fails.
+const BASE_USD = 150;
+const OVERRIDES: Record<string, number> = { USD: 150, INR: 8000 };
 const FALLBACK: Record<string, number> = {
-  USD: 135,
+  USD: 150,
   INR: 8000,
-  EUR: 110,
-  GBP: 95,
-  AUD: 200,
+  EUR: 137,
+  GBP: 114,
+  AUD: 226,
 };
 
 function formatNum(n: number) {
