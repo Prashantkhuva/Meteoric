@@ -89,8 +89,9 @@ Meteoric's core technology stack:
 
 - [Case Studies](https://withmeteoric.com/case-studies) — Selected project write-ups with scope, stack, and build notes.
 
-## Blog (32 posts, sorted newest first)
+## Blog (33 posts, sorted newest first)
 
+- [Startup Landing Page Examples: 8 Patterns Worth Copying](https://withmeteoric.com/blog/startup-landing-page-examples-patterns-worth-copying) — 2026-11-28 — Eight real startup and SaaS landing pages, what each showed above the fold in November 2026, and the pattern each is useful for, with sourced guidance on speed and forms.
 - [Landing Page vs Website: What Should a Startup Build First?](https://withmeteoric.com/blog/landing-page-vs-website-what-startups-need-first) — 2026-11-28 — When a startup needs a single focused landing page versus a multi-page website, five questions to decide, and why speed and a clear opening matter for both.
 - [How Much Does a Landing Page Cost? What Drives the Price](https://withmeteoric.com/blog/how-much-does-a-landing-page-cost) — 2026-11-28 — Vendor-published landing page price ranges for DIY, freelancer, and agency builds, the main cost drivers, ongoing costs, and how to compare quotes fairly.
 - [Website Redesign or Fix? How to Decide What to Change First](https://withmeteoric.com/blog/website-redesign-or-fix-what-to-change-first) — 2026-11-28 — When to fix a website versus redesign it, based on Nielsen Norman Group guidance and Core Web Vitals thresholds, with a checklist of what to measure first.

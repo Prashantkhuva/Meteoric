@@ -4339,6 +4339,138 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
       },
     ],
   },
+  {
+    slug: "startup-landing-page-examples-patterns-worth-copying",
+    seoTitle: "Startup Landing Page Examples: 8 Patterns Worth Copying",
+    title: "Startup Landing Page Examples: 8 Patterns Worth Copying",
+    description:
+      "Eight real startup and SaaS landing pages, what each shows above the fold, and the pattern you can borrow for your own page, with sourced guidance.",
+    tagline:
+      "Real pages, what they actually show, and the one pattern each is useful for.",
+    published: "2026-11-28",
+    author: {
+      name: "Prashant Khuva",
+      url: "https://withmeteoric.com/about",
+    },
+    sections: [
+      {
+        heading: "TL;DR",
+        body: "The strongest startup landing pages make three things obvious fast: what the product is, what to do next, and why to trust it. In the eight pages below, the patterns that stand out are an outcome-style headline, one clear action, proof placed close to the hero, honest pricing or a demo, and speed. Copy the pattern, not the page. The examples describe what each page showed in November 2026, and most proof figures are self-reported by the companies, so treat them as examples of how to present proof, not as evidence that the page converts well.",
+      },
+      {
+        heading: "How these examples were chosen",
+        body: "We opened each page and recorded the headline, the main call to action, the proof shown, and whether pricing or a demo appears. We read the page text rather than a rendered screenshot, so where something sits visually is our reading, not a measurement. Pages change often, so check the live page before you rely on a detail. We did not test conversion, so none of these patterns is claimed to lift conversion on its own. We are not affiliated with these companies, and their names belong to their owners.\n\nIf you are earlier in the process, start with our guide to [landing page structure](/blog/high-converting-landing-page-structure-for-saas) and the question of [landing page vs website](/blog/landing-page-vs-website-what-startups-need-first).",
+      },
+      {
+        heading: "1. Notion: a free start next to a sales path",
+        body: 'Notion\'s page led with the headline "A shared brain for your team and agents," with "Get Notion free" as the primary action and "Request a demo" as the second. A set of customer logos appeared on the page.\n\n**The pattern:** offer a self-serve first step and a sales-led path side by side, so a solo user and a buyer each see an action that fits. Keep the primary one visually stronger. One caution: the page also showed a claim of "up to 91% fewer tokens" without a source on the page. Unsourced numbers invite doubt.',
+      },
+      {
+        heading: "2. Stripe: scale as proof",
+        body: 'Stripe\'s headline read "Financial infrastructure to grow your revenue," with "Request an invite" and "Contact sales" as actions. A stats block showed figures such as 135+ currencies and payment methods, US$1.9tn payments volume in 2025, and 99.999% historical uptime, plus named customer testimonials.\n\n**The pattern:** when you have real numbers, show them as a group with a clear label, and pair them with named quotes. A new startup rarely has Stripe\'s scale, but the structure works with smaller true numbers, such as customers served or sites launched, as long as you can stand behind them.',
+      },
+      {
+        heading: "3. Plausible: name the alternative, then show the price",
+        body: 'Plausible\'s headline named the incumbent: "Easy to use and privacy-friendly Google Analytics alternative." The page offered "Start free trial" and "View live demo," and displayed its pricing tiers with a traffic slider.\n\n**The pattern:** if buyers already compare you with a known tool, say so in the headline, and put pricing and a demo on the same page so there is nothing to hunt for. The figures in its proof section (such as paying subscriber counts) are self-reported.',
+      },
+      {
+        heading: "4. Cal.com: pricing on the page, proof lower down",
+        body: 'Cal.com\'s headline described "scheduling infrastructure for absolutely everyone," with "Sign up" and "Talk to sales" as actions. Its plans and prices appeared on the page. Customer stories with specific figures (Deel, Pangea.app, Kiaora) appeared lower on the page.\n\n**The pattern:** showing plans on the landing page removes a common objection. Strong proof is easiest to use when it sits close to the headline, so consider moving your best customer result up.',
+      },
+      {
+        heading: "5. Raycast: a call to action that names the action",
+        body: 'Raycast\'s page used "Download for Mac" as the primary button, with "Install via Homebrew" as the other option. The headline was "Your shortcut to everything."\n\n**The pattern:** a button that says exactly what happens (and for which platform) leaves little room for hesitation. The headline is broad, so the button carries the clarity here. If your headline is vague, make sure the next line says what the product does.',
+      },
+      {
+        heading: "6. Loom: a familiar phrase and one free action",
+        body: 'Loom\'s headline was "One video is worth a thousand words." It offered a single action, "Get Loom for free," with a logo carousel and a line saying millions of people across 400,000 companies choose it.\n\n**The pattern:** a familiar phrase can make a headline land instantly, and one action avoids splitting attention.',
+      },
+      {
+        heading: "7. Calendly: lead each result with one metric",
+        body: 'Calendly\'s page included a section called "Real customers. Real results." Each customer story led with one headline metric. The sign-up options (Google, Microsoft, email) came with a note that no credit card is required.\n\n**The pattern:** pair every testimonial with one concrete outcome and name the customer. One caution: the page offered three sign-up routes and a superlative claim without a source. A single primary action and sourced claims read as more credible.',
+      },
+      {
+        heading: "8. Framer: let the product prove the claim",
+        body: 'Framer\'s headline described "the pro website builder with a world-class design agent," with "Get started for free" as the main action. A performance section showed Core Web Vitals figures labelled "good" (LCP 1.1s, INP 95ms, CLS 0.01).\n\n**The pattern:** if speed or quality is part of your promise, show it in a form visitors can check. Those figures are only useful with a date and a source, which the page did not show, so add both if you copy the idea.',
+      },
+      {
+        heading: "Claims to avoid copying",
+        body: "A few claims on these pages had no source shown on the page: Notion's \"up to 91% fewer tokens,\" Calendly's \"world's #1 scheduling tool,\" and Framer's Core Web Vitals figures without a date. On your own page, link each claim to evidence, or rewrite it as something you can show.",
+      },
+      {
+        heading: "Make sure the page is fast and the form is short",
+        body: "Whatever pattern you pick, keep the page fast. Google's web.dev defines good Core Web Vitals as Largest Contentful Paint of 2.5 seconds or less, Interaction to Next Paint of 200 milliseconds or less, and Cumulative Layout Shift of 0.1 or less, at the 75th percentile of visits.\n\nFor context, Unbounce analysed 41,000 landing pages in Q4 2024 and reported a median conversion rate of about 6.6% across industries. It is data from Unbounce's own platform, so use it as a reference point, not a target.\n\nFor forms, Baymard Institute's 2024 checkout research found an average of 11.3 form fields and noted that most checkouts need only eight. That is checkout research, not landing pages, but the lesson transfers by analogy: ask only for what you need.",
+      },
+      {
+        heading: "Turn the patterns into your page",
+        body: "A practical way to use this: pick one headline pattern (outcome, familiar phrase, or named alternative), one action, one proof element you can truly back up, and one objection to answer on the page. Then check speed, the form, and your analytics before you send traffic. Our [pre-launch checklist](/startup-landing-page-design) covers the last steps, and the [landing page cost guide](/blog/how-much-does-a-landing-page-cost) explains what drives price.\n\nMeteoric designs and builds startup landing pages. You work directly with the founder, and pricing is quoted per project after a discovery call. See [startup landing page design](/startup-landing-page-design) or [book a free strategy call](/booking).\n\nThis guide is maintained by the [Meteoric](https://withmeteoric.com) team. [About us](/about) · [Contact](/contact) · Editorial review by Prashant Khuva.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What makes a good startup landing page?",
+        answer:
+          "It states what the product is and who it is for, gives one clear next action, shows proof you can back up, and loads quickly. Extra sections matter less than clarity above the fold.",
+      },
+      {
+        question: "How many calls to action should a landing page have?",
+        answer:
+          "One primary action works best for focus, and it can be repeated lower on the page. A secondary option, such as a demo for buyers, can sit beside it as long as the primary one is clearly stronger.",
+      },
+      {
+        question: "Should a landing page show pricing?",
+        answer:
+          "It can remove a common objection. Some of the pages above show plans on the page, and others link to pricing. If your price depends on scope, say how it is quoted and what a visitor can expect.",
+      },
+      {
+        question: "Can I copy these landing pages?",
+        answer:
+          "Copy the underlying pattern, such as a clear headline or proof placed near the top, not the wording, layout, or brand. Your page should reflect your own product, audience, and verified claims.",
+      },
+    ],
+    tags: ["Landing Pages", "Startup", "Conversion", "Web Design"],
+    furtherReading: [
+      {
+        title: "Web Vitals",
+        url: "https://web.dev/articles/vitals",
+        source: "web.dev",
+      },
+      {
+        title: "Average Landing Page Conversion Rates",
+        url: "https://unbounce.com/average-conversion-rates-landing-pages/",
+        source: "Unbounce",
+      },
+      {
+        title: "Checkout Flow: Average Number of Form Fields",
+        url: "https://baymard.com/blog/checkout-flow-average-form-fields",
+        source: "Baymard Institute",
+      },
+    ],
+    relatedLinks: [
+      {
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
+      },
+      {
+        href: "/services/landing-pages",
+        label: "Landing Page Development",
+      },
+    ],
+    relatedBlogPosts: [
+      {
+        slug: "high-converting-landing-page-structure-for-saas",
+        title: "SaaS Landing Page Structure",
+      },
+      {
+        slug: "landing-page-vs-website-what-startups-need-first",
+        title: "Landing Page vs Website",
+      },
+      {
+        slug: "how-much-does-a-landing-page-cost",
+        title: "How Much Does a Landing Page Cost?",
+      },
+    ],
+  },
 ];
 
 export const blogTags: string[] = [

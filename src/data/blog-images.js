@@ -29,6 +29,7 @@ export const slugToImage = {
   "restaurant-local-seo-photography-guide": "/images/blog/blog-restaurant-local-seo.webp",
   "landing-page-vs-website-what-startups-need-first": "/images/blog/blog-landing-vs-website.webp",
   "how-much-does-a-landing-page-cost": "/images/blog/blog-landing-page-cost.webp",
+  "startup-landing-page-examples-patterns-worth-copying": "/images/blog/blog-landing-page.webp",
   "website-redesign-or-fix-what-to-change-first": "/images/blog/blog-redesign-or-fix.webp",
   "what-does-a-small-business-website-need": "/images/blog/blog-web-agency.webp",
 };
