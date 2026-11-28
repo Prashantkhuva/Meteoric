@@ -1,9 +1,5 @@
 import { SITE_URL, SITE_NAME } from "@/lib/seo/config";
-import {
-  organization,
-  founder,
-  founderSameAs,
-} from "@/data/organization";
+import { organization, founder, founderSameAs } from "@/data/organization";
 
 type JsonLd = Record<string, unknown>;
 
@@ -56,11 +52,19 @@ export function serializeJsonLd(data: JsonLd) {
 export function buildOrganizationJsonLd() {
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": ["Organization", "ProfessionalService"],
     "@id": ORG_ID,
     name: organization.name,
     alternateName: "Meteoric Agency",
     url: SITE_URL,
+    serviceType: [
+      "Web Design",
+      "Web Development",
+      "Landing Page Design",
+      "Web Application Development",
+      "SaaS MVP Development",
+      "Website and Mobile App Consulting",
+    ],
     logo: `${SITE_URL}${organization.logo}`,
     image: `${SITE_URL}${organization.image}`,
     description: organization.description,

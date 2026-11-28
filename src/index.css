@@ -52,6 +52,9 @@
   --hero-text-secondary: rgba(255, 255, 255, 0.6);
   --hero-text-muted: rgba(255, 255, 255, 0.55);
   --hero-border: rgba(255, 255, 255, 0.08);
+  /* Hero void matches the three.js scene background/fog (#010405); same in both themes. */
+  --hero-void: #010405;
+  --hero-fg: #ffffff;
 }
 
 [data-theme="dark"] {
@@ -98,7 +101,9 @@ body {
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 html.lenis {
@@ -199,7 +204,9 @@ html.lenis {
   line-height: 1;
   text-align: center;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 .flip-btn:hover {
   opacity: 0.9;
@@ -224,10 +231,11 @@ html.lenis {
 /* ── Card hover transitions ── */
 .gsap-proj-card,
 .gsap-work-card {
-  transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-              box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-              border-color 0.35s ease,
-              background-color 0.35s ease;
+  transition:
+    transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
+    box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease;
 }
 .gsap-proj-card:hover,
 .gsap-work-card:hover {
@@ -236,21 +244,26 @@ html.lenis {
 }
 
 .service-card {
-  transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-              border-color 0.35s ease,
-              background-color 0.35s ease;
+  transition:
+    transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
+    border-color 0.35s ease,
+    background-color 0.35s ease;
 }
 .service-card:hover {
   transform: translateY(-4px);
 }
 
 .svc-mob-card {
-  transition: border-color 0.3s ease, background-color 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease;
 }
 
 /* ── Review card hover ── */
 div[class*="rounded-2xl"][class*="border-white"] {
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 div[class*="rounded-2xl"][class*="border-white"]:hover {
   border-color: var(--border-hover);
@@ -272,26 +285,40 @@ body::after {
 
 /* ── Marquee animations ── */
 @keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes marquee-left {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes marquee-right {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0%); }
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
 }
 
 @utility animate-marquee-left {
-  animation: marquee-left calc(var(--duration-per-set, 20s) * var(--sets, 2)) linear infinite;
+  animation: marquee-left calc(var(--duration-per-set, 20s) * var(--sets, 2))
+    linear infinite;
 }
 
 @utility animate-marquee-right {
-  animation: marquee-right calc(var(--duration-per-set, 20s) * var(--sets, 2)) linear infinite;
+  animation: marquee-right calc(var(--duration-per-set, 20s) * var(--sets, 2))
+    linear infinite;
 }
 
 .marquee {
@@ -305,13 +332,24 @@ body::after {
 
 /* ── Preloader / loading keyframes ── */
 @keyframes preload-glow {
-  0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.92); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 @keyframes preload-sweep {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(320%); }
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
 }
 
 /* ── RouteCurtain wait state (slow nav) ── */
@@ -326,8 +364,12 @@ body::after {
 
 /* ── Grid lines (Atomik Growth style) ── */
 @keyframes grid-line-dash {
-  0% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: -20; }
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -20;
+  }
 }
 
 .grid-line {
@@ -348,8 +390,12 @@ body::after {
   );
 }
 
-.grid-line-v.left { left: 0; }
-.grid-line-v.right { right: 0; }
+.grid-line-v.left {
+  left: 0;
+}
+.grid-line-v.right {
+  right: 0;
+}
 
 .grid-line-h {
   left: 0;
@@ -364,13 +410,16 @@ body::after {
   );
 }
 
-.grid-line-h.top { top: 0; }
-.grid-line-h.bottom { bottom: 0; }
+.grid-line-h.top {
+  top: 0;
+}
+.grid-line-h.bottom {
+  bottom: 0;
+}
 
 .grid-line-animated {
   animation: grid-line-dash 1s linear infinite;
 }
-
 
 .gsap-work-img,
 .gsap-proj-img {
@@ -463,7 +512,10 @@ body:has(#home) header img[src$="-black.svg"] {
   }
   .split-line,
   .split-word,
-  .gsap-word, .gsap-head-word, .gsap-proc-word, .gsap-card,
+  .gsap-word,
+  .gsap-head-word,
+  .gsap-proc-word,
+  .gsap-card,
   .stat-item {
     opacity: 1 !important;
     transform: none !important;
@@ -481,7 +533,9 @@ body:has(#home) header img[src$="-black.svg"] {
   canvas[aria-hidden="true"] {
     display: none !important;
   }
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

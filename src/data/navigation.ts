@@ -11,7 +11,6 @@ export const headerNavLinks: NavLink[] = [
   { label: "Services", to: "/services" },
   { label: "About", to: "/about" },
   { label: "Blog", to: "/blog" },
-  { label: "Case Studies", to: "/case-studies" },
   { label: "Contact", to: "/contact" },
 ];
 
@@ -20,18 +19,22 @@ export const footerColumns: FooterLinkColumn[] = [
     heading: "Services",
     links: [
       { label: "Landing Pages", to: "/services/landing-pages" },
-      { label: "SaaS Development", to: "/services/saas-development" },
+      { label: "Website Development", to: "/services/startup-web-development" },
       { label: "Web Apps", to: "/services/web-applications" },
-      { label: "Full-Stack", to: "/services/nextjs-development" },
+      { label: "SaaS Development", to: "/services/saas-development" },
+      { label: "Next.js Development", to: "/services/nextjs-development" },
     ],
   },
   {
     heading: "Popular Services",
     links: [
-      { label: "SaaS MVP Development", to: "/saas-mvp-development" },
-      { label: "Next.js Development Agency", to: "/nextjs-development-agency" },
-      { label: "Startup Landing Page Design", to: "/startup-landing-page-design" },
+      {
+        label: "Startup Landing Page Design",
+        to: "/startup-landing-page-design",
+      },
       { label: "Web App Development", to: "/web-app-development" },
+      { label: "Next.js Development Agency", to: "/nextjs-development-agency" },
+      { label: "SaaS MVP Development", to: "/saas-mvp-development" },
     ],
   },
   {

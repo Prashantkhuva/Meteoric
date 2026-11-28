@@ -10,7 +10,7 @@ const Logo = memo(function Logo({ className = "", light = false }: LogoProps) {
   return (
     <img
       src={src}
-      alt="Meteoric — software development agency"
+      alt="Meteoric — web design and development agency"
       className={`shrink-0 ${className}`}
       width={90}
       height={22}

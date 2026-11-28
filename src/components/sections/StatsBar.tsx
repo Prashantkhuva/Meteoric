@@ -4,14 +4,16 @@ import { useRef, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { gsap } from "@/lib/gsap-setup";
-import {
-  revealFrom,
-  revealTo,
-  clearRevealClip,
-} from "@/lib/scroll-reveal";
+import { revealFrom, revealTo, clearRevealClip } from "@/lib/scroll-reveal";
 import siteStats from "@/data/site-stats";
 
-function AnimatedNumber({ target, inView }: { target: string; inView: boolean }) {
+function AnimatedNumber({
+  target,
+  inView,
+}: {
+  target: string;
+  inView: boolean;
+}) {
   const [display, setDisplay] = useState(() => {
     const numeric = parseInt(target.replace(/\D/g, ""), 10);
     return isNaN(numeric) ? target : "0";
@@ -59,17 +61,13 @@ export default function StatsBar({ strip = false }: { strip?: boolean }) {
     if (!inView || !ref.current) return;
     if (!document.documentElement.hasAttribute("data-reveal")) return;
     const items = ref.current.querySelectorAll(".stat-item");
-    gsap.fromTo(
-      items,
-      revealFrom("up"),
-      {
-        ...revealTo,
-        stagger: 0.1,
-        duration: 0.7,
-        ease: "power3.out",
-        onComplete: () => clearRevealClip(items),
-      },
-    );
+    gsap.fromTo(items, revealFrom("up"), {
+      ...revealTo,
+      stagger: 0.1,
+      duration: 0.7,
+      ease: "power3.out",
+      onComplete: () => clearRevealClip(items),
+    });
   }, [inView]);
 
   if (strip) {
@@ -101,7 +99,7 @@ export default function StatsBar({ strip = false }: { strip?: boolean }) {
               >
                 <span
                   className="text-[16px] font-semibold tracking-tight whitespace-nowrap leading-none"
-                  style={{ color: "#ffffff" }}
+                  style={{ color: "var(--hero-fg)" }}
                 >
                   <AnimatedNumber target={stat.value} inView={inView} />
                 </span>
@@ -120,7 +118,11 @@ export default function StatsBar({ strip = false }: { strip?: boolean }) {
   }
 
   return (
-    <section ref={ref} className="relative py-20 sm:py-28 overflow-hidden" style={{ background: "var(--hero-bg)" }}>
+    <section
+      ref={ref}
+      className="relative py-20 sm:py-28 overflow-hidden"
+      style={{ background: "var(--hero-bg)" }}
+    >
       {/* Earth background */}
       <div className="absolute inset-0 pointer-events-none">
         <Image
@@ -130,7 +132,13 @@ export default function StatsBar({ strip = false }: { strip?: boolean }) {
           sizes="100vw"
           className="object-cover opacity-30"
         />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, var(--hero-bg) 0%, transparent 20%, transparent 80%, var(--hero-bg) 100%)" }} />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, var(--hero-bg) 0%, transparent 20%, transparent 80%, var(--hero-bg) 100%)",
+          }}
+        />
       </div>
 
       <div className="relative z-10 mx-auto max-w-5xl px-6 md:px-12">
@@ -147,10 +155,16 @@ export default function StatsBar({ strip = false }: { strip?: boolean }) {
                 } as CSSProperties
               }
             >
-              <div className="text-[clamp(1.25rem,5vw,2.25rem)] font-semibold tracking-tight mb-1.5 whitespace-nowrap" style={{ color: "#ffffff" }}>
+              <div
+                className="text-[clamp(1.25rem,5vw,2.25rem)] font-semibold tracking-tight mb-1.5 whitespace-nowrap"
+                style={{ color: "var(--hero-fg)" }}
+              >
                 <AnimatedNumber target={stat.value} inView={inView} />
               </div>
-              <p className="text-caption uppercase tracking-[0.12em] font-medium" style={{ color: "rgba(255,255,255,0.4)" }}>
+              <p
+                className="text-caption uppercase tracking-[0.12em] font-medium"
+                style={{ color: "rgba(255,255,255,0.4)" }}
+              >
                 {stat.label}
               </p>
             </div>

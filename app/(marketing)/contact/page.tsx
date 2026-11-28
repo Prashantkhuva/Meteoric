@@ -46,7 +46,7 @@ const contactFaqs: Faq[] = [
   {
     question: "What happens after the call?",
     answer:
-      "If the project is a fit, pricing is fixed and agreed after the scoping call, then work runs in 10-day sprint cycles with weekly demos.",
+      "If the project is a fit, reasonable, transparent pricing is agreed after the scoping call, then work runs in short build cycles with regular demos.",
   },
   {
     question: "Can I email instead of booking?",

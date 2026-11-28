@@ -4,11 +4,15 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { projects } from "@/data/projects";
 import { workFaqs } from "@/data/faqs";
 import JsonLd from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd, buildFaqJsonLd, ORG_ID } from "@/lib/seo/jsonLd";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  ORG_ID,
+} from "@/lib/seo/jsonLd";
 
-const pageTitle = "Our Work — Web Design & Development Projects";
+const pageTitle = "Web Design & Development Projects — Live Examples";
 const pageDesc =
-  "See how Meteoric builds SaaS MVPs, dashboards, and full-stack products for startups. Real projects, real code, real outcomes.";
+  "Browse websites, landing pages, and web apps built by Meteoric, with live links, stack details, and the build story behind each project.";
 
 export const metadata = pageMetadata({
   title: pageTitle,
@@ -64,7 +68,10 @@ export default function Work() {
       <JsonLd data={speakableJsonLd} />
       <JsonLd data={creativeWorkSchema} />
       <JsonLd data={faqJsonLd} />
-      <Breadcrumbs items={breadcrumbTrail} containerClassName="max-w-7xl mx-auto px-6 md:px-12" />
+      <Breadcrumbs
+        items={breadcrumbTrail}
+        containerClassName="max-w-7xl mx-auto px-6 md:px-12"
+      />
       <WorkPage />
     </>
   );

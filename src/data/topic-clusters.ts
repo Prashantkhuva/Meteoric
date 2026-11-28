@@ -59,6 +59,20 @@ export const topicClusters: TopicCluster[] = [
     service: { href: "/web-app-development", label: "Web app development" },
   },
   {
+    id: "landing-pages-websites",
+    name: "Landing pages and websites for startups and small businesses",
+    hub: "landing-page-vs-website-what-startups-need-first",
+    members: [
+      "how-much-does-a-landing-page-cost",
+      "website-redesign-or-fix-what-to-change-first",
+      "what-does-a-small-business-website-need",
+    ],
+    service: {
+      href: "/startup-landing-page-design",
+      label: "Startup landing page design",
+    },
+  },
+  {
     id: "startup-seo",
     name: "SEO and AI search for startups",
     hub: "startup-seo-on-a-budget-what-to-do-first",

@@ -17,7 +17,7 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       "Hire a founder-led SaaS MVP developer — scope the product, build auth, billing, and dashboards, and ship a launch-ready MVP with a dedicated builder.",
     h1: "Hire a SaaS MVP developer to prove your product",
     directAnswer:
-      "Meteoric is a founder-led SaaS MVP development studio. One engineer scopes your core features, designs the product, builds auth, billing, dashboards, and APIs, and ships a production-ready MVP — most focused MVPs run on a 3–6 week timeline.",
+      "Meteoric is a founder-led SaaS MVP development studio. One engineer scopes your core features, designs the product, builds auth, billing, dashboards, and APIs, and ships a production-ready MVP — with a timeline agreed after a discovery call.",
     whoFor: [
       "Pre-seed and seed founders turning an idea into a first working product",
       "Technical founders who want a design and build partner for version one",
@@ -42,8 +42,8 @@ export const serviceIntentPages: ServiceIntentPage[] = [
         desc: "Screens designed around signup, the core action, and the dashboard — reviewed and locked with you before the build.",
       },
       {
-        title: "Build in sprints",
-        desc: "10-day sprint cycles with weekly demos, so you are clicking through working software the whole way.",
+        title: "Build in short cycles",
+        desc: "short build cycles with regular demos, so you are clicking through working software the whole way.",
       },
       {
         title: "Launch and iterate",
@@ -60,9 +60,9 @@ export const serviceIntentPages: ServiceIntentPage[] = [
     ],
     fits: [
       "You need one clear first version to put in front of users or investors",
-      "The initial scope can be decided in days, not months",
+      "The initial scope can be decided quickly, without a long planning phase",
       "You want to work directly with the engineer building the product",
-      "A fixed-scope project with a defined starting point works for you",
+      "A clearly scoped project with a defined starting point works for you",
     ],
     notFits: [
       "You need a large multi-team programme with formal procurement",
@@ -95,7 +95,7 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       {
         question: "How do I get a timeline and price for my MVP?",
         answer:
-          "Book the free strategy call. Scope is confirmed together, then you receive a fixed project fee and a start date before any work begins — no hourly billing surprises within the agreed scope.",
+          "Book the free strategy call. Scope is confirmed together, then you receive reasonable, transparent pricing and a start date, agreed after the discovery call and before any work begins — no hourly billing surprises within the agreed scope.",
       },
     ],
     insightSlugs: [
@@ -145,8 +145,8 @@ export const serviceIntentPages: ServiceIntentPage[] = [
         desc: "Design direction turned into reusable components and pages, with responsive behavior defined at every breakpoint.",
       },
       {
-        title: "Build in sprints",
-        desc: "10-day sprints with weekly demos — you review real URLs in the browser throughout the project.",
+        title: "Build in short cycles",
+        desc: "short build cycles with regular demos — you review real URLs in the browser throughout the project.",
       },
       {
         title: "Launch and hardening",
@@ -217,9 +217,9 @@ export const serviceIntentPages: ServiceIntentPage[] = [
   {
     path: "/startup-landing-page-design",
     topic: "startup landing page design",
-    metadataTitle: "Startup Landing Page Design for Launch",
+    metadataTitle: "Startup Landing Page Design & Development",
     metadataDescription:
-      "Founder-led landing page design for startups — one fast page that explains your product, earns trust, and gives visitors a single clear action.",
+      "Landing pages for startups that explain your product in seconds, build trust, and drive one clear action. Designed and built by the founder, not a sales team.",
     h1: "Landing page design for startups launching a product",
     directAnswer:
       "Meteoric designs and builds startup landing pages: one focused page that explains the product, shows proof, and gives visitors a single clear action. Designed and coded by the founder of the studio, so what you approve is what ships.",
@@ -300,11 +300,21 @@ export const serviceIntentPages: ServiceIntentPage[] = [
         answer:
           "Post-launch support covers fixes and refinements, and with analytics in place you can see where visitors drop off and decide what to change first.",
       },
+      {
+        question: "What should a startup landing page include?",
+        answer:
+          "A clear headline that says what the product is and who it is for, one primary action, proof such as a customer quote, logo, or demo, a short explanation of how it works, answers to common objections, and a repeated call to action. Everything else competes with that action.",
+      },
+      {
+        question: "How much does a startup landing page cost?",
+        answer:
+          "Pricing is scoped per project and agreed after a discovery call. It depends on the number of sections, custom design and motion, copy support, and integrations. Meteoric keeps pricing reasonable and transparent, with the scope written down before work starts.",
+      },
     ],
     insightSlugs: [
       "high-converting-landing-page-structure-for-saas",
       "why-visitors-leave-your-website-issues-and-solutions",
-      "startup-seo-on-a-budget-what-to-do-first",
+      "how-much-does-a-startup-website-cost",
     ],
     relatedServiceSlug: "landing-pages",
     relatedLink: {
@@ -312,15 +322,15 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       href: "/services/landing-pages",
     },
     ctaLine:
-      "Launching soon? Book a free strategy call and get a page plan — sections, message, and timeline.",
+      "Launching soon? Book a free strategy call and get a page plan — sections, message, and next steps.",
   },
 
   {
     path: "/web-app-development",
     topic: "web app development",
-    metadataTitle: "Web App Development for Startups & SaaS",
+    metadataTitle: "Custom Web App Development for Startups & SaaS",
     metadataDescription:
-      "Meteoric builds custom web apps — dashboards, portals, and full-stack products — with Next.js, Node.js, and Postgres. Founder-led end to end.",
+      "Dashboards, portals, and full-stack web apps built end to end by the founder with Next.js, Node.js, and Postgres. Talk to the person who writes the code.",
     h1: "Web app development for dashboards, portals, and SaaS products",
     directAnswer:
       "Meteoric builds custom web applications end to end: data model, API, frontend, and deployment. Common builds include SaaS dashboards, internal tools, and client portals — engineered by the founder of the studio, not handed down a chain of teams.",
@@ -348,8 +358,8 @@ export const serviceIntentPages: ServiceIntentPage[] = [
         desc: "Core screens wired to the real data shape, reviewed as a click-through flow before full build-out.",
       },
       {
-        title: "Build in sprints",
-        desc: "10-day sprints with weekly demos; features land behind tested APIs so the UI stays stable as scope grows.",
+        title: "Build in short cycles",
+        desc: "short build cycles with regular demos; features land behind tested APIs so the UI stays stable as scope grows.",
       },
       {
         title: "Ship and support",
@@ -368,7 +378,7 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       "The core value of your product lives in an app, not a brochure site",
       "There is a clear first workflow to build and put in users' hands",
       "You want one owner for architecture, UI, and deployment",
-      "A fixed first release followed by iteration suits your timeline",
+      "A clearly defined first release followed by iteration suits your plans",
     ],
     notFits: [
       "The primary product needs to be a native mobile app",
@@ -391,7 +401,7 @@ export const serviceIntentPages: ServiceIntentPage[] = [
       {
         question: "How do integrations with existing systems work?",
         answer:
-          "Integration points are identified during architecture — payments, email providers, analytics, and third-party APIs are mapped before build, then implemented and tested as part of sprints.",
+          "Integration points are identified during architecture — payments, email providers, analytics, and third-party APIs are mapped before build, then implemented and tested during the build.",
       },
       {
         question: "Do you work with an existing backend or database?",

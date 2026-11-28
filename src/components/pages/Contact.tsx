@@ -23,7 +23,7 @@ const nextSteps = [
   },
   {
     title: "3. If it is a fit",
-    desc: "Pricing is fixed and agreed after the scoping call, then work runs in 10-day sprint cycles with weekly demos.",
+    desc: "Reasonable, transparent pricing is agreed after the scoping call, then work runs in short build cycles with regular demos.",
   },
 ];
 
@@ -63,9 +63,7 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
     >
       {/* Hero */}
       <section className="max-w-5xl mx-auto px-6 md:px-12 pt-32 pb-16 md:pb-20">
-        <span
-          className="text-[var(--accent)]/40 uppercase tracking-[0.3em] text-xs font-bold block mb-6"
-        >
+        <span className="text-[var(--accent)]/40 uppercase tracking-[0.3em] text-xs font-bold block mb-6">
           Contact
         </span>
         <h1 className="text-4xl md:text-6xl font-display tracking-tight leading-[1.05] mb-5">
@@ -75,8 +73,8 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
           className="text-base md:text-lg leading-relaxed max-w-2xl mb-8"
           style={{ color: "var(--text-secondary)" }}
         >
-          Book a free short video call or email us directly. We&apos;ll
-          talk through your scope, stack, and timeline — no pressure, straight
+          Book a free short video call or email us directly. We&apos;ll talk
+          through your scope, stack, and timeline — no pressure, straight
           answers.
         </p>
 
@@ -98,7 +96,11 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
             }}
             data-no-magnetic
             className="inline-flex items-center justify-center whitespace-nowrap rounded-full transition-all outline-none cursor-pointer h-11 gap-2 px-6 text-sm font-medium hover:opacity-85"
-            style={{ border: "1px solid var(--border-color)", color: "var(--text-primary)", background: "transparent" }}
+            style={{
+              border: "1px solid var(--border-color)",
+              color: "var(--text-primary)",
+              background: "transparent",
+            }}
           >
             Send an enquiry
           </button>
@@ -116,10 +118,7 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
           </a>
         </div>
 
-        <p
-          className="mt-5 text-sm"
-          style={{ color: "var(--text-muted)" }}
-        >
+        <p className="mt-5 text-sm" style={{ color: "var(--text-muted)" }}>
           Prefer the full booking page?{" "}
           <Link
             href="/booking"
@@ -127,7 +126,11 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
             className="underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
           >
             Open scheduling
-            <ArrowUpRight size={12} className="inline ml-0.5" aria-hidden="true" />
+            <ArrowUpRight
+              size={12}
+              className="inline ml-0.5"
+              aria-hidden="true"
+            />
           </Link>
         </p>
       </section>
@@ -196,7 +199,10 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
                   >
                     {item.desc}
                   </p>
-                  <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
+                  <span
+                    className="text-xs font-mono"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     Read more →
                   </span>
                 </Link>
@@ -278,11 +284,7 @@ export default function Contact({ faqs }: { faqs: Faq[] }) {
           </ScrollReveal>
           <div className="flex flex-wrap gap-x-6 gap-y-4">
             {socialProfiles.map((profile, i) => (
-              <ScrollReveal
-                key={profile.id}
-                direction="up"
-                delay={0.05 * i}
-              >
+              <ScrollReveal key={profile.id} direction="up" delay={0.05 * i}>
                 <a
                   href={profile.url}
                   target="_blank"

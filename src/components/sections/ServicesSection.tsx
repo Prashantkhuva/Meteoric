@@ -7,11 +7,7 @@ import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap-setup";
 import GridLines from "@/components/ui/GridLines";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import useSectionAnimations from "@/hooks/useSectionAnimations";
-import {
-  revealFrom,
-  revealTo,
-  clearRevealClip,
-} from "@/lib/scroll-reveal";
+import { revealFrom, revealTo, clearRevealClip } from "@/lib/scroll-reveal";
 import { homeServiceCards } from "@/data/services";
 import type { HomeServiceCard } from "@/data/types";
 
@@ -82,9 +78,9 @@ function ServiceCard({ service }: { service: HomeServiceCard }) {
         <Image
           src={service.image}
           alt={service.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700"
+          fill
+          sizes="(max-width: 768px) 100vw, 50vw"
+          className="object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/40 to-transparent" />
 
@@ -130,47 +126,39 @@ export default function ServicesSection() {
   const sectionRef = useRef(null);
   const headingRef = useRef(null);
 
-  useSectionAnimations(
-    sectionRef,
-    () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (prefersReduced) return;
+  useSectionAnimations(sectionRef, () => {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReduced) return;
 
-      const split = new SplitText(headingRef.current, {
-        type: "lines",
-        linesClass: "split-line",
-        aria: "manual" as "auto",
+    const split = new SplitText(headingRef.current, {
+      type: "lines",
+      linesClass: "split-line",
+      aria: "manual" as "auto",
+    });
+    gsap.fromTo(split.lines, revealFrom("right"), {
+      ...revealTo,
+      stagger: 0.1,
+      ease: "power3.out",
+      immediateRender: true,
+      onComplete: () => clearRevealClip(split.lines),
+      scrollTrigger: {
+        trigger: headingRef.current,
+        start: "top bottom",
+        toggleActions: "play none reverse none",
+        invalidateOnRefresh: true,
+      },
+    });
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        ScrollTrigger.refresh();
       });
-      gsap.fromTo(
-        split.lines,
-        revealFrom("right"),
-        {
-          ...revealTo,
-          stagger: 0.1,
-          ease: "power3.out",
-          immediateRender: true,
-          onComplete: () => clearRevealClip(split.lines),
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: "top bottom",
-            toggleActions: "play none reverse none",
-            invalidateOnRefresh: true,
-          },
-        },
-      );
-
-      if (document.fonts?.ready) {
-        document.fonts.ready.then(() => {
-          ScrollTrigger.refresh();
-        });
-      }
-      // Cards use <ScrollReveal> (same clip wipe as FAQ/testimonials) — no
-      // per-card GSAP tween here.
-    },
-    [],
-  );
+    }
+    // Cards use <ScrollReveal> (same clip wipe as FAQ/testimonials) — no
+    // per-card GSAP tween here.
+  }, []);
 
   return (
     <section
@@ -188,9 +176,10 @@ export default function ServicesSection() {
           className="pt-16 md:pt-24 max-w-2xl text-[15px] md:text-base leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          Meteoric is a founder-led software development studio that builds SaaS
-          products, web applications, and landing pages for startups. You work
-          directly with the founder, with no account managers in between.
+          Meteoric is a founder-led web design and development studio that
+          builds websites, landing pages, and web apps for startups and growing
+          businesses. You work directly with the founder, with no account
+          managers in between.
         </p>
 
         {/* Header */}

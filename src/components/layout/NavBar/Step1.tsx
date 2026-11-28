@@ -4,7 +4,12 @@ import StepIndicator from "./StepIndicator";
 import type { LeadFormData } from "./StepContent";
 import type { Dispatch, SetStateAction } from "react";
 
-const SERVICES = ["Landing Page", "SaaS Development", "Web Apps", "Full-Stack Development"];
+const SERVICES = [
+  "Landing Page",
+  "Website Design & Development",
+  "Web Apps",
+  "SaaS / MVP",
+];
 
 export interface Step1Props {
   step: number;
@@ -44,7 +49,12 @@ function Step1({ step, setStep, formData, setFormData }: Step1Props) {
             <div
               key={s}
               onClick={() => toggleService(s)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleService(s); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  toggleService(s);
+                }
+              }}
               tabIndex={0}
               role="checkbox"
               aria-checked={formData.services.includes(s)}
@@ -57,10 +67,14 @@ function Step1({ step, setStep, formData, setFormData }: Step1Props) {
               <div className="flex items-center gap-3">
                 <div
                   className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all ${
-                    selected ? "bg-[var(--text-primary)] border-[var(--text-primary)]" : "border-[var(--accent)]/20"
+                    selected
+                      ? "bg-[var(--text-primary)] border-[var(--text-primary)]"
+                      : "border-[var(--accent)]/20"
                   }`}
                 >
-                  {selected && <Check size={10} className="text-[var(--accent-text)]" />}
+                  {selected && (
+                    <Check size={10} className="text-[var(--accent-text)]" />
+                  )}
                 </div>
                 <span className="text-sm font-medium">{s}</span>
               </div>

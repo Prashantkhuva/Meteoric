@@ -160,7 +160,7 @@ export default function Footer() {
               className="text-xs leading-relaxed"
               style={{ color: "var(--footer-muted)" }}
             >
-              Web &amp; Software Development Agency
+              Web Design &amp; Development Agency
             </p>
           </ScrollReveal>
 

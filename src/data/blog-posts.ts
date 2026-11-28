@@ -3857,6 +3857,488 @@ This guide is maintained by the [Meteoric](https://withmeteoric.com) team. [Abou
       },
     ],
   },
+  {
+    slug: "landing-page-vs-website-what-startups-need-first",
+    seoTitle: "Landing Page vs Website: What Startups Need First",
+    title: "Landing Page vs Website: What Should a Startup Build First?",
+    description:
+      "A landing page and a website do different jobs. Learn when a startup needs a single focused page, when it needs a full site, and how to decide.",
+    tagline:
+      "One page for one action, or a site for many — how to choose without overbuilding.",
+    published: "2026-11-28",
+    author: {
+      name: "Prashant Khuva",
+      url: "https://withmeteoric.com/about",
+    },
+    sections: [
+      {
+        heading: "TL;DR",
+        body: "Build a landing page first if you have one product, one audience, and one action you want visitors to take, such as joining a waitlist or booking a call. Build a multi-page website when people need to compare, learn, and trust you before they act, or when you need pages that rank in search for several topics. Many startups start with a landing page and grow it into a site. No named study proves one format always converts better, so the decision comes down to purpose and traffic source, not a rule.",
+      },
+      {
+        heading: "What a landing page does",
+        body: "A **landing page** is a single page built around one goal. It removes the navigation, side paths, and secondary offers that a normal website has, so the visitor sees one message and one action. It is usually where paid ads, launch announcements, and email campaigns send people.\n\nBecause the page has one job, you can measure it clearly: how many visitors took the action. Unbounce analysed 41,000 landing pages and 464 million visitors in Q4 2024 and reported a median conversion rate of about 6.6% across all industries. Treat that as a rough reference point, not a target. Your rate depends on your offer, audience, and traffic quality.",
+      },
+      {
+        heading: "What a website does",
+        body: "A **website** has several pages that serve different questions: what you do, who it is for, how it works, what it costs, who is behind it, and how to contact you. It supports visitors who arrive without a clear intent, such as someone who finds you through search or a referral and wants to look around first.\n\nA website also gives search engines more to rank. Each page can target a different topic. A single landing page can rank for a narrow set of terms, but it cannot cover the range of questions a buyer researches before choosing a provider.",
+      },
+      {
+        heading: "How to decide: five questions",
+        body: "1. **How many things do you sell?** One product or one offer fits a landing page. Several services need a site.\n2. **Where does your traffic come from?** Paid ads and campaigns send intent-specific visitors, which suits a landing page. Organic search and referrals bring people with different questions, which suits a site.\n3. **How much trust does a visitor need?** A free waitlist needs little. A high-value service usually needs an About page, proof, and clear answers.\n4. **How soon do you need something live?** A focused page is faster to design, build, and test than a full site.\n5. **Do you need to rank for many topics?** If search is a main channel, you need more than one page.",
+      },
+      {
+        heading: "Speed matters on both",
+        body: "Whichever you build, page speed affects results. Google's web.dev defines good Core Web Vitals as Largest Contentful Paint of 2.5 seconds or less, Interaction to Next Paint of 200 milliseconds or less, and Cumulative Layout Shift of 0.1 or less, measured at the 75th percentile of visits.\n\nPortent's 2022 study of 100 million pageviews across 20 sites found that B2B lead-generation conversion rates fell as load time rose, from roughly 40% at one second to 29% at three seconds. It is an agency study with its own limits, so use it as a direction rather than an exact promise. The practical lesson is the same: keep the page light, and test on a real phone.",
+      },
+      {
+        heading: "Attention is short, so lead with the point",
+        body: "Nielsen Norman Group's analysis of Microsoft Research data (205,873 pages, published in 2011) found that the first ten seconds of a visit matter most and that average time on a page is under a minute. The data is older, but the lesson holds for both formats: say what you do, who it is for, and what to do next near the top of the page.\n\nA landing page makes this easier because there is nothing else competing for attention. A website needs a clear homepage headline and a navigation that does not bury the main action.",
+      },
+      {
+        heading: "A practical path: start focused, then grow",
+        body: "In our view, the lowest-risk order for most early-stage startups is: launch one landing page that explains the product and collects interest, measure what visitors do, then add pages where the data shows demand. Typical next pages are pricing or plans, a how-it-works page, an About page, and a few pages answering the questions buyers ask most.\n\nIf you already have traffic from several channels, or you sell more than one service, start with a small site instead. Either way, avoid building pages you cannot yet justify. See our guide to [landing page structure](/blog/high-converting-landing-page-structure-for-saas) for what a focused page should contain, and our [website audit checklist](/blog/complete-website-audit-checklist-for-startups) once you have a site to improve.",
+      },
+      {
+        heading: "Where Meteoric can help",
+        body: "Meteoric is a founder-led studio that designs and builds both startup landing pages and websites. You work directly with the person who builds it. Pricing is quoted per project after a discovery call, so you can describe your goal and get a clear recommendation on which format fits. See [startup landing page design](/startup-landing-page-design) or [book a free strategy call](/booking).\n\nThis guide is maintained by the [Meteoric](https://withmeteoric.com) team. [About us](/about) · [Contact](/contact) · Editorial review by Prashant Khuva.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Is a landing page enough for a new startup?",
+        answer:
+          "It can be, if you have one product, one audience, and one action you want visitors to take. It stops being enough when buyers need more information to trust you, or when you want to attract visitors through search across several topics.",
+      },
+      {
+        question: "Can a landing page replace a website?",
+        answer:
+          "For a short time or a single campaign, yes. Long term, a landing page covers one message. A website covers the range of questions buyers research, and gives search engines more pages to rank.",
+      },
+      {
+        question: "Should I build a landing page for each ad campaign?",
+        answer:
+          "It can help, because the page can match the promise made in the ad. Start with one page, measure it, and add variants only when you have enough traffic to learn from the results.",
+      },
+      {
+        question: "Does a landing page convert better than a website?",
+        answer:
+          "No named study we found compares the two directly. Landing pages tend to suit campaigns with one goal. Websites suit visitors who need to explore. Choose based on purpose and traffic source.",
+      },
+    ],
+    tags: ["Landing Page", "Website", "Startup", "Conversion"],
+    furtherReading: [
+      {
+        title: "Average Landing Page Conversion Rates",
+        url: "https://unbounce.com/average-conversion-rates-landing-pages/",
+        source: "Unbounce",
+      },
+      {
+        title: "Web Vitals",
+        url: "https://web.dev/articles/vitals",
+        source: "web.dev",
+      },
+      {
+        title: "Site Speed Is Hurting Everyone's Revenue",
+        url: "https://www.portent.com/blog/analytics/research-site-speed-hurting-everyones-revenue.htm",
+        source: "Portent",
+      },
+      {
+        title: "How Long Do Users Stay on Web Pages?",
+        url: "https://www.nngroup.com/articles/how-long-do-users-stay-on-web-pages/",
+        source: "Nielsen Norman Group",
+      },
+    ],
+    relatedLinks: [
+      {
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
+      },
+      {
+        href: "/services/startup-web-development",
+        label: "Web Development for Startups",
+      },
+    ],
+    relatedBlogPosts: [
+      {
+        slug: "high-converting-landing-page-structure-for-saas",
+        title: "SaaS Landing Page Structure",
+      },
+      {
+        slug: "how-much-does-a-startup-website-cost",
+        title: "How Much Does a Startup Website Cost?",
+      },
+      {
+        slug: "complete-website-audit-checklist-for-startups",
+        title: "Website Audit Checklist: 50-Point Guide",
+      },
+    ],
+  },
+  {
+    slug: "how-much-does-a-landing-page-cost",
+    seoTitle: "How Much Does a Landing Page Cost? What Drives the Price",
+    title: "How Much Does a Landing Page Cost? What Drives the Price",
+    description:
+      "Published landing page price ranges for freelancers, agencies, and DIY builders, what changes the price, and how to compare quotes fairly.",
+    tagline:
+      "Published price ranges, the real cost drivers, and how to compare quotes.",
+    published: "2026-11-28",
+    author: {
+      name: "Prashant Khuva",
+      url: "https://withmeteoric.com/about",
+    },
+    sections: [
+      {
+        heading: "TL;DR",
+        body: "Landing page prices vary widely because the work varies. Landingi, a landing page builder, publishes rough ranges of about $150 to $2,100 per page from freelancers and about $1,100 to $3,000 or more from agencies, with DIY builders costing roughly $20 to $30 a month. These are vendor-published figures, not a quote from Meteoric, and we could not find an independent price survey. Use them to sense-check proposals, then compare quotes by what is included, not by the headline number.",
+      },
+      {
+        heading: "Three ways to get a landing page",
+        body: "**DIY builder.** You use a template-based tool. Landingi lists free plans and paid platforms at roughly $20 to $30 per month in 2026. You do the design, copy, and setup yourself. This fits a quick test, and it gets limited when you want custom design, speed tuning, or integrations.\n\n**Freelancer.** An individual designer or developer builds the page. Landingi's published range is about $150 to $2,100 per project. Quality and reliability vary, so review past work and ask who handles revisions.\n\n**Agency or studio.** A small team or founder-led studio handles design, build, and launch. Landingi's published range is about $1,100 to $3,000 or more per page. Pricing differs by region, team size, and how much strategy and copy is included.",
+      },
+      {
+        heading: "What actually changes the price",
+        body: "Landingi lists scope, design, copywriting, integrations, infrastructure, testing, turnaround, and expertise as the main drivers. In practice, these matter most:\n\n- **Scope and sections.** A short page with a hero, proof, and a form costs less than one with pricing tables, interactive demos, and several forms.\n- **Custom design and motion.** Original design and animation take more time than a template.\n- **Copywriting.** Landingi's figures put copy at roughly $500 to $3,000 per page, and $3,500 to $10,000 or more with top copywriters or agencies. Check whether copy is included or billed separately.\n- **Integrations.** CRM, email tools, scheduling, analytics, and payments each add setup and testing.\n- **Speed and quality work.** Meeting Core Web Vitals targets and testing on real devices takes deliberate effort.\n- **Deadline.** A rushed timeline can raise the price.",
+      },
+      {
+        heading: "Ongoing costs to budget for",
+        body: "The build is not the whole cost. Public pricing pages show the typical recurring items:\n\n- **Hosting.** Vercel's pricing page lists a free Hobby plan and a Pro plan at $20 per month. Check the provider's terms to see which plan fits a commercial site. Cloudflare also offers a free tier for Workers.\n- **Domain.** Namecheap lists .com renewals at $19.98 per year from 1 November 2026, plus a small ICANN fee. Introductory first-year prices are lower, so budget for the renewal price.\n- **Maintenance and optimisation.** Landingi notes this can be close to zero if you handle it yourself, or up to hundreds of dollars a month if you outsource conversion testing.",
+      },
+      {
+        heading: "How to compare quotes fairly",
+        body: "Two quotes with different totals may cover different work. Ask each provider to state:\n\n1. How many sections or screens are included, and how many revision rounds.\n2. Whether design, copy, and development are all included.\n3. Which integrations are set up and tested (forms, email, scheduling, analytics).\n4. What performance target the page is built to meet, and how it is checked.\n5. Who owns the code and design files after launch.\n6. What happens after launch: fixes, changes, and support, and whether they are billed separately.\n\nA clear written scope matters more than a low number. A cheap page that needs a rebuild when it fails to convert is not cheap.",
+      },
+      {
+        heading: "Do you need a landing page or a full site?",
+        body: "If you sell one thing to one audience, a landing page may be all you need today. If visitors need to compare options and learn more before acting, a small website is the better investment. Our guide on [landing page vs website](/blog/landing-page-vs-website-what-startups-need-first) walks through the decision, and our guide to [startup website costs](/blog/how-much-does-a-startup-website-cost) covers larger builds.",
+      },
+      {
+        heading: "How Meteoric prices landing pages",
+        body: "We do not publish a fixed price, because scope changes the work. Pricing is quoted per project after a discovery call. You work directly with the founder who designs and builds the page. To get a quote for your page, see [startup landing page design](/startup-landing-page-design) or [book a free strategy call](/booking).\n\nThis guide is maintained by the [Meteoric](https://withmeteoric.com) team. [About us](/about) · [Contact](/contact) · Editorial review by Prashant Khuva.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How much does a landing page cost?",
+        answer:
+          "Landingi's 2026 guide puts freelancer-built pages at roughly $150 to $2,100 and agency-built pages at roughly $1,100 to $3,000 or more, with DIY builders at about $20 to $30 per month. These are vendor-published ranges, so treat them as rough guidance.",
+      },
+      {
+        question: "Why do landing page quotes vary so much?",
+        answer:
+          "Quotes differ in scope, custom design, copywriting, integrations, performance work, and deadline. Ask each provider what is included before comparing totals.",
+      },
+      {
+        question: "Is a template or DIY builder good enough?",
+        answer:
+          "It can be for a quick test or a simple page. When you need custom design, fast load times, or integrations with your tools, a custom build usually fits better.",
+      },
+      {
+        question: "What ongoing costs come after a landing page launches?",
+        answer:
+          "Typically hosting, a domain renewal, and optional maintenance or conversion testing. Check the provider's current pricing pages, since plans and prices change.",
+      },
+    ],
+    tags: ["Landing Page", "Cost", "Pricing", "Startup"],
+    furtherReading: [
+      {
+        title: "Landing Page Cost: Pricing Guide",
+        url: "https://landingi.com/landing-page/cost/",
+        source: "Landingi",
+      },
+      {
+        title: "Vercel Pricing",
+        url: "https://vercel.com/pricing",
+        source: "Vercel",
+      },
+      {
+        title: ".com Price Change, November 2026",
+        url: "https://www.namecheap.com/support/knowledgebase/article.aspx/10840/2201/com-price-change-november-1-2026/",
+        source: "Namecheap",
+      },
+      {
+        title: "Web Vitals",
+        url: "https://web.dev/articles/vitals",
+        source: "web.dev",
+      },
+      {
+        title: "Cloudflare Plans",
+        url: "https://www.cloudflare.com/plans/",
+        source: "Cloudflare",
+      },
+    ],
+    relatedLinks: [
+      {
+        href: "/startup-landing-page-design",
+        label: "Startup Landing Page Design",
+      },
+      {
+        href: "/services/landing-pages",
+        label: "Landing Page Development",
+      },
+    ],
+    relatedBlogPosts: [
+      {
+        slug: "landing-page-vs-website-what-startups-need-first",
+        title: "Landing Page vs Website",
+      },
+      {
+        slug: "how-much-does-a-startup-website-cost",
+        title: "How Much Does a Startup Website Cost?",
+      },
+      {
+        slug: "how-to-choose-a-web-development-agency",
+        title: "How to Choose a Web Development Agency",
+      },
+    ],
+  },
+  {
+    slug: "website-redesign-or-fix-what-to-change-first",
+    seoTitle: "Website Redesign or Fix? What to Change First",
+    title: "Website Redesign or Fix? How to Decide What to Change First",
+    description:
+      "Should you redesign your website or fix what is broken? Use Nielsen Norman Group guidance and Core Web Vitals to decide, with a simple checklist.",
+    tagline:
+      "Fix first, redesign when the evidence says so — a practical way to decide.",
+    published: "2026-11-28",
+    author: {
+      name: "Prashant Khuva",
+      url: "https://withmeteoric.com/about",
+    },
+    sections: [
+      {
+        heading: "TL;DR",
+        body: "Default to targeted fixes. Nielsen Norman Group advises against radical changes when minimal adjustments will do, and says to redesign only when the data supports it. A full redesign is justified when fixes give diminishing returns, the technology is too outdated to build on, the structure is tangled, conversion is poor across the whole site, or you are far behind competitors. A dated look alone is a weak reason. Measure first, fix the biggest problems, then decide.",
+      },
+      {
+        heading: "Why fixing usually comes first",
+        body: "Nielsen Norman Group's guidance on radical versus incremental redesign (published in 2015, still a widely cited principle) says to avoid radical changes when small adjustments are enough. A redesign is expensive, takes the site through a risky relaunch, and can break things that already work, such as rankings, familiar navigation, and tracked conversion paths.\n\nIncremental fixes are cheaper to test, easier to measure, and easier to reverse. If one fix improves a metric, you keep it. If it does not, you lose little.",
+      },
+      {
+        heading: "Signs a redesign is worth it",
+        body: "NN/g lists situations where a redesign is justified. Translated for a small team:\n\n- **Fixes are no longer helping.** You have improved the obvious problems and results have stopped moving.\n- **The technology is too old.** The platform cannot be made fast, secure, or mobile-friendly without a rebuild.\n- **The structure is tangled.** Pages, navigation, and content have grown without a plan, and adding anything is painful.\n- **Poor conversion across the whole site,** not just one page.\n- **You are far behind competitors** on what customers expect.\n\nNN/g also names weak reasons: the site looks dated, or the team is bored of it. Visitors often prefer what is familiar.",
+      },
+      {
+        heading: "Run these checks before you decide",
+        body: "1. **Performance.** Test your key pages against Google's Core Web Vitals thresholds from web.dev: Largest Contentful Paint of 2.5 seconds or less, Interaction to Next Paint of 200 milliseconds or less, and Cumulative Layout Shift of 0.1 or less. Poor scores often have fixable causes such as oversized images or heavy scripts.\n2. **Mobile.** StatCounter reports that mobile devices made up about 59.9% of worldwide web traffic in October 2026, against 38.5% for desktop. Check your site on a real phone and look at the share of your own visitors on mobile.\n3. **Conversion path.** Find where visitors drop off between landing and acting. Fix the biggest leak first.\n4. **Content.** Check that your headline says what you do and who it is for, and that contact details and proof are easy to find.\n5. **Platform limits.** Note anything you cannot change on your current setup.\n\nOur [website audit checklist](/blog/complete-website-audit-checklist-for-startups) covers these in more detail, and [why visitors leave your website](/blog/why-visitors-leave-your-website-issues-and-solutions) explains common causes.",
+      },
+      {
+        heading: "First impressions are fast, but do not overread them",
+        body: "A 2006 study by researchers at Carleton University, reported by Nature, found that people formed judgements of a web page's visual appeal in as little as 50 milliseconds, and that those quick ratings matched ratings given after longer viewing. It shows the look matters early. It measured visual appeal ratings, not buying decisions, so it does not mean a fresh coat of paint will fix poor conversion.",
+      },
+      {
+        heading: "What small businesses are doing",
+        body: "Clutch's 2025 survey of 406 US small business owners found that 81% had redesigned their website at least once. The same survey reports that 58% planned a redesign or refresh in the next 12 months, and lists speed (53%) and mobile (45%) among the planned improvements. It is a self-reported survey, but it shows that redesigns are normal and that speed and mobile are common reasons.",
+      },
+      {
+        heading: "A simple decision rule",
+        body: "Fix first if the problems are specific and fixable: slow pages, a weak headline, a broken form, a confusing menu. Redesign if the problems are structural: the platform blocks improvement, the architecture is tangled, or the whole site underperforms despite repeated fixes. When in doubt, fix the top three problems, measure for a few weeks, and let the results decide.\n\nIf you want to talk it through, you can discuss your site with Meteoric on a discovery call. Pricing is quoted per project after a discovery call. See our [web development services](/services) or [book a free strategy call](/booking).\n\nThis guide is maintained by the [Meteoric](https://withmeteoric.com) team. [About us](/about) · [Contact](/contact) · Editorial review by Prashant Khuva.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I know if my website needs a redesign?",
+        answer:
+          "Look for structural problems: outdated technology that cannot be made fast or mobile-friendly, a tangled structure, poor conversion site-wide, or being far behind competitors. If problems are specific, such as one slow page or a weak headline, fix them first.",
+      },
+      {
+        question: "Is a dated look a good reason to redesign?",
+        answer:
+          "Nielsen Norman Group treats it as a weak reason on its own. Visitors often prefer familiar designs, so redesign for evidence of problems, not for taste.",
+      },
+      {
+        question: "What are good Core Web Vitals scores?",
+        answer:
+          "Google's web.dev defines good as Largest Contentful Paint of 2.5 seconds or less, Interaction to Next Paint of 200 milliseconds or less, and Cumulative Layout Shift of 0.1 or less, at the 75th percentile of visits.",
+      },
+      {
+        question: "Will a redesign hurt my search rankings?",
+        answer:
+          "It can if URLs change without redirects or content is removed. Plan redirects, keep valuable pages and content, and monitor search performance after launch.",
+      },
+    ],
+    tags: ["Redesign", "Website", "UX", "Performance"],
+    furtherReading: [
+      {
+        title: "Radical vs. Incremental Redesign",
+        url: "https://www.nngroup.com/articles/radical-incremental-redesign/",
+        source: "Nielsen Norman Group",
+      },
+      {
+        title: "Web Vitals",
+        url: "https://web.dev/articles/vitals",
+        source: "web.dev",
+      },
+      {
+        title: "Desktop vs Mobile vs Tablet Market Share",
+        url: "https://gs.statcounter.com/platform-market-share/desktop-mobile-tablet",
+        source: "StatCounter",
+      },
+      {
+        title: "State of Small Business Websites 2025",
+        url: "https://clutch.co/resources/state-of-small-business-websites-2025",
+        source: "Clutch",
+      },
+      {
+        title:
+          "Attention web designers: you have 50 milliseconds to make a good impression",
+        url: "https://www.nature.com/news/2006/060109/full/news060109-13.html",
+        source: "Nature",
+      },
+    ],
+    relatedLinks: [
+      {
+        href: "/services/startup-web-development",
+        label: "Web Development for Startups",
+      },
+      {
+        href: "/services/web-applications",
+        label: "Web Application Development",
+      },
+    ],
+    relatedBlogPosts: [
+      {
+        slug: "complete-website-audit-checklist-for-startups",
+        title: "Website Audit Checklist: 50-Point Guide",
+      },
+      {
+        slug: "why-visitors-leave-your-website-issues-and-solutions",
+        title: "Why Visitors Leave Your Website (2026)",
+      },
+      {
+        slug: "conversion-focused-web-design-beyond-pretty-ui",
+        title: "Conversion-Focused Web Design",
+      },
+    ],
+  },
+  {
+    slug: "what-does-a-small-business-website-need",
+    seoTitle: "What Does a Small Business Website Need? Essential Pages",
+    title:
+      "What Does a Small Business Website Need? Essential Pages and What to Skip",
+    description:
+      "The essential pages and trust signals a small business website needs, backed by SBA and US Chamber guidance, plus what you can safely skip at launch.",
+    tagline:
+      "Start with the essentials that earn trust and enquiries, and skip the rest until you need it.",
+    published: "2026-11-28",
+    author: {
+      name: "Prashant Khuva",
+      url: "https://withmeteoric.com/about",
+    },
+    sections: [
+      {
+        heading: "TL;DR",
+        body: "The U.S. Small Business Administration lists five essential pages: Homepage, About, Products or Services, Contact, and Testimonials. It suggests FAQs, appointment scheduling, and a blog as useful extras. Add consistent business details that match your Google Business Profile, fast mobile pages, and visible proof such as reviews. You can usually skip complex features such as a large blog, a store, or a members area until the basics bring in enquiries.",
+      },
+      {
+        heading: "Do you need a website at all?",
+        body: "Most small businesses now have one. Clutch's 2025 survey of 406 US small business owners found that 83% had a website, up from 64% in 2018. Of the 17% without one, 34% said a website was not relevant to their business and 16% cited cost, down from 26% in 2018.\n\nCustomers also research before they contact you. BrightLocal's 2026 survey of 1,002 US adults found that 97% read online reviews for local businesses and that 54% visit the business website after reading positive reviews. A website is where that visit lands, so it should confirm what the reviews say.",
+      },
+      {
+        heading: "The five essential pages",
+        body: "The SBA's guidance, written by Anita Campbell, names five essential pages:\n\n1. **Homepage.** Say what you do, who you serve, and what to do next.\n2. **About.** Show who is behind the business. Google's guidance on helpful content points to trust as an important quality signal, and an About page with background helps.\n3. **Products or Services.** Describe what you offer in plain language.\n4. **Contact.** Make it easy to reach you. Include the details customers use.\n5. **Testimonials.** Real customer words build trust.\n\nThe US Chamber of Commerce adds location pages if you serve several areas, and legal pages such as privacy and terms.",
+      },
+      {
+        heading: "Helpful extras once the basics work",
+        body: "The SBA lists FAQs, appointment scheduling, and a blog as extras. Add them when you have a reason:\n\n- **FAQs** answer the questions you hear repeatedly, which saves time and reduces hesitation.\n- **Scheduling or booking** helps if customers usually want to book a time.\n- **A blog or case studies** helps if you can publish genuinely useful content regularly. Clutch's survey found that 40% of small business sites named SEO as a top source of leads, and useful content supports that.",
+      },
+      {
+        heading: "Trust signals and local details",
+        body: "Make these easy to find:\n\n- Real photos and a named owner or team.\n- Reviews or testimonials, with permission.\n- Clear contact details, with name, address, and phone matching your Google Business Profile. The US Chamber recommends keeping them consistent.\n- Plain pricing information or a clear way to ask for a quote.\n- Secure, fast pages that work on a phone. StatCounter reports about 59.9% of worldwide web traffic came from mobile in October 2026.",
+      },
+      {
+        heading: "What to skip at launch",
+        body: "You do not need everything on day one. Consider delaying:\n\n- A large blog with no plan to maintain it.\n- An online store, unless selling online is the core of the business.\n- Member areas, chat features, and complex animations.\n- Many near-duplicate pages written only for search.\n\nA smaller site that is clear, fast, and accurate beats a large one that is out of date.",
+      },
+      {
+        heading: "Builder or custom build?",
+        body: "Clutch found that 75% of small business sites use builders such as Wix, Squarespace, WordPress, or Shopify, and 12% use custom code. A builder is a reasonable start for a simple brochure site. A custom build suits you when you need specific design, speed, integrations, or features that templates cannot do. Choose based on what the site must do, and check that you can edit it yourself.",
+      },
+      {
+        heading: "Where Meteoric can help",
+        body: "Meteoric designs and builds websites and landing pages for startups and small businesses. You work directly with the founder. Pricing is quoted per project after a discovery call. If you are deciding what your site needs, see our [web development services](/services) or [book a free strategy call](/booking). For a focused single page, see [landing page design](/startup-landing-page-design).\n\nThis guide is maintained by the [Meteoric](https://withmeteoric.com) team. [About us](/about) · [Contact](/contact) · Editorial review by Prashant Khuva.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What pages should a small business website have?",
+        answer:
+          "The SBA lists Homepage, About, Products or Services, Contact, and Testimonials as the five essential pages. FAQs, scheduling, and a blog are useful extras.",
+      },
+      {
+        question: "Does a small business really need a website?",
+        answer:
+          "Most have one: Clutch's 2025 survey found 83% of US small business owners had a website. Customers also research businesses online before contacting them, so a website helps confirm what your reviews say.",
+      },
+      {
+        question: "Should I use a website builder or hire a developer?",
+        answer:
+          "A builder works for a simple brochure site. Hire a developer when you need custom design, speed, integrations, or features templates cannot provide.",
+      },
+      {
+        question: "Do I need a blog?",
+        answer:
+          "Not at launch. Add one when you can publish useful content regularly. An outdated blog can hurt trust more than having none.",
+      },
+    ],
+    tags: ["Small Business", "Website", "Essentials", "Trust"],
+    furtherReading: [
+      {
+        title: "5 Essential Pages Your Small Business Website Needs",
+        url: "https://www.sba.gov/blog/5-essential-pages-your-small-business-website",
+        source: "U.S. Small Business Administration",
+      },
+      {
+        title: "What to Include on Your Business Website",
+        url: "https://www.uschamber.com/co/run/technology/what-to-include-on-business-websites",
+        source: "U.S. Chamber of Commerce",
+      },
+      {
+        title: "State of Small Business Websites 2025",
+        url: "https://clutch.co/resources/state-of-small-business-websites-2025",
+        source: "Clutch",
+      },
+      {
+        title: "Local Consumer Review Survey",
+        url: "https://www.brightlocal.com/research/local-consumer-review-survey/",
+        source: "BrightLocal",
+      },
+      {
+        title: "Creating Helpful, Reliable, People-First Content",
+        url: "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+        source: "Google Search Central",
+      },
+      {
+        title: "Desktop vs Mobile vs Tablet Market Share",
+        url: "https://gs.statcounter.com/platform-market-share/desktop-mobile-tablet",
+        source: "StatCounter",
+      },
+    ],
+    relatedLinks: [
+      {
+        href: "/services/startup-web-development",
+        label: "Web Development for Startups",
+      },
+      {
+        href: "/startup-landing-page-design",
+        label: "Landing Page Design",
+      },
+    ],
+    relatedBlogPosts: [
+      {
+        slug: "how-much-does-a-startup-website-cost",
+        title: "How Much Does a Startup Website Cost?",
+      },
+      {
+        slug: "how-to-choose-a-web-development-agency",
+        title: "How to Choose a Web Development Agency",
+      },
+      {
+        slug: "cafe-restaurant-website-design-gujarat",
+        title: "Cafe or Restaurant Website Designer in Gujarat",
+      },
+    ],
+  },
 ];
 
 export const blogTags: string[] = [
