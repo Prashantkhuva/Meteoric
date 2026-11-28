@@ -113,7 +113,12 @@ export interface HomeServiceCard {
  * Classification of work. Only set when verified from repository facts —
  * unverified records leave this optional field unset.
  */
-export type WorkType = "client" | "internal" | "concept" | "open-source";
+export type WorkType =
+  | "client"
+  | "internal"
+  | "concept"
+  | "personal"
+  | "open-source";
 
 export interface CaseStudyResult {
   metric: string;

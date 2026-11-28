@@ -76,7 +76,7 @@ Meteoric's core technology stack:
 - Description: High-performance marketing agency site with canvas particle hero, GSAP scroll animations, and Lenis smooth scroll.
 - Technologies: React, GSAP, Tailwind CSS
 
-### Habit Flow — SaaS habit tracker (internal product, in development)
+### Habit Flow — SaaS habit tracker (personal project, in development)
 - URL: https://habitflow.indevs.in/
 - Description: Full-stack habit tracking SaaS with streak tracking, weekly analytics, reminders, and JWT authentication.
 - Technologies: MERN stack, JWT
@@ -86,7 +86,7 @@ Meteoric's core technology stack:
 - Description: Blog platform with TinyMCE rich text editor, Appwrite backend, Redux Toolkit state management, and dark editorial UI.
 - Technologies: React, Appwrite, Redux Toolkit
 
-### Mobile Preview Simulator — VS Code extension
+### Mobile Preview Simulator — VS Code extension (personal project)
 - URL: https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator
 - Description: VS Code extension for previewing responsive mobile layouts without leaving the editor.
 
