@@ -50,16 +50,16 @@ export const projects: Project[] = [
     tagline: "Build habits. Track streaks. Stay consistent.",
     metaTitle: "Habit Flow | Habit Tracker Web App Case Study",
     metaDescription:
-      "Explore how Meteoric built Habit Flow, a full-stack habit tracking application with authentication, habit management, streaks, analytics, and a modern dashboard.",
+      "Explore how Meteoric is building Habit Flow, a full-stack habit tracking application (in development) with authentication, habit management, streaks, analytics, and a modern dashboard.",
     description:
-      "A full-stack SaaS habit tracking application built for people who want to build better daily routines. Features include streak tracking, weekly analytics, reminder notifications, and a clean dashboard to visualize progress over time. Outcome: Shipped MVP in 3 weeks, validated concept with 200+ beta users.",
+      "A full-stack habit tracking application for people who want to build better daily routines, currently in development as a web app and a mobile app. Features include streak tracking, weekly analytics, reminder notifications, and a clean dashboard to visualize progress over time.",
     liveUrl: "https://habitflow.indevs.in/",
     liveUrlVerified: true,
     image: "/habit-flow.webp",
     imageAlt: "Preview of the Habit Flow habit-tracking web app",
     projectType: "SaaS",
     caseStudySlug: "habit-flow",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
+    workType: "internal",
     accent: "#1c1917",
     technology: ["React", "Node.js", "MongoDB", "Express", "JWT Auth"],
     features: [
@@ -79,14 +79,14 @@ export const projects: Project[] = [
     metaDescription:
       "How Meteoric built MegaBlog: a full-stack blogging platform with React, Appwrite, and TinyMCE, from auth to editorial UX.",
     description:
-      "A premium blog platform built with React 19 and Appwrite backend. Features a rich TinyMCE editor, full CRUD for posts, Redux Toolkit state management, and a dark editorial aesthetic with Framer Motion animations throughout. Outcome: Streamlined content publishing workflow, faster article turnaround for editors.",
+      "A premium blog platform built with React 19 and Appwrite backend. Features a rich TinyMCE editor, full CRUD for posts, Redux Toolkit state management, and a dark editorial aesthetic with Framer Motion animations throughout. A personal project, not a client engagement.",
     liveUrl: "https://megablog.vercel.app/",
     liveUrlVerified: true,
     image: "/megablog.webp",
     imageAlt: "Preview of the MegaBlog editorial publishing platform",
     projectType: "Web App",
     caseStudySlug: "megablog",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
+    workType: "concept",
     accent: "#1c1917",
     technology: [
       "React",

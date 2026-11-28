@@ -55,8 +55,8 @@ Meteoric builds production-grade SaaS platforms from MVP to scale — authentica
 ## Portfolio
 
 - [Let'em Know — Premium agency website (concept project)](https://agency-v2-theta.vercel.app/) — A concept marketing agency site built by Meteoric with canvas particle hero, GSAP scroll animations, and Lenis smooth scroll.
-- [Habit Flow — SaaS habit tracker](https://habitflow.indevs.in/) — Full-stack habit tracking SaaS with streak tracking, weekly analytics, reminders, and JWT authentication.
-- [MegaBlog — Editorial blogging platform](https://megablog.vercel.app/) — Blog platform with TinyMCE rich text editor, Appwrite backend, Redux Toolkit state management, and dark editorial UI.
+- [Habit Flow — SaaS habit tracker (internal product, in development)](https://habitflow.indevs.in/) — Full-stack habit tracking app, being built as web and mobile apps, with streak tracking, weekly analytics, reminders, and JWT authentication.
+- [MegaBlog — Editorial blogging platform (personal project)](https://megablog.vercel.app/) — Blog platform with TinyMCE rich text editor, Appwrite backend, Redux Toolkit state management, and dark editorial UI.
 - [Mobile Preview Simulator — VS Code extension](https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator) — VS Code extension for previewing responsive mobile layouts without leaving the editor.
 
 ## Case Studies
@@ -147,7 +147,7 @@ Meteoric builds production-grade SaaS platforms from MVP to scale — authentica
 - [SaaS Development Agency | MVP & Product](https://withmeteoric.com/services/saas-development)
 - [Startup Web Development | Websites & Products](https://withmeteoric.com/services/startup-web-development)
 - [Web Application Development Services | Full-Stack](https://withmeteoric.com/services/web-applications)
-- [Habit Flow — Full-Stack SaaS MVP Case Study](https://withmeteoric.com/work/habit-flow)
+- [Habit Flow — Full-Stack Habit Tracker Case Study](https://withmeteoric.com/work/habit-flow)
 - [Let'em Know — Agency Website Case Study](https://withmeteoric.com/work/lete-em-know)
 - [MegaBlog — Editorial Blog Platform Case Study](https://withmeteoric.com/work/megablog)
 - [Mobile Preview Simulator — VS Code Extension](https://withmeteoric.com/work/mobile-preview-simulator)

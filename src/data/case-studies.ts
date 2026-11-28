@@ -84,17 +84,17 @@ export const caseStudies: CaseStudy[] = [
     name: "Habit Flow",
     tagline: "Build habits. Track streaks. Stay consistent.",
     projectType: "SaaS",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
-    client: "SaaS habit-tracking application",
-    timeline: "3 weeks (MVP)",
+    workType: "internal",
+    client: "Internal product by Meteoric (in development)",
+    timeline: "In development",
     role: "Full-stack development, product strategy",
-    metaTitle: "Habit Flow — Full-Stack SaaS MVP Case Study",
+    metaTitle: "Habit Flow — Full-Stack Habit Tracker Case Study",
     metaDescription:
-      "How Meteoric shipped a full-stack habit tracking SaaS MVP in 3 weeks with streak tracking, analytics, reminders, and 200+ beta users.",
+      "How Meteoric is building Habit Flow, a full-stack habit tracking app with streak tracking, analytics, and reminders, as a web app and a mobile app (in development).",
     challenge:
-      "The project required a production-ready MVP with authentication, persistent data, analytics, and a clean dashboard — shipped quickly enough to test with real users and validate the concept. Habit tracking is a daily-use product: if checking in takes more than a few seconds on a phone, or a streak resets because of a bug, users stop coming back. The MVP therefore had to be fast and reliable on mobile from day one, keep streak logic consistent across devices, and give users enough feedback — progress, streaks, and reminders — to make the habit stick, all within a three-week build.",
+      "The product needs authentication, persistent data, analytics, and a clean dashboard. Habit tracking is a daily-use product: if checking in takes more than a few seconds on a phone, or a streak resets because of a bug, users stop coming back. The product therefore has to be fast and reliable on mobile from day one, keep streak logic consistent across devices, and give users enough feedback — progress, streaks, and reminders — to make the habit stick.",
     solution:
-      "Shipped the core loop first — create habit, check in, track streak — then layered analytics, reminders, and polish on top. Streak tracking and check-in validation run on the server, so a streak is calculated the same way on every device and cannot drift on the client. Stateless JWT authentication lets users move between phone and desktop without server-side sessions. Weekly analytics are computed from stored habit data when the dashboard loads, which kept the data model simple for the MVP. The dashboard was designed mobile-first, because most check-ins happen on a phone.",
+      "The core loop comes first — create habit, check in, track streak — with analytics, reminders, and polish layered on top. Streak tracking and check-in validation run on the server, so a streak is calculated the same way on every device and cannot drift on the client. Stateless JWT authentication lets users move between phone and desktop without server-side sessions. Weekly analytics are computed from stored habit data when the dashboard loads, which kept the data model simple for the MVP. The dashboard was designed mobile-first, because most check-ins happen on a phone.",
     whatWasBuilt:
       "A full-stack SaaS application with user authentication, habit CRUD, daily check-in flow, streak tracking engine, weekly analytics dashboard, and reminder notifications. The backend is a Node.js/Express API with MongoDB persistence. The frontend is a React single-page application with a responsive dashboard.",
     productDecisions: [
@@ -115,18 +115,7 @@ export const caseStudies: CaseStudy[] = [
       "Reminder notifications system",
       "Mobile-responsive dashboard — designed for daily mobile use",
     ],
-    results: [
-      {
-        metric: "Timeline",
-        value: "3 weeks",
-        description: "concept to MVP launch",
-      },
-      {
-        metric: "Beta Users",
-        value: "200+",
-        description: "validated with real users",
-      },
-    ],
+    results: [],
     liveUrl: "https://habitflow.indevs.in/",
     liveUrlVerified: true,
     image: "/habit-flow.webp",
@@ -145,8 +134,8 @@ export const caseStudies: CaseStudy[] = [
     name: "MegaBlog",
     tagline: "A dark editorial blogging platform.",
     projectType: "Web App",
-    // TODO(content): classify — evidence unclear (client | internal | concept).
-    client: "Blog / editorial platform",
+    workType: "concept",
+    client: "Personal project by Meteoric's founder (not a client engagement)",
     timeline: "5 weeks",
     role: "Full-stack development, UI/UX design",
     metaTitle: "MegaBlog — Editorial Blog Platform Case Study",
@@ -176,16 +165,6 @@ export const caseStudies: CaseStudy[] = [
       "Responsive design — readable on all screen sizes",
     ],
     results: [
-      {
-        metric: "Publishing",
-        value: "Hours to minutes",
-        description: "workflow improvement",
-      },
-      {
-        metric: "Turnaround",
-        value: "Faster",
-        description: "article editing cycle",
-      },
       {
         metric: "Tech Stack",
         value: "React 19",

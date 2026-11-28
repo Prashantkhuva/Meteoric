@@ -71,12 +71,12 @@ Meteoric's core technology stack:
 - Description: High-performance marketing agency site with canvas particle hero, GSAP scroll animations, and Lenis smooth scroll.
 - Technologies: React, GSAP, Tailwind CSS
 
-### Habit Flow — SaaS habit tracker
+### Habit Flow — SaaS habit tracker (internal product, in development)
 - URL: https://habitflow.indevs.in/
 - Description: Full-stack habit tracking SaaS with streak tracking, weekly analytics, reminders, and JWT authentication.
 - Technologies: MERN stack, JWT
 
-### MegaBlog — Editorial blogging platform
+### MegaBlog — Editorial blogging platform (personal project)
 - URL: https://megablog.vercel.app/
 - Description: Blog platform with TinyMCE rich text editor, Appwrite backend, Redux Toolkit state management, and dark editorial UI.
 - Technologies: React, Appwrite, Redux Toolkit
@@ -177,7 +177,7 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 - [SaaS Development Agency | MVP & Product](https://withmeteoric.com/services/saas-development)
 - [Startup Web Development | Websites & Products](https://withmeteoric.com/services/startup-web-development)
 - [Web Application Development Services | Full-Stack](https://withmeteoric.com/services/web-applications)
-- [Habit Flow — Full-Stack SaaS MVP Case Study](https://withmeteoric.com/work/habit-flow)
+- [Habit Flow — Full-Stack Habit Tracker Case Study](https://withmeteoric.com/work/habit-flow)
 - [Let'em Know — Agency Website Case Study](https://withmeteoric.com/work/lete-em-know)
 - [MegaBlog — Editorial Blog Platform Case Study](https://withmeteoric.com/work/megablog)
 - [Mobile Preview Simulator — VS Code Extension](https://withmeteoric.com/work/mobile-preview-simulator)
