@@ -16,13 +16,13 @@ export const caseStudies: CaseStudy[] = [
     tagline: "Premium agency site with GSAP animations & smooth scroll.",
     projectType: "Web Design",
     industry: "Marketing",
-    workType: "client",
-    client: "Let'em Know — Gurgaon-based marketing agency",
+    workType: "concept",
+    client: "Concept project by Meteoric (not a client engagement)",
     timeline: "4 weeks",
     role: "Full-stack development, animation engineering",
     metaTitle: "Let'em Know — Agency Website Case Study",
     metaDescription:
-      "How Meteoric built a high-performance marketing agency website with canvas particle hero, GSAP scroll animations, and Calendly booking flow.",
+      "A concept marketing agency website built by Meteoric with a canvas particle hero, GSAP scroll animations, and a Calendly booking flow.",
     challenge:
       "The project focused on building a modern, responsive marketing website with richer visual interactions and a clearer path from browsing to booking a call.",
     solution:
@@ -47,11 +47,6 @@ export const caseStudies: CaseStudy[] = [
       "Fully responsive across all breakpoints",
     ],
     results: [
-      {
-        metric: "Load Time",
-        value: "Faster",
-        description: "vs previous site",
-      },
       {
         metric: "Mobile",
         value: "Responsive",

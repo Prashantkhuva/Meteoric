@@ -15,9 +15,9 @@ export const projects: Project[] = [
     tagline: "Premium agency site with GSAP animations & smooth scroll.",
     metaTitle: "Let'em Know | Premium Agency Website Case Study",
     metaDescription:
-      "See how Meteoric designed and developed Let'em Know, a modern agency website focused on interaction design, animation, responsive UI, and performance.",
+      "A concept agency website designed and built by Meteoric, focused on interaction design, animation, responsive UI, and performance.",
     description:
-      "A high-performance agency website built for Let'em Know, a Gurgaon-based marketing agency. Features a canvas particle hero, infinite-scroll testimonials, GSAP-powered animations, Lenis smooth scroll, and a Calendly-integrated contact flow — all shipped production-ready. Outcome: Faster load times vs previous site, seamless mobile experience across all breakpoints.",
+      "A concept marketing-agency website designed and built by Meteoric to show what a modern agency site can do. Features a canvas particle hero, infinite-scroll testimonials, GSAP-powered animations, Lenis smooth scroll, and a Calendly-integrated contact flow, responsive across all breakpoints.",
     liveUrl: "https://agency-v2-theta.vercel.app/",
     liveUrlVerified: true,
     image: "/letem-know.webp",
@@ -25,9 +25,16 @@ export const projects: Project[] = [
       "Let'em Know agency website preview with the interactive particle hero section",
     projectType: "Web Design",
     caseStudySlug: "letem-know",
-    workType: "client",
+    workType: "concept",
     accent: "#1c1917",
-    technology: ["React", "GSAP", "Framer Motion", "Lenis", "Tailwind CSS", "Calendly"],
+    technology: [
+      "React",
+      "GSAP",
+      "Framer Motion",
+      "Lenis",
+      "Tailwind CSS",
+      "Calendly",
+    ],
     features: [
       "Canvas particle system hero animation",
       "GSAP-powered scroll animations",
@@ -81,7 +88,13 @@ export const projects: Project[] = [
     caseStudySlug: "megablog",
     // TODO(content): classify — evidence unclear (client | internal | concept).
     accent: "#1c1917",
-    technology: ["React", "Appwrite", "Redux Toolkit", "TinyMCE", "Framer Motion"],
+    technology: [
+      "React",
+      "Appwrite",
+      "Redux Toolkit",
+      "TinyMCE",
+      "Framer Motion",
+    ],
     features: [
       "Rich text editor with TinyMCE",
       "Full CRUD — create, edit, delete posts",
@@ -100,7 +113,8 @@ export const projects: Project[] = [
       "Explore Meteoric's Mobile Preview Simulator, a VS Code extension for previewing responsive web interfaces during development.",
     description:
       "A VS Code extension that helps developers preview responsive mobile layouts without leaving the editor. Built for frontend developers who want faster UI testing workflows with a clean in-editor mobile simulation experience. Verified on the VS Code Marketplace (Sept 2026): 1,000+ installs.",
-    liveUrl: "https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator",
+    liveUrl:
+      "https://marketplace.visualstudio.com/items?itemName=Prashantkhuva.mobile-preview-simulator",
     liveUrlVerified: true,
     image: "/mobile-simulator.webp",
     imageAlt:

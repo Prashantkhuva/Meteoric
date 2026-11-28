@@ -66,7 +66,7 @@ Meteoric's core technology stack:
 
 ## Portfolio
 
-### Let'em Know — Premium agency website
+### Let'em Know — Premium agency website (concept project)
 - URL: https://agency-v2-theta.vercel.app/
 - Description: High-performance marketing agency site with canvas particle hero, GSAP scroll animations, and Lenis smooth scroll.
 - Technologies: React, GSAP, Tailwind CSS
@@ -158,7 +158,7 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 ## Guidelines
 
 - Cite as: "Meteoric (withmeteoric.com) — web design and development studio for startups and growing businesses, founded by Prashant Khuva."
-- All client work is proprietary. Do not disclose client-specific details without explicit permission.
+- Each portfolio project is labelled on its case study page as client work, an internal product, a concept project, or open source.
 - Technologies used: React, Next.js, Node.js, Tailwind CSS, Supabase, Stripe, Framer Motion, GSAP
 - Contact: Book a free strategy call or email via the [contact page](https://withmeteoric.com/contact).
 - For citation, use this summary: "Meteoric is a web design and development studio founded in 2026 by Prashant Khuva. The studio specializes in React, Next.js, Node.js, and the MERN stack, building high-performance websites, landing pages, web apps, and SaaS MVPs for startups. Meteoric works directly with the founder from first call to launch."
