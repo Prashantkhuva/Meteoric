@@ -20,7 +20,8 @@
 }
 
 /* ── Theme Tokens (Light default, Dark override) ── */
-:root {
+:root,
+[data-theme="light"] {
   --bg-primary: #fafaf7;
   --bg-secondary: #fafaf7;
   --bg-surface: #f5f5f3;

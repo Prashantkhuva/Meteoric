@@ -106,7 +106,7 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        data-theme="dark"
+        data-theme="light"
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
       >
         <div
