@@ -10,7 +10,7 @@ import { homeFaqs } from "@/data/faqs";
 import { processSteps } from "@/data/process-steps";
 
 const pageDesc =
-  "Meteoric is a founder-led software development studio building SaaS products, web applications, and websites for startups and growing businesses.";
+  "Meteoric is a founder-led web design and development studio building websites, landing pages, and web apps for startups and growing businesses.";
 
 // No `title` here — inherits the site default (SITE_TITLE) from the root layout.
 export const metadata = pageMetadata({
@@ -25,13 +25,12 @@ const breadcrumbJsonLd = buildBreadcrumbJsonLd([{ name: "Home", path: "" }]);
 const speakableJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  name: "Meteoric — Web & Software Development Agency",
+  name: "Meteoric — Web Design & Development Agency",
   speakable: {
     "@type": "SpeakableSpecification",
     cssSelector: [".sr-only", "h1"],
   },
 };
-
 
 const faqSchema = buildFaqJsonLd(homeFaqs);
 
@@ -66,11 +65,6 @@ const navigationSchema = {
         },
         {
           "@type": "SiteNavigationElement",
-          name: "Case Studies",
-          url: `${SITE_URL}/case-studies`,
-        },
-        {
-          "@type": "SiteNavigationElement",
           name: "Contact",
           url: `${SITE_URL}/contact`,
         },
@@ -80,10 +74,10 @@ const navigationSchema = {
 };
 
 const popularServices = [
-  { label: "SaaS MVP Development", to: "/saas-mvp-development" },
-  { label: "Next.js Development Agency", to: "/nextjs-development-agency" },
   { label: "Startup Landing Page Design", to: "/startup-landing-page-design" },
   { label: "Web App Development", to: "/web-app-development" },
+  { label: "Next.js Development Agency", to: "/nextjs-development-agency" },
+  { label: "SaaS MVP Development", to: "/saas-mvp-development" },
 ];
 
 function PopularServices() {
@@ -108,7 +102,7 @@ function PopularServices() {
                 className="text-2xl sm:text-3xl font-normal tracking-[-0.02em]"
                 style={{ color: "var(--text-primary)" }}
               >
-                Start with a proven engagement
+                Start with a focused engagement
               </h2>
             </div>
             <Link
@@ -124,11 +118,7 @@ function PopularServices() {
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {popularServices.map((service, i) => (
             <li key={service.to}>
-              <ScrollReveal
-                direction="up"
-                delay={0.08 * i}
-                className="h-full"
-              >
+              <ScrollReveal direction="up" delay={0.08 * i} className="h-full">
                 <Link
                   href={service.to}
                   className="group relative block h-full rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)]"

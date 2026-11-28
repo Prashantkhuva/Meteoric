@@ -7,7 +7,11 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import JsonLd from "@/components/seo/JsonLd";
 import ScrollReveal from "@/components/ui/ScrollReveal";
-import { buildBreadcrumbJsonLd, buildPersonJsonLd, PERSON_ID } from "@/lib/seo/jsonLd";
+import {
+  buildBreadcrumbJsonLd,
+  buildPersonJsonLd,
+  PERSON_ID,
+} from "@/lib/seo/jsonLd";
 
 const authorData = {
   name: "Prashant Khuva",
@@ -17,8 +21,11 @@ const authorData = {
   longBio:
     "Founder of Meteoric. Full-stack developer specializing in React, Next.js, Node.js, and Supabase. Direct founder involvement — no account managers. He writes here about the work behind those products — SaaS architecture, database design, performance, animation, and the SEO that makes them findable — based on projects actually shipped for startups, not tutorials. Every article is reviewed and verified by hand before it goes live.",
   credentials: [
-    { value: "Founder-led studio", label: "Direct involvement on every project" },
-    { value: "10-day sprint cycle", label: "Average brief-to-ship cadence" },
+    {
+      value: "Founder-led studio",
+      label: "Direct involvement on every project",
+    },
+    { value: "Direct access", label: "Founder on every project" },
     { value: "Next.js + Supabase", label: "Specialized production stack" },
   ],
   social: {
@@ -49,7 +56,7 @@ const socialLinks = [
 function readingTime(post: Article) {
   const words = (post.sections || []).reduce(
     (acc, s) => acc + s.body.split(/\s+/).length,
-    0
+    0,
   );
   return Math.max(1, Math.ceil(words / 200));
 }
@@ -102,11 +109,12 @@ export function generateMetadata() {
 export default function AuthorPage() {
   const authorPosts = blogPosts
     .filter(
-      (post) =>
-        post.author?.name === authorData.name ||
-        !post.author?.name
+      (post) => post.author?.name === authorData.name || !post.author?.name,
     )
-    .sort((a, b) => new Date(b.published).getTime() - new Date(a.published).getTime());
+    .sort(
+      (a, b) =>
+        new Date(b.published).getTime() - new Date(a.published).getTime(),
+    );
 
   const authorJsonLd = buildPersonJsonLd();
 
@@ -121,7 +129,7 @@ export default function AuthorPage() {
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "" },
-    { name: authorData.name, path: "/author/prashant-khuva" }
+    { name: authorData.name, path: "/author/prashant-khuva" },
   ]);
 
   return (
@@ -129,7 +137,13 @@ export default function AuthorPage() {
       <JsonLd data={authorJsonLd} />
       <JsonLd data={profilePageJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <article className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
+      <article
+        className="min-h-screen"
+        style={{
+          background: "var(--bg-primary)",
+          color: "var(--text-primary)",
+        }}
+      >
         <div className="relative max-w-5xl mx-auto px-5 sm:px-6 md:px-12 pt-28 md:pt-32 pb-24 md:pb-32">
           {/* Back link */}
           <div className="mb-10 md:mb-14">
@@ -137,7 +151,9 @@ export default function AuthorPage() {
               href="/blog"
               className="group inline-flex items-center gap-2 min-h-6 text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors duration-200"
             >
-              <span className="group-hover:-translate-x-0.5 transition-transform duration-200">←</span>
+              <span className="group-hover:-translate-x-0.5 transition-transform duration-200">
+                ←
+              </span>
               Back to blog
             </Link>
           </div>
@@ -166,7 +182,10 @@ export default function AuthorPage() {
               {/* Identity */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="w-6 h-px" style={{ background: "var(--border-hover)" }} />
+                  <span
+                    className="w-6 h-px"
+                    style={{ background: "var(--border-hover)" }}
+                  />
                   <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     Author
                   </span>
@@ -178,7 +197,9 @@ export default function AuthorPage() {
 
                 <p className="text-[13px] sm:text-sm text-[var(--text-muted)] mb-4">
                   {authorData.title} at{" "}
-                  <span className="text-[var(--text-secondary)]">{authorData.company}</span>
+                  <span className="text-[var(--text-secondary)]">
+                    {authorData.company}
+                  </span>
                 </p>
 
                 <p className="text-[14px] sm:text-[15px] leading-[1.7] text-[var(--text-secondary)] max-w-xl mb-6">
@@ -219,7 +240,11 @@ export default function AuthorPage() {
               style={{ background: "var(--border-color)" }}
             >
               {authorData.credentials.map((cred) => (
-                <div key={cred.value} className="px-4 py-4 sm:px-5 sm:py-5" style={{ background: "var(--bg-surface)" }}>
+                <div
+                  key={cred.value}
+                  className="px-4 py-4 sm:px-5 sm:py-5"
+                  style={{ background: "var(--bg-surface)" }}
+                >
                   <p className="text-[15px] sm:text-base font-medium leading-snug text-[var(--text-primary)] mb-1">
                     {cred.value}
                   </p>
@@ -232,7 +257,13 @@ export default function AuthorPage() {
           </header>
 
           {/* Divider */}
-          <div className="h-px mb-10 md:mb-14" style={{ background: "linear-gradient(to right, transparent, var(--border-color), transparent)" }} />
+          <div
+            className="h-px mb-10 md:mb-14"
+            style={{
+              background:
+                "linear-gradient(to right, transparent, var(--border-color), transparent)",
+            }}
+          />
 
           {/* Articles section */}
           <section>
@@ -240,7 +271,13 @@ export default function AuthorPage() {
               <h2 className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[var(--text-muted)] whitespace-nowrap">
                 Published Articles
               </h2>
-              <span className="flex-1 h-px" style={{ background: "linear-gradient(to right, var(--border-color), transparent)" }} />
+              <span
+                className="flex-1 h-px"
+                style={{
+                  background:
+                    "linear-gradient(to right, var(--border-color), transparent)",
+                }}
+              />
               <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                 {String(authorPosts.length).padStart(2, "0")}
               </span>
@@ -251,63 +288,72 @@ export default function AuthorPage() {
                 className="rounded-2xl px-5 py-10 text-center ring-1 ring-[var(--border-color)]"
                 style={{ background: "var(--bg-surface)" }}
               >
-                <p className="text-sm text-[var(--text-muted)]">No published articles yet.</p>
+                <p className="text-sm text-[var(--text-muted)]">
+                  No published articles yet.
+                </p>
               </div>
             ) : (
               <div className="space-y-3 sm:space-y-4">
                 {authorPosts.map((post, i) => (
-                  <ScrollReveal key={post.slug} direction="left" delay={0.05 * i}>
+                  <ScrollReveal
+                    key={post.slug}
+                    direction="left"
+                    delay={0.05 * i}
+                  >
                     <Link
                       href={`/blog/${post.slug}`}
-                    className="group flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl ring-1 ring-[var(--border-color)] hover:ring-[var(--border-hover)] hover:shadow-[0_8px_30px_var(--accent-glow)] transition-all duration-500"
-                    style={{ background: "var(--bg-surface)" }}
-                  >
-                    <div
-                      className="relative w-full sm:w-40 md:w-48 shrink-0 aspect-[16/9] sm:aspect-[10/7] rounded-xl overflow-hidden"
-                      style={{ background: "var(--bg-elevated)" }}
+                      className="group flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl ring-1 ring-[var(--border-color)] hover:ring-[var(--border-hover)] hover:shadow-[0_8px_30px_var(--accent-glow)] transition-all duration-500"
+                      style={{ background: "var(--bg-surface)" }}
                     >
-                      <Image
-                        src={postImage(post)}
-                        alt={post.title}
-                        fill
-                        sizes="(max-width: 640px) 100vw, 200px"
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1 flex flex-col">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-[15px] sm:text-lg font-semibold leading-[1.35] text-[var(--text-primary)] transition-opacity duration-300 group-hover:opacity-70">
-                          {post.title}
-                        </h3>
-                        <ArrowUpRight
-                          size={15}
-                          className="shrink-0 mt-1 text-[var(--text-muted)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300"
+                      <div
+                        className="relative w-full sm:w-40 md:w-48 shrink-0 aspect-[16/9] sm:aspect-[10/7] rounded-xl overflow-hidden"
+                        style={{ background: "var(--bg-elevated)" }}
+                      >
+                        <Image
+                          src={postImage(post)}
+                          alt={post.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 200px"
+                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                       </div>
 
-                      <p className="text-[13px] sm:text-sm leading-[1.6] line-clamp-2 text-[var(--text-secondary)] mt-1.5">
-                        {post.description}
-                      </p>
+                      <div className="min-w-0 flex-1 flex flex-col">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="text-[15px] sm:text-lg font-semibold leading-[1.35] text-[var(--text-primary)] transition-opacity duration-300 group-hover:opacity-70">
+                            {post.title}
+                          </h3>
+                          <ArrowUpRight
+                            size={15}
+                            className="shrink-0 mt-1 text-[var(--text-muted)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300"
+                          />
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mt-3 sm:mt-auto sm:pt-4">
-                        <time dateTime={post.published} className="text-[11px] font-mono text-[var(--text-muted)]">
-                          {formatDate(post.published)}
-                        </time>
-                        <span className="w-1 h-1 rounded-full bg-[var(--text-muted)]" />
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                          {readingTime(post)} min read
-                        </span>
-                        {post.tags?.slice(0, 2).map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[10px] font-medium px-2 py-0.5 rounded-full uppercase tracking-wide text-[var(--text-muted)] ring-1 ring-[var(--border-color)]"
+                        <p className="text-[13px] sm:text-sm leading-[1.6] line-clamp-2 text-[var(--text-secondary)] mt-1.5">
+                          {post.description}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mt-3 sm:mt-auto sm:pt-4">
+                          <time
+                            dateTime={post.published}
+                            className="text-[11px] font-mono text-[var(--text-muted)]"
                           >
-                            {tag}
+                            {formatDate(post.published)}
+                          </time>
+                          <span className="w-1 h-1 rounded-full bg-[var(--text-muted)]" />
+                          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                            {readingTime(post)} min read
                           </span>
-                        ))}
+                          {post.tags?.slice(0, 2).map((tag) => (
+                            <span
+                              key={tag}
+                              className="text-[10px] font-medium px-2 py-0.5 rounded-full uppercase tracking-wide text-[var(--text-muted)] ring-1 ring-[var(--border-color)]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    </div>
                     </Link>
                   </ScrollReveal>
                 ))}
@@ -321,7 +367,8 @@ export default function AuthorPage() {
             style={{ borderTop: "1px solid var(--border-color)" }}
           >
             <span className="text-[11px] font-mono text-[var(--text-muted)]">
-              {String(authorPosts.length).padStart(2, "0")} articles by {authorData.name}
+              {String(authorPosts.length).padStart(2, "0")} articles by{" "}
+              {authorData.name}
             </span>
             <a
               href="https://cal.com/prashantkhuva/let-s-build"
@@ -331,7 +378,9 @@ export default function AuthorPage() {
               className="group inline-flex items-center gap-2 min-h-6 text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors duration-200"
             >
               Work with {authorData.name.split(" ")[0]}
-              <span className="group-hover:translate-x-0.5 transition-transform duration-200">→</span>
+              <span className="group-hover:translate-x-0.5 transition-transform duration-200">
+                →
+              </span>
             </a>
           </div>
         </div>

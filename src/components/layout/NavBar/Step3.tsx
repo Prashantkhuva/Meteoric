@@ -13,14 +13,17 @@ const CURRENCIES = [
   { label: "AUD", symbol: "A$" },
 ];
 
-const BASE_USD = 499;
-const OVERRIDES: Record<string, number> = { USD: 499, INR: 29999 };
+// Minimum budget: USD 150 for international clients; EUR/GBP/AUD are
+// converted from it with the live rate. INR is a fixed local minimum.
+// FALLBACK is only used if the live rate request fails.
+const BASE_USD = 150;
+const OVERRIDES: Record<string, number> = { USD: 150, INR: 8000 };
 const FALLBACK: Record<string, number> = {
-  USD: 499,
-  INR: 29999,
-  EUR: 400,
-  GBP: 350,
-  AUD: 750,
+  USD: 150,
+  INR: 8000,
+  EUR: 137,
+  GBP: 114,
+  AUD: 226,
 };
 
 function formatNum(n: number) {
@@ -60,7 +63,9 @@ function Step3({
         if (!cancelled && data.rates) setRates(data.rates);
       })
       .catch(() => {});
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function getMinPrice(currency: string) {
@@ -128,7 +133,8 @@ function Step3({
                     <span>{c.symbol}</span>
                     <span>{c.label}</span>
                     <span className="ml-auto text-[var(--text-muted)]/40 text-xs">
-                      Min {c.symbol}{formatNum(getMinPrice(c.label))}
+                      Min {c.symbol}
+                      {formatNum(getMinPrice(c.label))}
                     </span>
                   </button>
                 ))}
@@ -181,7 +187,9 @@ function Step3({
           </p>
           <p>
             <span className="text-[var(--text-muted)]">Services: </span>
-            <span className="text-[var(--text-primary)]">{formData.services.join(", ")}</span>
+            <span className="text-[var(--text-primary)]">
+              {formData.services.join(", ")}
+            </span>
           </p>
           {formData.budget && (
             <p>

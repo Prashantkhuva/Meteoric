@@ -163,7 +163,8 @@ export default function ServiceLanding({
                 style={{ color: "var(--text-secondary)" }}
               >
                 Book a free strategy call — we&apos;ll scope the work, agree on
-                a timeline, and send fixed pricing. No obligation either way.
+                a timeline, and agree reasonable, transparent pricing. No
+                obligation either way.
               </p>
               <button
                 onClick={openCalModal}

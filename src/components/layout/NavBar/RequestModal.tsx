@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createLead } from "@/lib/actions";
-import TurnstileWidget, { turnstileEnabled } from "@/components/ui/TurnstileWidget";
+import TurnstileWidget, {
+  turnstileEnabled,
+} from "@/components/ui/TurnstileWidget";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import StepContent from "./StepContent";
 import type { LeadFormData } from "./StepContent";
@@ -37,7 +39,9 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
 
   const handleSubmit = async () => {
     if (turnstileEnabled && !cfToken) {
-      setError("Please complete the verification check above, then send again.");
+      setError(
+        "Please complete the verification check above, then send again.",
+      );
       return;
     }
     setSending(true);
@@ -56,7 +60,10 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
 
     // Never show the success screen unless the server confirmed the enquiry was received.
     if (!result?.success) {
-      setError(result?.error || "We could not send your enquiry. Please try again or book a call.");
+      setError(
+        result?.error ||
+          "We could not send your enquiry. Please try again or book a call.",
+      );
       setCfReset((n) => n + 1); // Turnstile tokens are single-use
       setSending(false);
       return;
@@ -99,6 +106,7 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
+        data-theme="dark"
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
       >
         <div
@@ -114,7 +122,11 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
             <h3 id="modal-title" className="text-xl font-bold">
               {step === 0 ? "Get Started" : "Request Services"}
             </h3>
-            <button ref={closeBtnRef} onClick={handleClose} aria-label="Close dialog">
+            <button
+              ref={closeBtnRef}
+              onClick={handleClose}
+              aria-label="Close dialog"
+            >
               <X size={20} />
             </button>
           </div>
@@ -127,7 +139,13 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
               tabIndex={-1}
               autoComplete="off"
               aria-hidden="true"
-              style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+              style={{
+                position: "absolute",
+                left: "-9999px",
+                width: 1,
+                height: 1,
+                opacity: 0,
+              }}
             />
             <StepContent
               step={step}

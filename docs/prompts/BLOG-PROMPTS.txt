@@ -105,7 +105,39 @@ Generate each at **800x500px**, dark theme, save as `.webp` to `public/images/bl
 
 > Dark abstract layered page-render diagram: a stack of translucent wireframe page layers floating in order (server HTML foundation at bottom, metadata and schema panels above, thin light beams scanning upward through all layers like a crawler index beam), white wireframe on deep black background, no text, 4K cinematic
 
+## 21. blog-landing-vs-website.webp
+**Post:** Landing Page vs Website: What Should a Startup Build First?
+**Size: 1200x630**
+
+> Dark abstract split composition in 3D space: on the left a single tall wireframe landing page panel with one glowing call-to-action button at its base, on the right a cluster of five smaller interconnected wireframe site pages linked by thin light lines, a faint fork of light paths between the two representing a decision, glowing white edges on deep black background, minimal architectural blueprint feel, no text, 4K cinematic
+
+## 22. blog-landing-page-cost.webp
+**Post:** How Much Does a Landing Page Cost? What Drives the Price
+**Size: 1200x630**
+
+> Dark abstract visualization of a single translucent wireframe landing page panel floating in space, surrounded by small orbiting wireframe tiles representing design, copy, integrations, and hosting, thin light-weighted scale arcs and soft coin-like discs drifting between the tiles, glowing white edges on deep black background, minimal fintech-tech aesthetic, no text, 4K cinematic
+
+## 23. blog-redesign-or-fix.webp
+**Post:** Website Redesign or Fix? How to Decide What to Change First
+**Size: 1200x630**
+
+> Dark abstract scene of a wireframe web page at the center with one section being carefully repaired by thin light beams while a faint ghost outline of a completely new page layout hovers behind it, a small glowing diagnostic gauge and scan line crossing the page, representing fix versus redesign, white wireframe on deep black background, no text, 4K cinematic
+
+## 24. blog-small-business-website.webp
+**Post:** What Does a Small Business Website Need? Essential Pages and What to Skip
+**Size: 1200x630**
+
+> Dark abstract arrangement of five glowing wireframe page cards in a neat row (homepage, about, services, contact, testimonials) with a few extra faint pages dimmed and set aside at the edge, a small storefront-awning silhouette and map pin hovering above the cards, white wireframe on deep black background, clean minimal aesthetic, no text, 4K cinematic
+
+## 25. service-mvp.webp  (homepage "SaaS & MVPs" card — replaces the duplicated rocket image)
+**Used in:** src/data/services.ts, homeServiceCards[ "SaaS & MVPs" ]
+**Size: 1448x1086 (4:3, same as service-web / service-saas / service-mobile)**
+
+> Dark cinematic black-and-white space scene matching the existing service images: a small modular space-station module being assembled in orbit from a few glowing panels, one panel showing a minimal wireframe dashboard, thin light lines guiding the pieces together, deep black starfield background, a faint planet horizon at the lower right, monochrome grayscale, soft rim lighting, no text, photorealistic, 4K cinematic
+
 ---
 
-**Total: 20 blog images**
+**Total: 24 blog images + 1 service card image**
+
+After generating: save the blog images to `public/images/blog/` and `service-mvp.webp` to `public/images/`, then update `src/data/blog-images.js` (slugToImage) and the `SaaS & MVPs` card in `src/data/services.ts`.
 **Homepage images already exist:** hero-bg.webp, service-web.webp, service-saas.webp, service-mobile.webp, stats-bg.webp, cta-bg.webp

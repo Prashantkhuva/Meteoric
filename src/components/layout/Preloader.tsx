@@ -71,12 +71,16 @@ export default function Preloader({ onDone }: { onDone?: () => void }) {
 
     const progress = { value: 0 };
 
+    // Faster than the original cut: new visitors wait on this overlay before
+    // they can scroll, and most of them leave within seconds.
     const tl = gsap.timeline({
       onComplete: () => {
         gsap.set(overlay, { display: "none" });
         finish();
       },
     });
+    // GSAP ignores timeScale as a constructor option, so set it here.
+    tl.timeScale(1.7);
 
     // soft halo
     tl.to(

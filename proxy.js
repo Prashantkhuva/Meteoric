@@ -8,7 +8,7 @@ function buildCsp(isDev) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
     "img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com",
-    "connect-src 'self' https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://api.razorpay.com https://lumberjack.razorpay.com https://cloudflareinsights.com",
+    "connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://api.razorpay.com https://lumberjack.razorpay.com https://cloudflareinsights.com",
     "frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com https://checkout.razorpay.com https://api.razorpay.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -17,7 +17,10 @@ function buildCsp(isDev) {
   ];
 
   if (isDev) {
-    directives[1] = directives[1].replace("'unsafe-inline'", "'unsafe-inline' 'unsafe-eval'");
+    directives[1] = directives[1].replace(
+      "'unsafe-inline'",
+      "'unsafe-inline' 'unsafe-eval'",
+    );
     directives[1] += " http://localhost:* ws://localhost:*";
     directives[2] += " http://localhost:*";
   }
@@ -51,18 +54,20 @@ export async function proxy(request) {
   }
 
   // 1. Redirect http → https (skip localhost/127.0.0.1 in dev)
-  const isLocalhost = host.includes("localhost") || host.startsWith("127.") || host.startsWith("0.0.0.0");
+  const isLocalhost =
+    host.includes("localhost") ||
+    host.startsWith("127.") ||
+    host.startsWith("0.0.0.0");
   if (request.nextUrl.protocol === "http:" && !isLocalhost) {
-    const url = new URL(
-      `https://${host}${pn}${request.nextUrl.search}`,
-    );
+    const url = new URL(`https://${host}${pn}${request.nextUrl.search}`);
     return Response.redirect(url, 301);
   }
 
   // 2. Redirect www → non-www (skip localhost)
   if (
     (host === "www.withmeteoric.com" || host.startsWith("www.")) &&
-    !pn.startsWith("/api") && !isLocalhost
+    !pn.startsWith("/api") &&
+    !isLocalhost
   ) {
     const url = new URL(
       `https://withmeteoric.com${pn}${request.nextUrl.search}`,

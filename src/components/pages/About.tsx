@@ -38,7 +38,8 @@ const values = [
 
 /** Verified https URL only — placeholders (url: null) never render. */
 const visibleProfiles = founderProfiles.filter(
-  (profile) => typeof profile.url === "string" && profile.url.startsWith("https://"),
+  (profile) =>
+    typeof profile.url === "string" && profile.url.startsWith("https://"),
 );
 
 const glance = [
@@ -60,7 +61,7 @@ const glance = [
   },
   {
     term: "Cadence",
-    definition: "10-day sprint cycles with weekly demos",
+    definition: "short build cycles with regular demos",
   },
   {
     term: "Core stack",
@@ -135,9 +136,7 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
       </section>
 
       {/* Bio + Photo */}
-      <section
-        className="relative max-w-6xl mx-auto px-6 md:px-12 pb-16 md:pb-24"
-      >
+      <section className="relative max-w-6xl mx-auto px-6 md:px-12 pb-16 md:pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-start">
           {/* Photo */}
           <ScrollReveal direction="left" className="relative">
@@ -156,7 +155,11 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
               />
               <div
                 className="absolute bottom-0 left-0 right-0 h-20"
-                style={{ background: "linear-gradient(to top, var(--text-primary) 10%, transparent 100%)", opacity: 0.06 }}
+                style={{
+                  background:
+                    "linear-gradient(to top, var(--text-primary) 10%, transparent 100%)",
+                  opacity: 0.06,
+                }}
               />
             </div>
             <div
@@ -188,7 +191,11 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
             >
               What Meteoric does
             </h2>
-            <ScrollReveal direction="up" className="space-y-4 text-[15px] leading-[1.8]" style={{ color: "var(--text-secondary)" }}>
+            <ScrollReveal
+              direction="up"
+              className="space-y-4 text-[15px] leading-[1.8]"
+              style={{ color: "var(--text-secondary)" }}
+            >
               <p>
                 Meteoric is a{" "}
                 <Link
@@ -207,9 +214,9 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
               <p>
                 It is for founders and small product teams who want to work
                 directly with the engineer building their product — no account
-                managers, no agency layers. Projects run in 10-day sprint
-                cycles with weekly demos and fixed pricing agreed after a
-                scoping call.
+                managers, no agency layers. Projects run in short build cycles
+                with regular demos and reasonable, transparent pricing agreed
+                after a scoping call.
               </p>
               <p>
                 Meteoric was founded in 2026 by{" "}
@@ -218,8 +225,8 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
                 </strong>
                 , a full-stack developer based in India who previously built
                 FullStack Craft. Clients work with Prashant from the first
-                strategy call to the final deploy. Every guide we publish follows
-                our{" "}
+                strategy call to the final deploy. Every guide we publish
+                follows our{" "}
                 <Link
                   href="/editorial-policy"
                   className="underline underline-offset-4 transition-all duration-200"
@@ -386,10 +393,10 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
                 >
                   <path
                     fill="currentColor"
-                  d="M.996 4.248a.75.75 0 0 1 1.281-.53l3.72 3.72 3.72-3.72a.75.75 0 0 1 1.061 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L.996 4.779a.75.75 0 0 1 0-5.331Z"
-                />
-              </svg>
-            </button>
+                    d="M.996 4.248a.75.75 0 0 1 1.281-.53l3.72 3.72 3.72-3.72a.75.75 0 0 1 1.061 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L.996 4.779a.75.75 0 0 1 0-5.331Z"
+                  />
+                </svg>
+              </button>
             </ScrollReveal>
           </div>
         </div>
@@ -499,12 +506,7 @@ export default function AboutPage({ faqs = [] }: { faqs?: Faq[] }) {
                       transform: openFaq === i ? "rotate(45deg)" : "none",
                     }}
                   >
-                    <svg
-                      width="10"
-                      height="10"
-                      viewBox="0 0 10 10"
-                      fill="none"
-                    >
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                       <path
                         d="M5 1v8M1 5h8"
                         stroke="currentColor"

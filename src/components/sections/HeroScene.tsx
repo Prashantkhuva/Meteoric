@@ -507,16 +507,18 @@ function CameraParallax({
   mouse,
   reduced,
   baseY,
+  intensity,
 }: {
   mouse: { current: Mouse };
   reduced: boolean;
   baseY: number;
+  intensity: number;
 }) {
   useFrame((state) => {
     if (reduced) return;
     const next = state.camera.position;
-    next.x += (mouse.current.x * 0.4 - next.x) * 0.04;
-    next.y += (baseY + mouse.current.y * 0.25 - next.y) * 0.04;
+    next.x += (mouse.current.x * 0.4 * intensity - next.x) * 0.04;
+    next.y += (baseY + mouse.current.y * 0.25 * intensity - next.y) * 0.04;
   });
 
   return null;
@@ -567,7 +569,14 @@ function Scene({
         <OrbitalRings reduced={reduced} isMobile={isMobile} />
       </group>
       {!reduced && <Meteors />}
-      <CameraParallax mouse={mouse} reduced={reduced} baseY={baseY} />
+      {/* Phone camera sits at z=14 (desktop z=6), so the same offset moves
+          the planet far less; scale it up so touch and scroll are visible. */}
+      <CameraParallax
+        mouse={mouse}
+        reduced={reduced}
+        baseY={baseY}
+        intensity={isMobile ? 2.5 : 1}
+      />
       <FrameCap fps={30} enabled={isMobile && !reduced} />
       {!isMobile && (
         <EffectComposer>
@@ -620,8 +629,24 @@ export default function HeroScene() {
       mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseRef.current.y = -(e.clientY / window.innerHeight) * 2 + 1;
     };
+    // Phones have no cursor: drag sets the horizontal tilt, scroll sets the
+    // vertical one, so the planet reacts to both like it does to the mouse.
+    const handleTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) mouseRef.current.x = (t.clientX / window.innerWidth) * 2 - 1;
+    };
+    const handleScroll = () => {
+      const progress = Math.min(window.scrollY / window.innerHeight, 1);
+      mouseRef.current.y = -progress * 2;
+    };
     window.addEventListener("mousemove", handleMouse);
-    return () => window.removeEventListener("mousemove", handleMouse);
+    window.addEventListener("touchmove", handleTouch, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouse);
+      window.removeEventListener("touchmove", handleTouch);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   const baseY = isMobile ? 2.1 : 0;

@@ -1,5 +1,9 @@
 import { SITE_NAME } from "@/lib/seo/config";
-import type { FounderDetails, FounderProfile, OrganizationDetails } from "./types";
+import type {
+  FounderDetails,
+  FounderProfile,
+  OrganizationDetails,
+} from "./types";
 import { socialProfiles } from "./social";
 
 /**
@@ -13,20 +17,22 @@ export const organization: OrganizationDetails = {
   logo: "/m.png",
   image: "/og.jpg",
   description:
-    "Meteoric is a software development studio that builds high-performance websites, SaaS platforms, and full-stack applications for startups and founders.",
+    "Meteoric is a web design and development studio that builds high-performance websites, landing pages, web apps, and SaaS MVPs for startups and growing businesses.",
   foundingDate: "2026",
   areaServed: "Worldwide",
   contactEmail: "contact@withmeteoric.com",
   wikidataUrl: "https://www.wikidata.org/wiki/Q140453413",
   knowsAbout: [
+    "Web Design",
     "Web Development",
-    "SaaS Development",
-    "React Development",
-    "Next.js Development",
-    "Node.js Development",
-    "Full-Stack Development",
     "Landing Page Design",
+    "Web Application Development",
     "Startup Web Development",
+    "Next.js Development",
+    "React Development",
+    "Full-Stack Development",
+    "SaaS Development",
+    "Website and Mobile App Consulting",
   ],
   sameAs: [
     ...socialProfiles.filter((p) => p.id !== "twitter").map((p) => p.url),
@@ -40,7 +46,7 @@ export const founder: FounderDetails = {
   name: "Prashant Khuva",
   jobTitle: "Founder & Full-Stack Developer",
   description:
-    "Founder of Meteoric, a product development studio. Full-stack developer with expertise in React, Next.js, Node.js, and the MERN stack. Previously built FullStack Craft.",
+    "Founder of Meteoric, a web design and development studio. Full-stack developer with expertise in React, Next.js, Node.js, and the MERN stack. Previously built FullStack Craft.",
   githubUrl: "https://github.com/Prashantkhuva",
   knowsAbout: [
     "React",
@@ -48,7 +54,9 @@ export const founder: FounderDetails = {
     "Node.js",
     "MERN Stack",
     "SaaS Development",
+    "Web Design",
     "Web Development",
+    "Landing Page Design",
     "Full-Stack Development",
     "Product Design",
   ],

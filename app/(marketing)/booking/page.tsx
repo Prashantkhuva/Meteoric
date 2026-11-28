@@ -44,7 +44,7 @@ const agenda = [
   },
   {
     title: "Timeline and next steps",
-    text: "A realistic delivery timeline and what a fixed-price proposal would cover if the project is a good fit.",
+    text: "A realistic delivery timeline and what a proposal with reasonable, transparent pricing would cover if the project is a good fit.",
   },
 ];
 
@@ -62,7 +62,7 @@ const bookingFaqs = [
   {
     question: "Will I get a price estimate?",
     answer:
-      "If the project is a fit, you receive a fixed-price proposal after the call, based on the scope agreed during the conversation.",
+      "If the project is a fit, you receive a proposal with reasonable, transparent pricing after the call, based on the scope agreed during the conversation.",
   },
   {
     question: "Can I book a call if I only have an idea, not a spec?",

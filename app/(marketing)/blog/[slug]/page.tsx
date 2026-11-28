@@ -88,8 +88,8 @@ const postService: Record<string, { href: string; label: string }> = {
     label: "Startup Web Development",
   },
   "how-much-does-it-cost-to-build-a-web-app": {
-    href: "/services/web-applications",
-    label: "Web Applications",
+    href: "/web-app-development",
+    label: "Web App Development",
   },
   "mongodb-schema-design-for-saas-billing": {
     href: "/services/saas-development",
@@ -104,8 +104,8 @@ const postService: Record<string, { href: string; label: string }> = {
     label: "SaaS Development",
   },
   "gsap-vs-framer-motion-production-guide": {
-    href: "/services/landing-pages",
-    label: "Landing Pages",
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
   },
   "supabase-vs-firebase-2026-comparison": {
     href: "/services/saas-development",
@@ -144,12 +144,12 @@ const postService: Record<string, { href: string; label: string }> = {
     label: "SaaS Development",
   },
   "why-visitors-leave-your-website-issues-and-solutions": {
-    href: "/services/landing-pages",
-    label: "Landing Pages",
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
   },
   "high-converting-landing-page-structure-for-saas": {
-    href: "/services/landing-pages",
-    label: "Landing Pages",
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
   },
   "long-tail-seo-strategy-for-funded-startups": {
     href: "/services/startup-web-development",
@@ -160,8 +160,8 @@ const postService: Record<string, { href: string; label: string }> = {
     label: "Landing Pages",
   },
   "conversion-focused-web-design-beyond-pretty-ui": {
-    href: "/services/landing-pages",
-    label: "Landing Pages",
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
   },
   "startup-seo-on-a-budget-what-to-do-first": {
     href: "/services/startup-web-development",
@@ -178,6 +178,22 @@ const postService: Record<string, { href: string; label: string }> = {
   "restaurant-local-seo-photography-guide": {
     href: "/services/landing-pages",
     label: "Landing Pages",
+  },
+  "landing-page-vs-website-what-startups-need-first": {
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
+  },
+  "how-much-does-a-landing-page-cost": {
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
+  },
+  "website-redesign-or-fix-what-to-change-first": {
+    href: "/services/startup-web-development",
+    label: "Startup Web Development",
+  },
+  "what-does-a-small-business-website-need": {
+    href: "/services/startup-web-development",
+    label: "Startup Web Development",
   },
 };
 

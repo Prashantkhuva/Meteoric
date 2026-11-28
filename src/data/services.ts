@@ -21,13 +21,13 @@ export const services: Service[] = [
     title: "Landing Pages",
     shortDescription:
       "High-converting, fast-loading landing pages designed to make a lasting impression. Built with Next.js and optimized for SEO, speed, and conversion.",
-    metadataTitle: "Landing Page Development Services | Next.js",
+    metadataTitle: "Landing Page Design & Development | Next.js",
     metadataDescription:
-      "Build fast, conversion-focused landing pages with Next.js, responsive design, animation, and SEO foundations tailored to your product or startup.",
+      "Fast, conversion-focused landing pages built with Next.js, responsive design, and SEO foundations for your product or startup. Designed and built by the founder.",
     h1: ["Landing Page", "Development"],
-    tagline: "High-converting landing pages that ship in days.",
+    tagline: "High-converting landing pages built for your launch.",
     directAnswer:
-      "A landing page engagement covers strategy, custom design, build, SEO structure, and launch support — no templates. You bring the product and offer; Meteoric handles message flow, animation, and deployment. Exact timeline and cost depend on page count and content readiness, and are fixed after a scoping call.",
+      "A landing page engagement covers strategy, custom design, build, SEO structure, and launch support — no templates. You bring the product and offer; Meteoric handles message flow, animation, and deployment. Exact timeline and cost depend on page count and content readiness, and are agreed after a scoping call.",
     relatedName: "Landing Pages",
     relatedLink: {
       text: "landing page design for startups preparing to launch",
@@ -35,7 +35,7 @@ export const services: Service[] = [
     },
     num: "01",
     image: "/images/service-web.webp",
-    metric: "Ships in days",
+    metric: "Marketing sites",
     process: {
       intro:
         "Every landing page starts with understanding your audience and ends with a page that converts. No templates — every pixel is intentional.",
@@ -65,14 +65,14 @@ export const services: Service[] = [
       },
       {
         heading: "Timeline",
-        body: "Landing pages deliver in 3–7 days from concept to launch. We work in 10-day sprints with weekly updates during active development so you're never waiting for progress.",
+        body: "The timeline for a landing page is agreed after a discovery call. We work in short build cycles with regular updates during active development so you're never waiting for progress.",
       },
     ],
     faqs: [
       {
         question: "How fast can you build a landing page?",
         answer:
-          "Most landing pages ship in 3–7 days. The timeline depends on complexity — a single-page site with animations can be ready in 3 days, while multi-page projects may take up to a week.",
+          "Timelines depend on scope, page count, and content readiness, and are estimated after the discovery call.",
       },
       {
         question: "Can I update the landing page myself after launch?",
@@ -101,13 +101,13 @@ export const services: Service[] = [
     title: "SaaS Development",
     shortDescription:
       "From MVP prototypes to production SaaS platforms. We design, build, and launch complete products — auth, dashboards, payments, and everything in between.",
-    metadataTitle: "SaaS Development Agency | MVP & Product",
+    metadataTitle: "SaaS Development Agency — MVPs for Founders",
     metadataDescription:
-      "Meteoric builds SaaS products and MVPs with auth, dashboards, payments, APIs, and scalable full-stack architecture.",
+      "Founder-led SaaS MVP development: auth, dashboards, payments, and APIs on a stack built to scale. Work directly with the engineer who builds your product.",
     h1: ["SaaS", "Development"],
-    tagline: "From idea to production SaaS — MVP in weeks, not months.",
+    tagline: "From idea to production SaaS, built around a focused MVP.",
     directAnswer:
-      "Meteoric designs and builds SaaS MVPs and full products end to end: scoping, interface, auth, billing, dashboards, and deployment. The work runs in 10-day sprint cycles with weekly demos and fixed pricing agreed after the discovery call — you always know what is being built and when.",
+      "Meteoric designs and builds SaaS MVPs and full products end to end: scoping, interface, auth, billing, dashboards, and deployment. The work runs in short build cycles with regular demos and reasonable, transparent pricing agreed after the discovery call.",
     relatedName: "SaaS Development",
     relatedLink: {
       text: "see our SaaS MVP process and pricing",
@@ -115,10 +115,10 @@ export const services: Service[] = [
     },
     num: "02",
     image: "/images/service-saas.webp",
-    metric: "3-6 week MVP",
+    metric: "SaaS MVPs",
     process: {
       intro:
-        "We build SaaS like a product studio, not an agency. Founder-level involvement and a technical stack built to scale.",
+        "We build SaaS MVPs with founder-level involvement and a technical stack built to scale.",
       steps: [
         {
           title: "Scope & Architect",
@@ -126,7 +126,7 @@ export const services: Service[] = [
         },
         {
           title: "Build & Ship MVP",
-          desc: "Full-stack with Next.js, Supabase, and Stripe. Production-ready in 3-6 weeks.",
+          desc: "Full-stack with Next.js, Supabase, and Stripe. Production-ready build, timeline agreed after a discovery call.",
         },
         {
           title: "Scale & Iterate",
@@ -163,11 +163,11 @@ export const services: Service[] = [
       },
       {
         heading: "The SaaS problems we solve",
-        body: "Choosing the right tech stack when every framework claims to be the best. Building an MVP in weeks, not months, when your runway is burning. Designing billing architecture that handles upgrades, downgrades, trials, and cancellations without bugs. Getting SEO right for a SaaS product so organic growth actually works. Scaling from 100 to 10,000 users without a rewrite. Integrating auth, payments, CRM, and analytics without duct tape. We've solved all of these — for real products, with real users.",
+        body: "Choosing the right tech stack when every framework claims to be the best. Building a focused MVP when your runway is burning. Designing billing architecture that handles upgrades, downgrades, trials, and cancellations without bugs. Getting SEO right for a SaaS product so organic growth actually works. Scaling from 100 to 10,000 users without a rewrite. Integrating auth, payments, CRM, and analytics without duct tape. We've solved all of these — for real products, with real users.",
       },
       {
         heading: "Our SaaS development process",
-        body: "Week 1: Scope and architect — database schema, API design, auth flows, billing integration plan. Weeks 2–4: Build and ship MVP — core features, user flows, and real-time capabilities. Week 5–6: Polish, deploy, and handoff — performance optimization, SEO foundations, monitoring, and documentation. Weekly demos keep you in the loop. No surprises, no scope creep.",
+        body: "Scope and architect — database schema, API design, auth flows, billing integration plan. Build the MVP — core features, user flows, and real-time capabilities. Polish, deploy, and handoff — performance optimization, SEO foundations, monitoring, and documentation. Regular demos keep you in the loop. No surprises, no scope creep.",
       },
       {
         heading: "Tech stack for SaaS development",
@@ -187,12 +187,12 @@ export const services: Service[] = [
       {
         question: "How much does it cost to build a SaaS MVP?",
         answer:
-          "SaaS MVP costs depend on complexity. A focused MVP with auth, billing, and core features typically starts at a fixed project fee. Factors that affect cost: number of user roles, third-party integrations, real-time requirements, and design complexity. We quote fixed prices after a free strategy call — no hourly billing surprises within the agreed scope.",
+          "SaaS MVP costs depend on complexity. A focused MVP with auth, billing, and core features is quoted per project. Factors that affect cost: number of user roles, third-party integrations, real-time requirements, and design complexity. Pricing is reasonable, transparent, and agreed after a free strategy call — no hourly billing surprises within the agreed scope.",
       },
       {
         question: "How long does it take to build a SaaS product?",
         answer:
-          "Most SaaS MVPs ship in 3–6 weeks with a focused scope. Full-featured SaaS platforms take 6–10 weeks. Timeline depends on feature complexity, integrations, and design requirements. We give you a precise timeline after a free strategy call.",
+          "Timelines depend on scope, feature complexity, integrations, and design requirements, and are estimated after the discovery call.",
       },
       {
         question: "What tech stack do you use for SaaS development?",
@@ -202,7 +202,7 @@ export const services: Service[] = [
       {
         question: "Do you build MVPs for early-stage startups?",
         answer:
-          "Yes. MVP acceleration is a core service. We run a 3–6 week sprint from idea to deployed product with auth, payments, and a landing page. The goal is to get something in front of real users as fast as possible.",
+          "Yes. MVP acceleration is a core service. We run focused build cycles from idea to deployed product with auth, payments, and a landing page. The goal is to get something in front of real users as soon as scope allows.",
       },
       {
         question: "Can you help rebuild or scale an existing SaaS product?",
@@ -213,7 +213,7 @@ export const services: Service[] = [
         question:
           "How is Meteoric different from other SaaS development agencies?",
         answer:
-          "Direct founder involvement, no account managers, 10-day sprint cycles, and fixed pricing. You work with the person who builds your product.",
+          "Direct founder involvement, no account managers, and reasonable, transparent pricing agreed after a discovery call. You work with the person who builds your product.",
       },
       {
         question: "Do you provide ongoing support after launch?",
@@ -223,7 +223,7 @@ export const services: Service[] = [
       {
         question: "What does a SaaS MVP development engagement include?",
         answer:
-          "Scoping the core feature set, interface design, and implementation of auth, payments, dashboards, and APIs, plus deployment and launch support. Work runs in 10-day sprint cycles with weekly demos. What goes into your first version is agreed on the discovery call, and pricing is fixed before development starts.",
+          "Scoping the core feature set, interface design, and implementation of auth, payments, dashboards, and APIs, plus deployment and launch support. Work runs in short build cycles with regular demos. What goes into your first version is agreed on the discovery call, and reasonable, transparent pricing is agreed before development starts.",
       },
     ],
   },
@@ -238,7 +238,7 @@ export const services: Service[] = [
     h1: ["Startup Web", "Development"],
     tagline: "The web development agency that ships like a startup.",
     directAnswer:
-      "Full-stack websites and MVPs for startups, built by the founder directly — no account managers. Strategy, design, development, and launch run in 10-day sprint cycles with weekly demos. Scope, timeline, and fixed pricing are agreed after a short scoping call, before any code is written.",
+      "Full-stack websites and MVPs for startups, built by the founder directly — no account managers. Strategy, design, development, and launch run in short build cycles with regular demos. Scope, timeline, and reasonable, transparent pricing are agreed after a short scoping call, before any code is written.",
     relatedName: "Startup Web Development",
     num: "04",
     image: "/images/service-web.webp",
@@ -279,7 +279,7 @@ export const services: Service[] = [
     sections: [
       {
         heading: "What is a startup web development agency?",
-        body: "A startup web development agency is a specialized partner that builds websites, MVPs, and web applications for early-stage companies. Unlike generalist agencies, startup-focused agencies understand limited runway, rapid iteration cycles, and the pressure to ship before competitors. They move faster and deliver products that validate ideas — not bloated enterprise builds that take months. Meteoric is a web development agency built for founders: founder-led, no account managers, 10-day sprint cycles, and fixed pricing.",
+        body: "A startup web development agency is a specialized partner that builds websites, MVPs, and web applications for early-stage companies. Unlike generalist agencies, startup-focused agencies understand limited runway, rapid iteration cycles, and the pressure to ship before competitors. They move faster and deliver products that validate ideas — not bloated enterprise builds that take months. Meteoric is a web development agency built for founders: founder-led, no account managers, and reasonable, transparent pricing.",
       },
       {
         heading: "What we build for startups",
@@ -287,19 +287,19 @@ export const services: Service[] = [
       },
       {
         heading: "Startup problems we solve",
-        body: "You need an MVP but can't afford a full-time engineering team. Your Webflow site is slow and limits what you can build. You need to raise but your current site looks amateur. You're technical but need design and product strategy. You need to validate an idea before committing months of development. We solve these problems every week — with focused sprints, fixed pricing, and a stack that ships fast.",
+        body: "You need an MVP but can't afford a full-time engineering team. Your Webflow site is slow and limits what you can build. You need to raise but your current site looks amateur. You're technical but need design and product strategy. You need to validate an idea before committing months of development. We solve these problems every week — with focused build cycles, reasonable, transparent pricing, and a stack that ships fast.",
       },
       {
         heading: "Why startups choose Meteoric",
-        body: "Meteoric delivers founder-level attention with startup-speed execution. We work in 10-day sprints with weekly updates and fixed pricing — no enterprise overhead, no surprise invoices. You get a production-grade product built by the person who founded the company, not a team of strangers.",
+        body: "Meteoric delivers founder-level attention with startup-speed execution. We work in short build cycles with regular updates and reasonable, transparent pricing — no enterprise overhead, no surprise invoices. You get a production-grade product built by the person who founded the company, not a team of strangers.",
       },
       {
         heading: "Our startup development process",
-        body: "We work in 10-day sprints with weekly updates. Week 1: Discovery and design direction. Weeks 2–3: Build core features. Week 4: Polish and deploy. For larger projects, we add sprints as needed. You get daily updates during active development, a clear timeline from day one, and a founder who picks up the phone. No project managers, no communication gaps.",
+        body: "We work in short build cycles with regular updates. We start with discovery and design direction, build core features, then polish and deploy. For larger projects, we add build cycles as needed. You get regular updates during active development, a timeline agreed after the discovery call, and a founder who picks up the phone. No project managers, no communication gaps.",
       },
       {
         heading: "Startup-friendly pricing",
-        body: "We publish the ranges we work in: landing pages ship in 3–7 days, multi-page websites in 1–3 weeks, web applications in 2–6 weeks, and SaaS MVPs in 3–6 weeks. Every project is quoted at a fixed price after a free strategy call. No hourly billing within the agreed scope, no surprise invoices. We work with pre-seed, seed, and Series A startups — the budget matches your stage.",
+        body: "Pricing is reasonable, transparent, and quoted per project after a free strategy call. Timelines depend on scope and are estimated after that call. No hourly billing within the agreed scope, no surprise invoices. We work with pre-seed, seed, and Series A startups — the budget matches your stage.",
       },
     ],
     faqs: [
@@ -311,12 +311,12 @@ export const services: Service[] = [
       {
         question: "How much does a startup website cost?",
         answer:
-          "Landing pages start at a fixed price and deliver in 3–7 days. Multi-page websites range from 1–3 weeks. Web applications from 2–6 weeks and SaaS MVPs from 3–6 weeks. Contact us for a free quote based on your specific needs.",
+          "Pricing is reasonable, transparent, and quoted per project after a discovery call. Timelines depend on scope and are estimated after that call. Contact us for a free quote based on your specific needs.",
       },
       {
         question: "How long does it take to build a startup MVP?",
         answer:
-          "Most startup MVPs ship in 3–6 weeks. The timeline depends on feature complexity and integrations. We give you a precise timeline after a free strategy call.",
+          "Timelines depend on scope, feature complexity, and integrations, and are estimated after the discovery call.",
       },
       {
         question: "Should I use no-code or hire a web development agency?",
@@ -341,7 +341,7 @@ export const services: Service[] = [
       {
         question: "How do you scope an MVP?",
         answer:
-          "We start from the outcome you need, not a feature wishlist. On the discovery call we map the core user journey, cut anything that doesn't serve it, and agree on a first version with a clear definition of done. Timeline and cost follow from that scope and are fixed before the first sprint begins.",
+          "We start from the outcome you need, not a feature wishlist. On the discovery call we map the core user journey, cut anything that doesn't serve it, and agree on a first version with a clear definition of done. Timeline and cost follow from that scope and are agreed before work begins.",
       },
     ],
   },
@@ -403,9 +403,9 @@ export const services: Service[] = [
     title: "Web Applications",
     shortDescription:
       "Custom web applications — dashboards, internal tools, and customer-facing platforms. Clean UI, solid backend, built to perform at scale.",
-    metadataTitle: "Web Application Development Services | Full-Stack",
+    metadataTitle: "Web Application Development for Startups",
     metadataDescription:
-      "Custom web application development — dashboards, internal tools, and customer platforms with full-stack frontend, backend, and APIs.",
+      "Custom web applications — dashboards, internal tools, and customer platforms — designed and built by the founder with a solid frontend, backend, and APIs.",
     h1: ["Web Application", "Development"],
     tagline: "Custom web apps that are fast, reliable, and a pleasure to use.",
     directAnswer:
@@ -489,22 +489,22 @@ export const homeServiceCards: HomeServiceCard[] = [
     href: "/services/landing-pages",
   },
   {
-    title: "SaaS Development",
-    desc: "End-to-end SaaS platforms and MVPs with authentication, dashboards, payments, and scalable architecture.",
-    image: "/images/service-saas.webp",
-    href: "/services/saas-development",
+    title: "Website Design & Development",
+    desc: "Custom-designed, fast, SEO-ready websites for startups and growing businesses — from first sketch to live launch.",
+    image: "/images/service-mobile.webp",
+    href: "/services/startup-web-development",
   },
   {
     title: "Web Apps",
-    desc: "Full-stack web apps with clean UI, solid backend, and real-world functionality — built to actually ship.",
-    image: "/images/service-mobile.webp",
+    desc: "Dashboards, portals, and internal tools with clean UI and a solid backend — built to actually ship.",
+    image: "/images/service-saas.webp",
     href: "/services/web-applications",
   },
   {
-    title: "Full-Stack",
-    desc: "Complete frontend and backend development — from APIs and databases to polished UI. Full stack, one team.",
+    title: "SaaS & MVPs",
+    desc: "Early-stage products with authentication, payments, and a scalable foundation, scoped around a focused first release.",
     image: "/images/service-web.webp",
-    href: "/services/nextjs-development",
+    href: "/services/saas-development",
   },
 ];
 

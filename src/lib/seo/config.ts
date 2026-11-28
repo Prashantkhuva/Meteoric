@@ -13,14 +13,14 @@ export const SITE_NAME = "Meteoric";
 
 /** Default <title>. Pages that do not export a title inherit this. */
 export const SITE_TITLE =
-  "Meteoric Agency | Software Development for Startups & SaaS";
+  "Meteoric Agency | Web Design & Development for Startups & SaaS";
 
 /** Applied to every page title that exports a plain string. */
 export const TITLE_TEMPLATE = "%s | Meteoric";
 
 /** Default meta description (brand description). */
 export const DEFAULT_DESCRIPTION =
-  "Founder-led web and SaaS development studio for startups — high-performance websites, SaaS platforms, and full-stack applications.";
+  "Founder-led web design and development studio for startups — high-performance websites, landing pages, and web apps.";
 
 export const DEFAULT_OG_IMAGE = "/og.jpg";
 export const OG_IMAGE_WIDTH = 1200;
@@ -56,7 +56,15 @@ export function brandedTitle(title: string) {
 /** Open Graph image entry with the true intrinsic size of /og.jpg. */
 export function ogImage(title: string, image = DEFAULT_OG_IMAGE) {
   const url = absoluteUrl(image);
-  return [{ url, secureUrl: url, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: title }];
+  return [
+    {
+      url,
+      secureUrl: url,
+      width: OG_IMAGE_WIDTH,
+      height: OG_IMAGE_HEIGHT,
+      alt: title,
+    },
+  ];
 }
 
 /**
