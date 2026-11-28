@@ -104,7 +104,7 @@ export const services: Service[] = [
     metadataTitle: "SaaS Development Agency — MVPs for Founders",
     metadataDescription:
       "Founder-led SaaS MVP development: auth, dashboards, payments, and APIs on a stack built to scale. Work directly with the engineer who builds your product.",
-    h1: ["SaaS", "Development"],
+    h1: ["SaaS Development", "Agency"],
     tagline: "From idea to production SaaS, built around a focused MVP.",
     directAnswer:
       "Meteoric designs and builds SaaS MVPs and full products end to end: scoping, interface, auth, billing, dashboards, and deployment. The work runs in short build cycles with regular demos and reasonable, transparent pricing agreed after the discovery call.",
@@ -163,7 +163,7 @@ export const services: Service[] = [
       },
       {
         heading: "The SaaS problems we solve",
-        body: "Choosing the right tech stack when every framework claims to be the best. Building a focused MVP when your runway is burning. Designing billing architecture that handles upgrades, downgrades, trials, and cancellations without bugs. Getting SEO right for a SaaS product so organic growth actually works. Scaling from 100 to 10,000 users without a rewrite. Integrating auth, payments, CRM, and analytics without duct tape. We've solved all of these — for real products, with real users.",
+        body: "Choosing the right tech stack when every framework claims to be the best. Building a focused MVP when your runway is burning. Designing billing architecture that handles upgrades, downgrades, trials, and cancellations without bugs. Getting SEO right for a SaaS product so organic growth actually works. Scaling from 100 to 10,000 users without a rewrite. Integrating auth, payments, CRM, and analytics without duct tape. We help founders work through each of these.",
       },
       {
         heading: "Our SaaS development process",
@@ -185,9 +185,9 @@ export const services: Service[] = [
           "A SaaS development agency designs, builds, and launches software-as-a-service products. This includes database architecture, user authentication, subscription billing, dashboards, APIs, and deployment. A good SaaS agency handles the entire lifecycle from idea to production.",
       },
       {
-        question: "How much does it cost to build a SaaS MVP?",
+        question: "How much does SaaS development cost?",
         answer:
-          "SaaS MVP costs depend on complexity. A focused MVP with auth, billing, and core features is quoted per project. Factors that affect cost: number of user roles, third-party integrations, real-time requirements, and design complexity. Pricing is reasonable, transparent, and agreed after a free strategy call — no hourly billing surprises within the agreed scope.",
+          "SaaS development is quoted per project after a discovery call. Cost depends on the number of user roles, third-party integrations, real-time requirements, billing complexity, and design. Pricing is reasonable and transparent. For MVP-specific guidance, see the SaaS MVP development page.",
       },
       {
         question: "How long does it take to build a SaaS product?",
@@ -198,11 +198,6 @@ export const services: Service[] = [
         question: "What tech stack do you use for SaaS development?",
         answer:
           "Next.js, React, Supabase (PostgreSQL), Stripe, Tailwind CSS, and Framer Motion. We adapt to your existing stack if needed, but this is our proven stack for shipping SaaS products fast with low infrastructure costs.",
-      },
-      {
-        question: "Do you build MVPs for early-stage startups?",
-        answer:
-          "Yes. MVP acceleration is a core service. We run focused build cycles from idea to deployed product with auth, payments, and a landing page. The goal is to get something in front of real users as soon as scope allows.",
       },
       {
         question: "Can you help rebuild or scale an existing SaaS product?",
@@ -219,11 +214,6 @@ export const services: Service[] = [
         question: "Do you provide ongoing support after launch?",
         answer:
           "Yes. Performance monitoring, feature iteration, SEO optimization, and maintenance retainers. We treat every project as a long-term partnership and iterate based on real user feedback.",
-      },
-      {
-        question: "What does a SaaS MVP development engagement include?",
-        answer:
-          "Scoping the core feature set, interface design, and implementation of auth, payments, dashboards, and APIs, plus deployment and launch support. Work runs in short build cycles with regular demos. What goes into your first version is agreed on the discovery call, and reasonable, transparent pricing is agreed before development starts.",
       },
     ],
   },
