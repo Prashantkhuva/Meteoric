@@ -320,7 +320,7 @@ export const serviceIntentPages: ServiceIntentPage[] = [
         ],
       },
     ],
-    projectSlugs: ["lete-em-know"],
+    projectSlugs: ["hotel-lee-platinum", "lete-em-know"],
     faqs: [
       {
         question: "How is a landing page different from my main website?",

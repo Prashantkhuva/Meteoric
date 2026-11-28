@@ -11,6 +11,64 @@ import type { CaseStudy } from "./types";
 
 export const caseStudies: CaseStudy[] = [
   {
+    slug: "hotel-lee-platinum",
+    name: "Hotel Lee Platinum",
+    tagline: "A clear, fast website for a hotel in Naroda, Ahmedabad.",
+    projectType: "Web Design",
+    industry: "Hospitality",
+    workType: "client",
+    client: "Hotel Lee Platinum — hotel in Naroda, Ahmedabad",
+    timeline: "October–November 2026",
+    role: "Design, front-end development, and technical SEO",
+    metaTitle: "Hotel Lee Platinum — Hotel Website Case Study",
+    metaDescription:
+      "How Meteoric designed and built the website for Hotel Lee Platinum in Naroda, Ahmedabad, with dedicated pages, hourly rates, call and WhatsApp actions, and structured data.",
+    challenge:
+      "The hotel needed a website that states the essentials clearly — location, the room, hourly rates, check-in and check-out times, and parking — and makes calling or messaging the front desk a single tap, on a phone first.",
+    solution:
+      "A multi-page site with one page for each question a guest has: the room, short stays by the hour, amenities, gallery, location, and policies. Call, WhatsApp, and directions actions sit on every page. The visual direction is a warm, paper-like palette with sentence-case type and restrained motion, and the hourly prices are laid out as a simple rate table.",
+    whatWasBuilt:
+      "A multi-page website with a home page and dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies, plus a sitemap, robots file, web manifest, and llms.txt. It includes an embedded Google map, an hourly rate table, a policy accordion, and a call, WhatsApp, and directions bar that appears on phones after the hero.",
+    productDecisions: [
+      "One page per guest question instead of one long page, so each topic has its own address and title",
+      "Call, WhatsApp, and directions actions repeated across the site, because those are the actions a guest takes to book",
+      "Guest reviews summarised as themes from public Google reviews, with no quotes edited or invented",
+      "Motion respects the reduced-motion preference",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data, with the exact address and map coordinates",
+    ],
+    technicalImplementation:
+      "Built with Next.js (App Router), React, TypeScript, and Tailwind CSS. GSAP and Lenis provide restrained scroll motion. Fonts (Fraunces and Manrope) load through next/font. The site sets security headers and generates its sitemap, robots file, and web manifest from the app router.",
+    features: [
+      "Dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies",
+      "Hourly short-stay rate table",
+      "Call, WhatsApp, and directions actions on every page",
+      "Mobile action bar that appears after the hero",
+      "Embedded Google map and exact address",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data",
+    ],
+    results: [],
+    liveUrl: "https://hotelleeplatinum.com",
+    liveUrlVerified: true,
+    image: "/hotel-lee-platinum.webp",
+    imageAlt:
+      "Hotel Lee Platinum website home page with the headline 'A clean room on Ring Road, Naroda' and an arch-framed photo of the room",
+    gradient: "from-white/[0.04] to-white/[0.01]",
+    accent: "#1c1917",
+    technology: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "GSAP",
+      "Lenis",
+    ],
+    serviceLink: {
+      label: "Website Design & Development",
+      href: "/services/startup-web-development",
+    },
+    relatedProjects: ["lete-em-know", "habit-flow"],
+  },
+  {
     slug: "letem-know",
     name: "Let'em Know",
     tagline: "Premium agency site with GSAP animations & smooth scroll.",

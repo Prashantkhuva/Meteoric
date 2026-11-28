@@ -9,6 +9,41 @@ import type { Project } from "./types";
 
 export const projects: Project[] = [
   {
+    id: 5,
+    slug: "hotel-lee-platinum",
+    name: "Hotel Lee Platinum",
+    tagline: "A clear, fast website for a hotel in Naroda, Ahmedabad.",
+    metaTitle: "Hotel Lee Platinum | Hotel Website Case Study",
+    metaDescription:
+      "How Meteoric designed and built the website for Hotel Lee Platinum in Naroda, Ahmedabad: a multi-page Next.js site with rooms, hourly rates, location, and local search structured data.",
+    description:
+      "A multi-page website for Hotel Lee Platinum, a hotel in Naroda, Ahmedabad. It covers the room, hourly short-stay rates, amenities, a gallery, the location with an embedded map, and policies, with call, WhatsApp, and directions actions on every page and structured data for search.",
+    liveUrl: "https://hotelleeplatinum.com",
+    liveUrlVerified: true,
+    image: "/hotel-lee-platinum.webp",
+    imageAlt:
+      "Hotel Lee Platinum website home page with the headline 'A clean room on Ring Road, Naroda' and an arch-framed photo of the room",
+    projectType: "Web Design",
+    caseStudySlug: "hotel-lee-platinum",
+    workType: "client",
+    accent: "#1c1917",
+    technology: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "GSAP",
+      "Lenis",
+    ],
+    features: [
+      "Dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies",
+      "Hourly short-stay rate table",
+      "Call, WhatsApp, and directions actions, with a mobile bar that appears after the hero",
+      "Embedded Google map and exact address",
+      "Hotel, WebPage, breadcrumb, and FAQ structured data",
+    ],
+  },
+  {
     id: 1,
     slug: "lete-em-know",
     name: "Let'em Know",

@@ -66,6 +66,11 @@ Meteoric's core technology stack:
 
 ## Portfolio
 
+### Hotel Lee Platinum — hotel website (client work)
+- URL: https://hotelleeplatinum.com
+- Description: Multi-page website for a hotel in Naroda, Ahmedabad, with an hourly rate table, call and WhatsApp actions, an embedded map, and Hotel, breadcrumb, and FAQ structured data.
+- Technologies: Next.js, React, TypeScript, Tailwind CSS, GSAP, Lenis
+
 ### Let'em Know — Premium agency website (concept project)
 - URL: https://agency-v2-theta.vercel.app/
 - Description: High-performance marketing agency site with canvas particle hero, GSAP scroll animations, and Lenis smooth scroll.
@@ -177,6 +182,7 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 - [SaaS Development Agency | MVP & Product](https://withmeteoric.com/services/saas-development)
 - [Startup Web Development | Websites & Products](https://withmeteoric.com/services/startup-web-development)
 - [Web Application Development Services | Full-Stack](https://withmeteoric.com/services/web-applications)
+- [Hotel Lee Platinum — Hotel Website Case Study](https://withmeteoric.com/work/hotel-lee-platinum)
 - [Habit Flow — Full-Stack Habit Tracker Case Study](https://withmeteoric.com/work/habit-flow)
 - [Let'em Know — Agency Website Case Study](https://withmeteoric.com/work/lete-em-know)
 - [MegaBlog — Editorial Blog Platform Case Study](https://withmeteoric.com/work/megablog)
