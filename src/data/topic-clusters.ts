@@ -64,6 +64,7 @@ export const topicClusters: TopicCluster[] = [
     hub: "landing-page-vs-website-what-startups-need-first",
     members: [
       "how-much-does-a-landing-page-cost",
+      "startup-landing-page-examples-patterns-worth-copying",
       "website-redesign-or-fix-what-to-change-first",
       "what-does-a-small-business-website-need",
     ],

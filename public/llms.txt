@@ -63,8 +63,9 @@ Meteoric builds production-grade SaaS platforms from MVP to scale — authentica
 
 - [Case Studies](https://withmeteoric.com/case-studies) — Selected project write-ups with scope, stack, and build notes.
 
-## Blog (32 posts, sorted newest first)
+## Blog (33 posts, sorted newest first)
 
+- [Startup Landing Page Examples: 8 Patterns Worth Copying](https://withmeteoric.com/blog/startup-landing-page-examples-patterns-worth-copying) — 2026-11-28
 - [Landing Page vs Website: What Should a Startup Build First?](https://withmeteoric.com/blog/landing-page-vs-website-what-startups-need-first) — 2026-11-28
 - [How Much Does a Landing Page Cost? What Drives the Price](https://withmeteoric.com/blog/how-much-does-a-landing-page-cost) — 2026-11-28
 - [Website Redesign or Fix? How to Decide What to Change First](https://withmeteoric.com/blog/website-redesign-or-fix-what-to-change-first) — 2026-11-28

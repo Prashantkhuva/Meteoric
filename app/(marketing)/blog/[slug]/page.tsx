@@ -183,6 +183,10 @@ const postService: Record<string, { href: string; label: string }> = {
     href: "/startup-landing-page-design",
     label: "Startup Landing Page Design",
   },
+  "startup-landing-page-examples-patterns-worth-copying": {
+    href: "/startup-landing-page-design",
+    label: "Startup Landing Page Design",
+  },
   "how-much-does-a-landing-page-cost": {
     href: "/startup-landing-page-design",
     label: "Startup Landing Page Design",
