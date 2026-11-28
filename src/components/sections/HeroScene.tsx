@@ -625,7 +625,11 @@ export default function HeroScene() {
   }, []);
 
   useEffect(() => {
+    // Touch devices fire a synthetic mousemove after a tap, which would park
+    // the planet off-center, so only real mice drive it through this path.
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const handleMouse = (e: MouseEvent) => {
+      if (coarsePointer) return;
       mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseRef.current.y = -(e.clientY / window.innerHeight) * 2 + 1;
     };
@@ -635,16 +639,25 @@ export default function HeroScene() {
       const t = e.touches[0];
       if (t) mouseRef.current.x = (t.clientX / window.innerWidth) * 2 - 1;
     };
+    // Return to center when the finger lifts so the planet is never left
+    // off to one side.
+    const handleTouchEnd = () => {
+      mouseRef.current.x = 0;
+    };
     const handleScroll = () => {
       const progress = Math.min(window.scrollY / window.innerHeight, 1);
       mouseRef.current.y = -progress * 2;
     };
     window.addEventListener("mousemove", handleMouse);
     window.addEventListener("touchmove", handleTouch, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", handleTouchEnd, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("mousemove", handleMouse);
       window.removeEventListener("touchmove", handleTouch);
+      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("touchcancel", handleTouchEnd);
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
