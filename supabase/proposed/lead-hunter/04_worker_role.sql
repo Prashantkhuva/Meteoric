@@ -47,7 +47,7 @@ grant insert (prospect_id, kind, channel, outcome, note) on public.prospect_acti
 revoke execute on function
   public.lh_trim(text), public.lh_normalize_phone(text), public.lh_normalize_email(text), public.lh_business_domain(text),
   public.lh_email_key(text), public.lh_keys_listed(text, text, text), public.lh_prospects_touch(),
-  public.lh_prospects_guard(), public.lh_dnc_immutable(), public.lh_dnc_no_truncate(), public.lh_dnc_propagate(),
+  public.lh_prospects_guard(), public.lh_assert_one_phone(text), public.lh_prospects_flag_matches(), public.lh_dnc_immutable(), public.lh_dnc_no_truncate(), public.lh_dnc_propagate(),
   public.lh_mark_do_not_contact(bigint)
   from lead_hunter_worker;
 grant execute on function public.lh_is_do_not_contact(text, text, text) to lead_hunter_worker;

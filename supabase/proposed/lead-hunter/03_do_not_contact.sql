@@ -81,19 +81,40 @@ drop trigger if exists lh_dnc_propagate on public.do_not_contact;
 create trigger lh_dnc_propagate after insert on public.do_not_contact
   for each row execute function public.lh_dnc_propagate();
 
+-- The phone field holds ONE number. Several numbers in one field ("98765 43210 / 98765 43211") would hide all but
+-- the last ten digits from every match, so they are refused with a clear error instead.
+create or replace function public.lh_assert_one_phone(p text)
+returns void language plpgsql immutable set search_path = public as $$
+begin
+  if p is not null and (p ~ '[/,;]' or length(regexp_replace(p, '\D', '', 'g')) > 13) then
+    raise exception 'phone must be one number: no "/", "," or ";" and at most 13 digits' using errcode = '22023';
+  end if;
+end $$;
+
 -- The guard: keys, Do-Not-Contact block, duplicate detection. Runs on insert and whenever phone, email,
 -- website or status is written.
 create or replace function public.lh_prospects_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  pk text := public.lh_normalize_phone(new.phone);
-  ek text := public.lh_email_key(new.email);
-  dk text := public.lh_business_domain(new.website);
+  worked constant text[] := array['contacted', 'replied', 'won', 'lost', 'previously_contacted'];
+  pk text;
+  ek text;
+  dk text;
   listed boolean;
   requested_dup boolean;
-  check_needed boolean;
+  keys_changed boolean;
+  to_new boolean;
+  full_scope boolean;
   m record;
 begin
+  -- 0. One phone number per field (checked when the phone is written).
+  if tg_op = 'INSERT' or new.phone is distinct from old.phone then
+    perform public.lh_assert_one_phone(new.phone);
+  end if;
+  pk := public.lh_normalize_phone(new.phone);
+  ek := public.lh_email_key(new.email);
+  dk := public.lh_business_domain(new.website);
+
   -- 1. A refused prospect is frozen: no status change, no change of contact details.
   if tg_op = 'UPDATE' and old.status = 'do_not_contact' then
     if new.status is distinct from old.status then
@@ -122,25 +143,36 @@ begin
     return new;
   end if;
 
-  -- 4. Leaving 'duplicate' for any other status clears duplicate_of.
-  if tg_op = 'UPDATE' and old.status = 'duplicate' and new.status <> 'duplicate' then
+  -- 4. A duplicate never turns back into 'new' by itself. While it stays a duplicate, editing or emptying its
+  --    phone, email or website changes nothing about its status or duplicate_of; only a status change by an admin
+  --    moves it out, and then duplicate_of is cleared.
+  if tg_op = 'UPDATE' and old.status = 'duplicate' then
+    if new.status = 'duplicate' then
+      return new;
+    end if;
     new.duplicate_of := null;
   end if;
 
-  -- 5. Duplicate check: on insert, when a key changes, or when 'duplicate' is requested.
+  -- 5. Duplicate check: on insert, when a key changes, when 'duplicate' is requested, and when a row is moved
+  --    into 'new' (then only against rows that were already worked).
   requested_dup := new.status = 'duplicate' and (tg_op = 'INSERT' or old.status <> 'duplicate');
-  check_needed := tg_op = 'INSERT' or requested_dup
+  keys_changed := tg_op = 'INSERT'
     or pk is distinct from old.phone_key or ek is distinct from old.email_key or dk is distinct from old.domain_key;
-  if not check_needed then return new; end if;
+  to_new := tg_op = 'UPDATE' and new.status = 'new' and old.status <> 'new';
+  if not (keys_changed or requested_dup or to_new) then return new; end if;
+  full_scope := keys_changed or requested_dup;
 
-  -- Older rows of ANY status match, including rows that are themselves duplicates; point at the original.
+  -- Matches: any row that was already worked (contacted, replied, won, lost, previously_contacted), older or newer,
+  -- and in the full check also any older row of any status. Worked rows win; rows that are themselves duplicates
+  -- count, and the new duplicate points at THEIR original.
   select p.id, p.duplicate_of into m
     from public.prospects p
-   where p.id < new.id
+   where p.id <> new.id
      and ((pk is not null and p.phone_key = pk)
        or (ek is not null and p.email_key = ek)
        or (dk is not null and p.domain_key = dk))
-   order by p.id
+     and (p.status = any (worked) or (full_scope and p.id < new.id))
+   order by (p.status = any (worked)) desc, p.id
    limit 1;
 
   if found then
@@ -148,14 +180,8 @@ begin
       new.status := 'duplicate';
       new.duplicate_of := coalesce(m.duplicate_of, m.id);
     end if;
-  else
-    if requested_dup then
-      raise exception 'not a duplicate: no older prospect shares this phone, email or website' using errcode = '22023';
-    end if;
-    if tg_op = 'UPDATE' and new.status = 'duplicate' then
-      new.status := 'new';
-      new.duplicate_of := null;
-    end if;
+  elsif requested_dup then
+    raise exception 'not a duplicate: no other prospect shares this phone, email or website' using errcode = '22023';
   end if;
   return new;
 end $$;
@@ -163,6 +189,29 @@ end $$;
 drop trigger if exists lh_prospects_guard on public.prospects;
 create trigger lh_prospects_guard before insert or update of phone, email, website, status on public.prospects
   for each row execute function public.lh_prospects_guard();
+
+-- When a row is inserted as, or becomes, a worked row (contacted, replied, won, lost, previously_contacted), every
+-- 'new' row that matches it turns into a duplicate of it, whether that row was created before or after. The guard
+-- trigger fills duplicate_of when each of those rows is updated.
+create or replace function public.lh_prospects_flag_matches()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = any (array['contacted', 'replied', 'won', 'lost', 'previously_contacted'])
+     and (tg_op = 'INSERT' or old.status is distinct from new.status
+          or new.phone_key is distinct from old.phone_key or new.email_key is distinct from old.email_key
+          or new.domain_key is distinct from old.domain_key) then
+    update public.prospects set status = 'duplicate'
+     where status = 'new' and id <> new.id
+       and ((new.phone_key is not null and phone_key = new.phone_key)
+         or (new.email_key is not null and email_key = new.email_key)
+         or (new.domain_key is not null and domain_key = new.domain_key));
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists lh_prospects_flag_matches on public.prospects;
+create trigger lh_prospects_flag_matches after insert or update of phone, email, website, status on public.prospects
+  for each row execute function public.lh_prospects_flag_matches();
 
 -- The only way keys enter the list. Callable by a signed-in superadmin/admin only (the check is in the body).
 create or replace function public.lh_mark_do_not_contact(p_prospect_id bigint)
@@ -203,6 +252,7 @@ begin
   ) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  perform public.lh_assert_one_phone(p_phone);
   return public.lh_keys_listed(
     public.lh_normalize_phone(p_phone), public.lh_email_key(p_email), public.lh_business_domain(p_website));
 end $$;
@@ -219,6 +269,7 @@ create policy "lh staff read" on public.do_not_contact for select to authenticat
 revoke execute on function
   public.lh_email_key(text), public.lh_keys_listed(text, text, text), public.lh_dnc_immutable(),
   public.lh_dnc_no_truncate(), public.lh_dnc_propagate(), public.lh_prospects_guard(),
+  public.lh_assert_one_phone(text), public.lh_prospects_flag_matches(),
   public.lh_mark_do_not_contact(bigint), public.lh_is_do_not_contact(text, text, text)
   from public, anon, authenticated, service_role;
 grant execute on function public.lh_mark_do_not_contact(bigint), public.lh_is_do_not_contact(text, text, text)

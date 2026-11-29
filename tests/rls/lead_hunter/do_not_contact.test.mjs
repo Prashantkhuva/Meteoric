@@ -246,7 +246,19 @@ test("update_to_known_phone_becomes_duplicate", () =>
       [b.id],
     );
     row = await get(b.id);
-    assert.equal(row.status, "new");
+    assert.equal(
+      row.status,
+      "duplicate",
+      "a duplicate never becomes new by itself",
+    );
+    assert.equal(row.duplicate_of, a.id);
+    await q(
+      "admin",
+      `update public.prospects set status = 'reviewed' where id = $1`,
+      [b.id],
+    );
+    row = await get(b.id);
+    assert.equal(row.status, "reviewed", "only an admin moves it out");
     assert.equal(row.duplicate_of, null);
     const c = await ins("admin");
     await q(

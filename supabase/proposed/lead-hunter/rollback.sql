@@ -27,6 +27,8 @@ drop table if exists public.do_not_contact;
 drop function if exists public.lh_mark_do_not_contact(bigint);
 drop function if exists public.lh_is_do_not_contact(text, text, text);
 drop function if exists public.lh_prospects_guard();
+drop function if exists public.lh_prospects_flag_matches();
+drop function if exists public.lh_assert_one_phone(text);
 drop function if exists public.lh_prospects_touch();
 drop function if exists public.lh_dnc_propagate();
 drop function if exists public.lh_dnc_immutable();
