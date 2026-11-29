@@ -107,5 +107,5 @@ export async function setup(files = []) {
       await db.exec("reset role; set session authorization postgres");
     }
   }
-  return { db, as, tryAs, t, failedMigrations: failed };
+  return { db, as, tryAs, t, apply, failedMigrations: failed };
 }

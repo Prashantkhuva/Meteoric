@@ -18,6 +18,10 @@ What changed from revision 1: (1) staff cannot set `do_not_contact` by hand unle
 
 (1) The duplicate check also matches rows already marked `duplicate`, and `duplicate_of` always points at the original prospect; (2) `service_role` has no access to any of the five new tables, and the permanence and frozen-contact tests also run as the database owner so the triggers are really tested; (3) `duplicate_of` is cleared whenever a row leaves `duplicate`. Execution: branch `phase-1-database`, local commits per task without AI attribution, files staged by name, the owner's `.gitignore` change never staged. If `worker_cannot_use_old_public_functions` fails, stop and show the failing functions; `05_` is not written without the owner's approval.
 
+## Revision 4 (05\_ approved by the owner, 2026-11-29)
+
+Task 4's measurement found exactly two old public functions executable by the worker: `get_invoice_with_client(bigint,text)` and `get_proposal_with_lead(bigint,text)` (public share-link RPCs, `PUBLIC` execute, security definer, token-guarded). The owner chose to harden them: `05_harden_public_function_execute.sql` revokes `PUBLIC` execute on those two functions only and grants `anon`, `authenticated`, `service_role` explicitly; `05_rollback_harden_public_function_execute.sql` gives `PUBLIC` back. `ALLOWED_OLD_FUNCTIONS` stays empty. Tests in `public_function_hardening.test.mjs` cover the share-link behaviour itself (the existing `npm test` does not). Order of use: `lead-hunter-test` first; production only after a separate owner "haan", and an invoice share link and a proposal share link are opened immediately after applying.
+
 ## Findings that shape this plan (read-only checks, 2026-11-29)
 
 | Check                                            | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -41,7 +45,7 @@ What changed from revision 1: (1) staff cannot set `do_not_contact` by hand unle
 ## Global Constraints
 
 - Phase 1 is database only: no Next.js code, no Python worker code, no Admin UI.
-- New tables only: `prospects`, `prospect_activities`, `search_jobs`, `campaigns`, `do_not_contact`. Never `alter`, `drop` or add policies/grants to any existing **table**. A test compares a catalog snapshot of every pre-existing table before and after. Old **function** privileges are touched only by the optional, separately approved `05_` file in Task 4.
+- New tables only: `prospects`, `prospect_activities`, `search_jobs`, `campaigns`, `do_not_contact`. Never `alter`, `drop` or add policies/grants to any existing **table**. A test compares a catalog snapshot of every pre-existing table before and after. Old **function** privileges are touched only by the owner-approved `05_` file in Task 4, and only on `get_invoice_with_client(bigint,text)` and `get_proposal_with_lead(bigint,text)`.
 - Cold prospects live only in the new tables. Nothing is written to `leads`, `clients`, `lead_activities`.
 - All `id` columns are `bigint generated always as identity`. Foreign keys are resolved by subquery in seeds, never hard-coded ids. No array columns for text values.
 - No staff login means no data: `anon` and no-role users get zero rows and zero writes. Only `superadmin` and `admin` read or write. `speaker` gets nothing.
@@ -75,20 +79,21 @@ What changed from revision 1: (1) staff cannot set `do_not_contact` by hand unle
 
 All new, all under `supabase/proposed/lead-hunter/` unless noted:
 
-| File                                                 | Responsibility                                                                                                                            |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `01_normalization.sql`                               | `lh_normalize_phone`, `lh_normalize_email`, `lh_business_domain`; immutable, no grants (called only from definer triggers)                |
-| `02_core_tables.sql`                                 | `campaigns`, `search_jobs`, `prospects`, `prospect_activities`, indexes, RLS, staff grants, `updated_at` trigger                          |
-| `03_do_not_contact.sql`                              | `do_not_contact`, immutability triggers, `prospects` guard trigger, propagation trigger, `lh_mark_do_not_contact`, `lh_is_do_not_contact` |
-| `04_worker_role.sql`                                 | `lead_hunter_worker` role, column grants, worker-only policies                                                                            |
-| `05_harden_public_function_execute.sql` (_optional_) | Only if Task 4 proves old public functions are worker-callable; needs the owner's separate approval                                       |
-| `seed/legacy_contacted_prospects.sql`                | The 6 old-CSV businesses as previously contacted (idempotent)                                                                             |
-| `rollback.sql`                                       | Drops the Phase 1 objects, only while `do_not_contact` is empty                                                                           |
-| `tests/rls/lead_hunter/golden_vectors.json`          | Shared phone/email/domain vectors (also reused by Python tests in Phase 2)                                                                |
-| `tests/rls/lead_hunter/harness.mjs`                  | Loads existing migrations + proposed SQL into PGlite, exposes `as(actor)`                                                                 |
-| `tests/rls/lead_hunter/*.test.mjs`                   | One file per task below, run by `node --test`                                                                                             |
-| `supabase/verify/03_lead_hunter_readonly.sql`        | Read-only post-apply verification queries                                                                                                 |
-| `docs/lead-hunter-phase-1-runbook.md`                | Test-database steps and the production gate                                                                                               |
+| File                                             | Responsibility                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `01_normalization.sql`                           | `lh_normalize_phone`, `lh_normalize_email`, `lh_business_domain`; immutable, no grants (called only from definer triggers)                 |
+| `02_core_tables.sql`                             | `campaigns`, `search_jobs`, `prospects`, `prospect_activities`, indexes, RLS, staff grants, `updated_at` trigger                           |
+| `03_do_not_contact.sql`                          | `do_not_contact`, immutability triggers, `prospects` guard trigger, propagation trigger, `lh_mark_do_not_contact`, `lh_is_do_not_contact`  |
+| `04_worker_role.sql`                             | `lead_hunter_worker` role, column grants, worker-only policies                                                                             |
+| `05_harden_public_function_execute.sql`          | Revokes `PUBLIC` execute on the two share-link functions only; explicit grants to `anon`, `authenticated`, `service_role` (owner-approved) |
+| `05_rollback_harden_public_function_execute.sql` | Gives `PUBLIC` execute back on those two functions                                                                                         |
+| `seed/legacy_contacted_prospects.sql`            | The 6 old-CSV businesses as previously contacted (idempotent)                                                                              |
+| `rollback.sql`                                   | Drops the Phase 1 objects, only while `do_not_contact` is empty                                                                            |
+| `tests/rls/lead_hunter/golden_vectors.json`      | Shared phone/email/domain vectors (also reused by Python tests in Phase 2)                                                                 |
+| `tests/rls/lead_hunter/harness.mjs`              | Loads existing migrations + proposed SQL into PGlite, exposes `as(actor)`                                                                  |
+| `tests/rls/lead_hunter/*.test.mjs`               | One file per task below, run by `node --test`                                                                                              |
+| `supabase/verify/03_lead_hunter_readonly.sql`    | Read-only post-apply verification queries                                                                                                  |
+| `docs/lead-hunter-phase-1-runbook.md`            | Test-database steps and the production gate                                                                                                |
 
 ## Table Design (fixed decisions)
 
@@ -230,7 +235,8 @@ Creation order: `campaigns` → `search_jobs` → `prospects` → `prospect_acti
 
 **Files:**
 
-- Create: `supabase/proposed/lead-hunter/04_worker_role.sql`; optional `05_harden_public_function_execute.sql` (see Step 5)
+- Create: `supabase/proposed/lead-hunter/04_worker_role.sql`, `05_harden_public_function_execute.sql`, `05_rollback_harden_public_function_execute.sql`
+- Test: `tests/rls/lead_hunter/worker_role.test.mjs`, `tests/rls/lead_hunter/public_function_hardening.test.mjs`
 - Test: `tests/rls/lead_hunter/worker_role.test.mjs`
 
 **Interfaces:**
@@ -262,7 +268,12 @@ Creation order: `campaigns` → `search_jobs` → `prospects` → `prospect_acti
 - [ ] **Step 2: Run** `node --test tests/rls/lead_hunter/worker_role.test.mjs`. Expected: FAIL.
 - [ ] **Step 3: Implement `04_worker_role.sql`.** Keep the worker's table and function list in this one file so a reviewer can audit it at a glance.
 - [ ] **Step 4: Run tests.** Expected: everything PASS **except possibly** `worker_cannot_use_old_public_functions`, which is the measurement.
-- [ ] **Step 5: If `worker_cannot_use_old_public_functions` fails, stop.** The cause is Postgres' default `PUBLIC` execute on old functions, which no worker-only grant can override (all roles are in `PUBLIC`). Do not edit old migrations and do **not** write `05_harden_public_function_execute.sql`. Show the owner the **list of failing functions** (name, arguments, who can execute) and wait for the owner's explicit approval; only then write `05_` (revoke from `public` for only those functions, re-grant explicitly to `anon` for by-design share-token RPCs, `authenticated`, `service_role`) and re-run this test plus `npm test`. If the test passes without `05_`, nothing further is needed.
+- [ ] **Step 5: `05_` hardening (owner-approved after the measurement showed two open functions).** Write `05_harden_public_function_execute.sql`: `revoke execute ... from public` on `get_invoice_with_client(bigint, text)` and `get_proposal_with_lead(bigint, text)` only, then `grant execute ... to anon, authenticated, service_role`. No function body, table or other function changes. Write `05_rollback_harden_public_function_execute.sql` (`grant execute ... to public`). `ALLOWED_OLD_FUNCTIONS` stays empty, and `worker_role.test.mjs` loads `05_`. In `public_function_hardening.test.mjs` (new; `npm test` does not cover share links):
+  - `hardening_changes_only_the_two_functions_and_removes_only_public`: snapshot every public function (ACL, body hash, security-definer flag, config) and every public table/sequence ACL before and after; only the two ACLs change, and only by dropping the `PUBLIC` entry; the three roles are explicitly granted.
+  - `valid_token_returns_data_for_anon_authenticated_and_service_role`: seeded invoice (with client) and proposal (with lead) are returned to `anon`, an authenticated no-role user, a speaker, an admin and `service_role`.
+  - `wrong_or_null_token_returns_nothing`: wrong, empty, null, wrong-case and the other document's token, plus right token with wrong id, return null; a null token never matches a row that has no token.
+  - `worker_gets_permission_denied`: the worker gets `permission denied for function` on both.
+  - `running_05_twice_is_clean` and `rollback_restores_public_execute_and_is_repeatable` (rollback restores the original ACLs exactly, twice in a row, and the hardening applies again afterwards).
 - [ ] **Step 6: Format and check; commit** (on owner's word): `feat(db): least-privilege role for the lead hunter worker`.
 
 ---
@@ -333,9 +344,9 @@ Creation order: `campaigns` → `search_jobs` → `prospects` → `prospect_acti
 - [ ] **Step 1: Write the runbook** with these gates, in this order, each needing the owner's explicit yes before the next:
   1. **PGlite suite green** (Tasks 1-6). This is the only environment this plan touches, and the only test database until Phase 2.
   2. **Before Phase 2 only:** the owner creates a new empty Supabase project `lead-hunter-test` (not `meteoric-staging`, which is being removed; not production), after a separate "haan". Never a project that holds real leads.
-  3. Apply `01`-`04` (and `05_` only if approved) to `lead-hunter-test` in order, then the seed; run `03_lead_hunter_readonly.sql`; re-run the access matrix with a real admin, a speaker and a no-role account.
+  3. Apply `01`-`05` to `lead-hunter-test` in order (`05_` goes on `lead-hunter-test` first, before anything else), then the seed; run `03_lead_hunter_readonly.sql`; open an invoice share link and a proposal share link on that project to confirm they still load; re-run the access matrix with a real admin, a speaker and a no-role account.
   4. Confirm in the dashboard (not code) that the worker role has no login yet and the Data API does not expose `do_not_contact` to `anon`.
-  5. **Production**: separate sign-off. Only then copy files to `supabase/migrations/` with real timestamps (after `20261123000003`), apply, run verify, and keep `rollback.sql` ready.
+  5. **Production**: separate sign-off from the owner, in particular for `05_` (it changes function privileges on live share-link functions). Only then copy files to `supabase/migrations/` with real timestamps (after `20261123000003`), apply, run verify, and keep both rollback files (`rollback.sql`, `05_rollback_harden_public_function_execute.sql`) ready. **Immediately after applying `05_`, open one real invoice share link and one real proposal share link and confirm both load**; if either fails, run `05_rollback_harden_public_function_execute.sql` at once.
 - [ ] **Step 2: Write `03_lead_hunter_readonly.sql`** and confirm by grep that it contains none of `insert|update|delete|create|alter|drop|grant|revoke|truncate` (as statements; `pg_catalog` column names are fine).
 - [ ] **Step 3: Run** `npx prettier --check docs/lead-hunter-phase-1-runbook.md`. Expected: pass.
 - [ ] **Step 4: Stop.** Hand the runbook to the owner. Do not apply anything.
