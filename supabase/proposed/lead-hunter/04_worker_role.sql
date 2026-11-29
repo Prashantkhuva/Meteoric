@@ -45,7 +45,7 @@ grant update (status, result_count, error, started_at, finished_at) on public.se
 grant insert (prospect_id, kind, channel, outcome, note) on public.prospect_activities to lead_hunter_worker;
 
 revoke execute on function
-  public.lh_normalize_phone(text), public.lh_normalize_email(text), public.lh_business_domain(text),
+  public.lh_trim(text), public.lh_normalize_phone(text), public.lh_normalize_email(text), public.lh_business_domain(text),
   public.lh_email_key(text), public.lh_keys_listed(text, text, text), public.lh_prospects_touch(),
   public.lh_prospects_guard(), public.lh_dnc_immutable(), public.lh_dnc_no_truncate(), public.lh_dnc_propagate(),
   public.lh_mark_do_not_contact(bigint)

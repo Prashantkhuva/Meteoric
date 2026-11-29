@@ -36,6 +36,7 @@ drop function if exists public.lh_email_key(text);
 drop function if exists public.lh_business_domain(text);
 drop function if exists public.lh_normalize_email(text);
 drop function if exists public.lh_normalize_phone(text);
+drop function if exists public.lh_trim(text);
 
 do $$
 begin
