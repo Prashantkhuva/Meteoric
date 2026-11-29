@@ -14,6 +14,13 @@ node --test tests/rls/lead_hunter/*.test.mjs
 npm test                                  # existing suite; it does NOT cover share links
 ```
 
+Real PostgreSQL 17 check (rollback with a non-superuser owner, like Supabase's `postgres` role): the test `pg17_rollback.test.mjs` starts `embedded-postgres` inside `.tmp/` and skips itself if the packages are missing.
+
+```
+npm i --no-save embedded-postgres@17.12.0-beta.19 pg
+node --test tests/rls/lead_hunter/pg17_rollback.test.mjs
+```
+
 Expected: every test passes (`fail 0`). The share-link behaviour is covered by `tests/rls/lead_hunter/public_function_hardening.test.mjs`, not by `npm test`.
 
 ## Gate 2: the test database (before Phase 2 only)
@@ -50,6 +57,20 @@ Only after the owner's separate "haan", and not before Gate 3 has passed:
 3. Apply `01`-`04`. Run `03_lead_hunter_readonly.sql`.
 4. **`05_harden_public_function_execute.sql` needs its own, separate approval**, because it changes who can run two live share-link functions. Apply it, then **immediately open one real invoice share link and one real proposal share link** and confirm both load. If either fails, run `05_rollback_harden_public_function_execute.sql` at once and report.
 5. Keep `rollback.sql` and `05_rollback_harden_public_function_execute.sql` ready.
+
+## For Phase 2: where the SQL now differs from Python
+
+Lead Hunter's Python (`processing/normalize.py`, `suppression.py`, dedup) has **not** been changed. When the worker is written, copy these SQL rules into Python, or let the database be the only judge (the worker already calls `lh_is_do_not_contact` and inserts through the guard trigger). Until then Python and SQL disagree here:
+
+1. **Website key** is built only from a real domain: dot-separated labels ending in letters (`.com`, `.in`, `.co.in`) or punycode (`xn--...`). "N/A", "-", "none", `localhost`, IP addresses and names with underscores give **no** key. Python gives a key for any host. A `:port` is allowed and kept in the key (as in Python), but the shared-host test uses the host without the port.
+2. **More shared hosts** give no key: `exportersindia.com`, `aajjo.com`, `tradeford.com`, `go4worldbusiness.com`, `wa.link`, `fb.com`, `fb.me` (and their subdomains). They are not in Python's `SHARED_HOSTS`.
+3. **Email key** exists only if the value contains an `@` (Python keys any non-blank text, so "N/A" would block every prospect with it).
+4. **Invisible characters**: leading and trailing non-breaking spaces (U+00A0, U+2007, U+202F), zero-width space, non-joiner and joiner (U+200B-U+200D), word joiner (U+2060) and BOM (U+FEFF) are removed from email and website before matching. Python's `strip()` removes the non-breaking spaces but **not** the zero-width characters.
+5. **Phone field holds one number.** A value containing `/`, `,` or `;`, or with more than 13 digits, is rejected with `phone must be one number: no "/", "," or ";" and at most 13 digits` (on prospect insert, on a phone update and in `lh_is_do_not_contact`). Python silently keeps the last ten digits. The worker must split such listings into separate prospects.
+6. **Duplicates**: a `duplicate` row never becomes `new` by itself (editing or emptying its phone, email or website changes nothing about its status or `duplicate_of`); only an admin moves it out, which clears `duplicate_of`. A `new` row that matches a row in `contacted`, `replied`, `won`, `lost` or `previously_contacted` is a duplicate of that row whichever came first, when it is inserted, edited, set back to `new`, or when the other row later gets one of those statuses. `duplicate_of` always points at the original, never at another duplicate.
+7. **No `('lead', lead_id)` key**: that id only exists in Python; the database records `source_prospect_id` instead.
+
+The golden vectors in `tests/rls/lead_hunter/golden_vectors.json` come from Python and still pass because they only hold valid inputs; the stricter cases are tested in `normalization.test.mjs`, `guard_rules.test.mjs` and `do_not_contact.test.mjs`.
 
 ## Not part of Phase 1
 
