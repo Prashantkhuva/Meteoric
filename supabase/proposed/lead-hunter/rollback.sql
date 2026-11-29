@@ -1,6 +1,7 @@
 -- PROPOSED. Undo of Lead Hunter Phase 1 files 01-04 (and the seed): drops the five new tables, the lh_* functions
 -- and the lead_hunter_worker role. It REFUSES to run while do_not_contact has any row: that list is permanent, and
 -- dropping it would forget refusals. It does not touch any pre-existing table or function.
+-- The worker role is removed with explicit revokes (no DROP OWNED BY), so a non-superuser owner can run this.
 -- The share-link hardening has its own undo: 05_rollback_harden_public_function_execute.sql.
 -- Safe to run twice (the second run finds nothing to drop).
 
@@ -39,7 +40,13 @@ drop function if exists public.lh_normalize_phone(text);
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'lead_hunter_worker') then
-    drop owned by lead_hunter_worker;
+    -- Explicit revokes, not DROP OWNED BY: on PostgreSQL 16+ a non-superuser owner (Supabase's postgres role)
+    -- gets "permission denied to drop objects" from DROP OWNED. The tables and functions are already gone;
+    -- what is left are the worker's grants on the schema and on whatever else exists in it.
+    revoke all on all tables in schema public from lead_hunter_worker;
+    revoke all on all sequences in schema public from lead_hunter_worker;
+    revoke all on all functions in schema public from lead_hunter_worker;
+    revoke all on schema public from lead_hunter_worker;
     drop role lead_hunter_worker;
   end if;
 end $$;
