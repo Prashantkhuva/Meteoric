@@ -49,6 +49,11 @@ export async function setup(files = []) {
     for (const f of list)
       await db.exec(fs.readFileSync(path.join(proposedDir, f), "utf8"));
   };
+  // Like Supabase: a login role (authenticator) that is NOT a superuser switches to anon/authenticated/service_role.
+  // session_user must be that login role, or functions that look at session_user would see the superuser.
+  await db.exec(
+    `create role authenticator nologin noinherit; grant anon, authenticated, service_role to authenticator;`,
+  );
   await apply(files);
   await db.exec(`
     insert into auth.users(id,email) values
@@ -67,16 +72,21 @@ export async function setup(files = []) {
       await db.query(`select set_config('request.jwt.claims', $1, true)`, [
         a?.sub ? JSON.stringify({ sub: a.sub, role: "authenticated" }) : "",
       ]);
-      if (a?.role) await db.exec(`set local role ${a.role}`);
+      if (a?.role)
+        await db.exec(
+          `set local session authorization authenticator; set local role ${a.role}`,
+        );
       if (a?.session)
         await db.exec(`set local session authorization ${a.session}`);
       const r = await db.query(sql, params);
       await db.exec(
-        "reset role; reset session authorization; release savepoint lh_as",
+        "reset role; set session authorization postgres; release savepoint lh_as",
       );
       return r;
     } catch (e) {
-      await db.exec("rollback to savepoint lh_as; release savepoint lh_as");
+      await db.exec(
+        "rollback to savepoint lh_as; release savepoint lh_as; reset role; set session authorization postgres",
+      );
       throw e;
     }
   }
@@ -94,6 +104,7 @@ export async function setup(files = []) {
       await fn();
     } finally {
       await db.exec("rollback");
+      await db.exec("reset role; set session authorization postgres");
     }
   }
   return { db, as, tryAs, t, failedMigrations: failed };
