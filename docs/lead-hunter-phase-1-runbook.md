@@ -69,8 +69,17 @@ Lead Hunter's Python (`processing/normalize.py`, `suppression.py`, dedup) has **
 5. **Phone field holds one number.** A value containing `/`, `,` or `;`, or with more than 13 digits, is rejected with `phone must be one number: no "/", "," or ";" and at most 13 digits` (on prospect insert, on a phone update and in `lh_is_do_not_contact`). Python silently keeps the last ten digits. The worker must split such listings into separate prospects.
 6. **Duplicates**: a `duplicate` row never becomes `new` by itself (editing or emptying its phone, email or website changes nothing about its status or `duplicate_of`); only an admin moves it out, which clears `duplicate_of`. A `new` row that matches a row in `contacted`, `replied`, `won`, `lost` or `previously_contacted` is a duplicate of that row whichever came first, when it is inserted, edited, set back to `new`, or when the other row later gets one of those statuses. `duplicate_of` always points at the original, never at another duplicate.
 7. **No `('lead', lead_id)` key**: that id only exists in Python; the database records `source_prospect_id` instead.
+8. **`duplicate_of` is always the real original**: a row is never its own original (matching skips rows whose original is the row itself), and when an original becomes a duplicate, the rows that pointed at it move to its original, so no chain and no cycle. A `new` row also becomes a duplicate of a `do_not_contact` row it matches (rows that were only blocked by a list match included, which is how an unlisted agency email is caught), whether that row came first or later. No key is ever copied onto the list by this.
 
 The golden vectors in `tests/rls/lead_hunter/golden_vectors.json` come from Python and still pass because they only hold valid inputs; the stricter cases are tested in `normalization.test.mjs`, `guard_rules.test.mjs` and `do_not_contact.test.mjs`.
+
+## For Phase 3: before Send
+
+The database does **not** make every matching row a duplicate: `shortlisted` and `reviewed` rows (and `archived` ones) stay as they are even when they match a contacted or refused business. So the Send step (a person sends by hand, Phase 3) must check the database itself, not trust the status of the row in front of it:
+
+- **Keep Send disabled** if any other row with the same phone key, email key or website domain key is in `contacted`, `replied`, `won`, `lost`, `previously_contacted` or `do_not_contact`, or if `lh_is_do_not_contact(phone, email, website)` is true.
+- The match uses the stored `phone_key`, `email_key` and `domain_key` columns, with the same rules as the guard trigger (a missing key never matches).
+- This holds whatever the row's own status is, and also for a row that is still `new` while a later change is pending.
 
 ## Not part of Phase 1
 

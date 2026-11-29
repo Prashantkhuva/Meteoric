@@ -96,7 +96,7 @@ end $$;
 create or replace function public.lh_prospects_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  worked constant text[] := array['contacted', 'replied', 'won', 'lost', 'previously_contacted'];
+  worked constant text[] := array['contacted', 'replied', 'won', 'lost', 'previously_contacted', 'do_not_contact'];
   pk text;
   ek text;
   dk text;
@@ -162,12 +162,14 @@ begin
   if not (keys_changed or requested_dup or to_new) then return new; end if;
   full_scope := keys_changed or requested_dup;
 
-  -- Matches: any row that was already worked (contacted, replied, won, lost, previously_contacted), older or newer,
+  -- Matches: any row that was already worked (contacted, replied, won, lost, previously_contacted) or refused
+  -- (status do_not_contact, including rows that only matched the list), older or newer,
   -- and in the full check also any older row of any status. Worked rows win; rows that are themselves duplicates
   -- count, and the new duplicate points at THEIR original.
   select p.id, p.duplicate_of into m
     from public.prospects p
    where p.id <> new.id
+     and p.duplicate_of is distinct from new.id  -- rows whose original is this row never count: no row is its own original
      and ((pk is not null and p.phone_key = pk)
        or (ek is not null and p.email_key = ek)
        or (dk is not null and p.domain_key = dk))
@@ -190,13 +192,14 @@ drop trigger if exists lh_prospects_guard on public.prospects;
 create trigger lh_prospects_guard before insert or update of phone, email, website, status on public.prospects
   for each row execute function public.lh_prospects_guard();
 
--- When a row is inserted as, or becomes, a worked row (contacted, replied, won, lost, previously_contacted), every
+-- When a row is inserted as, or becomes, a worked or refused row (contacted, replied, won, lost, previously_contacted,
+-- do_not_contact), every
 -- 'new' row that matches it turns into a duplicate of it, whether that row was created before or after. The guard
 -- trigger fills duplicate_of when each of those rows is updated.
 create or replace function public.lh_prospects_flag_matches()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.status = any (array['contacted', 'replied', 'won', 'lost', 'previously_contacted'])
+  if new.status = any (array['contacted', 'replied', 'won', 'lost', 'previously_contacted', 'do_not_contact'])
      and (tg_op = 'INSERT' or old.status is distinct from new.status
           or new.phone_key is distinct from old.phone_key or new.email_key is distinct from old.email_key
           or new.domain_key is distinct from old.domain_key) then
@@ -212,6 +215,24 @@ end $$;
 drop trigger if exists lh_prospects_flag_matches on public.prospects;
 create trigger lh_prospects_flag_matches after insert or update of phone, email, website, status on public.prospects
   for each row execute function public.lh_prospects_flag_matches();
+
+-- duplicate_of always points at the real original. When a row that other rows point at becomes a duplicate itself,
+-- those rows move to ITS original (the guard never picks a row whose original is the row being flagged, so no cycle).
+create or replace function public.lh_prospects_follow_original()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'duplicate' and old.status is distinct from 'duplicate' and new.duplicate_of is not null then
+    update public.prospects set duplicate_of = new.duplicate_of
+     where duplicate_of = new.id and id <> new.id and id <> new.duplicate_of;
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists lh_prospects_follow_original on public.prospects;
+-- Not "update of status": the guard can change the status inside an update that only names email or phone,
+-- and a column-list trigger looks at the statement's own column list.
+create trigger lh_prospects_follow_original after update on public.prospects
+  for each row execute function public.lh_prospects_follow_original();
 
 -- The only way keys enter the list. Callable by a signed-in superadmin/admin only (the check is in the body).
 create or replace function public.lh_mark_do_not_contact(p_prospect_id bigint)
@@ -269,7 +290,7 @@ create policy "lh staff read" on public.do_not_contact for select to authenticat
 revoke execute on function
   public.lh_email_key(text), public.lh_keys_listed(text, text, text), public.lh_dnc_immutable(),
   public.lh_dnc_no_truncate(), public.lh_dnc_propagate(), public.lh_prospects_guard(),
-  public.lh_assert_one_phone(text), public.lh_prospects_flag_matches(),
+  public.lh_assert_one_phone(text), public.lh_prospects_flag_matches(), public.lh_prospects_follow_original(),
   public.lh_mark_do_not_contact(bigint), public.lh_is_do_not_contact(text, text, text)
   from public, anon, authenticated, service_role;
 grant execute on function public.lh_mark_do_not_contact(bigint), public.lh_is_do_not_contact(text, text, text)

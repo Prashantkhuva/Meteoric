@@ -62,6 +62,9 @@ test("runbook_states_the_gates", () => {
     "05_rollback_harden_public_function_execute.sql",
     "share link",
     "meteoric-staging",
+    "For Phase 3: before Send",
+    "Keep Send disabled",
+    "shortlisted",
     "separate",
   ]) {
     assert.ok(md.includes(needle), `runbook mentions ${needle}`);
