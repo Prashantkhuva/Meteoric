@@ -1,0 +1,196 @@
+{
+  "phone": [
+    {
+      "input": "+91 98765 43210",
+      "expected": "9876543210"
+    },
+    {
+      "input": "098765-43210",
+      "expected": "9876543210"
+    },
+    {
+      "input": "91 9876543210",
+      "expected": "9876543210"
+    },
+    {
+      "input": "9876543210",
+      "expected": "9876543210"
+    },
+    {
+      "input": "2067256888",
+      "expected": "2067256888"
+    },
+    {
+      "input": "+91-20-6725-6888",
+      "expected": "2067256888"
+    },
+    {
+      "input": "1234",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": "  ",
+      "expected": null
+    },
+    {
+      "input": "abc",
+      "expected": null
+    },
+    {
+      "input": "919876543210",
+      "expected": "9876543210"
+    },
+    {
+      "input": "0098765432",
+      "expected": "0098765432"
+    },
+    {
+      "input": "12345678901234",
+      "expected": "5678901234"
+    },
+    {
+      "input": " 97647 53355 ",
+      "expected": "9764753355"
+    }
+  ],
+  "email": [
+    {
+      "input": " A@B.com ",
+      "expected": "a@b.com"
+    },
+    {
+      "input": "info@kumarpacificmall.com",
+      "expected": "info@kumarpacificmall.com"
+    },
+    {
+      "input": "TEETHBYTHUKRAL@GMAIL.COM",
+      "expected": "teethbythukral@gmail.com"
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": "   ",
+      "expected": null
+    }
+  ],
+  "domain": [
+    {
+      "input": "https://www.welding-works.in/about",
+      "expected": "welding-works.in"
+    },
+    {
+      "input": "https://wire.com",
+      "expected": "wire.com"
+    },
+    {
+      "input": "http://www.example.com",
+      "expected": "example.com"
+    },
+    {
+      "input": "https://WWW.Weldex.com/x",
+      "expected": "weldex.com"
+    },
+    {
+      "input": "www.example.com",
+      "expected": "example.com"
+    },
+    {
+      "input": "https://www.kumarpacificmall.com/x?y=1",
+      "expected": "kumarpacificmall.com"
+    },
+    {
+      "input": "https://www.indiamart.com/shakti-castings/",
+      "expected": null
+    },
+    {
+      "input": "https://www.facebook.com/shakticastings",
+      "expected": null
+    },
+    {
+      "input": "https://wa.me/919876543210",
+      "expected": null
+    },
+    {
+      "input": "https://sites.google.com/view/shakti",
+      "expected": null
+    },
+    {
+      "input": "https://linktr.ee/shakti",
+      "expected": null
+    },
+    {
+      "input": "https://www.facebook.com/shop",
+      "expected": null
+    },
+    {
+      "input": "https://x.justdial.com/a",
+      "expected": null
+    },
+    {
+      "input": "https://g.page/abc",
+      "expected": null
+    },
+    {
+      "input": "https://sub.linktr.ee/z",
+      "expected": null
+    },
+    {
+      "input": "https://notfacebook.com",
+      "expected": "notfacebook.com"
+    },
+    {
+      "input": "http://www.shakticastings.in/contact",
+      "expected": "shakticastings.in"
+    },
+    {
+      "input": "shop.in",
+      "expected": "shop.in"
+    },
+    {
+      "input": "http://shop.in",
+      "expected": "shop.in"
+    },
+    {
+      "input": "https://www.shop.in/x",
+      "expected": "shop.in"
+    },
+    {
+      "input": "https://shop.in:8080/a",
+      "expected": "shop.in:8080"
+    },
+    {
+      "input": "https://www.www.shop.in",
+      "expected": "www.shop.in"
+    },
+    {
+      "input": "https://maps.app.goo.gl/abc",
+      "expected": null
+    },
+    {
+      "input": "https://bit.ly/x",
+      "expected": null
+    },
+    {
+      "input": "https://google.com/maps/place/x",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": null,
+      "expected": null
+    },
+    {
+      "input": "  ",
+      "expected": null
+    }
+  ]
+}
