@@ -46,8 +46,14 @@ export async function setup(files = []) {
     }
   }
   const apply = async (list) => {
-    for (const f of list)
-      await db.exec(fs.readFileSync(path.join(proposedDir, f), "utf8"));
+    for (const f of list) {
+      try {
+        await db.exec(fs.readFileSync(path.join(proposedDir, f), "utf8"));
+      } catch (e) {
+        await db.exec("rollback").catch(() => {}); // a failed file leaves its own begin open, like a failed psql script
+        throw e;
+      }
+    }
   };
   // Like Supabase: a login role (authenticator) that is NOT a superuser switches to anon/authenticated/service_role.
   // session_user must be that login role, or functions that look at session_user would see the superuser.
