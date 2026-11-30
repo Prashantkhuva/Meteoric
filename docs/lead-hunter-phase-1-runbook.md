@@ -87,9 +87,8 @@ The worker's login and password (the owner sets them later, outside git), the Py
 
 ## Production status (30 Nov 2026)
 
-- Production project `hlxjljckxthmtssqrzwo`: `01`-`04` and the legacy seed are applied. The five migrations are in production history with the file-name versions `20261130001601`, `20261130001628`, `20261130001712`, `20261130001727`, `20261130001738`.
-- Not applied yet: `05_harden_public_function_execute.sql`. It needs its own approval, then one invoice share link and one proposal share link must be checked right after it.
-- The five files in `supabase/migrations/` are byte-identical copies of the proposed files. `tests/rls/lead_hunter/migration_copies.test.mjs` checks this.
-- Production history ends at `20261009000001`. These 20 local migrations come after it and are not in production history: `20261012000001`, `20261017000001`, `20261018000001`, `20261121000001`-`20261121000003`, `20261122000001`-`20261122000007`, `20261122000011`, `20261122000013`, `20261122000014`, `20261122000016`, `20261123000001`-`20261123000003`.
+- Phase 1 is complete on production project `hlxjljckxthmtssqrzwo`. On 30 Nov 2026 `01`-`05` and the legacy seed were applied, as migrations `20261130001601`, `20261130001628`, `20261130001712`, `20261130001727`, `20261130001738` and `20261130011454`.
+- `05_harden_public_function_execute.sql` was applied on 30 Nov 2026. Right after it, one invoice share link and one proposal share link were checked and both loaded.
+- The six files in `supabase/migrations/` are byte-identical copies of the proposed files. `tests/rls/lead_hunter/migration_copies.test.mjs` checks this.
+- Production history ends at `20261009000001`. These 20 local migrations come after it and are not in production history: `20261012000001`, `20261017000001`, `20261018000001`, `20261121000001`-`20261121000003`, `20261122000001`-`20261122000007`, `20261122000011`, `20261122000013`, `20261122000014`, `20261122000016`, `20261123000001`-`20261123000003`. This is the only open item.
 - Tests: `tests/rls/lead_hunter/harness.mjs` skips `<digits>_lh_` files in `supabase/migrations/` and loads the proposed files instead, so no Lead Hunter file runs twice. `tests/rls/lead_hunter/fresh_migrations.test.mjs` checks that a fresh database runs every migration, Lead Hunter copies included, with no failure, and gives prospects 6, prospect*activities 6, do_not_contact 0 and 16 `lh*` functions.
-- Open: `05` is still to be applied (see above). The production-history claim above was given by the owner and was not checked from this repo.

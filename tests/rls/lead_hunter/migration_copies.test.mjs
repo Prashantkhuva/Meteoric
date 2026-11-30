@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { repoRoot, proposedDir } from "./harness.mjs";
 
-// The five Lead Hunter files in supabase/migrations/ must stay byte-for-byte equal to the proposed sources.
+// The six Lead Hunter files in supabase/migrations/ must stay byte-for-byte equal to the proposed sources.
 const COPIES = [
   ["01_normalization.sql", "20261130001601_lh_01_normalization.sql"],
   ["02_core_tables.sql", "20261130001628_lh_02_core_tables.sql"],
@@ -13,6 +13,10 @@ const COPIES = [
   [
     "seed/legacy_contacted_prospects.sql",
     "20261130001738_lh_seed_legacy_contacted_prospects.sql",
+  ],
+  [
+    "05_harden_public_function_execute.sql",
+    "20261130011454_lh_05_harden_public_function_execute.sql",
   ],
 ];
 const migDir = path.join(repoRoot, "supabase/migrations");
