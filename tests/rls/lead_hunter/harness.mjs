@@ -27,7 +27,11 @@ const ACTORS = {
   worker: { session: "lead_hunter_worker" },
 };
 
-export async function setup(files = []) {
+// Lead Hunter copies in supabase/migrations/ start with <digits>_lh_. Tests load the proposed files instead,
+// so those copies are skipped unless a test asks for them (includeLhMigrations).
+const LH_MIGRATION = /^\d+_lh_/;
+
+export async function setup(files = [], { includeLhMigrations = false } = {}) {
   const db = new PGlite();
   await db.exec(
     fs.readFileSync(path.join(repoRoot, "tests/rls/stubs.sql"), "utf8"),
@@ -36,6 +40,7 @@ export async function setup(files = []) {
   const migrations = fs
     .readdirSync(migDir)
     .filter((f) => f.endsWith(".sql"))
+    .filter((f) => includeLhMigrations || !LH_MIGRATION.test(f))
     .sort();
   const failed = [];
   for (const f of migrations) {
