@@ -14,10 +14,8 @@ function AnimatedNumber({
   target: string;
   inView: boolean;
 }) {
-  const [display, setDisplay] = useState(() => {
-    const numeric = parseInt(target.replace(/\D/g, ""), 10);
-    return isNaN(numeric) ? target : "0";
-  });
+  // Start at the real value so crawlers and no-JS readers never see "0".
+  const [display, setDisplay] = useState(target);
 
   useEffect(() => {
     if (!inView) return;
@@ -25,6 +23,7 @@ function AnimatedNumber({
     if (isNaN(numeric)) return;
     const suffix = target.replace(/\d/g, "");
     let current = 0;
+    setDisplay(`0${suffix}`);
     const step = Math.max(1, Math.floor(numeric / 40));
     const timer = setInterval(() => {
       current = Math.min(current + step, numeric);
