@@ -17,7 +17,10 @@ import { lockScroll, unlockScroll } from "@/lib/body-scroll-lock";
 import { trackEvent } from "@/lib/analytics/gtag";
 import { headerNavLinks as navItems } from "@/data/navigation";
 import { openCalModal } from "@/components/ui/cal-modal-store";
-import { openRequestModal, registerRequestModal } from "@/components/ui/request-modal-store";
+import {
+  openRequestModal,
+  registerRequestModal,
+} from "@/components/ui/request-modal-store";
 
 const RequestModal = lazy(() => import("./NavBar/RequestModal"));
 
@@ -298,12 +301,15 @@ export default function Navbar({ isHome = false }: NavbarProps) {
           <div className="flex items-center gap-2">
             <button
               data-no-magnetic
+              data-nav-enquiry
               onClick={() => {
                 trackEvent("enquiry_click", { button_location: "/navbar" });
                 openRequestModal();
               }}
               className="hidden sm:inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full transition-opacity outline-none cursor-pointer h-8 px-3 text-[13px] font-medium bg-transparent border-0 shadow-none hover:opacity-70"
-              style={{ color: isHome ? "var(--hero-text)" : "var(--text-primary)" }}
+              style={{
+                color: isHome ? "var(--hero-text)" : "var(--text-primary)",
+              }}
             >
               Send an enquiry
             </button>
@@ -503,16 +509,25 @@ export default function Navbar({ isHome = false }: NavbarProps) {
               ))}
             </div>
 
-            <div ref={ctaRef} className="mt-10 flex flex-wrap items-center gap-3">
+            <div
+              ref={ctaRef}
+              className="mt-10 flex flex-wrap items-center gap-3"
+            >
               <button
                 data-no-magnetic
                 onClick={() => {
-                  trackEvent("enquiry_click", { button_location: "/navbar-mobile" });
+                  trackEvent("enquiry_click", {
+                    button_location: "/navbar-mobile",
+                  });
                   closeMenu();
                   openRequestModal();
                 }}
                 className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-medium transition-all duration-200 hover:opacity-85 active:scale-[0.98]"
-                style={{ border: `1px solid ${textColor}`, color: textColor, background: "transparent" }}
+                style={{
+                  border: `1px solid ${textColor}`,
+                  color: textColor,
+                  background: "transparent",
+                }}
               >
                 Send an enquiry
               </button>
