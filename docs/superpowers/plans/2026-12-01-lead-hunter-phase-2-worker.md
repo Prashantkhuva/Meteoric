@@ -71,6 +71,12 @@ Out of scope (later phases or never):
 | `rating`, review count                      | `enrichment` (jsonb)                      | Kept as data; not used for matching.                                                                                                                                           |
 | status `DISCOVERED`                         | `status` = `new`                          | The worker cannot set any other status on insert. The guard may return `duplicate` or `do_not_contact`.                                                                        |
 
+## Gate 2 decisions
+
+1. `--store supabase` saves to Supabase only, never to Neon. Default: Supabase only.
+2. SerpAPI's `place_id` is added to `RawBusiness` (a small change in the discovery module), so `source_ref` is built from the place id when SerpAPI gives one.
+3. When a phone listing is split, each prospect gets a suffix taken from its phone (a short hash of the phone digits), not from its order in the list. Two listings of the same place id therefore never collide, and the suffix stays the same on every run.
+
 ## Gates
 
 Each gate needs the owner's explicit yes before the next one starts.
