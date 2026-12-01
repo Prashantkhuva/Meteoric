@@ -15,7 +15,7 @@
 | #   | Question                                                 | Decision                                                                                                                                                                                                                                                                                                                                                            |
 | --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Where does the worker write?                             | Supabase `prospects`. The Neon pipeline (`leads`, `approvals`, `followups`) keeps running as it does now.                                                                                                                                                                                                                                                           |
-| 2   | What happens to the Neon refused list?                   | Copied once into Supabase `do_not_contact`, after the owner has seen the counts and the cross-check below. Until then nothing is copied. After the copy the worker checks only the Supabase list.                                                                                                                                                                   |
+| 2   | What happens to the Neon refused list?                   | DROPPED. Neon copy step removed from Phase 2: no real refused list was found, and the Neon data was test or old and is deleted. Supabase `do_not_contact` starts empty; the 6 `previously_contacted` legacy rows are untouched. A real list, if found, is imported only with separate approval.                                                                     |
 | 3   | How are the eight SQL-versus-Python differences handled? | The database is the final judge. `processing/normalize.py` and `processing/deduplicate.py` keep their current behaviour.                                                                                                                                                                                                                                            |
 | 4   | Which stages move to the worker?                         | Discovery, normalisation of the stored fields, and insert. Website check, scoring, AI drafts and the approval queue stay where they are.                                                                                                                                                                                                                            |
 | 5   | How does it run?                                         | Manually from the terminal, as `python main.py` runs today. No scheduler.                                                                                                                                                                                                                                                                                           |
@@ -75,7 +75,7 @@ Out of scope (later phases or never):
 
 Each gate needs the owner's explicit yes before the next one starts.
 
-**Gate 0: this plan.** Owner reads and approves. Then the Neon copy is approved or not, separately (see below).
+**Gate 0: this plan.** Owner reads and approves. ~~Then the Neon copy is approved or not, separately (see below).~~ DROPPED: no Neon copy in Phase 2.
 
 **Gate 1: database side (PGlite and PostgreSQL 17).**
 
@@ -94,9 +94,11 @@ Each gate needs the owner's explicit yes before the next one starts.
 
 **Gate 4: production.** Only after a separate "haan" for Phase 2 and a backup point. Needs `06` copied to `supabase/migrations/` with a real timestamp and applied under its own approval, plus the Python change and the password. Check the worker role and the share links again after any grant change.
 
-**Neon copy (separate approval, not part of Gates 1-4).** See below.
+**Neon copy (separate approval, not part of Gates 1-4).** DROPPED: Phase 2 has no Neon copy. See the note at the start of the next section.
 
 ## Neon copy: what is known and what is checked first
+
+DROPPED: Phase 2 mein Neon copy nahi hai. Ye section sirf history ke liye hai.
 
 From `database.py` (read only, no database command was run):
 
@@ -125,7 +127,7 @@ Before any row is copied, the owner must see the counts, the cross-check result 
 
 ## Open questions
 
-1. Neon refused list: the counts per `value_type` and the cross-check result (owner runs the count; the cross-check needs a separate approval).
+1. Neon refused list: RESOLVED: dropped, no refused list source found. (Earlier question: the counts per `value_type` and the cross-check result.)
 
 ## Test plan (outline)
 
@@ -140,7 +142,7 @@ Before any row is copied, the owner must see the counts, the cross-check result 
 
 ## Risks
 
-- Two refused lists (Neon and Supabase) until the copy is done. Until then a refused business can be blocked in one and not the other. The Neon copy is therefore part of the first production release, not optional.
+- Two refused lists (Neon and Supabase) until the copy is done. Until then a refused business can be blocked in one and not the other. DROPPED: Neon copy is not part of the first production release.
 - Fuzzy matching lives only in Python, so a fuzzy duplicate is reported, not enforced by the database.
 - Passwords (`lh_worker_login` and the rest) are secrets. They must not go into git, chat or logs.
 - `06_worker_login_role.sql` is new SQL. It needs its own review and approval before it is copied anywhere.
