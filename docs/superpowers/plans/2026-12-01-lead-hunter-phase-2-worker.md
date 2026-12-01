@@ -26,6 +26,8 @@
 | 10  | Worker login role                                        | A new login role `lh_worker_login` that is a member of `lead_hunter_worker`. The owner sets its password by hand, outside git. Needs its own proposed SQL file (see Gate 1).                                                                                                                                                                                        |
 | 11  | How the worker gets its grants                           | The worker connects as `lh_worker_login` and runs `SET ROLE lead_hunter_worker`. From then on `current_user` is `lead_hunter_worker` (file 04 grants and RLS apply), and `session_user` stays `lh_worker_login`. `lh_is_do_not_contact()` checks `session_user`, so it passes for this login only. Without `SET ROLE` the login has no table or function privilege. |
 
+Connection in short: the worker connects as `lh_worker_login` through the Supabase session pooler, using the env var `LEAD_HUNTER_DB_URL`, then runs `SET ROLE lead_hunter_worker`. `session_user` must stay `lh_worker_login`, because `lh_is_do_not_contact()` depends on it. The owner's database URL is never used by the worker.
+
 ## Global constraints
 
 - No send feature, no auto-send, no schedule that sends. Stage 10 stays a manual step.
