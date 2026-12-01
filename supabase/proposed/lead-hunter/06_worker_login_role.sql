@@ -22,8 +22,7 @@ begin
   end if;
 end $$;
 
--- Enforce the attributes on every run, in case the role already existed with other ones.
-alter role lh_worker_login login nosuperuser nobypassrls nocreatedb nocreaterole noinherit noreplication;
+-- Attributes are set only by the create role line above. An existing role is not changed here.
 
 grant lead_hunter_worker to lh_worker_login;
 
