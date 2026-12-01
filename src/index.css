@@ -475,7 +475,8 @@ cal-modal-box[style*="visibility: visible"] {
 body:has(#home) header {
   background: var(--hero-bg) !important;
 }
-body:has(#home) header nav a {
+body:has(#home) header nav a,
+body:has(#home) header [data-nav-enquiry] {
   color: var(--hero-text) !important;
 }
 body:has(#home) header button > span > span {
