@@ -74,17 +74,17 @@ export default function FunnelPageContent({ initialRows }) {
   const currentStage = selected ? stageForStatus(selected.status) : null;
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-6 text-white/80">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold">Lead Hunter funnel</h1>
-        <p className="text-sm opacity-70">Manual outreach only. Nothing is sent from here.</p>
+        <h1 className="text-lg font-semibold tracking-tight text-white/90">Lead Hunter funnel</h1>
+        <p className="text-sm text-white/40">Manual outreach only. Nothing is sent from here.</p>
       </header>
 
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setFilter({ ...filter, stage: "all" })}
-          className={`rounded border px-3 py-1 text-sm ${filter.stage === "all" ? "font-semibold" : "opacity-70"}`}
+          className={`border border-white/[0.08] px-3 py-1.5 text-xs font-medium transition-all hover:bg-white/[0.04] ${filter.stage === "all" ? "bg-white/[0.06] text-white/90" : "text-white/45 hover:text-white/70"}`}
         >
           All ({rows.length})
         </button>
@@ -93,7 +93,7 @@ export default function FunnelPageContent({ initialRows }) {
             key={stage}
             type="button"
             onClick={() => setFilter({ ...filter, stage })}
-            className={`rounded border px-3 py-1 text-sm ${filter.stage === stage ? "font-semibold" : "opacity-70"}`}
+            className={`border border-white/[0.08] px-3 py-1.5 text-xs font-medium transition-all hover:bg-white/[0.04] ${filter.stage === stage ? "bg-white/[0.06] text-white/90" : "text-white/45 hover:text-white/70"}`}
           >
             {STAGE_LABEL[stage]} ({counts[stage]})
           </button>
@@ -105,13 +105,13 @@ export default function FunnelPageContent({ initialRows }) {
         placeholder="Search name or city"
         value={filter.query}
         onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-        className="w-full max-w-sm rounded border px-3 py-1 text-sm"
+        className="w-full max-w-sm border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 outline-none transition-all placeholder:text-white/30 focus:border-[#EAEFFF]/20"
       />
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="overflow-x-auto rounded border">
+        <div className="overflow-x-auto border border-white/[0.06]">
           <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs uppercase opacity-70">
+            <thead className="border-b border-white/[0.06] text-xs font-medium tracking-wider text-white/40 uppercase">
               <tr>
                 <th className="px-3 py-2">Business</th>
                 <th className="px-3 py-2">City</th>
@@ -129,20 +129,20 @@ export default function FunnelPageContent({ initialRows }) {
                   <tr
                     key={row.id}
                     onClick={() => select(row.id)}
-                    className={`cursor-pointer border-b hover:bg-black/5 ${selectedId === row.id ? "bg-black/10" : ""}`}
+                    className={`cursor-pointer border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] ${selectedId === row.id ? "bg-white/[0.04]" : ""}`}
                   >
-                    <td className="px-3 py-2">{row.business_name}</td>
-                    <td className="px-3 py-2">{row.city ?? "-"}</td>
-                    <td className="px-3 py-2">{stage ? STAGE_LABEL[stage] : "-"}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{row.status}</td>
-                    <td className="px-3 py-2">{av.phone ? "yes" : "-"}</td>
-                    <td className="px-3 py-2">{av.email ? "yes" : "-"}</td>
+                    <td className="px-3 py-2 text-white/80">{row.business_name}</td>
+                    <td className="px-3 py-2 text-white/80">{row.city ?? "-"}</td>
+                    <td className="px-3 py-2 text-white/80">{stage ? STAGE_LABEL[stage] : "-"}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-white/50">{row.status}</td>
+                    <td className="px-3 py-2 text-white/80">{av.phone ? "yes" : "-"}</td>
+                    <td className="px-3 py-2 text-white/80">{av.email ? "yes" : "-"}</td>
                   </tr>
                 );
               })}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center opacity-70">
+                  <td colSpan={6} className="px-3 py-6 text-center text-white/40">
                     No prospects match.
                   </td>
                 </tr>
@@ -151,26 +151,26 @@ export default function FunnelPageContent({ initialRows }) {
           </table>
         </div>
 
-        <aside className="space-y-3 rounded border p-4 text-sm">
-          {!selected && <p className="opacity-70">Select a prospect to see its activity.</p>}
+        <aside className="space-y-3 border border-white/[0.06] p-4 text-sm text-white/80">
+          {!selected && <p className="text-white/40">Select a prospect to see its activity.</p>}
           {selected && (
             <>
               <div>
-                <h2 className="font-semibold">{selected.business_name}</h2>
-                <p className="opacity-70">
+                <h2 className="font-semibold text-white/90">{selected.business_name}</h2>
+                <p className="text-white/40">
                   {selected.city ?? "-"} · status <span className="font-mono">{selected.status}</span>
                 </p>
               </div>
 
               {!actionsAllowed && (
-                <p className="rounded bg-red-500/10 px-2 py-1 text-xs">
+                <p className="border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs text-white/50">
                   Read-only ({selected.status}). Shown for reference only; no actions.
                 </p>
               )}
 
               {actionsAllowed && (
                 <div className="space-y-2">
-                  <p className="text-xs uppercase opacity-70">Move to stage</p>
+                  <p className="text-xs font-medium tracking-wider text-white/40 uppercase">Move to stage</p>
                   <div className="flex flex-wrap gap-2">
                     {FUNNEL_STAGES.filter((s) => s !== currentStage).map((stage) => (
                       <button
@@ -178,7 +178,7 @@ export default function FunnelPageContent({ initialRows }) {
                         type="button"
                         disabled={pending}
                         onClick={() => moveTo(stage)}
-                        className="rounded border px-2 py-1 text-xs disabled:opacity-50"
+                        className="border border-white/[0.08] px-2.5 py-1 text-xs text-white/60 transition-all hover:bg-white/[0.04] hover:text-white/90 disabled:opacity-40"
                       >
                         {STAGE_LABEL[stage]}
                       </button>
@@ -189,7 +189,7 @@ export default function FunnelPageContent({ initialRows }) {
 
               {actionsAllowed && (
                 <div className="space-y-2">
-                  <label className="text-xs uppercase opacity-70" htmlFor="funnel-note">
+                  <label className="text-xs font-medium tracking-wider text-white/40 uppercase" htmlFor="funnel-note">
                     Add note
                   </label>
                   <textarea
@@ -197,18 +197,18 @@ export default function FunnelPageContent({ initialRows }) {
                     value={note}
                     maxLength={NOTE_MAX_LENGTH}
                     onChange={(e) => setNote(e.target.value)}
-                    className="w-full rounded border p-2"
+                    className="w-full border border-white/[0.06] bg-black/60 p-2 text-sm text-white/80 outline-none focus:border-[#EAEFFF]/20"
                     rows={3}
                   />
                   <div className="flex items-center justify-between">
-                    <span className="text-xs opacity-70">
+                    <span className="text-xs text-white/35">
                       {note.length}/{NOTE_MAX_LENGTH}
                     </span>
                     <button
                       type="button"
                       disabled={pending || !note.trim()}
                       onClick={saveNote}
-                      className="rounded border px-3 py-1 text-xs disabled:opacity-50"
+                      className="border border-white/[0.08] px-3 py-1.5 text-xs text-white/60 transition-all hover:bg-white/[0.04] hover:text-white/90 disabled:opacity-40"
                     >
                       Save note
                     </button>
@@ -217,22 +217,22 @@ export default function FunnelPageContent({ initialRows }) {
               )}
 
               {message && (
-                <p className={message.kind === "ok" ? "text-xs text-green-700" : "text-xs text-red-700"}>
+                <p className={message.kind === "ok" ? "text-xs text-emerald-400/80" : "text-xs text-red-400/80"}>
                   {message.text}
                 </p>
               )}
 
               <div>
-                <p className="mb-1 text-xs uppercase opacity-70">Activity</p>
+                <p className="mb-2 text-xs font-medium tracking-wider text-white/40 uppercase">Activity</p>
                 <ul className="space-y-2">
                   {activities.map((a) => (
-                    <li key={a.id} className="border-l pl-2">
-                      <span className="font-mono text-xs opacity-70">{a.kind}</span>{" "}
-                      <span className="text-xs opacity-70">{new Date(a.created_at).toLocaleString()}</span>
-                      {a.note && <p>{a.note}</p>}
+                    <li key={a.id} className="border-l border-white/[0.08] pl-3">
+                      <span className="font-mono text-xs text-white/50">{a.kind}</span>{" "}
+                      <span className="text-xs text-white/35">{new Date(a.created_at).toLocaleString()}</span>
+                      {a.note && <p className="text-white/75">{a.note}</p>}
                     </li>
                   ))}
-                  {activities.length === 0 && <li className="opacity-70">No activity yet.</li>}
+                  {activities.length === 0 && <li className="text-white/40">No activity yet.</li>}
                 </ul>
               </div>
             </>

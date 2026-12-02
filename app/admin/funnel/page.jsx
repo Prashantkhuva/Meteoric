@@ -13,9 +13,9 @@ export default async function FunnelPage() {
 
   if (!canUseFunnel(caller.role)) {
     return (
-      <div className="p-6">
-        <h1 className="text-xl font-semibold">Not allowed</h1>
-        <p className="mt-2 text-sm opacity-70">
+      <div className="p-6 text-white/80">
+        <h1 className="text-lg font-semibold tracking-tight text-white/90">Not allowed</h1>
+        <p className="mt-2 text-sm text-white/40">
           The Lead Hunter funnel is for superadmin and admin accounts only.
         </p>
       </div>
