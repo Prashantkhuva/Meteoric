@@ -38,19 +38,22 @@ Connections: the worker uses `lh_worker_login` (member of `lead_hunter_worker`),
 
 ## 5. Phases
 
-**Phase 1 — Decisions.** Owner answers section 6. No code.
+**Phase 1 — Decisions.** Done. See section 6. No code.
 
 **Phase 2 — Database (draft, then test project).**
+
 - Draft in `supabase/proposed/lead-hunter/` (file 08, 09 …): new `search_jobs` columns (`max_results`, `force_refresh`, `from_cache`, `raw_response`, `new_leads`, `heartbeat_at`), the query cache table, the monthly budget table, the settings table (kill switch, daily limit), narrowed staff insert policy, worker-only update policy, check constraints (max 50, pending only on insert).
 - Apply to the **test project only** (`vqpnosxwvlnnhkrlurri`), after the owner's approval. Checks: policies, grants, that staff cannot change status, that the budget refuses at 100%.
 - Production: only after a separate owner approval, with the same checks.
 
 **Phase 3 — Worker (Lead Hunter repo).**
+
 - Poll loop with claim, timeout and heartbeat. A job whose heartbeat is older than the timeout is marked `failed` by the next worker run, never left `running` forever.
 - Cache lookup, budget check, kill switch, daily limit, SerpAPI call (page 1), storing the raw response, then `run_store`.
 - Tests with a **mock SerpAPI** only (no real calls in tests): cache hit makes no call; budget at 100% refuses; kill switch stops claims; two workers cannot claim the same job; timeout marks the job failed; max results is capped at 50.
 
 **Phase 4 — Admin UI (Meteoric repo).**
+
 - Form: city, business type, max results (1–50), force refresh (default off). Cache hit prompt: "Same search was done on <date>. Use saved results?" with an explicit choice.
 - Budget bar: used / limit, warning at 80%, disabled at 100%.
 - Recent jobs list with status, counts and cache flag. Read-only for the job rows.
@@ -59,17 +62,19 @@ Connections: the worker uses `lh_worker_login` (member of `lead_hunter_worker`),
 **Phase 5 — Hosting.** Owner decides Railway or the laptop (section 6). The worker needs the environment variables set there; nothing is copied into the repo.
 
 **Phase 6 — Testing and rollout.**
+
 - Test project: one search, max 3 results. Check the rows in the funnel, the job status, the budget count, and that a repeat search is a cache hit.
 - Production: one manual first search, after owner approval, with the budget set low. Then normal use.
 
-## 6. Open decisions (owner)
+## 6. Decisions (decided by owner)
 
-1. **Monthly SerpAPI budget**: in rupees or in calls? (Needed for the budget table and the 80% / 100% thresholds.)
-2. **Worker host**: Railway (always on) or the laptop (only when it is on)?
-3. **Who can run a search**: only `superadmin`, or `admin` too?
-4. **Allowed cities and business types** (a fixed list, or any text).
-5. **SerpAPI plan and price per search**: from the owner's SerpAPI dashboard. The budget and the cache value depend on it.
-6. **Apify comparison** (optional): compare cost and terms before choosing SerpAPI.
+1. **SerpAPI plan: free tier, 250 searches per month.** Hard stop is set a little below 250 (exact value is set in Phase 2 config). The 80% warning and the 100% block apply to this cap.
+2. **Worker host: Railway.** The worker runs on Railway, not on the laptop. Secrets live in Railway environment variables only.
+3. **Who can run a search: `superadmin` and `admin`.**
+4. **City input: worldwide autocomplete using Nominatim (OpenStreetMap).** Results are cached, because Nominatim usage rules require it.
+5. **Business type: top 10 category suggestions, and free typing is also allowed.**
+6. **No Apify. SerpAPI only.**
+7. **Defaults:** max 20 results per search (hard max 50), query cache TTL 30 days, manual trigger only (no cron).
 
 ## 7. Risks
 
@@ -86,3 +91,10 @@ Connections: the worker uses `lh_worker_login` (member of `lead_hunter_worker`),
 - **Phase 4:** `npm test` and `next build` pass. Manual check on a test login: form validation, cache prompt, budget bar states.
 - **Phase 5:** worker starts on the host, reads only its own environment variables, and claims no job while the kill switch is off.
 - **Phase 6:** one real search on the test project (max 3), then on production (manual, after approval). Each step writes its result into the plan before the next step starts.
+
+## 9. Status
+
+- **08 search_jobs narrow migration** (`supabase/proposed/lead-hunter/08_search_jobs_narrow.sql`): applied on the test project (`lead-hunter-test`) and on production (`hlxjljckxthmtssqrzwo`). Post-check passed on both: `authenticated` has no table INSERT or UPDATE, column INSERT only on `query`, `city`, `category`, `campaign_id`, `lh staff update` is gone, and `lh staff insert` requires `requested_by = auth.uid()` and `status = 'pending'`.
+- **Rollback** (`08_search_jobs_narrow_rollback.sql`): run once on the test project; the state went back to the original (authenticated INSERT and UPDATE true, `lh staff update` present). That run was not wrapped in a verification transaction. Forward was then applied again on the test project.
+- **Worker tests f and g** (pending to running, running to done) pass through `lh_worker_login` with `SET ROLE lead_hunter_worker`, inside a transaction that was rolled back.
+- **Phase 3 (worker code):** not started.
