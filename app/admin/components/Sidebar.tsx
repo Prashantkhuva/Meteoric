@@ -22,6 +22,7 @@ import {
   Brain,
   CalendarClock,
   Filter,
+  Search,
 } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,7 @@ const sections = [
       { href: "/admin/leads", label: "Leads", icon: Users },
       { href: "/admin/follow-ups", label: "Follow-ups", icon: CalendarClock },
       { href: "/admin/funnel", label: "Lead Hunter funnel", icon: Filter },
+      { href: "/admin/search", label: "Run lead search", icon: Search },
       { href: "/admin/decisions", label: "Decisions", icon: Brain },
       { href: "/admin/clients", label: "Clients", icon: Briefcase },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
