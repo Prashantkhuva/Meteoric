@@ -28,7 +28,7 @@ Status: plan only. No Dart code yet.
    - Submit: `POST /jobs`, then go to the job's row in Recent searches.
 2. **Recent searches** (same screen, below the form, or its own tab page): latest 15 from `GET /jobs`. Shows category · city, status label, result count, "from cache", error text.
 3. **Prospects list and detail** (`features/lead_search/prospects_screen.dart`, `prospect_detail_screen.dart`)
-   - **Blocked:** the web API has no prospects routes. `app/api/admin/` has no prospects folder. Phase 2 needs a read-only `GET /api/admin/prospects` (list, filters by campaign/search job) and `GET /api/admin/prospects/[id]`, same role gate and RLS as the search routes. This is web work before the Flutter screens can be built.
+   - **Blocked:** the web API has no prospects routes. `app/api/admin/` has no prospects folder. Prospects list/detail Phase 3 mein; web par `GET /api/admin/prospects` pehle banega.
 
 ## 2. Data layer
 
