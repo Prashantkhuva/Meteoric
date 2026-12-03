@@ -1,5 +1,5 @@
 -- PROPOSED (not in supabase/migrations on purpose). Lead Hunter search trigger, file 10. Applied to production as lh_search_budget_read_and_inputs (verified).
--- Needs owner approval before it runs on lead-hunter-test, and a second approval before production.
+-- Applied to production (verified). Test-project step no longer needed.
 -- Reverse: 10_search_budget_read_and_inputs_rollback.sql.
 --
 -- What it does:
