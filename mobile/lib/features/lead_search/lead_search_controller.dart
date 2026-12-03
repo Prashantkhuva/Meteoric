@@ -122,7 +122,9 @@ class LeadSearchController extends ChangeNotifier {
       return _fail(e.message);
     } on ApiException catch (e) {
       submitting = false;
-      return _fail(e.message);
+      // 401 goes to the app's session-expired view; every other status stays inline.
+      if (e.isAuthError) loadError = e;
+      return _fail(e.title);
     }
 
     submitting = false;

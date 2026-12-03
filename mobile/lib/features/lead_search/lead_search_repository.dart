@@ -5,6 +5,7 @@ import 'lead_search_models.dart';
 const leadSearchLimitReached =
     "This month's search limit is reached. Try next month.";
 const leadSearchTurnedOff = 'Lead search abhi band hai.';
+const leadSearchCheckInput = 'Check the search details and try again.';
 
 /// A lead search failure with a message the user can read.
 class LeadSearchException implements Exception {
@@ -72,7 +73,7 @@ class LeadSearchRepository {
   /// Queues a search. Returns the new job id.
   ///
   /// Maps the API errors the screen must show:
-  /// - 400: the server's own validation text is shown as-is.
+  /// - 400: a fixed "check the details" message; the raw server text is not shown.
   /// - 429: budget blocked.
   /// - 503: kill switch off, or budget unreadable (fail closed).
   /// 401 and 403 are rethrown as [ApiException] so the app's session and
@@ -93,7 +94,7 @@ class LeadSearchRepository {
       return _int(body['id']);
     } on ApiException catch (e) {
       throw switch (e.status) {
-        400 => LeadSearchException(e.message, status: 400),
+        400 => const LeadSearchException(leadSearchCheckInput, status: 400),
         429 => const LeadSearchException(leadSearchLimitReached, status: 429),
         503 => const LeadSearchException(leadSearchTurnedOff, status: 503),
         _ => e,

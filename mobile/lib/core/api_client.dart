@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:http/http.dart' as http;
 
 import 'app_logs.dart';
@@ -114,8 +116,9 @@ class ApiClient {
 
   Future<Map<String, dynamic>> _post(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    Set<int> quietStatuses = const {},
+  }) async {
     _lastEndpoint = 'POST $path';
     AppLogs.log('api', '→ POST $path');
     final res = await _send(
@@ -128,7 +131,7 @@ class ApiClient {
           .timeout(const Duration(seconds: 30)),
     );
     AppLogs.log('api', '← ${res.statusCode} POST $path');
-    return _decode(res);
+    return _decode(res, quietStatuses: quietStatuses);
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
@@ -162,7 +165,10 @@ class ApiClient {
     return _decode(res);
   }
 
-  Map<String, dynamic> _decode(http.Response res) {
+  Map<String, dynamic> _decode(
+    http.Response res, {
+    Set<int> quietStatuses = const {},
+  }) {
     Map<String, dynamic> body;
     try {
       body = jsonDecode(res.body) as Map<String, dynamic>;
@@ -170,7 +176,9 @@ class ApiClient {
       final message = res.statusCode >= 500
           ? 'The server is having trouble right now. Please try again shortly.'
           : 'Unexpected server response (${res.statusCode})';
-      if (res.statusCode != 401 && res.statusCode != 403) {
+      if (res.statusCode != 401 &&
+          res.statusCode != 403 &&
+          !quietStatuses.contains(res.statusCode)) {
         ErrorReporter.report(
           'API $message',
           StackTrace.current,
@@ -185,7 +193,7 @@ class ApiClient {
     }
     if (body.containsKey('error')) {
       final message = body['error'] as String;
-      if (_isServerFault(res.statusCode, message)) {
+      if (isReportableFault(res.statusCode, message, quietStatuses)) {
         ErrorReporter.report(
           'API $message',
           StackTrace.current,
@@ -197,6 +205,15 @@ class ApiClient {
     }
     return body;
   }
+
+  /// Whether a failed response should be reported as a bug. [quietStatuses]
+  /// are statuses the caller expects (e.g. the lead search kill switch's 503).
+  @visibleForTesting
+  static bool isReportableFault(
+    int status,
+    String message,
+    Set<int> quietStatuses,
+  ) => !quietStatuses.contains(status) && _isServerFault(status, message);
 
   /// True when an API error looks like a server-side bug worth a Linear
   /// issue — as opposed to auth, offline, or expected validation failures.
@@ -267,8 +284,9 @@ class ApiClient {
   Future<Map<String, dynamic>> leadSearchJobs() =>
       _get('/api/admin/lead-search/jobs');
 
+  // 503 is the kill switch or an unreadable budget: expected, so not reported.
   Future<Map<String, dynamic>> leadSearchCreateJob(Map<String, dynamic> body) =>
-      _post('/api/admin/lead-search/jobs', body);
+      _post('/api/admin/lead-search/jobs', body, quietStatuses: const {503});
 
   Future<Map<String, dynamic>> leadSearchCities(String q) =>
       _get('/api/admin/lead-search/cities?q=${Uri.encodeQueryComponent(q)}');

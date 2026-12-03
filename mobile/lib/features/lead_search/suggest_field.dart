@@ -32,6 +32,10 @@ class _SuggestFieldState extends State<SuggestField> {
   Timer? _timer;
   Completer<Iterable<String>>? _pending;
 
+  /// Label of the suggestion just picked. Writing it back to the field must
+  /// not reopen the list or send another lookup.
+  String? _picked;
+
   /// Settles the previous lookup with no options so a superseded query
   /// never leaves its future hanging.
   void _release() {
@@ -44,6 +48,8 @@ class _SuggestFieldState extends State<SuggestField> {
     _timer?.cancel();
     _release();
     final q = value.text.trim();
+    if (q == _picked) return Future.value(const <String>[]);
+    _picked = null;
     if (q.length < 2) return Future.value(const <String>[]);
 
     final done = Completer<Iterable<String>>();
@@ -104,7 +110,12 @@ class _SuggestFieldState extends State<SuggestField> {
                   return ListTile(
                     dense: true,
                     title: Text(option),
-                    onTap: () => onSelected(option),
+                    onTap: () {
+                      _picked = option;
+                      onSelected(option);
+                      // RawAutocomplete hides its options when focus leaves the field.
+                      _focus.unfocus();
+                    },
                   );
                 },
               ),

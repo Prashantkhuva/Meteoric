@@ -42,12 +42,13 @@ void main() {
       },
     );
 
-    test('400 keeps the server validation text', () async {
+    test('400 shows the fixed message, never the raw server text', () async {
       final e = await failWith(
         apiError(400, 'City is longer than 80 characters.'),
       );
       expect(e.status, 400);
-      expect(e.message, 'City is longer than 80 characters.');
+      expect(e.message, leadSearchCheckInput);
+      expect(e.message, isNot(contains('80')));
     });
 
     test('401 is rethrown as ApiException for the session flow', () async {
@@ -116,6 +117,48 @@ void main() {
       final repo = LeadSearchRepository(api);
       expect(await repo.cities('ra'), ['Rajkot, Gujarat, India']);
       expect(await repo.categories('de'), ['Dental clinic']);
+    });
+  });
+
+  group('LeadSearchController submit errors', () {
+    Future<LeadSearchController> withCreateError(Object error) async {
+      final api = FakeLeadSearchApi()..createError = error;
+      return LeadSearchController(repository: LeadSearchRepository(api));
+    }
+
+    Future<bool> submitValid(LeadSearchController c) => c.submit(
+      city: 'Rajkot',
+      category: 'Clinic',
+      maxResultsText: '',
+      forceRefresh: false,
+    );
+
+    testWidgets('403 shows "Not permitted" inline', (tester) async {
+      final c = await withCreateError(apiError(403, 'raw forbidden text'));
+      expect(await submitValid(c), isFalse);
+      expect(c.submitError, 'Not permitted');
+      expect(c.loadError, isNull, reason: 'not a session problem');
+      c.dispose();
+    });
+
+    testWidgets('401 shows "Session expired" and raises the session view', (
+      tester,
+    ) async {
+      final c = await withCreateError(apiError(401, 'expired'));
+      expect(await submitValid(c), isFalse);
+      expect(c.submitError, 'Session expired');
+      expect(c.loadError, isA<ApiException>());
+      expect((c.loadError as ApiException).isAuthError, isTrue);
+      c.dispose();
+    });
+
+    testWidgets('500 shows the mapped title, not the raw server text', (
+      tester,
+    ) async {
+      final c = await withCreateError(apiError(500, 'column x does not exist'));
+      expect(await submitValid(c), isFalse);
+      expect(c.submitError, 'Server unavailable');
+      c.dispose();
     });
   });
 

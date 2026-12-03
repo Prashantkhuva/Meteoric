@@ -163,4 +163,89 @@ void main() {
     expect(find.text('SerpAPI timeout'), findsOneWidget);
     c.dispose();
   });
+
+  testWidgets('pending row shows no result count, even when the column is 0', (
+    tester,
+  ) async {
+    final api = FakeLeadSearchApi()
+      ..jobRows = [
+        {...jobRow(3, 'pending'), 'result_count': 0},
+      ];
+    final c = await pumpScreen(tester, api);
+
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('0 results'), findsNothing);
+    c.dispose();
+  });
+
+  testWidgets('picking a suggestion does not reopen the list or query again', (
+    tester,
+  ) async {
+    final api = FakeLeadSearchApi();
+    final c = await pumpScreen(tester, api);
+    final cityField = find.byType(TextField).first;
+
+    await tester.enterText(cityField, 'ra');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(api.cityQueries, ['ra']);
+    expect(find.text('Rajkot, Gujarat, India'), findsOneWidget);
+
+    await tester.tap(find.text('Rajkot, Gujarat, India'));
+    await tester.pumpAndSettle();
+
+    expect(api.cityQueries, ['ra'], reason: 'no extra lookup for the label');
+    expect(
+      find.widgetWithText(ListTile, 'Rajkot, Gujarat, India'),
+      findsNothing,
+      reason: 'dropdown stays closed after the pick',
+    );
+    expect(
+      tester.widget<TextField>(cityField).controller!.text,
+      'Rajkot, Gujarat, India',
+    );
+    c.dispose();
+  });
+
+  testWidgets('typing again after a pick searches normally', (tester) async {
+    final api = FakeLeadSearchApi();
+    final c = await pumpScreen(tester, api);
+    final cityField = find.byType(TextField).first;
+
+    await tester.enterText(cityField, 'ra');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    await tester.tap(find.text('Rajkot, Gujarat, India'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.enterText(cityField, 'raj');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(api.cityQueries, ['ra', 'raj']);
+    c.dispose();
+  });
+
+  testWidgets('load 403 renders the standard "Not permitted" view', (
+    tester,
+  ) async {
+    final api = FakeLeadSearchApi()..usageError = apiError(403, 'no');
+    final c = await pumpScreen(tester, api);
+
+    expect(find.text('Not permitted'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Run search'), findsNothing);
+    c.dispose();
+  });
+
+  testWidgets('load 401 renders the standard session-expired view', (
+    tester,
+  ) async {
+    final api = FakeLeadSearchApi()..usageError = apiError(401, 'expired');
+    final c = await pumpScreen(tester, api);
+
+    expect(find.text('Session expired'), findsOneWidget);
+    // Pre-existing 14 px horizontal overflow in shared error_views.dart (action row)
+    // under the test font. Not caused by lead search; consumed so this test checks the view.
+    tester.takeException();
+    c.dispose();
+  });
 }

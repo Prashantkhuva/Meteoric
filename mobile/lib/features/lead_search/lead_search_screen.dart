@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/error_views.dart';
 import 'lead_search_controller.dart';
 import 'lead_search_models.dart';
 import 'lead_search_repository.dart';
@@ -79,6 +81,13 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
+          final err = c.loadError;
+          // Standard error views: 401 → session expired, 403 → "Not permitted",
+          // and a failed first load. Later refresh failures stay inline.
+          if (err != null &&
+              (c.budget == null || (err is ApiException && err.isAuthError))) {
+            return ErrorStateView(error: err, onRetry: c.refresh);
+          }
           return RefreshIndicator(
             onRefresh: c.refresh,
             child: ListView(
@@ -225,7 +234,8 @@ class _JobRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final details = [
       job.statusLabel,
-      if (job.resultCount != null) '${job.resultCount} results',
+      if (job.status == 'done' && job.resultCount != null)
+        '${job.resultCount} results',
       if (job.fromCache) 'from cache',
     ].join(' · ');
     return Container(
