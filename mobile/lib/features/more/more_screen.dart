@@ -12,6 +12,7 @@ import '../users/users_screen.dart';
 import '../settings/settings_screen.dart';
 import '../linear/linear_issues_screen.dart';
 import '../search/global_search_screen.dart';
+import '../lead_search/lead_search_screen.dart';
 import 'report_issue_screen.dart';
 
 class MoreScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class MoreScreen extends StatefulWidget {
 
 class _MoreScreenState extends State<MoreScreen> {
   bool _canManageUsers = false;
+  bool _canSearchLeads = false;
 
   @override
   void initState() {
@@ -33,7 +35,10 @@ class _MoreScreenState extends State<MoreScreen> {
   Future<void> _loadRole() async {
     final roleRow = await AuthService.myRole;
     if (mounted) {
-      setState(() => _canManageUsers = roleRow?['can_manage_users'] ?? false);
+      setState(() {
+        _canManageUsers = roleRow?['can_manage_users'] ?? false;
+        _canSearchLeads = const {'admin', 'superadmin'}.contains(roleRow?['role']);
+      });
     }
   }
 
@@ -50,6 +55,12 @@ class _MoreScreenState extends State<MoreScreen> {
         _Item('Projects', Icons.folder_outlined, () => const ProjectsScreen()),
         _Item('Bookings', Icons.event_outlined, () => const BookingsScreen()),
         _Item('Reviews', Icons.star_outline, () => const ReviewsScreen()),
+        if (_canSearchLeads)
+          _Item(
+            'Lead search',
+            Icons.travel_explore_outlined,
+            () => const LeadSearchScreen(),
+          ),
       ]),
       _Group('COMMS & DOCS', [
         _Item('Email', Icons.mail_outline, () => const EmailScreen()),

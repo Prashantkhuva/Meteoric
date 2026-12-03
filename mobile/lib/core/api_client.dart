@@ -260,6 +260,23 @@ class ApiClient {
   Future<Map<String, dynamic>> globalSearch(String query) =>
       _post('/api/admin/search', {'action': 'global', 'query': query});
 
+  // ── Lead search (Phase 1 API, app/api/admin/lead-search) ──────────────
+  Future<Map<String, dynamic>> leadSearchUsage() =>
+      _get('/api/admin/lead-search/usage');
+
+  Future<Map<String, dynamic>> leadSearchJobs() =>
+      _get('/api/admin/lead-search/jobs');
+
+  Future<Map<String, dynamic>> leadSearchCreateJob(Map<String, dynamic> body) =>
+      _post('/api/admin/lead-search/jobs', body);
+
+  Future<Map<String, dynamic>> leadSearchCities(String q) =>
+      _get('/api/admin/lead-search/cities?q=${Uri.encodeQueryComponent(q)}');
+
+  Future<Map<String, dynamic>> leadSearchCategories(String q) => _get(
+    '/api/admin/lead-search/categories?q=${Uri.encodeQueryComponent(q)}',
+  );
+
   // ── Decisions ─────────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> decisionsLatestForLeads(List<int> ids) =>
       _post('/api/admin/decisions', {'action': 'latest_for_leads', 'ids': ids});
