@@ -8,8 +8,8 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 /// Always set [updatedAt] to the ship time (IST). Settings shows these values.
 class AppVersion {
   static const String version = '0.23.1+33';
-  static const int patch = 1;
-  static const String updatedAt = '3 Nov 2026 · 6:19 AM';
+  static const int patch = 2;
+  static const String updatedAt = '4 Dec 2026 · 6:54 AM';
 
   static final _updater = ShorebirdUpdater();
 
