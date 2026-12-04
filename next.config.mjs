@@ -51,8 +51,10 @@ const nextConfig = {
         destination: "https://withmeteoric.com/:path*",
         permanent: true,
       },
+      // Spam ?q= URLs on pages go to the home page. API routes use ?q= as a
+      // real parameter (lead search autocomplete), so they are left alone.
       {
-        source: "/:path*",
+        source: "/:path((?!api/).*)",
         has: [{ type: "query", key: "q" }],
         destination: "/",
         permanent: true,
