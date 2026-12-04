@@ -70,4 +70,10 @@ flutter {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    // Pinned to match release 0.23.1+33 for Shorebird patches. Remove before the next full release.
+    constraints {
+        implementation("com.razorpay:core") { version { strictly("1.0.22") } }
+        implementation("com.razorpay:standard-core") { version { strictly("1.7.22") } }
+    }
 }
