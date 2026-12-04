@@ -32,6 +32,9 @@ class _SuggestFieldState extends State<SuggestField> {
   Timer? _timer;
   Completer<Iterable<String>>? _pending;
 
+  /// Query of the lookup in [_pending].
+  String? _pendingQuery;
+
   /// Label of the suggestion just picked. Writing it back to the field must
   /// not reopen the list or send another lookup.
   String? _picked;
@@ -42,18 +45,27 @@ class _SuggestFieldState extends State<SuggestField> {
     final p = _pending;
     if (p != null && !p.isCompleted) p.complete(const <String>[]);
     _pending = null;
+    _pendingQuery = null;
   }
 
   Future<Iterable<String>> _options(TextEditingValue value) {
+    final q = value.text.trim();
+    // A keyboard sends a second update with the same text (composing or
+    // selection change). RawAutocomplete keeps only the first call's result,
+    // so that lookup must keep running instead of being released empty.
+    // A finished lookup is reused too, so a cursor move sends no new request.
+    final p = _pending;
+    if (p != null && q == _pendingQuery) return p.future;
+
     _timer?.cancel();
     _release();
-    final q = value.text.trim();
     if (q == _picked) return Future.value(const <String>[]);
     _picked = null;
     if (q.length < 2) return Future.value(const <String>[]);
 
     final done = Completer<Iterable<String>>();
     _pending = done;
+    _pendingQuery = q;
     _timer = Timer(widget.debounce, () async {
       try {
         final rows = await widget.fetch(q);

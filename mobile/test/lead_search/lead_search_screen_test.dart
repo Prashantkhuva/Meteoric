@@ -20,6 +20,22 @@ Future<LeadSearchController> pumpScreen(
 
 Finder runButton() => find.widgetWithText(FilledButton, 'Run search');
 
+/// Types [text] the way a real keyboard does: the text change arrives first,
+/// then a second update with the same text and a composing range.
+Future<void> typeLikeKeyboard(
+  WidgetTester tester,
+  Finder field,
+  String text,
+) async {
+  await tester.enterText(field, text);
+  tester.widget<TextField>(field).controller!.value = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+    composing: TextRange(start: 0, end: text.length),
+  );
+  await tester.pump();
+}
+
 void main() {
   testWidgets('budget bar shows used / limit and warning colour', (
     tester,
@@ -84,6 +100,49 @@ void main() {
       expect(
         tester.widget<TextField>(cityField).controller!.text,
         'Rajkot, Gujarat, India',
+      );
+      c.dispose();
+    },
+  );
+
+  testWidgets(
+    'city suggestions show after a keyboard composing update with the same text',
+    (tester) async {
+      final api = FakeLeadSearchApi()
+        ..cityRows = [
+          {'label': 'Ahmedabad, Gujarat, India'},
+        ];
+      final c = await pumpScreen(tester, api);
+      final cityField = find.byType(TextField).at(0);
+
+      await typeLikeKeyboard(tester, cityField, 'ahm');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+
+      expect(api.cityQueries, ['ahm']);
+      expect(find.text('Ahmedabad, Gujarat, India'), findsOneWidget);
+      c.dispose();
+    },
+  );
+
+  testWidgets(
+    'business type suggestions show after a keyboard composing update with the same text',
+    (tester) async {
+      final api = FakeLeadSearchApi();
+      final c = await pumpScreen(tester, api);
+      final categoryField = find.byType(TextField).at(1);
+
+      await typeLikeKeyboard(tester, categoryField, 'cli');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+
+      expect(api.categoryQueries, ['cli']);
+      expect(find.text('Dental clinic'), findsOneWidget);
+      await tester.tap(find.text('Dental clinic'));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(categoryField).controller!.text,
+        'Dental clinic',
       );
       c.dispose();
     },
