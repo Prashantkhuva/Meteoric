@@ -37,6 +37,7 @@ const ACTION_FILES = [
   "app/admin/funnel/actions.js",
   "app/admin/search/actions.js",
   "src/lib/actions.ts",
+  "app/oauth/consent/actions.ts",
 ];
 
 // Intentionally callable without an admin session. Reason per entry.
@@ -48,7 +49,8 @@ const PUBLIC_ACTIONS = new Set([
   "getOutcomeAccess", // returns the caller's own permission booleans, no data
 ]);
 
-const GUARD = /\b(assertCan|assertSelf|requireFunnelUser|requireSearchUser)\(/;
+// requireConsentUser: OAuth consent actions need the caller's own session (approve re-checks the role via consentDecision), not an admin permission.
+const GUARD = /\b(assertCan|assertSelf|requireFunnelUser|requireSearchUser|requireConsentUser)\(/;
 const DATA_ACCESS = /\b(getSupabase|getAdminClient|createClient|createServiceClient|bearerSupabase|runOverdueCheck)\(/;
 
 function exportedActions(src) {
