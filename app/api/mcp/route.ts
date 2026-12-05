@@ -5,6 +5,7 @@ import { createSupabaseConfirmStore } from "@/lib/mcp/confirm";
 import { createSupabaseAuditStore } from "@/lib/mcp/audit";
 import { createRateLimiter, runTool } from "@/lib/mcp/runner";
 import { tools } from "@/lib/mcp/tools/index";
+import { createReadDeps } from "@/lib/mcp/read-deps";
 import { gateMcpRequest, registerMcpTools } from "@/lib/mcp/http";
 
 // Auth decodes JWTs with Buffer, so this must run on Node.
@@ -29,6 +30,13 @@ async function handle(request: Request): Promise<Response> {
   });
   if (gate instanceof Response) return gate;
 
+  // The gate already verified this header; the read deps need the token to query as that user.
+  const token = /^Bearer\s+(\S+)\s*$/i.exec(
+    request.headers.get("authorization") ?? "",
+  )?.[1];
+  if (!token)
+    return Response.json({ error: "MCP unavailable" }, { status: 503 });
+
   const ctx = {
     userId: gate.userId,
     clientId: gate.clientId,
@@ -39,6 +47,7 @@ async function handle(request: Request): Promise<Response> {
       auditStore: createSupabaseAuditStore(supabase),
       now: () => new Date(),
       rateLimiter,
+      read: createReadDeps(token),
     },
   };
   const handler = createMcpHandler(

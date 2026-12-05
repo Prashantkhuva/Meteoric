@@ -1,7 +1,30 @@
-// Registry of MCP tools. Read tools are added in Task 11.
+// Registry of MCP tools.
 import { auditRecent } from "./audit.js";
+import { dashboardOverview } from "./dashboard.js";
+import { leadsList, leadGet } from "./leads.js";
+import {
+  leadSearchUsage,
+  leadSearchJobs,
+  leadSearchJobGet,
+  prospectsList,
+} from "./lead-search.js";
+import { proposalsList, proposalGet } from "./proposals.js";
+import { invoicesList, invoiceGet } from "./invoices.js";
 
-export const tools = [auditRecent];
+export const tools = [
+  auditRecent,
+  dashboardOverview,
+  leadsList,
+  leadGet,
+  leadSearchUsage,
+  leadSearchJobs,
+  leadSearchJobGet,
+  prospectsList,
+  proposalsList,
+  proposalGet,
+  invoicesList,
+  invoiceGet,
+];
 
 export function buildRegistry(list) {
   const map = new Map();

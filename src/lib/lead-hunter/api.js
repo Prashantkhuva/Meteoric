@@ -46,6 +46,17 @@ export async function listJobs(supabase) {
   return { status: 200, body: { jobs: data ?? [] } };
 }
 
+export async function getJob(supabase, id) {
+  const { data, error } = await supabase
+    .from("search_jobs")
+    .select(JOB_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return { status: 500, body: { error: "Could not load search." } };
+  if (!data) return { status: 404, body: { error: "Search not found." } };
+  return { status: 200, body: { job: data } };
+}
+
 export async function createJob(supabase, input, env = process.env) {
   if (!createEnabled(env)) {
     return {
