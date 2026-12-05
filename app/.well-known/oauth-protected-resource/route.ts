@@ -8,7 +8,8 @@ const CORS = { "Access-Control-Allow-Origin": "*" };
 export function GET(request: Request): Response {
   const metadata = protectedResourceMetadata({
     env: process.env,
-    origin: new URL(request.url).origin,
+    headers: request.headers,
+    url: request.url,
   });
   if (!metadata)
     return Response.json(

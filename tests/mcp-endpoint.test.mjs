@@ -37,7 +37,7 @@ test("metadata built from env", () => {
   assert.deepEqual(
     protectedResourceMetadata({
       env: { NEXT_PUBLIC_SUPABASE_URL: SUPA },
-      origin: ORIGIN,
+      url: `${ORIGIN}/x`,
     }),
     {
       resource: `${ORIGIN}/api/mcp`,
@@ -50,13 +50,16 @@ test("metadata built from env", () => {
 test("metadata trims trailing slashes from Supabase URL", () => {
   const meta = protectedResourceMetadata({
     env: { NEXT_PUBLIC_SUPABASE_URL: `${SUPA}//` },
-    origin: ORIGIN,
+    url: `${ORIGIN}/x`,
   });
   assert.deepEqual(meta.authorization_servers, [`${SUPA}/auth/v1`]);
 });
 
 test("metadata is null when Supabase URL missing", () => {
-  assert.equal(protectedResourceMetadata({ env: {}, origin: ORIGIN }), null);
+  assert.equal(
+    protectedResourceMetadata({ env: {}, url: `${ORIGIN}/x` }),
+    null,
+  );
 });
 
 test("MCP_ENABLED unset -> 503, no auth deps called", async () => {

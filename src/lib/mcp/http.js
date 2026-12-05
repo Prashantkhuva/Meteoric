@@ -5,8 +5,31 @@ import { verifyMcpRequest } from "./auth.js";
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource";
 
-// RFC 9728 protected-resource metadata. Null when the Supabase URL is not configured.
-export function protectedResourceMetadata({ env, origin }) {
+const first = (v) => v?.split(",")[0].trim();
+
+// Public origin of this server. MCP_PUBLIC_ORIGIN wins; else forwarded proto+host; else the
+// request URL. Null (fail closed) when the chosen value is not a valid http(s) origin.
+export function publicOrigin({ env, headers, url }) {
+  const configured = env?.MCP_PUBLIC_ORIGIN?.trim();
+  const proto = first(headers?.get("x-forwarded-proto"));
+  const host = first(headers?.get("x-forwarded-host"));
+  const raw = configured
+    ? configured.replace(/\/+$/, "")
+    : proto && host
+      ? `${proto}://${host}`
+      : new URL(url).origin;
+  try {
+    const u = new URL(raw);
+    return /^https?:$/.test(u.protocol) && u.host ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+// RFC 9728 protected-resource metadata. Null when the Supabase URL or public origin is unusable.
+export function protectedResourceMetadata({ env, headers, url }) {
+  const origin = publicOrigin({ env, headers, url });
+  if (!origin) return null;
   const supabaseUrl = env?.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
   if (!supabaseUrl) return null;
   return {
@@ -23,7 +46,13 @@ export async function gateMcpRequest(request, deps) {
 
   const headers = {};
   if (result.status === 401) {
-    const origin = new URL(request.url).origin;
+    const origin = publicOrigin({
+      env: deps.env,
+      headers: request.headers,
+      url: request.url,
+    });
+    if (!origin)
+      return Response.json({ error: "Public origin invalid" }, { status: 503 });
     headers["WWW-Authenticate"] =
       `Bearer resource_metadata="${origin}${METADATA_PATH}"`;
   }
