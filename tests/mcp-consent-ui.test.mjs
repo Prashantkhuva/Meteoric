@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -43,4 +44,15 @@ test("after error the state returns to idle", () => {
   assert.equal(s, null);
   assert.equal(buttonsDisabled(s), false);
   assert.equal(shouldSubmit(s), true);
+});
+
+test("consent page remounts ConsentButtons on every render so a redirect to error=1 clears the pending lock", () => {
+  const src = readFileSync(
+    new URL("../app/oauth/consent/page.tsx", import.meta.url),
+    "utf8",
+  );
+  const uses = src.match(/<ConsentButtons[^>]*\/>/g) ?? [];
+  assert.equal(uses.length, 2);
+  for (const u of uses) assert.match(u, /key=\{mountKey\}/);
+  assert.match(src, /const mountKey = crypto\.randomUUID\(\)/);
 });

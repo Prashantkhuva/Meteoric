@@ -2,7 +2,12 @@
 
 import { useRef, useState, useTransition } from "react";
 import { approveConsent, denyConsent } from "./actions";
-import { buttonsDisabled, nextPending, pendingLabel, shouldSubmit } from "@/lib/mcp/consent-ui";
+import {
+  buttonsDisabled,
+  nextPending,
+  pendingLabel,
+  shouldSubmit,
+} from "@/lib/mcp/consent-ui";
 
 type Action = "approve" | "deny";
 
@@ -10,10 +15,21 @@ const BUTTON =
   "inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAEFFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] disabled:cursor-not-allowed disabled:opacity-60";
 
 function Spinner() {
-  return <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+  return (
+    <span
+      aria-hidden="true"
+      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+    />
+  );
 }
 
-export default function ConsentButtons({ id, canApprove }: { id: string; canApprove: boolean }) {
+export default function ConsentButtons({
+  id,
+  canApprove,
+}: {
+  id: string;
+  canApprove: boolean;
+}) {
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lock = useRef<Action | null>(null); // sync guard: state updates are async, a fast double click is not
@@ -53,7 +69,10 @@ export default function ConsentButtons({ id, canApprove }: { id: string; canAppr
   return (
     <>
       {error && (
-        <p role="alert" className="mt-4 rounded-xl border border-red-500/10 bg-red-500/[0.04] px-4 py-3 text-[13px] text-red-400/80">
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-red-500/10 bg-red-500/[0.04] px-4 py-3 text-[13px] text-red-400/80"
+        >
           {error}
         </p>
       )}
