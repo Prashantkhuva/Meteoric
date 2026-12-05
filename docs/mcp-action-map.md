@@ -19,7 +19,7 @@ All `actions.ts` paths below are `app/admin/actions.ts`, a `"use server"` module
 
 **Dropped (4):** `invoice_payment_link`, `prospect_convert_to_lead`, `email_received_list`, `email_create_draft`. See "Dropped (owner decision 2026-12-05)" below.
 
-**PARTIAL (10):**
+**PARTIAL (11):**
 
 - `dashboard_overview`
 - `lead_add_note`
@@ -63,7 +63,15 @@ Not counted: `audit_recent` (§7.6) is new by design. Role changes are excluded 
    - `getBankAccounts` returns `select("*")`.
    - `getInvoicesPaginated`, `getInvoiceById` and `sendInvoice` join `bank_account:bank_accounts(*)`.
 
-   Masking exists only in the web UI (`app/admin/bank-accounts/PageContent.tsx:371-372`: `•••` plus the last 4 of `account_number`, and the last 4 of `iban`). Sensitive columns for Prashant to decide on: `account_number`, `iban`, `routing_number`, `ifsc`, `swift_bic`, `upi_id`. Invoice reads in MCP must mask the joined `bank_account` the same way.
+   Masking exists only in the web UI (`app/admin/bank-accounts/PageContent.tsx:371-372`: `•••` plus the last 4 of `account_number`, and the last 4 of `iban`). **Owner decision:** mask all of `account_number`, `iban`, `routing_number`, `ifsc`, `swift_bic` and `upi_id` to their last 4 characters. Invoice reads in MCP must mask the joined `bank_account` the same way.
+
+   These other functions in `actions.ts` also read full bank rows through the `bank_account:bank_accounts(*)` join:
+   - `checkOverdueInvoices`
+   - `markInvoiceAsPaid`
+   - `sendPaymentConfirmationAction`
+   - `globalSearch`, which matches invoices
+
+   Any future tool that wraps one of them must mask its output in the same way.
 5. **Lead search cache.** The app has no cache lookup. The Railway worker decides cache hits, and that code is not in this repo. `search_jobs.from_cache` is only known after the job runs. `searchCacheKey` exists in `src/lib/lead-hunter/search.js`, but nothing in the app reads a cache table. So the §7.4 preview "shows cache hit or budget cost" cannot be built today. **Owner decision:** every run is Confirm. The preview always shows the worst case, which is "1 search", plus the budget left for the month.
 6. **Unsafe sort input.** `getReviewsPaginated` passes `col` straight into `.order(col)`. The MCP schema must restrict `col` to a fixed list. The other `get*Paginated` functions validate `col` through `paginationSchema` (`VALID_COLUMNS`).
 7. **Outside the MCP scope, found while reading:**
@@ -129,8 +137,8 @@ Not counted: `audit_recent` (§7.6) is new by design. Role changes are excluded 
 
 | Tool | Tier | Existing function | Input shape | Role check | Status / notes |
 |---|---|---|---|---|---|
-| `invoices_list` | read | `actions.ts` `getInvoicesPaginated(params)` | `paginationSchema` | `assertCan("view")` | OK, but joins `bank_accounts(*)`. **Mask the joined bank account numbers to the last 4** before returning them (owner decision, note 4). |
-| `invoice_get` | read | `actions.ts` `getInvoiceById(id)` | `id` | `assertCan("view")` | OK, but joins `bank_accounts(*)`. **Mask the joined bank account numbers to the last 4** (owner decision). |
+| `invoices_list` | read | `actions.ts` `getInvoicesPaginated(params)` | `paginationSchema` | `assertCan("view")` | OK, but joins `bank_accounts(*)`. **Mask the joined `bank_account` to the last 4 characters** before returning it: `account_number`, `iban`, `routing_number`, `ifsc`, `swift_bic` and `upi_id` (owner decision, note 4). |
+| `invoice_get` | read | `actions.ts` `getInvoiceById(id)` | `id` | `assertCan("view")` | OK, but joins `bank_accounts(*)`. **Mask the joined `bank_account` to the last 4 characters**: `account_number`, `iban`, `routing_number`, `ifsc`, `swift_bic` and `upi_id` (owner decision, note 4). |
 | `invoice_create_draft` | change | `actions.ts` `createInvoice(formData)` | FormData, `invoiceSchema`: `client_id?`, `proposal_id?`, `bank_account_id?`, `items[]` (`description`, `quantity`, `rate`), `tax?`, `currency?`, `notes?`, `terms?`, `due_date?` | `assertCan("write")` | OK. Status is forced to `draft`. Computes totals and the exchange rate. Returns no id. |
 | `invoice_update_draft` | change | `actions.ts` `updateInvoice(formData)` | FormData: `id` plus the full `invoiceSchema`, including `status?` | `assertCan("write")` | **PARTIAL (guard).** Same status bypass as proposals: the function could set `paid` without the Confirm step. **The MCP input schema excludes `status`**: status changes stay on their own tools. The tool also requires the current status to be `draft`. The update is a full replace, so the tool must merge first. |
 | `invoice_send` | confirm | `actions.ts` `sendInvoice(id)` | `id` | `assertCan("send_email")` | OK. Rate-limited. The email includes bank details. |
@@ -186,4 +194,4 @@ Not counted: `audit_recent` (§7.6) is new by design. Role changes are excluded 
 
 | Tool | Tier | Existing function | Input shape | Role check | Status / notes |
 |---|---|---|---|---|---|
-| `bank_accounts_list` (masked) | read | `actions.ts` `getBankAccounts()` | none | `assertCan("view")` | **PARTIAL.** It returns `select("*")` unmasked. No server-side masking exists; the UI masks at `app/admin/bank-accounts/PageContent.tsx:371-372`. The MCP tool must mask bank account numbers to the last 4 only (owner decision): `account_number` and `iban`. `routing_number`, `ifsc`, `swift_bic` and `upi_id` are still for Prashant to decide. **The same masking applies to invoice reads** (`invoices_list`, `invoice_get`). Where else numbers are read: invoice list, get and send through the `bank_accounts(*)` join (note 4), and the invoice RPC (`supabase/migrations/20260712000003_update_invoice_rpc_with_bank.sql`, used by the preview/PDF). No writes in v1. |
+| `bank_accounts_list` (masked) | read | `actions.ts` `getBankAccounts()` | none | `assertCan("view")` | **PARTIAL.** It returns `select("*")` unmasked. No server-side masking exists; the UI masks at `app/admin/bank-accounts/PageContent.tsx:371-372`. The MCP tool must mask `account_number`, `iban`, `routing_number`, `ifsc`, `swift_bic` and `upi_id` to their last 4 characters (owner decision). **The same masking applies to invoice reads** (`invoices_list`, `invoice_get`). Where else numbers are read: the `bank_accounts(*)` join in invoice list, get and send, `checkOverdueInvoices`, `markInvoiceAsPaid`, `sendPaymentConfirmationAction` and `globalSearch` (note 4), and the invoice RPC (`supabase/migrations/20260712000003_update_invoice_rpc_with_bank.sql`, used by the preview/PDF). No writes in v1. |
