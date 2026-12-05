@@ -67,24 +67,21 @@ test("consume twice: second is used", async () => {
   assert.deepEqual(await consume(store, token), { ok: false, reason: "used" });
 });
 
-test("consume at +10:01 is expired; exactly +10:00 still ok", async () => {
+test("expiry: +9:59.999 ok; exactly +10:00 and +10:01 expired", async () => {
+  for (const ms of [600_000, 601_000]) {
+    const store = memoryStore();
+    const { token } = await issue(store);
+    // claim stubbed true: the library check alone must reject, matching SQL `expires_at > now`.
+    const claimAlways = { ...store, claim: async () => true };
+    assert.deepEqual(await consume(claimAlways, token, { now: at(ms) }), {
+      ok: false,
+      reason: "expired",
+    });
+  }
+
   const store = memoryStore();
   const { token } = await issue(store);
-  assert.deepEqual(await consume(store, token, { now: at(601_000) }), {
-    ok: false,
-    reason: "expired",
-  });
-
-  const store2 = memoryStore();
-  const { token: t2 } = await issue(store2);
-  // Exactly at expiry: library check passes (now > expires_at is false). The memory
-  // double's claim mirrors SQL `expires_at > now`, so pin the boundary at 599_999 there.
-  assert.deepEqual(await consume(store2, t2, { now: at(599_999) }), { ok: true });
-
-  const store3 = memoryStore();
-  const { token: t3 } = await issue(store3);
-  const claimAlways = { ...store3, claim: async () => true };
-  assert.deepEqual(await consume(claimAlways, t3, { now: at(600_000) }), { ok: true });
+  assert.deepEqual(await consume(store, token, { now: at(599_999) }), { ok: true });
 });
 
 test("one argument changed is mismatch", async () => {

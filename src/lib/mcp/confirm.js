@@ -51,7 +51,8 @@ export async function consumeConfirm({ userId, tool, args, token, now, store }) 
   const row = await store.find(tokenHash);
   if (!row) return fail("unknown");
   if (row.used_at) return fail("used");
-  if (now.getTime() > new Date(row.expires_at).getTime()) return fail("expired");
+  // Expiry uses the caller's app clock (`now`), not DB now(); matches claim's `expires_at > now`.
+  if (now.getTime() >= new Date(row.expires_at).getTime()) return fail("expired");
   // Mismatch leaves the token unused so the correct call can still go through.
   if (
     row.user_id !== userId ||
