@@ -26,6 +26,7 @@ create index mcp_audit_log_user_created_idx on public.mcp_audit_log (user_id, cr
 
 alter table public.mcp_audit_log enable row level security;
 revoke all on table public.mcp_audit_log from public, anon, authenticated;
+revoke all on sequence public.mcp_audit_log_id_seq from public, anon, authenticated;
 
 -- 2. Confirm tokens. Only the hash of the token is stored. used_at set once = single use.
 create table public.mcp_confirm_tokens (
