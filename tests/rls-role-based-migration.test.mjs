@@ -48,8 +48,11 @@ test("permission function is hardened and fails closed", () => {
 
 test("function mirrors assertCan's rules in admin-permissions.ts", () => {
   const sql = code(up);
+  // Superadmin comes from user_roles only: no email shortcut in the database.
   const email = perms.match(/SUPERADMIN_EMAIL = "([^"]+)"/)[1];
-  assert.match(sql, new RegExp(`= '${email.replace(/\./g, "\\.")}' then true`));
+  assert.ok(!sql.includes(email), "no hardcoded email in the migration");
+  assert.doesNotMatch(sql, /auth\.jwt\(\)/);
+  assert.match(sql, /when ur\.role = 'superadmin' then true/);
   // ROLE_DEFAULTS: admin writes, speaker does not; view honours can_view_all_data !== false.
   assert.match(perms, /admin: \{ view: true, write: true/);
   assert.match(perms, /speaker: \{ view: true, write: false/);

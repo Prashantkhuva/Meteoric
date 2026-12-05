@@ -12,8 +12,9 @@
 
 begin;
 
--- 1. One permission check, mirroring resolvePermissions() in src/lib/admin-permissions.ts:
---    - the superadmin email, or user_roles.role = 'superadmin' -> every permission
+-- 1. One permission check, mirroring the role rules of resolvePermissions() in src/lib/admin-permissions.ts:
+--    - user_roles.role = 'superadmin' -> every permission
+--      (The app also trusts a hardcoded superadmin email. The database does not: user_roles is the only source.)
 --    - role 'admin'   -> view unless can_view_all_data = false; write = true
 --    - role 'speaker' -> view unless can_view_all_data = false; write = false
 --    - no row, or any other role -> nothing
@@ -27,7 +28,6 @@ set search_path = ''
 as $$
   select case
     when auth.uid() is null then false
-    when lower(coalesce(auth.jwt() ->> 'email', '')) = 'work.prashantkhuva@gmail.com' then true
     else coalesce((
       select case
         when ur.role = 'superadmin' then true
