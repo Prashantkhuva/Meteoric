@@ -42,13 +42,29 @@ export async function verifyMcpRequest(request, { env, verifyJwt, getRole }) {
   return { ok: true, userId, clientId };
 }
 
-// supabase: service-role client. getClaims verifies the JWT signature (JWKS for asymmetric keys).
+function decodePayload(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return payload && typeof payload === "object" ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+// supabase: service-role client.
 export function createSupabaseAuthDeps(supabase) {
   return {
     async verifyJwt(token) {
-      const { data, error } = await supabase.auth.getClaims(token);
-      if (error || !data?.claims) return null;
-      return data.claims;
+      // getUser asks the Auth server, so a revoked session is rejected immediately (a local JWT check would not).
+      const { data, error } = await supabase.auth.getUser(token);
+      const user = data?.user;
+      if (error || !user) return null;
+      // Server already validated signature and session; decode only to read client_id and sub.
+      const payload = decodePayload(token);
+      if (!payload || payload.sub !== user.id) return null;
+      return payload;
     },
     async getRole(userId) {
       const { data, error } = await supabase

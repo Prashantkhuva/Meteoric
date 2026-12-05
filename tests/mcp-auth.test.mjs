@@ -147,16 +147,22 @@ test("valid OAuth JWT with role superadmin returns ok", async () => {
   assert.deepEqual(d.calls.getRole, ["user-1"]);
 });
 
-// Hand-written fake of the parts of supabase-js the factory uses.
-function fakeSupabase({ claims, role }) {
-  const seen = { token: null, table: null, select: null, eq: null };
+// Unsigned JWT-shaped token: the fake server "validates" it; the factory only decodes the payload.
+function jwt(payload) {
+  const part = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
+  return `${part({ alg: "ES256", typ: "JWT" })}.${part(payload)}.sig`;
+}
+
+// Hand-written fake of the parts of supabase-js the factory uses. No getClaims on purpose:
+// calling it would throw, proving the factory never uses it.
+function fakeSupabase({ user = { data: { user: { id: "user-1" } }, error: null }, role } = {}) {
+  const seen = { tokens: [], table: null, select: null, eq: null };
   return {
     seen,
     auth: {
-      getClaims: async (token) => {
-        seen.token = token;
-        if (claims instanceof Error) throw claims;
-        return claims;
+      getUser: async (token) => {
+        seen.tokens.push(token);
+        return user;
       },
     },
     from(table) {
@@ -176,20 +182,72 @@ function fakeSupabase({ claims, role }) {
   };
 }
 
-test("createSupabaseAuthDeps.verifyJwt returns claims or null", async () => {
-  const ok = fakeSupabase({
-    claims: { data: { claims: OAUTH_CLAIMS }, error: null },
+async function gate(sb, token) {
+  return verifyMcpRequest(req(`Bearer ${token}`), {
+    env: ENABLED,
+    ...createSupabaseAuthDeps(sb),
   });
-  assert.deepEqual(await createSupabaseAuthDeps(ok).verifyJwt("t"), OAUTH_CLAIMS);
-  assert.equal(ok.seen.token, "t");
+}
 
-  const err = fakeSupabase({
-    claims: { data: null, error: { message: "bad jwt" } },
+test("env undefined returns 503", async () => {
+  const res = await verifyMcpRequest(req("Bearer tok"), {
+    ...deps(),
+    env: undefined,
   });
-  assert.equal(await createSupabaseAuthDeps(err).verifyJwt("t"), null);
+  assert.equal(res.ok, false);
+  assert.equal(res.status, 503);
+});
 
-  const empty = fakeSupabase({ claims: { data: null, error: null } });
-  assert.equal(await createSupabaseAuthDeps(empty).verifyJwt("t"), null);
+test("factory: getUser ok with matching sub passes the gate", async () => {
+  const token = jwt(OAUTH_CLAIMS);
+  const sb = fakeSupabase({ role: { data: { role: "superadmin" }, error: null } });
+  assert.deepEqual(await createSupabaseAuthDeps(sb).verifyJwt(token), OAUTH_CLAIMS);
+  const res = await gate(sb, token);
+  assert.deepEqual(res, { ok: true, userId: "user-1", clientId: "client-abc" });
+  assert.deepEqual(sb.seen.tokens, [token, token]);
+});
+
+test("factory: getUser error or no user returns null and gate 401", async () => {
+  for (const user of [
+    { data: { user: null }, error: { message: "session revoked" } },
+    { data: { user: null }, error: null },
+    { data: null, error: null },
+  ]) {
+    const sb = fakeSupabase({ user, role: { data: { role: "superadmin" }, error: null } });
+    const token = jwt(OAUTH_CLAIMS);
+    assert.equal(await createSupabaseAuthDeps(sb).verifyJwt(token), null);
+    const res = await gate(sb, token);
+    assert.equal(res.ok, false);
+    assert.equal(res.status, 401);
+    assert.equal(sb.seen.table, null);
+  }
+});
+
+test("factory: sub not matching user.id returns 401", async () => {
+  const sb = fakeSupabase({
+    user: { data: { user: { id: "someone-else" } }, error: null },
+    role: { data: { role: "superadmin" }, error: null },
+  });
+  const res = await gate(sb, jwt(OAUTH_CLAIMS));
+  assert.equal(res.ok, false);
+  assert.equal(res.status, 401);
+});
+
+test("factory: malformed token returns 401", async () => {
+  const b64 = (s) => Buffer.from(s).toString("base64url");
+  for (const token of [
+    "onlyone",
+    "two.parts",
+    "a.b.c.d",
+    `h.${b64("not json")}.s`,
+    "h.%%%.s",
+    `h.${b64("null")}.s`,
+  ]) {
+    const sb = fakeSupabase({ role: { data: { role: "superadmin" }, error: null } });
+    assert.equal(await createSupabaseAuthDeps(sb).verifyJwt(token), null, token);
+    const res = await gate(sb, token);
+    assert.equal(res.status, 401, token);
+  }
 });
 
 test("createSupabaseAuthDeps.getRole reads user_roles", async () => {
@@ -204,16 +262,4 @@ test("createSupabaseAuthDeps.getRole reads user_roles", async () => {
 
   const broken = fakeSupabase({ role: { data: null, error: { message: "x" } } });
   await assert.rejects(createSupabaseAuthDeps(broken).getRole("user-1"));
-});
-
-test("factory deps plug into verifyMcpRequest end to end", async () => {
-  const sb = fakeSupabase({
-    claims: { data: { claims: OAUTH_CLAIMS }, error: null },
-    role: { data: { role: "superadmin" }, error: null },
-  });
-  const res = await verifyMcpRequest(req("Bearer tok"), {
-    env: ENABLED,
-    ...createSupabaseAuthDeps(sb),
-  });
-  assert.deepEqual(res, { ok: true, userId: "user-1", clientId: "client-abc" });
 });
