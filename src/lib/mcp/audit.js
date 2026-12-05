@@ -59,5 +59,17 @@ export function createSupabaseAuditStore(supabase) {
       const { error } = await supabase.from("mcp_audit_log").insert(row);
       if (error) throw new Error("Audit insert failed");
     },
+    async listRecent(userId, limit) {
+      const { data, error } = await supabase
+        .from("mcp_audit_log")
+        .select(
+          "created_at, client_id, tool, tier, outcome, duration_ms, args_redacted",
+        )
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw new Error("Audit list failed");
+      return data ?? [];
+    },
   };
 }

@@ -32,7 +32,8 @@ async function handle(request: Request): Promise<Response> {
   const ctx = {
     userId: gate.userId,
     clientId: gate.clientId,
-    env,
+    // The runner reads only this flag; never hand tools the whole process.env.
+    env: { MCP_WRITES_ENABLED: env.MCP_WRITES_ENABLED },
     deps: {
       confirmStore: createSupabaseConfirmStore(supabase),
       auditStore: createSupabaseAuditStore(supabase),

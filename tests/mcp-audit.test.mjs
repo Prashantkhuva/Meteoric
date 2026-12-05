@@ -200,3 +200,57 @@ test("createSupabaseAuditStore throws on error", async () => {
   const fake = { from: () => ({ insert: async () => ({ error: { message: "x" } }) }) };
   await assert.rejects(createSupabaseAuditStore(fake).insert({}));
 });
+
+function listFake(result) {
+  const seen = [];
+  const chain = {
+    select(cols) {
+      seen.push(["select", cols]);
+      return chain;
+    },
+    eq(col, val) {
+      seen.push(["eq", col, val]);
+      return chain;
+    },
+    order(col, opts) {
+      seen.push(["order", col, opts]);
+      return chain;
+    },
+    limit(n) {
+      seen.push(["limit", n]);
+      return Promise.resolve(result);
+    },
+  };
+  return {
+    seen,
+    from(table) {
+      seen.push(["from", table]);
+      return chain;
+    },
+  };
+}
+
+test("listRecent filters by user, newest first, limited", async () => {
+  const rows = [{ tool: "a" }];
+  const fake = listFake({ data: rows, error: null });
+  assert.deepEqual(await createSupabaseAuditStore(fake).listRecent("u-1", 7), rows);
+  assert.deepEqual(fake.seen, [
+    ["from", "mcp_audit_log"],
+    ["select", "created_at, client_id, tool, tier, outcome, duration_ms, args_redacted"],
+    ["eq", "user_id", "u-1"],
+    ["order", "created_at", { ascending: false }],
+    ["limit", 7],
+  ]);
+});
+
+test("listRecent returns [] for null data", async () => {
+  const fake = listFake({ data: null, error: null });
+  assert.deepEqual(await createSupabaseAuditStore(fake).listRecent("u-1", 5), []);
+});
+
+test("listRecent throws a fixed message on error", async () => {
+  const fake = listFake({ data: null, error: { message: "db secret detail" } });
+  await assert.rejects(createSupabaseAuditStore(fake).listRecent("u-1", 5), {
+    message: "Audit list failed",
+  });
+});

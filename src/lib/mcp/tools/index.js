@@ -1,6 +1,7 @@
 // Registry of MCP tools. Read tools are added in Task 11.
+import { auditRecent } from "./audit.js";
 
-export const tools = [];
+export const tools = [auditRecent];
 
 export function buildRegistry(list) {
   const map = new Map();
