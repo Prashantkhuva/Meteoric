@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkOverdueInvoices } from "../../../admin/actions";
+import { createClient } from "@/lib/supabase/server";
+import { runOverdueCheck } from "@/lib/overdue-invoices";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const result = await checkOverdueInvoices();
+    // Same client the cron used before (no cookies, so anon). Behaviour unchanged by the auth fix.
+    const supabase = await createClient();
+    if (!supabase) throw new Error("Supabase not configured");
+    const result = await runOverdueCheck(supabase);
     return NextResponse.json({
       ok: true,
       sent: result.sent,

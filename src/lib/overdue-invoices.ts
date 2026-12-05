@@ -1,0 +1,61 @@
+// Overdue-invoice reminders. Not a "use server" module on purpose: every export of a "use server" file is a
+// public action, and this function must only run behind a check (the admin action) or the cron secret.
+// The caller chooses the Supabase client, so RLS applies to whoever runs it.
+import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSiteUrl } from "@/config/site-url";
+import { sendOverdueReminder } from "@/lib/email/email";
+import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
+
+export async function runOverdueCheck(supabase: SupabaseClient) {
+  const { data: overdue, error } = await supabase
+    .from("invoices")
+    .select("*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)")
+    .eq("status", "sent")
+    .lt("due_date", new Date().toISOString())
+    .or(`last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`);
+
+  if (error) {
+    console.error("[overdue] query failed:", error);
+    return { sent: 0, errors: [error.message] };
+  }
+
+  const errors: string[] = [];
+  let sent = 0;
+
+  for (const invoice of overdue || []) {
+    await createNotification({
+      type: NOTIFICATION_TYPES.INVOICE_OVERDUE,
+      title: `Overdue · ${invoice.invoice_number || `#${invoice.id}`}`,
+      body:
+        invoice.total != null
+          ? `${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}${invoice.client?.name ? ` — ${invoice.client.name}` : ""}`
+          : null,
+      entityType: "invoice",
+      entityId: invoice.id,
+      dedupeKey: `invoice_overdue:${invoice.id}`,
+    });
+
+    if (!invoice.client?.email) continue;
+
+    const shareToken = invoice.share_token || randomUUID();
+    const previewUrl = `${getSiteUrl()}/preview/invoice/${invoice.id}?token=${shareToken}`;
+
+    try {
+      await sendOverdueReminder(invoice, invoice.client, previewUrl);
+      await supabase
+        .from("invoices")
+        .update({
+          last_reminder_sent_at: new Date().toISOString(),
+          reminder_count: (invoice.reminder_count || 0) + 1,
+          share_token: invoice.share_token || shareToken,
+        })
+        .eq("id", invoice.id);
+      sent++;
+    } catch (e) {
+      errors.push((e as Error).message);
+    }
+  }
+
+  return { sent, errors };
+}
