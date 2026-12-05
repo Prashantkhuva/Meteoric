@@ -59,10 +59,12 @@ export const clientView = (row) =>
   splitUntrusted(row, ["id", "status", "created_at"], "submitted", "clients");
 
 export const invoiceView = (row) => {
-  const wrapped = wrapJoined(row, "client", "invoices.client");
-  return wrapped && "bank_account" in wrapped
-    ? { ...wrapped, bank_account: maskBankAccount(wrapped.bank_account) }
-    : wrapped;
+  let out = wrapJoined(row, "client", "invoices.client");
+  if (out && out.notes != null)
+    out = { ...out, notes: untrusted(out.notes, "invoices.notes") };
+  return out && "bank_account" in out
+    ? { ...out, bank_account: maskBankAccount(out.bank_account) }
+    : out;
 };
 
 export const proposalView = (row) => wrapJoined(row, "lead", "proposals.lead");
