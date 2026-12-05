@@ -10,12 +10,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getSiteUrl } from "@/config/site-url";
 import { sanitizeEmailHtml } from "@/lib/sanitize";
-import { sendProposalEmail, sendInvoiceEmail, sendOverdueReminder, sendClientWelcome, sendHotLeadAlert, sendCustomEmail, sendPaymentConfirmation, sendInvitationEmail } from "@/lib/email/email";
+import { sendProposalEmail, sendInvoiceEmail, sendClientWelcome, sendHotLeadAlert, sendCustomEmail, sendPaymentConfirmation, sendInvitationEmail } from "@/lib/email/email";
 import { callAIJson } from "@/lib/ai/provider";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
 import { sanitizeSearch } from "@/lib/search";
-import { assertCan, bearerSupabase, getCallerPermissions, mobileBearerToken } from "@/lib/admin-permissions";
+import { assertCan, assertSelf, bearerSupabase, getCallerPermissions, mobileBearerToken } from "@/lib/admin-permissions";
+import { runOverdueCheck } from "@/lib/overdue-invoices";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 import { runDecisionForLead, runDecisionsForLeads } from "@/lib/decisions";
 import { draftFollowUp } from "@/lib/ai/follow-up-draft";
@@ -1368,58 +1369,10 @@ export async function deleteInvoice(id: number | string) {
 }
 
 export async function checkOverdueInvoices() {
-  const supabase = await getSupabase();
-
-  const { data: overdue, error } = await supabase
-    .from("invoices")
-    .select("*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)")
-    .eq("status", "sent")
-    .lt("due_date", new Date().toISOString())
-    .or(`last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`);
-
-  if (error) {
-    console.error("[overdue] query failed:", error);
-    return { sent: 0, errors: [error.message] };
-  }
-
-  const errors = [];
-  let sent = 0;
-
-  for (const invoice of overdue || []) {
-    await createNotification({
-      type: NOTIFICATION_TYPES.INVOICE_OVERDUE,
-      title: `Overdue · ${invoice.invoice_number || `#${invoice.id}`}`,
-      body:
-        invoice.total != null
-          ? `${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}${invoice.client?.name ? ` — ${invoice.client.name}` : ""}`
-          : null,
-      entityType: "invoice",
-      entityId: invoice.id,
-      dedupeKey: `invoice_overdue:${invoice.id}`,
-    });
-
-    if (!invoice.client?.email) continue;
-
-    const shareToken = invoice.share_token || randomUUID();
-    const previewUrl = `${getSiteUrl()}/preview/invoice/${invoice.id}?token=${shareToken}`;
-
-    try {
-      await sendOverdueReminder(invoice, invoice.client, previewUrl);
-      await supabase
-        .from("invoices")
-        .update({
-          last_reminder_sent_at: new Date().toISOString(),
-          reminder_count: (invoice.reminder_count || 0) + 1,
-          share_token: invoice.share_token || shareToken,
-        })
-        .eq("id", invoice.id);
-      sent++;
-    } catch (e) {
-      errors.push((e as Error).message);
-    }
-  }
-
-  return { sent, errors };
+  // Sends reminder emails to clients, so it needs the same permission as other client emails.
+  const denied = await assertCan("send_email");
+  if (denied) return { sent: 0, errors: [denied.error], ...denied };
+  return runOverdueCheck(await getSupabase());
 }
 
 export async function sendInvoice(id: number | string) {
@@ -2652,6 +2605,9 @@ export async function updateUserRole(userId: string, newRole: string) {
 
 export async function onboardUserComplete(userId: string) {
   try {
+    // Service-role write below: only the signed-in user may mark their own onboarding done.
+    const denied = await assertSelf(userId);
+    if (denied) return denied;
     const supabase = getAdminClient();
 
     const { error } = await supabase

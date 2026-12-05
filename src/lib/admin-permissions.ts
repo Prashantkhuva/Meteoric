@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
 import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { denyUnlessCan, denyUnlessSelf } from "@/lib/action-guards";
 
 const SUPERADMIN_EMAIL = "work.prashantkhuva@gmail.com";
 
@@ -149,16 +150,23 @@ async function getBearerPermissions() {
   }
 }
 
-// Returns null when allowed, { error, status } when denied. Fails closed.
-export async function assertCan(permission: string) {
-  let ctx;
+// Cookie session first, then the request's Bearer token (actions re-exported into API routes). Null when neither.
+async function resolveCaller(): Promise<Permissions | null> {
+  let ctx: Permissions | null;
   try {
     ctx = await getCallerPermissions();
   } catch {
     ctx = null;
   }
-  if (!ctx) ctx = await getBearerPermissions();
-  if (!ctx) return { error: "Not authenticated", status: 401 };
-  if (!ctx.perms[permission]) return { error: "You don't have permission to do this", status: 403 };
-  return null;
+  return ctx || (await getBearerPermissions());
+}
+
+// Returns null when allowed, { error, status } when denied. Fails closed.
+export async function assertCan(permission: string) {
+  return denyUnlessCan(await resolveCaller(), permission);
+}
+
+// Allowed only when the caller is targetUserId (self_ops). Same return shape as assertCan.
+export async function assertSelf(targetUserId: string) {
+  return denyUnlessSelf(await resolveCaller(), targetUserId);
 }
