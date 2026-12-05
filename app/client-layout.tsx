@@ -29,6 +29,7 @@ export default function ClientLayout({
   const isAdmin =
     pathname.startsWith("/admin") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/oauth") ||
     pathname === "/editor" ||
     pathname.startsWith("/editor/");
 

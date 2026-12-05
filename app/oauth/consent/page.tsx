@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createSupabaseAuthDeps } from "@/lib/mcp/auth";
@@ -7,7 +8,7 @@ import {
   isSafeClientRedirect,
   isValidAuthorizationId,
 } from "@/lib/mcp/consent";
-import { approveConsent, denyConsent } from "./actions";
+import ConsentButtons from "./ConsentButtons";
 
 export const metadata: Metadata = {
   title: "Connect MCP client",
@@ -18,7 +19,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#070707] px-4">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-[#070707] px-4 py-10">
+      <div className="mb-8 flex flex-col items-center gap-3">
+        <div className="h-12 w-12 overflow-hidden rounded-2xl bg-[#EAEFFF]">
+          <Image src="/m.png" alt="" width={48} height={48} sizes="48px" className="object-cover" priority />
+        </div>
+        <span className="text-[22px] font-semibold tracking-[-0.02em] text-white">Meteoric</span>
+      </div>
       <div className="w-full max-w-[420px] rounded-2xl border border-white/[0.06] bg-[#0a0a0a] p-7">
         <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-white">{title}</h1>
         {children}
@@ -32,30 +39,6 @@ function Notice({ children }: { children: React.ReactNode }) {
     <p role="alert" className="mt-4 rounded-xl border border-red-500/10 bg-red-500/[0.04] px-4 py-3 text-[13px] text-red-400/80">
       {children}
     </p>
-  );
-}
-
-const BUTTON =
-  "w-full rounded-xl px-4 py-3 text-[14px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EAEFFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a]";
-
-function Buttons({ id, canApprove }: { id: string; canApprove: boolean }) {
-  return (
-    <div className="mt-6 flex gap-3">
-      <form action={denyConsent} className="flex-1">
-        <input type="hidden" name="authorization_id" value={id} />
-        <button type="submit" className={`${BUTTON} border border-white/[0.06] bg-white/[0.03] text-white/85 hover:bg-white/[0.06]`}>
-          Deny
-        </button>
-      </form>
-      {canApprove && (
-        <form action={approveConsent} className="flex-1">
-          <input type="hidden" name="authorization_id" value={id} />
-          <button type="submit" className={`${BUTTON} bg-[#EAEFFF] text-[#121212] hover:bg-white`}>
-            Approve
-          </button>
-        </form>
-      )}
-    </div>
   );
 }
 
@@ -100,7 +83,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
       <Shell title="Connect MCP client">
         <Notice>Only the superadmin account can connect MCP clients.</Notice>
         {failed && <Notice>That did not work. Start the connection again from your MCP client.</Notice>}
-        <Buttons id={authorizationId} canApprove={false} />
+        <ConsentButtons id={authorizationId} canApprove={false} />
       </Shell>
     );
   }
@@ -159,7 +142,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Sear
       <p className="mt-5 text-[12px] text-white/40">
         Approve only if you started this connection and recognise the redirect address.
       </p>
-      <Buttons id={authorizationId} canApprove />
+      <ConsentButtons id={authorizationId} canApprove />
     </Shell>
   );
 }
