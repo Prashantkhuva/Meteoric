@@ -703,7 +703,11 @@ test("lead_search_run does not use requestLeadSearch", async () => {
 
 // ---- email_send recipient allowlist and full preview ----
 
-const EMAIL = { subject: "Quarterly update", body: "<p>Hi</p>", to: ["a@x.test"] };
+const EMAIL = {
+  subject: "Quarterly update",
+  body: "<p>Hi</p>",
+  to: ["a@x.test"],
+};
 
 test("email_send: unknown recipient -> rejected, no preview, no token, handler not called", async () => {
   const { ctx, calls } = makeCtx({ read: { knownEmails: [] } });

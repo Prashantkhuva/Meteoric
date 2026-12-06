@@ -2,13 +2,24 @@
 // Every call runs inside leadsMobileToken so the actions query as the verified Bearer user (RLS applies),
 // never as the service role. The actions take FormData, so plain objects are converted the same way the
 // mobile routes do (jsonToFormData); no business logic lives here.
-import { leadsMobileToken } from "@/lib/admin-permissions";
+import { bearerSupabase, leadsMobileToken } from "@/lib/admin-permissions";
+import { createJob } from "@/lib/lead-hunter/api";
 import { createLinearIssue, updateIssue } from "@/lib/linear";
 import { jsonToFormData } from "../../../app/api/admin/_lib/helpers";
 import {
   addClient,
   addLead,
   createInvoice,
+  deleteClient,
+  deleteInvoice,
+  deleteLead,
+  deleteProject,
+  deleteProposal,
+  deleteReview,
+  markInvoiceAsPaid,
+  sendCustomEmailAction,
+  sendInvoice,
+  sendProposal,
   createProject,
   createProposal,
   logLeadActivity,
@@ -46,6 +57,29 @@ export function createWriteDeps(token: string) {
     updateInvoice: (f: Fields) => asCaller(() => updateInvoice(form(f))),
     updateReviewStatus: (id: number, status: string) =>
       asCaller(() => updateReviewStatus(id, status)),
+    // Confirm-tier actions (the tools only call these after a consumed confirm token).
+    sendProposal: (id: number) => asCaller(() => sendProposal(id)),
+    deleteProposal: (id: number) => asCaller(() => deleteProposal(id)),
+    sendInvoice: (id: number) => asCaller(() => sendInvoice(id)),
+    markInvoiceAsPaid: (id: number, paidAt?: string) =>
+      asCaller(() => markInvoiceAsPaid(id, paidAt)),
+    deleteInvoice: (id: number) => asCaller(() => deleteInvoice(id)),
+    deleteLead: (id: number) => asCaller(() => deleteLead(id)),
+    deleteClient: (id: number) => asCaller(() => deleteClient(id)),
+    deleteProject: (id: number) => asCaller(() => deleteProject(id)),
+    deleteReview: (id: number) => asCaller(() => deleteReview(id)),
+    sendCustomEmail: (f: Parameters<typeof sendCustomEmailAction>[0]) =>
+      asCaller(() => sendCustomEmailAction(f)),
+    // Uses createJob (kill switch, plan, budget, insert), never requestLeadSearch.
+    createLeadSearch: (
+      input: Parameters<typeof createJob>[1],
+      env: NodeJS.ProcessEnv,
+    ) =>
+      asCaller(async () => {
+        const supabase = bearerSupabase(token);
+        if (!supabase) throw new Error("Supabase not configured");
+        return createJob(supabase, input, env);
+      }),
     // Linear is not behind the user's token; it needs the server-side API key.
     createLinearIssue: async (f: { title: string; description: string }) =>
       process.env.LINEAR_API_KEY
