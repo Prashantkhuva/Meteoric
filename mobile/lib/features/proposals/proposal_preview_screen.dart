@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/formatters.dart';
 import '../../core/native.dart';
+import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/pdf_export.dart';
 import '../../shared/widgets/tiptap_view.dart';
 import '../invoices/invoice_preview_screen.dart'
-    show StatusDot, previewBg, previewCard, previewBorder, previewBorderSoft, previewText, previewTextMuted, previewTextFaint;
+    show
+        StatusDot,
+        previewBg,
+        previewCard,
+        previewBorder,
+        previewBorderSoft,
+        previewText,
+        previewTextMuted,
+        previewTextFaint;
 
 // ── Light preview colors — shared from invoice_preview_screen ─────────────
 
@@ -49,7 +60,14 @@ class ProposalPreviewScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: previewCard,
-            border: Border.all(color: previewBorder),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F101828),
+                blurRadius: 20,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +204,8 @@ class ProposalPreviewScreen extends StatelessWidget {
                               Text(
                                 Fmt.money(
                                   ((item['rate'] as num?)?.toDouble() ?? 0) *
-                                      ((item['quantity'] as num?)?.toDouble() ?? 1),
+                                      ((item['quantity'] as num?)?.toDouble() ??
+                                          1),
                                   currency: currency,
                                 ),
                                 style: const TextStyle(
@@ -203,7 +222,9 @@ class ProposalPreviewScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.only(top: 8),
                         decoration: const BoxDecoration(
-                          border: Border(top: BorderSide(color: previewBorderSoft)),
+                          border: Border(
+                            top: BorderSide(color: previewBorderSoft),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -221,8 +242,11 @@ class ProposalPreviewScreen extends StatelessWidget {
                             Text(
                               Fmt.money(
                                 pricing.fold<double>(0, (sum, item) {
-                                  final qty = (item['quantity'] as num?)?.toDouble() ?? 1;
-                                  final rate = (item['rate'] as num?)?.toDouble() ?? 0;
+                                  final qty =
+                                      (item['quantity'] as num?)?.toDouble() ??
+                                      1;
+                                  final rate =
+                                      (item['rate'] as num?)?.toDouble() ?? 0;
                                   return sum + qty * rate;
                                 }),
                                 currency: currency,
@@ -274,11 +298,25 @@ class ProposalPreviewScreen extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: _ExportButton(onPressed: () => _exportPdf(context)),
-        ),
+      bottomNavigationBar: ActionBar(
+        children: [
+          AccentButton(
+            height: 50,
+            onPressed: () => _exportPdf(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.file_down,
+                  size: 17,
+                  color: AppColors.onAccent,
+                ),
+                const SizedBox(width: 8),
+                const Text('Download PDF'),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -351,47 +389,6 @@ class _SectionLabel extends StatelessWidget {
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
         fontFamily: 'Satoshi',
-      ),
-    );
-  }
-}
-
-class _ExportButton extends StatelessWidget {
-  const _ExportButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: previewText,
-      child: InkWell(
-        onTap: onPressed,
-        child: Container(
-          height: 46,
-          alignment: Alignment.center,
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.picture_as_pdf_outlined,
-                size: 16,
-                color: Colors.white,
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Export PDF',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

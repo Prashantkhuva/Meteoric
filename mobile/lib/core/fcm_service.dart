@@ -2,7 +2,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'api_client.dart';
 import 'notification_service.dart';
 import 'notification_state.dart';
 
@@ -69,17 +68,14 @@ class FcmService {
       final supabase = Supabase.instance.client;
 
       // Upsert: insert or update if token already exists for this user
-      await supabase.from('fcm_tokens').upsert(
-        {
-          'user_id': user.id,
-          'token': token,
-          'platform': defaultTargetPlatform == TargetPlatform.android
-              ? 'android'
-              : 'ios',
-          'updated_at': DateTime.now().toIso8601String(),
-        },
-        onConflict: 'token',
-      );
+      await supabase.from('fcm_tokens').upsert({
+        'user_id': user.id,
+        'token': token,
+        'platform': defaultTargetPlatform == TargetPlatform.android
+            ? 'android'
+            : 'ios',
+        'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'token');
 
       debugPrint('FCM: token stored');
     } catch (err) {
@@ -107,8 +103,8 @@ class FcmService {
       body: notification.body,
     );
 
-    // Also update unread count
-    _pollUnreadCount();
+    // Sync list + badge; no second heads-up for the one just shown.
+    NotificationState.instance.refresh(alert: false);
   }
 
   void _handleMessageOpenedApp(RemoteMessage message) {
@@ -117,27 +113,12 @@ class FcmService {
     debugPrint('FCM: notification tapped: ${message.data}');
   }
 
-  /// Quick poll to sync unread count after receiving a push.
-  Future<void> _pollUnreadCount() async {
-    try {
-      final res = await ApiClient.instance.notificationsList();
-      final unread = (res['unreadCount'] as num?)?.toInt() ?? 0;
-      // Notify listeners via NotificationState
-      NotificationState.instance.setUnread(unread);
-    } catch (_) {
-      // Silent
-    }
-  }
-
   /// Remove FCM token on sign out.
   Future<void> removeToken() async {
     try {
       if (_currentToken != null) {
         final supabase = Supabase.instance.client;
-        await supabase
-            .from('fcm_tokens')
-            .delete()
-            .eq('token', _currentToken!);
+        await supabase.from('fcm_tokens').delete().eq('token', _currentToken!);
       }
       _currentToken = null;
     } catch (err) {

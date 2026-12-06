@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/theme.dart';
 import 'rich_text_editor.dart';
@@ -40,41 +41,35 @@ class _RichTextEditorScreenState extends State<RichTextEditorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.card,
       appBar: AppBar(
+        backgroundColor: AppColors.card,
         title: Text(widget.title),
         leading: IconButton(
-          icon: Icon(Icons.close, size: 20, color: AppColors.textMuted),
+          tooltip: 'Close without saving',
+          icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
-          TextButton(
-            onPressed: _save,
-            child: Text(
-              'SAVE',
-              style: TextStyle(
-                color: AppColors.accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1,
-                fontFamily: 'Satoshi',
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(
+              onPressed: _save,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(64, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
+              child: const Text('Done'),
             ),
           ),
-          const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: InlineRichEditor(
-              initialContent: widget.initialContent,
-              onChanged: (value) => _value = value,
-              outputFormat: widget.outputFormat,
-              placeholder: 'Write something...',
-            ),
-          ),
-        ],
+      body: InlineRichEditor(
+        initialContent: widget.initialContent,
+        onChanged: (value) => _value = value,
+        outputFormat: widget.outputFormat,
+        placeholder: 'Write something…',
+        toolbarAtBottom: true,
       ),
     );
   }

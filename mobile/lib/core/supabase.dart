@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'fcm_service.dart';
+import 'notification_state.dart';
 
 /// Thin auth wrapper around the Supabase SDK. `instance` exposes the raw
 /// SupabaseClient; static helpers cover sign in/out and session refresh.
@@ -54,6 +55,7 @@ class AuthService {
 
   static Future<void> signOut() async {
     await FcmService.instance.removeToken();
+    NotificationState.instance.reset();
     await instance.auth.signOut();
   }
 
@@ -107,11 +109,14 @@ class AuthService {
   }
 
   /// Change a user's role (calls the RPC; superadmin only).
-  static Future<String?> setUserRole(String targetUserId, String newRole) async {
-    final res = await instance.rpc('set_user_role', params: {
-      'target_user_id': targetUserId,
-      'new_role': newRole,
-    });
+  static Future<String?> setUserRole(
+    String targetUserId,
+    String newRole,
+  ) async {
+    final res = await instance.rpc(
+      'set_user_role',
+      params: {'target_user_id': targetUserId, 'new_role': newRole},
+    );
     if (res is Map && res['error'] != null) {
       return res['error'] as String;
     }

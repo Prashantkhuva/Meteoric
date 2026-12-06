@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
@@ -14,6 +15,7 @@ import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/csv_export.dart';
 import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/list_kit.dart';
 import 'client_detail_screen.dart';
 import 'client_form_screen.dart';
 
@@ -48,8 +50,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   final Set<int> _selected = {};
   bool _busy = false;
+  bool _selectMode = false;
 
-  bool get _selecting => _selected.isNotEmpty;
+  bool get _selecting => _selectMode || _selected.isNotEmpty;
 
   @override
   void initState() {
@@ -79,7 +82,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
         'status': _status,
         'sort': _sort,
       };
-      final cacheKey = 'clients_${_page}_${_status}_${_sort}_${_search.text.trim()}';
+      final cacheKey =
+          'clients_${_page}_${_status}_${_sort}_${_search.text.trim()}';
 
       final (cached, isStale) = await DataCache.instance.getOrFetch(
         key: cacheKey,
@@ -202,26 +206,22 @@ class _ClientsScreenState extends State<ClientsScreen> {
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: 64,
+          titleSpacing: _selecting ? 0 : 16,
           title: _selecting
               ? Text('${_selected.length} selected')
-              : const Text('Clients'),
+              : ScreenTitle('Clients', count: _loading ? null : _total),
           automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
-                  icon: Icon(Icons.close, size: 20, color: AppColors.textMuted),
-                  onPressed: () => setState(_selected.clear),
+                  tooltip: 'Cancel selection',
+                  icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
+                  onPressed: _exitSelect,
                 )
               : null,
           actions: _selecting
               ? [
-                  IconButton(
-                    icon: Icon(
-                      _selected.length == _clients.length
-                          ? Icons.check_box_outlined
-                          : Icons.check_box_outline_blank,
-                      size: 19,
-                      color: AppColors.accent,
-                    ),
+                  TextButton(
                     onPressed: () => setState(() {
                       if (_selected.length == _clients.length) {
                         _selected.clear();
@@ -231,63 +231,46 @@ class _ClientsScreenState extends State<ClientsScreen> {
                           ..addAll(_clients.map(_id));
                       }
                     }),
-                    tooltip: 'Select all',
+                    child: Text(
+                      _selected.length == _clients.length && _clients.isNotEmpty
+                          ? 'Clear all'
+                          : 'Select all',
+                    ),
                   ),
+                  const SizedBox(width: 8),
                 ]
               : [
-                  IconButton(
-                    icon: Icon(
-                      Icons.download_outlined,
-                      size: 19,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _exportCsv,
-                    tooltip: 'Export CSV',
+                  MoreMenu(
+                    actions: [
+                      MenuAction(
+                        'Select',
+                        LucideIcons.list_checks,
+                        () => setState(() => _selectMode = true),
+                      ),
+                      MenuAction(
+                        'Export CSV',
+                        LucideIcons.file_down,
+                        _exportCsv,
+                      ),
+                      MenuAction('Refresh', LucideIcons.refresh_cw, _load),
+                    ],
                   ),
-                  IconButton(
-                    icon: Icon(Icons.add, size: 20, color: AppColors.accent),
-                    onPressed: _openForm,
-                    tooltip: 'Add client',
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _load,
-                    tooltip: 'Refresh',
-                  ),
+                  const SizedBox(width: 4),
                 ],
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SearchField(
                 controller: _search,
+                hint: 'Search name, email, company',
                 onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search name, email, company...',
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textFaint,
-                  ),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: _clearSearch,
-                        )
-                      : null,
-                ),
+                onClear: _clearSearch,
               ),
             ),
             FilterBar(
+              title: 'Filter clients',
               groups: [
                 FilterGroup(
                   key: 'status',
@@ -314,21 +297,20 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 _load();
               },
             ),
-            const SizedBox(height: 4),
             Expanded(child: _buildList()),
           ],
         ),
-        bottomNavigationBar: _selecting
+        bottomNavigationBar: _selected.isNotEmpty
             ? BulkActionBar(
                 count: _selected.length,
                 busy: _busy,
-                onClear: () => setState(_selected.clear),
+                onClear: _exitSelect,
                 onDelete: _bulkDelete,
                 statusOptions: _statusOptions,
                 onStatus: (s) =>
                     _runBulk((id) => ApiClient.instance.clientStatus(id, s)),
               )
-            : (_total > _pageSize
+            : (_total > _pageSize && !_selecting
                   ? PaginationBar(
                       page: _page,
                       total: _total,
@@ -341,80 +323,112 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   : null),
         floatingActionButton: _selecting
             ? null
-            : AppFab(onPressed: _openForm, tooltip: 'New client'),
+            : AppFab(onPressed: _openForm, label: 'New client'),
       ),
     );
   }
+
+  bool get _hasFilters => _status != 'all' || _search.text.trim().isNotEmpty;
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() {
+      _status = 'all';
+      _page = 1;
+    });
+    _load();
+  }
+
+  void _exitSelect() => setState(() {
+    _selected.clear();
+    _selectMode = false;
+  });
 
   Widget _buildList() {
     if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_clients.isEmpty) {
-      return const EmptyState(
-        message: 'No clients found. Adjust filters or add a new client.',
-        icon: Icons.people_outline,
-      );
+      return _hasFilters
+          ? EmptyState(
+              title: 'No clients match',
+              message: 'Nothing matches these filters or this search.',
+              icon: LucideIcons.funnel_x,
+              action: 'Clear filters',
+              onAction: _clearFilters,
+            )
+          : EmptyState(
+              title: 'No clients yet',
+              message:
+                  'Add a client to start projects and send invoices to them.',
+              icon: LucideIcons.users,
+              action: 'Add a client',
+              onAction: _openForm,
+            );
     }
 
     return RefreshIndicator(
       onRefresh: _load,
       color: AppColors.accent,
       backgroundColor: AppColors.card,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _clients.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          final client = _clients[i];
-          final id = _id(client);
-          final isSelected = _selected.contains(id);
-          return EntranceFade(
-            index: i,
-            child: _ClientCard(
-              client: client,
-              selected: isSelected,
-              selecting: _selecting,
-              onTap: () {
-                if (_selecting) {
-                  setState(
-                    () => isSelected ? _selected.remove(id) : _selected.add(id),
-                  );
-                } else {
-                  _openDetail(client);
-                }
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+            sliver: SliverListGroup(
+              itemCount: _clients.length,
+              itemBuilder: (context, i) {
+                final client = _clients[i];
+                final id = _id(client);
+                final isSelected = _selected.contains(id);
+                return EntranceFade(
+                  index: i,
+                  child: _ClientRow(
+                    client: client,
+                    selected: isSelected,
+                    selecting: _selecting,
+                    onTap: () {
+                      if (_selecting) {
+                        setState(
+                          () => isSelected
+                              ? _selected.remove(id)
+                              : _selected.add(id),
+                        );
+                      } else {
+                        _openDetail(client);
+                      }
+                    },
+                    onLongPress: () => setState(() => _selected.add(id)),
+                  ),
+                );
               },
-              onLongPress: () => setState(() => _selected.add(id)),
-              onEdit: _selecting ? null : () => _openForm(client: client),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 
   Future<void> _openDetail(Map<String, dynamic> client) async {
-    await Navigator.of(context).push(
-      AppMotion.page(ClientDetailScreen(client: client)),
-    );
+    await Navigator.of(context)
+        .push(AppMotion.page(ClientDetailScreen(client: client)));
     if (!mounted) return;
     _load(silent: true);
   }
 
   Future<void> _openForm({Map<String, dynamic>? client}) async {
-    final changed = await Navigator.of(context).push<bool>(
-      AppMotion.page(ClientFormScreen(client: client)),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(ClientFormScreen(client: client)));
     if (!mounted) return;
     if (changed == true) _load(silent: true);
   }
 }
 
-class _ClientCard extends StatelessWidget {
-  const _ClientCard({
+class _ClientRow extends StatelessWidget {
+  const _ClientRow({
     required this.client,
     required this.onTap,
     required this.onLongPress,
-    required this.onEdit,
     this.selected = false,
     this.selecting = false,
   });
@@ -422,140 +436,28 @@ class _ClientCard extends StatelessWidget {
   final Map<String, dynamic> client;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
-  final VoidCallback? onEdit;
   final bool selected;
   final bool selecting;
 
   @override
   Widget build(BuildContext context) {
-    final name = client['name'] ?? '—';
-    final company = client['company'];
-    final email = client['email'];
+    final name = '${client['name'] ?? '—'}';
+    final company = '${client['company'] ?? ''}'.trim();
+    final email = '${client['email'] ?? ''}'.trim();
+    final status = Status.get(Status.clients, client['status']);
+    final sub = company.isNotEmpty && company != name ? company : email;
 
-    return Semantics(
-      label: 'Client: $name',
-      button: true,
-      child: Material(
-        borderRadius: AppRadius.mdAll,
-        color: selected ? AppColors.cardRaised : AppColors.card,
-        child: InkWell(
-          borderRadius: AppRadius.mdAll,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.mdAll,
-              border: Border(
-                top: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.highlight,
-                ),
-                left: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.borderSoft,
-                ),
-                right: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
-                bottom: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Clash Display',
-                              ),
-                            ),
-                          ),
-                          StatusBadge(
-                            meta: Status.get(Status.clients, client['status']),
-                          ),
-                          const SizedBox(width: 8),
-                          if (onEdit != null)
-                            GestureDetector(
-                              onTap: onEdit,
-                              child: Icon(
-                                Icons.edit_outlined,
-                                size: 15,
-                                color: AppColors.textFaint,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        [
-                          if (company != null && '$company'.isNotEmpty)
-                            '$company',
-                          if (email != null && '$email'.isNotEmpty) '$email',
-                        ].join(' • '),
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                          fontFamily: 'Satoshi',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Text(
-                            'Added ${Fmt.date(client['created_at'] as String?)}',
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 10,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            Fmt.timeAgo(client['created_at'] as String?),
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 10,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (selecting) ...[
-                  const SizedBox(width: 10),
-                  Icon(
-                    selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    size: 20,
-                    color: selected ? AppColors.accent : AppColors.textFaint,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+    return ListRow(
+      semanticLabel: 'Client: $name, ${status.label}',
+      selected: selected,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      leading: selecting ? CheckMark(checked: selected) : Avatar(name),
+      title: name,
+      subtitle: sub.isEmpty ? null : sub,
+      trailing: RowEnd(
+        top: StatusBadge(meta: status),
+        caption: 'Added ${Fmt.timeAgo(client['created_at'] as String?)}',
       ),
     );
   }

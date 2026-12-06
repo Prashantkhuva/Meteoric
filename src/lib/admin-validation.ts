@@ -42,7 +42,7 @@ export function normalizeImportSource(raw: unknown) {
 }
 export const VALID_CLIENT_STATUSES = ["onboarding", "active", "at_risk", "inactive", "churned"];
 export const VALID_PROPOSAL_STATUSES = ["draft", "sent", "viewed", "accepted", "rejected"];
-export const VALID_INVOICE_STATUSES = ["draft", "sent", "paid", "overdue", "cancelled"];
+export const VALID_INVOICE_STATUSES = ["draft", "sent", "partial", "paid", "overdue", "cancelled"];
 export const VALID_PROJECT_STATUSES = ["planning", "in_progress", "review", "completed", "on_hold", "cancelled"];
 export const VALID_REVIEW_STATUSES = ["pending", "approved", "rejected"];
 
@@ -173,6 +173,7 @@ export const invoiceSchema = z.object({
   client_id: z.string().optional().or(z.literal("")).transform((v) => v || null),
   proposal_id: z.string().optional().or(z.literal("")).transform((v) => v || null),
   bank_account_id: z.string().optional().or(z.literal("")).transform((v) => v || null),
+  project_id: z.string().optional().or(z.literal("")).transform((v) => v || null),
   status: statusSchema(VALID_INVOICE_STATUSES).optional(),
   items: z.array(invoiceItemSchema).optional().default([]),
   tax: z.coerce.number().min(0).max(9999999).optional().default(0),

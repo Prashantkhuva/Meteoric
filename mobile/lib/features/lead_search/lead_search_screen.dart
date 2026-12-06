@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/list_kit.dart';
 import 'lead_search_controller.dart';
 import 'lead_search_models.dart';
 import 'lead_search_repository.dart';
@@ -73,10 +77,45 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
     );
   }
 
+  void _stepMax(int delta) {
+    final n =
+        int.tryParse(_maxResults.text.trim()) ?? leadSearchDefaultMaxResults;
+    _maxResults.text = '${(n + delta).clamp(1, 50)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Lead search')),
+      appBar: AppBar(title: const Text('Find leads')),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final c = _controller;
+          final err = c.loadError;
+          if (err != null &&
+              (c.budget == null || (err is ApiException && err.isAuthError))) {
+            return const SizedBox.shrink();
+          }
+          return ActionBar(
+            children: [
+              FilledButton(
+                onPressed: c.canSubmit ? _submit : null,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(LucideIcons.scan_search, size: 18),
+                    const SizedBox(width: 8),
+                    Text(c.submitting ? 'Queuing…' : 'Run search'),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
@@ -91,7 +130,7 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
           return RefreshIndicator(
             onRefresh: c.refresh,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 _BudgetBar(budget: c.budget, loading: c.loading),
                 if (c.isBlocked) ...[
@@ -101,65 +140,148 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
                     style: TextStyle(color: AppColors.red, fontSize: 13),
                   ),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 SuggestField(
                   controller: _city,
                   label: 'City',
                   hint: 'e.g. Rajkot',
+                  icon: LucideIcons.map_pin,
                   fetch: _controller.repository.cities,
                 ),
-                const SizedBox(height: 12),
                 SuggestField(
                   controller: _category,
                   label: 'Business type',
                   hint: 'e.g. Dental clinic',
+                  icon: LucideIcons.store,
                   fetch: _controller.repository.categories,
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _maxResults,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Max results (1–50)',
+                _SettingCard(
+                  title: 'Max results',
+                  subtitle: '1–50',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton.filled(
+                        style: _stepStyle,
+                        tooltip: 'Fewer',
+                        onPressed: () => _stepMax(-1),
+                        icon: const Icon(LucideIcons.minus, size: 18),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: TextField(
+                          controller: _maxResults,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Satoshi',
+                          ),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
+                      ),
+                      IconButton.filled(
+                        style: _stepStyle,
+                        tooltip: 'More',
+                        onPressed: () => _stepMax(1),
+                        icon: const Icon(LucideIcons.plus, size: 18),
+                      ),
+                    ],
                   ),
                 ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _forceRefresh,
-                  onChanged: (v) => setState(() => _forceRefresh = v ?? false),
-                  title: const Text('Force refresh'),
-                  subtitle: Text(
-                    'Runs a fresh search. Still counts toward this month’s budget.',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                const SizedBox(height: 10),
+                _SettingCard(
+                  title: 'Force refresh',
+                  subtitle: 'Runs a fresh search. Still counts toward this month’s budget.',
+                  trailing: Switch(
+                    value: _forceRefresh,
+                    onChanged: (v) => setState(() => _forceRefresh = v),
                   ),
                 ),
                 if (c.submitError != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     c.submitError!,
                     style: TextStyle(color: AppColors.red, fontSize: 13),
                   ),
                 ],
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: c.canSubmit ? _submit : null,
-                  child: Text(c.submitting ? 'Queuing…' : 'Run search'),
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  'Recent searches',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.text,
-                  ),
-                ),
                 const SizedBox(height: 8),
+                const SectionHead('Recent searches'),
                 _RecentList(jobs: c.jobs, loadError: c.loadError),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+ButtonStyle get _stepStyle => IconButton.styleFrom(
+  backgroundColor: AppColors.overlay,
+  foregroundColor: AppColors.text,
+);
+
+/// Card row with a title, a note and a control on the right.
+class _SettingCard extends StatelessWidget {
+  const _SettingCard({
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12.5,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          trailing,
+        ],
       ),
     );
   }
@@ -174,34 +296,68 @@ class _BudgetBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = budget;
-    if (b == null) {
-      return Text(
-        loading ? 'Checking this month’s budget…' : 'Budget unavailable.',
-        style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-      );
-    }
-    final color = switch (b.level) {
+    final color = switch (b?.level) {
       BudgetLevel.blocked => AppColors.red,
       BudgetLevel.warning => AppColors.amber,
-      BudgetLevel.ok => AppColors.accent,
+      _ => AppColors.accent,
     };
+    final caption = b == null
+        ? (loading ? '' : 'Unavailable')
+        : '${(b.limit - b.used).clamp(0, b.limit)} / ${b.limit} left';
     return Semantics(
-      label: 'Searches used this month: ${b.used} of ${b.limit}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${b.used} / ${b.limit} searches this month',
-            style: TextStyle(color: AppColors.text, fontSize: 14),
-          ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: (b.percent / 100).clamp(0.0, 1.0),
-            color: color,
-            backgroundColor: AppColors.border,
-            minHeight: 6,
-          ),
-        ],
+      label: b == null
+          ? 'Monthly search budget'
+          : 'Searches used this month: ${b.used} of ${b.limit}',
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'This month’s budget',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                ),
+                Text(
+                  caption,
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Satoshi',
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: AppRadius.pillAll,
+              child: LinearProgressIndicator(
+                // Indeterminate while the first check runs.
+                value: b == null
+                    ? (loading ? null : 0)
+                    : (b.percent / 100).clamp(0.0, 1.0),
+                color: color,
+                backgroundColor: AppColors.overlay,
+                minHeight: 8,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -216,12 +372,15 @@ class _RecentList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (jobs.isEmpty) {
-      return Text(
-        loadError != null ? 'Could not load searches.' : 'No searches yet.',
-        style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(
+          loadError != null ? 'Could not load searches.' : 'No searches yet.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+        ),
       );
     }
-    return Column(children: [for (final job in jobs) _JobRow(job: job)]);
+    return ListGroup(children: [for (final job in jobs) _JobRow(job: job)]);
   }
 }
 
@@ -232,42 +391,46 @@ class _JobRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final details = [
-      job.statusLabel,
-      if (job.status == 'done' && job.resultCount != null)
-        '${job.resultCount} results',
-      if (job.fromCache) 'from cache',
-    ].join(' · ');
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${job.category} · ${job.city}',
-            style: TextStyle(color: AppColors.text, fontSize: 14),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            details,
-            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-          if (job.error != null && job.error!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              job.error!,
-              style: TextStyle(color: AppColors.red, fontSize: 12),
-            ),
-          ],
-        ],
-      ),
+    final ago = job.createdAt == null ? '' : Fmt.timeAgo(job.createdAt);
+    final (IconData icon, Color color) = switch (job.status) {
+      'done' => (LucideIcons.check, AppColors.emerald),
+      'failed' => (LucideIcons.circle_alert, AppColors.red),
+      'cancelled' => (LucideIcons.x, AppColors.textMuted),
+      'running' => (LucideIcons.loader, AppColors.accent),
+      _ => (LucideIcons.clock, AppColors.amber),
+    };
+    final subtitle = switch (job.status) {
+      'done' => [
+        if (job.resultCount != null) '${job.resultCount} leads found',
+        if (job.fromCache) 'from cache',
+        if (ago.isNotEmpty) ago,
+      ].join(' · '),
+      'failed' =>
+        (job.error != null && job.error!.isNotEmpty)
+            ? job.error!
+            : 'Search failed',
+      'running' => ago.isEmpty ? 'Searching…' : 'Started $ago',
+      'pending' => 'Queued',
+      _ => [job.statusLabel, if (ago.isNotEmpty) ago].join(' · '),
+    };
+    return ListRow(
+      title: '${job.category} · ${job.city}',
+      subtitle: subtitle,
+      subtitleMaxLines: 2,
+      leading: job.status == 'running'
+          ? SizedBox(
+              width: 36,
+              height: 36,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.accent,
+                ),
+              ),
+            )
+          : IconTile(icon, color: color),
+      trailing: StatusPill(label: job.statusLabel, color: color, dense: true),
     );
   }
 }

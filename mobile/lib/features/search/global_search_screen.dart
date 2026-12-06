@@ -15,7 +15,9 @@ import '../invoices/invoice_detail_screen.dart';
 import '../leads/lead_detail_screen.dart';
 import '../projects/project_detail_screen.dart';
 import '../proposals/proposal_detail_screen.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/list_kit.dart';
 
 /// Global search across leads, clients, invoices, proposals, projects,
 /// bookings and sent emails. Debounced server search (300ms, min 2 chars) via
@@ -233,105 +235,67 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     }
   }
 
+  String _type = 'all';
+
   @override
   Widget build(BuildContext context) {
     final q = _search.text.trim();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: TextField(
+    return UnfocusOnTap(
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: SearchField(
               controller: _search,
               autofocus: true,
-              onChanged: _onChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search name, company, invoice no...',
-                prefixIcon: Icon(
-                  Icons.search,
-                  size: 18,
-                  color: AppColors.textFaint,
-                ),
-                suffixIcon: _search.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.close,
-                          size: 16,
-                          color: AppColors.textMuted,
-                        ),
-                        onPressed: _clear,
-                      )
-                    : null,
-              ),
+              hint: 'Search leads, clients, invoices…',
+              onChanged: (v) {
+                if (_type != 'all') setState(() => _type = 'all');
+                _onChanged(v);
+              },
+              onClear: _clear,
             ),
           ),
-          Expanded(child: _buildResults(q)),
-        ],
+        ),
+        body: _buildResults(q),
       ),
     );
   }
 
   Widget _buildResults(String q) {
     if (q.length < 2) {
-      if (_recents.isEmpty) {
-        return _hint('Type at least 2 characters to search everything.');
-      }
+      final hint = _hint('Type at least 2 characters to search everything.');
+      if (_recents.isEmpty) return hint;
       return ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'RECENT SEARCHES',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-                GestureDetector(
-                  onTap: _clearRecents,
-                  child: Text(
-                    'Clear',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          SectionHead(
+            'Recent searches',
+            action: 'Clear',
+            onAction: _clearRecents,
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
           ),
-          for (final r in _recents)
-            ListTile(
-              dense: true,
-              leading: Icon(
-                LucideIcons.clock,
-                size: 15,
-                color: AppColors.textFaint,
-              ),
-              title: Text(
-                r,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontFamily: 'Satoshi',
+          ListGroup(
+            children: [
+              for (final r in _recents)
+                ListRow(
+                  leading: Icon(
+                    LucideIcons.clock,
+                    size: 18,
+                    color: AppColors.textFaint,
+                  ),
+                  title: r,
+                  onTap: () {
+                    _search.text = r;
+                    _onChanged(r);
+                    setState(() {});
+                  },
                 ),
-              ),
-              onTap: () {
-                _search.text = r;
-                _onChanged(r);
-                setState(() {});
-              },
-            ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          hint,
         ],
       );
     }
@@ -351,38 +315,81 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       );
     }
     if (_groups.isEmpty) {
-      return _hint('No results for "$q".');
+      return EmptyState(
+        title: 'No results',
+        message: 'Nothing matches "$q". Try a name, company or number.',
+        icon: LucideIcons.search_x,
+      );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 24),
-      itemCount: _groups.length * 2,
-      itemBuilder: (context, index) {
-        if (index.isOdd) {
-          final group = _groups[index ~/ 2];
-          return _GroupHeader(
-            label: (group['label'] as String?) ?? '',
-            count: group['count'] is int ? group['count'] as int : null,
-          );
-        }
-        final group = _groups[index ~/ 2];
-        final groupKey = (group['key'] as String?) ?? '';
-        final items = group['items'];
-        final rows = items is List
-            ? items.whereType<Map<String, dynamic>>().toList()
-            : <Map<String, dynamic>>[];
-        return Column(
-          children: [
-            for (final item in rows)
-              _ResultTile(
-                icon: _groupIcon(groupKey),
-                title: (item['title'] as String?) ?? '',
-                subtitle: _combinedSubtitle(item),
-                statusMeta: _statusMeta(groupKey, item['meta'] as String?),
-                onTap: () => _open(groupKey, item),
-              ),
-          ],
-        );
-      },
+
+    List<Map<String, dynamic>> rowsOf(Map<String, dynamic> g) {
+      final items = g['items'];
+      return items is List
+          ? items.whereType<Map<String, dynamic>>().toList()
+          : <Map<String, dynamic>>[];
+    }
+
+    final shown = _type == 'all'
+        ? _groups
+        : _groups.where((g) => g['key'] == _type).toList();
+    return Column(
+      children: [
+        if (_groups.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: ChipRow(
+              children: [
+                AppChip(
+                  label: 'All',
+                  selected: _type == 'all',
+                  onTap: () => setState(() => _type = 'all'),
+                ),
+                for (final g in _groups)
+                  AppChip(
+                    label: (g['label'] as String?) ?? '',
+                    icon: _groupIcon('${g['key']}'),
+                    count: g['count'] is int
+                        ? g['count'] as int
+                        : rowsOf(g).length,
+                    selected: _type == g['key'],
+                    onTap: () => setState(() => _type = '${g['key']}'),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              for (final g in shown) ...[
+                SectionHead(
+                  g['count'] is int
+                      ? '${g['label'] ?? ''} · ${g['count']}'
+                      : '${g['label'] ?? ''}',
+                ),
+                ListGroup(
+                  children: [
+                    for (final item in rowsOf(g))
+                      ListRow(
+                        leading: IconTile(_groupIcon('${g['key']}')),
+                        title: (item['title'] as String?) ?? '',
+                        subtitle: _combinedSubtitle(item),
+                        trailing: switch (_statusMeta(
+                          '${g['key']}',
+                          item['meta'] as String?,
+                        )) {
+                          final m? => StatusBadge(meta: m),
+                          null => null,
+                        },
+                        onTap: () => _open('${g['key']}', item),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -414,110 +421,6 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             fontSize: 13,
             fontFamily: 'Satoshi',
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.label, this.count});
-
-  final String label;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: AppColors.card,
-      child: Text(
-        count != null ? '${label.toUpperCase()} ($count)' : label.toUpperCase(),
-        style: TextStyle(
-          color: AppColors.textFaint,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1,
-          fontFamily: 'Satoshi',
-        ),
-      ),
-    );
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-    this.statusMeta,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final StatusMeta? statusMeta;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: AppRadius.smAll,
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Icon(icon, size: 15, color: AppColors.textMuted),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (statusMeta != null) ...[
-              const SizedBox(width: 8),
-              StatusBadge(meta: statusMeta!),
-            ],
-          ],
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
@@ -11,6 +12,7 @@ import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/list_kit.dart';
 
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key});
@@ -124,27 +126,15 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
   Future<void> _delete(int id) async {
     if (_busy) return;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete review'),
-        content: const Text('Delete this review? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            backgroundColor: AppColors.red,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('DELETE'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete this review?',
+      message: 'It will be removed from the site. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: LucideIcons.trash,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ApiClient.instance.reviewDelete(id);
       if (!mounted) return;
@@ -163,48 +153,34 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Reviews'),
+          toolbarHeight: 64,
+          titleSpacing: 16,
+          title: ScreenTitle('Reviews', count: _loading ? null : _total),
           automaticallyImplyLeading: false,
           actions: [
-            IconButton(
-              icon: Icon(Icons.refresh, size: 18, color: AppColors.textMuted),
-              onPressed: _load,
-              tooltip: 'Refresh',
+            MoreMenu(
+              actions: [MenuAction('Refresh', LucideIcons.refresh_cw, _load)],
             ),
+            const SizedBox(width: 4),
           ],
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SearchField(
                 controller: _search,
+                hint: 'Search name, email, company',
                 onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search name, email, company...',
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textFaint,
-                  ),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: () {
-                            _search.clear();
-                            _page = 1;
-                            _load();
-                          },
-                        )
-                      : null,
-                ),
+                onClear: () {
+                  _search.clear();
+                  _page = 1;
+                  _load();
+                },
               ),
             ),
             FilterBar(
+              title: 'Filter reviews',
               groups: [
                 FilterGroup(
                   key: 'status',
@@ -235,7 +211,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 _load();
               },
             ),
-            const SizedBox(height: 4),
             Expanded(child: _buildList()),
           ],
         ),
@@ -258,10 +233,26 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_reviews.isEmpty) {
-      return const EmptyState(
-        message: 'No reviews found.',
-        icon: Icons.star_outline,
-      );
+      final filtered = _status != 'all' || _search.text.trim().isNotEmpty;
+      return filtered
+          ? EmptyState(
+              title: 'No reviews match',
+              message: 'Nothing matches these filters or this search.',
+              icon: LucideIcons.funnel_x,
+              action: 'Clear filters',
+              onAction: () {
+                _search.clear();
+                setState(() => _status = 'all');
+                _page = 1;
+                _load();
+              },
+            )
+          : const EmptyState(
+              title: 'No reviews yet',
+              message:
+                  'Reviews clients leave on the site land here to approve.',
+              icon: LucideIcons.star,
+            );
     }
 
     return RefreshIndicator(
@@ -269,20 +260,22 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       color: AppColors.accent,
       backgroundColor: AppColors.card,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         itemCount: _reviews.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) => _ReviewCard(
-          review: _reviews[i],
-          busy: _busy,
-          onVerified: (v) => _action(
-            (_reviews[i]['id'] as num).toInt(),
-            'verified',
-            verified: v,
-          ),
-          onStatus: (s) => _action((_reviews[i]['id'] as num).toInt(), s),
-          onDelete: () => _delete((_reviews[i]['id'] as num).toInt()),
-        ),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          final id = (_reviews[i]['id'] as num).toInt();
+          return EntranceFade(
+            index: i,
+            child: _ReviewCard(
+              review: _reviews[i],
+              busy: _busy,
+              onVerified: (v) => _action(id, 'verified', verified: v),
+              onStatus: (s) => _action(id, s),
+              onDelete: () => _delete(id),
+            ),
+          );
+        },
       ),
     );
   }
@@ -305,136 +298,193 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = review['name'] ?? '—';
+    final name = '${review['name'] ?? '—'}';
+    final company = '${review['company'] ?? ''}'.trim();
     final rating = (review['rating'] as num?)?.toInt() ?? 0;
     final isVerified = review['is_verified'] == true;
-    final status = review['status'] ?? 'pending';
+    final status = '${review['status'] ?? 'pending'}';
+    final content = '${review['content'] ?? ''}'.trim();
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 6, 16),
       decoration: BoxDecoration(
-        borderRadius: AppRadius.mdAll,
-        border: Border.all(color: AppColors.border),
         color: AppColors.card,
+        borderRadius: AppRadius.xlAll,
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Avatar(name),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ),
-              StatusBadge(meta: Status.get(Status.reviews, status)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              for (var s = 1; s <= 5; s++)
-                Icon(
-                  s <= rating ? Icons.star : Icons.star_border,
-                  size: 15,
-                  color: s <= rating ? AppColors.starGold : AppColors.textFaint,
-                ),
-              const Spacer(),
-              if (isVerified)
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.verified, size: 13, color: AppColors.accent),
-                    SizedBox(width: 3),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Satoshi',
+                            ),
+                          ),
+                        ),
+                        if (isVerified) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'Verified',
+                            child: Icon(
+                              LucideIcons.badge_check,
+                              size: 15,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     Text(
-                      'VERIFIED',
+                      [
+                        if (company.isNotEmpty) company,
+                        Fmt.timeAgo(review['created_at'] as String?),
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.accent,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
+                        color: AppColors.textMuted,
+                        fontSize: 12.5,
                         fontFamily: 'Satoshi',
                       ),
                     ),
                   ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            review['content'] ?? '',
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12,
-              height: 1.5,
-              fontFamily: 'Satoshi',
-            ),
-            maxLines: 5,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            Fmt.date(review['created_at'] as String?),
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 10,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _chip(
-                isVerified ? 'UNVERIFY' : 'VERIFY',
-                isVerified ? AppColors.textMuted : AppColors.accent,
-                () => onVerified(!isVerified),
               ),
-              if (status != 'approved')
-                _chip('APPROVE', AppColors.emerald, () => onStatus('approved')),
-              if (status != 'rejected')
-                _chip('REJECT', AppColors.red, () => onStatus('rejected')),
-              if (status != 'pending')
-                _chip(
-                  'SET PENDING',
-                  AppColors.textMuted,
-                  () => onStatus('pending'),
-                ),
-              _chip('DELETE', AppColors.red, onDelete),
+              MoreMenu(
+                actions: [
+                  MenuAction(
+                    isVerified ? 'Remove verified' : 'Mark verified',
+                    LucideIcons.badge_check,
+                    () => onVerified(!isVerified),
+                  ),
+                  if (status != 'approved')
+                    MenuAction(
+                      'Approve',
+                      LucideIcons.check,
+                      () => onStatus('approved'),
+                    ),
+                  if (status != 'rejected')
+                    MenuAction(
+                      'Reject',
+                      LucideIcons.x,
+                      () => onStatus('rejected'),
+                    ),
+                  if (status != 'pending')
+                    MenuAction(
+                      'Set back to pending',
+                      LucideIcons.clock,
+                      () => onStatus('pending'),
+                    ),
+                  MenuAction(
+                    'Delete review',
+                    LucideIcons.trash,
+                    onDelete,
+                    destructive: true,
+                    dividerBefore: true,
+                  ),
+                ],
+              ),
             ],
           ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Row(
+              children: [
+                Semantics(
+                  label: '$rating out of 5 stars',
+                  child: Row(
+                    children: [
+                      for (var s = 1; s <= 5; s++)
+                        Icon(
+                          LucideIcons.star,
+                          size: 16,
+                          color: s <= rating
+                              ? AppColors.starGold
+                              : AppColors.overlay,
+                        ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                StatusBadge(meta: Status.get(Status.reviews, status)),
+              ],
+            ),
+          ),
+          if (content.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Text(
+                content,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  height: 1.5,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ),
+          ],
+          if (status == 'pending') ...[
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: OutlinedButton(
+                        onPressed: busy ? null : () => onStatus('rejected'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.red,
+                          side: BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.inputAll,
+                          ),
+                        ),
+                        child: const Text('Reject'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: FilledButton(
+                        onPressed: busy ? null : () => onStatus('approved'),
+                        style: FilledButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.inputAll,
+                          ),
+                        ),
+                        child: const Text('Approve'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
-      ),
-    );
-  }
-
-  Widget _chip(String label, Color color, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: busy ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: busy
-                ? AppColors.border
-                : color.withValues(alpha: 0.4),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: busy ? AppColors.textFaint : color,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
-          ),
-        ),
       ),
     );
   }

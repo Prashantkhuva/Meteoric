@@ -1,12 +1,198 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/constants.dart';
+import '../../core/formatters.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/filter_bar.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
+
+// ── Roles ──────────────────────────────────────────────────────────────
+
+const _roleOrder = ['superadmin', 'admin', 'speaker'];
+
+const _roleLabels = {
+  'superadmin': 'Superadmin',
+  'admin': 'Admin',
+  'speaker': 'Speaker',
+};
+
+const _roleDescriptions = {
+  'superadmin': 'Full access. Manage users, all data, send emails, settings.',
+  'admin': 'Create and edit all data. Send proposals and invoices.',
+  'speaker': 'View-only. Sees all data but cannot edit or send emails.',
+};
+
+const _rolePermissions = {
+  'superadmin': [
+    'Manage team members',
+    'Full data access',
+    'Send emails',
+    'System settings',
+  ],
+  'admin': [
+    'View & edit all data',
+    'Send proposals & invoices',
+    'Manage projects',
+  ],
+  'speaker': ['View all data', 'Read-only access'],
+};
+
+StatusMeta _roleMeta(String role) => StatusMeta(
+  _roleLabels[role] ?? (role.isEmpty ? 'No role' : role),
+  switch (role) {
+    'superadmin' => AppColors.accent,
+    'admin' => AppColors.emerald,
+    _ => AppColors.textMuted,
+  },
+);
+
+StatusMeta _statusMeta(bool onboarded) => onboarded
+    ? StatusMeta('Active', AppColors.emerald)
+    : StatusMeta('Invite pending', AppColors.amber);
+
+String _nameOf(Map<String, dynamic> u) {
+  final name = (u['full_name'] as String?) ?? '';
+  return name.isNotEmpty ? name : (u['email'] as String?) ?? 'Unnamed';
+}
+
+/// Role chooser that explains each role. Returns the picked role or null.
+Future<String?> _pickRole(
+  BuildContext context, {
+  required String current,
+  String title = 'Change role',
+}) {
+  return showAppSheet<String>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetGrabber(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Clash Display',
+                ),
+              ),
+            ),
+            for (final r in _roleOrder)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _RoleOption(
+                  role: r,
+                  selected: r == current,
+                  onTap: () => Navigator.pop(ctx, r),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _RoleOption extends StatelessWidget {
+  const _RoleOption({
+    required this.role,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String role;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = _roleMeta(role);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.accentSoft : AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? AppColors.accent : AppColors.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(top: 5),
+                  decoration: BoxDecoration(
+                    color: meta.color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        meta.label,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _roleDescriptions[role] ?? '',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12.5,
+                          height: 1.35,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Icon(
+                    LucideIcons.circle_check,
+                    size: 20,
+                    color: AppColors.accent,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Screen ─────────────────────────────────────────────────────────────
 
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
@@ -23,7 +209,6 @@ class _UsersScreenState extends State<UsersScreen> {
   List<Map<String, dynamic>> _users = [];
   String? _changingRoleFor;
   String? _resendingFor;
-  String? _deletingFor;
 
   final _search = TextEditingController();
   String _roleFilter = 'all';
@@ -119,55 +304,16 @@ class _UsersScreenState extends State<UsersScreen> {
     final userId = user['id'] as String?;
     if (userId == null) return false;
 
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        shape: const RoundedRectangleBorder(),
-        title: Text(
-          'Delete User',
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to permanently delete $email? This action cannot be undone.',
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 13,
-            height: 1.5,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textMuted, fontFamily: 'Satoshi'),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Delete',
-              style: TextStyle(
-                color: AppColors.red,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete ${_nameOf(user)}?',
+      message:
+          '$email loses access right away and their account is removed. This cannot be undone.',
+      confirmLabel: 'Delete user',
+      destructive: true,
     );
+    if (!confirmed || !mounted) return false;
 
-    if (confirmed != true || !mounted) return false;
-
-    setState(() => _deletingFor = userId);
     try {
       await ApiClient.instance.usersDelete({'userId': userId});
       if (!mounted) return false;
@@ -177,7 +323,6 @@ class _UsersScreenState extends State<UsersScreen> {
     } catch (err) {
       if (mounted) Toast.error(context, _clean(err));
     }
-    if (mounted) setState(() => _deletingFor = null);
     return false;
   }
 
@@ -185,8 +330,6 @@ class _UsersScreenState extends State<UsersScreen> {
     showAppSheet(
       context: context,
       isScrollControlled: true,
-      color: AppColors.cardRaised,
-      radius: BorderRadius.zero,
       builder: (_) => _InviteSheet(
         onInvited: () {
           Navigator.pop(context);
@@ -196,22 +339,34 @@ class _UsersScreenState extends State<UsersScreen> {
     );
   }
 
-  void _openDetail(Map<String, dynamic> user) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => _UserDetailScreen(
-          user: user,
-          isSuperadmin: _isSuperadmin,
-          canManage: _canManageUsers,
-          currentUserId: _currentUserId,
-          onRoleChanged: (role) => _changeRole(user['id'], role),
-          onResend: () => _resendInvite(user['id']),
-          onDelete: () async {
-            final deleted = await _deleteUser(user);
-            if (deleted && mounted) Navigator.pop(context);
-          },
-        ),
+  void _openMember(Map<String, dynamic> user) {
+    final id = user['id'] as String?;
+    showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) => _MemberSheet(
+        user: user,
+        canManage: _canManageUsers,
+        canDelete: _isSuperadmin && id != _currentUserId,
+        onChangeRole: () async {
+          final role = await _pickRole(
+            sheetCtx,
+            current: (user['role'] as String?) ?? '',
+          );
+          if (role == null || role == user['role'] || id == null) return;
+          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+          await _changeRole(id, role);
+        },
+        onResend: id == null
+            ? null
+            : () async {
+                Navigator.pop(sheetCtx);
+                await _resendInvite(id);
+              },
+        onDelete: () async {
+          final deleted = await _deleteUser(user);
+          if (deleted && sheetCtx.mounted) Navigator.pop(sheetCtx);
+        },
       ),
     );
   }
@@ -224,133 +379,55 @@ class _UsersScreenState extends State<UsersScreen> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredUsers;
-    final superadminCount = _users
-        .where((u) => u['role'] == 'superadmin')
-        .length;
-    final adminCount = _users.where((u) => u['role'] == 'admin').length;
-    final speakerCount = _users.where((u) => u['role'] == 'speaker').length;
+    final members = filtered
+        .where((u) => u['onboarding_completed'] == true)
+        .toList();
+    final pending = filtered
+        .where((u) => u['onboarding_completed'] != true)
+        .toList();
 
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Team'),
-          automaticallyImplyLeading: true,
+          toolbarHeight: 64,
+          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
+          title: ScreenTitle('Team', count: _loading ? null : _users.length),
           actions: [
-            if (_canManageUsers)
-              IconButton(
-                onPressed: _showInviteSheet,
-                icon: const Icon(Icons.person_add_outlined, size: 20),
-                tooltip: 'Invite user',
-              ),
+            MoreMenu(
+              actions: [
+                MenuAction('Refresh', LucideIcons.refresh_cw, _loadUsers),
+              ],
+            ),
+            const SizedBox(width: 4),
           ],
         ),
+        floatingActionButton: _canManageUsers
+            ? AppFab(onPressed: _showInviteSheet, label: 'Invite')
+            : null,
         body: _loading
             ? const SkeletonList()
             : _users.isEmpty
-            ? _buildEmptyState()
+            ? EmptyState(
+                title: 'No team members yet',
+                message: 'Invite someone to help manage leads and clients.',
+                icon: LucideIcons.users,
+                action: _canManageUsers ? 'Invite a member' : null,
+                onAction: _canManageUsers ? _showInviteSheet : null,
+              )
             : Column(
                 children: [
-                  // Summary bar
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Row(
-                      children: [
-                        Text(
-                          '${_users.length} member${_users.length != 1 ? 's' : ''}',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (superadminCount > 0)
-                          _SummaryDot(
-                            label: '$superadminCount superadmin',
-                            color: AppColors.accent,
-                          ),
-                        if (adminCount > 0) ...[
-                          const SizedBox(width: 6),
-                          _SummaryDot(
-                            label: '$adminCount admin',
-                            color: AppColors.emerald,
-                          ),
-                        ],
-                        if (speakerCount > 0) ...[
-                          const SizedBox(width: 6),
-                          _SummaryDot(
-                            label: '$speakerCount speaker',
-                            color: AppColors.textMuted,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  // Search
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: SearchField(
                       controller: _search,
+                      hint: 'Search name or email',
                       onChanged: (_) => setState(() {}),
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 14,
-                        fontFamily: 'Satoshi',
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Search name, email...',
-                        hintStyle: TextStyle(
-                          color: AppColors.textFaint,
-                          fontSize: 14,
-                          fontFamily: 'Satoshi',
-                        ),
-                        prefixIcon: Icon(
-                          Icons.search,
-                          size: 18,
-                          color: AppColors.textFaint,
-                        ),
-                        suffixIcon: _search.text.isNotEmpty
-                            ? IconButton(
-                                icon: Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: AppColors.textMuted,
-                                ),
-                                onPressed: () {
-                                  _search.clear();
-                                  setState(() {});
-                                },
-                              )
-                            : null,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: AppRadius.mdAll,
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: AppRadius.mdAll,
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: AppRadius.mdAll,
-                          borderSide: BorderSide(
-                            color: AppColors.accent.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.card,
-                      ),
+                      onClear: () => setState(() {}),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  // Role filter pills
                   FilterBar(
-                    groups: [
+                    title: 'Filter team',
+                    groups: const [
                       FilterGroup(
                         key: 'role',
                         label: 'Role',
@@ -361,1114 +438,258 @@ class _UsersScreenState extends State<UsersScreen> {
                     onChanged: (v) =>
                         setState(() => _roleFilter = v['role'] ?? 'all'),
                   ),
-                  // User list
                   Expanded(
                     child: filtered.isEmpty
-                        ? _buildNoResults()
+                        ? EmptyState(
+                            title: 'No one matches',
+                            message: 'Nothing matches this search or role.',
+                            icon: LucideIcons.funnel_x,
+                            action: 'Clear filters',
+                            onAction: () {
+                              _search.clear();
+                              setState(() => _roleFilter = 'all');
+                            },
+                          )
                         : RefreshIndicator(
                             onRefresh: _loadUsers,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: filtered.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, i) => _UserTile(
-                                user: filtered[i],
-                                canManage: _canManageUsers,
-                                isSuperadmin: _isSuperadmin,
-                                currentUserId: _currentUserId,
-                                changing: _changingRoleFor == filtered[i]['id'],
-                                resending: _resendingFor == filtered[i]['id'],
-                                deleting: _deletingFor == filtered[i]['id'],
-                                onRoleChanged: (role) =>
-                                    _changeRole(filtered[i]['id'], role),
-                                onResend: () =>
-                                    _resendInvite(filtered[i]['id']),
-                                onDelete: () => _deleteUser(filtered[i]),
-                                onTap: () => _openDetail(filtered[i]),
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Icon(
-                Icons.group_outlined,
-                size: 24,
-                color: AppColors.textFaint,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No team members yet',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Invite your first team member to get started',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 12,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            if (_canManageUsers) ...[
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: _showInviteSheet,
-                child: Text(
-                  'INVITE TEAM MEMBER',
-                  style: TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNoResults() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.search_off_outlined,
-              size: 24,
-              color: AppColors.textFaint,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No results found',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Try adjusting your search or filters',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 12,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () {
-                _search.clear();
-                setState(() => _roleFilter = 'all');
-              },
-              child: Text(
-                'CLEAR FILTERS',
-                style: TextStyle(
-                  color: AppColors.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Summary dot ────────────────────────────────────────────────────────
-
-class _SummaryDot extends StatelessWidget {
-  const _SummaryDot({required this.label, required this.color});
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(width: 4, height: 4, decoration: BoxDecoration(color: color)),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            color: AppColors.textFaint,
-            fontSize: 11,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── User tile ───────────────────────────────────────────────────────────
-
-class _UserTile extends StatelessWidget {
-  const _UserTile({
-    required this.user,
-    required this.canManage,
-    required this.isSuperadmin,
-    required this.currentUserId,
-    required this.changing,
-    required this.resending,
-    required this.deleting,
-    required this.onRoleChanged,
-    required this.onResend,
-    required this.onDelete,
-    required this.onTap,
-  });
-
-  final Map<String, dynamic> user;
-  final bool canManage;
-  final bool isSuperadmin;
-  final String? currentUserId;
-  final bool changing;
-  final bool resending;
-  final bool deleting;
-  final ValueChanged<String> onRoleChanged;
-  final VoidCallback onResend;
-  final VoidCallback onDelete;
-  final VoidCallback onTap;
-
-  static final _roleColors = {
-    'superadmin': AppColors.accent,
-    'admin': AppColors.emerald,
-    'speaker': AppColors.textMuted,
-  };
-
-  static const _roleLabels = {
-    'superadmin': 'SUPERADMIN',
-    'admin': 'ADMIN',
-    'speaker': 'SPEAKER',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final name = (user['full_name'] as String?) ?? '';
-    final email = (user['email'] as String?) ?? '';
-    final role = (user['role'] as String?) ?? '';
-    final onboarded = user['onboarding_completed'] == true;
-    final initial = name.isNotEmpty
-        ? name[0].toUpperCase()
-        : email.isNotEmpty
-        ? email[0].toUpperCase()
-        : '?';
-    final color = _roleColors[role] ?? AppColors.textFaint;
-    final canDelete = isSuperadmin && user['id'] != currentUserId;
-    final canEditRole = canManage && role.isNotEmpty;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.mdAll,
-          color: AppColors.card,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  // Avatar
-                  Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      border: Border.all(color: color.withValues(alpha: 0.25)),
-                    ),
-                    child: Text(
-                      initial,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  // Name + email + status
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name.isNotEmpty ? name : email,
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Satoshi',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (name.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            email,
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 11,
-                              fontFamily: 'Satoshi',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: onboarded
-                                    ? AppColors.emerald.withValues(alpha: 0.1)
-                                    : AppColors.amber.withValues(alpha: 0.1),
-                                border: Border.all(
-                                  color: onboarded
-                                      ? AppColors.emerald.withValues(
-                                          alpha: 0.25,
-                                        )
-                                      : AppColors.amber.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: onboarded
-                                          ? AppColors.emerald
-                                          : AppColors.amber,
+                            color: AppColors.accent,
+                            backgroundColor: AppColors.card,
+                            child: ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                              children: [
+                                if (members.isNotEmpty) ...[
+                                  SectionHead(
+                                    'Members · ${members.length}',
+                                    padding: const EdgeInsets.fromLTRB(
+                                      2,
+                                      4,
+                                      2,
+                                      10,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    onboarded ? 'ACTIVE' : 'PENDING',
-                                    style: TextStyle(
-                                      color: onboarded
-                                          ? AppColors.emerald
-                                          : AppColors.amber,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                      fontFamily: 'Satoshi',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Role badge / dropdown
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (canEditRole)
-                        changing
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1.5,
-                                ),
-                              )
-                            : GestureDetector(
-                                onTap: () => _showRolePicker(context),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.08),
-                                    border: Border.all(
-                                      color: color.withValues(alpha: 0.2),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                  ListGroup(
                                     children: [
-                                      Container(
-                                        width: 5,
-                                        height: 5,
-                                        decoration: BoxDecoration(color: color),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        _roleLabels[role] ?? role.toUpperCase(),
-                                        style: TextStyle(
-                                          color: color,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.8,
-                                          fontFamily: 'Satoshi',
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 12,
-                                        color: color,
-                                      ),
+                                      for (final u in members) _row(u),
                                     ],
                                   ),
-                                ),
-                              )
-                      else
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.08),
-                            border: Border.all(
-                              color: color.withValues(alpha: 0.2),
+                                ],
+                                if (pending.isNotEmpty) ...[
+                                  SectionHead(
+                                    'Pending invites · ${pending.length}',
+                                    padding: members.isEmpty
+                                        ? const EdgeInsets.fromLTRB(2, 4, 2, 10)
+                                        : const EdgeInsets.fromLTRB(
+                                            2,
+                                            22,
+                                            2,
+                                            10,
+                                          ),
+                                  ),
+                                  ListGroup(
+                                    children: [
+                                      for (final u in pending) _row(u),
+                                    ],
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: BoxDecoration(color: color),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _roleLabels[role] ?? role.toUpperCase(),
-                                style: TextStyle(
-                                  color: color,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  fontFamily: 'Satoshi',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
                   ),
                 ],
               ),
-
-              // Action row (resend + delete)
-              if ((!onboarded && canManage) || canDelete) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.only(top: 10),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderSoft),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      if (!onboarded && canManage) ...[
-                        resending
-                            ? const SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1,
-                                ),
-                              )
-                            : GestureDetector(
-                                onTap: onResend,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.refresh,
-                                      size: 13,
-                                      color: AppColors.accent,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Resend invite',
-                                      style: TextStyle(
-                                        color: AppColors.accent,
-                                        fontSize: 11,
-                                        fontFamily: 'Satoshi',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ],
-                      const Spacer(),
-                      if (canDelete)
-                        deleting
-                            ? SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1,
-                                  color: AppColors.red,
-                                ),
-                              )
-                            : GestureDetector(
-                                onTap: onDelete,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.delete_outline,
-                                      size: 13,
-                                      color: AppColors.red,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Delete',
-                                      style: TextStyle(
-                                        color: AppColors.red,
-                                        fontSize: 11,
-                                        fontFamily: 'Satoshi',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }
 
-  void _showRolePicker(BuildContext context) {
-    final role = (user['role'] as String?) ?? '';
-    showAppSheet(
-      context: context,
-      color: AppColors.card,
-      radius: BorderRadius.zero,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'CHANGE ROLE',
-                      style: TextStyle(
-                        color: AppColors.textFaint,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-            ),
-            for (final entry in _UserTile._roleLabels.entries) ...[
-              InkWell(
-                onTap: () {
-                  Navigator.pop(ctx);
-                  if (entry.key != role) onRoleChanged(entry.key);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderSoft),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color:
-                              _UserTile._roleColors[entry.key] ??
-                              AppColors.textFaint,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
+  Widget _row(Map<String, dynamic> u) {
+    final id = u['id'] as String?;
+    final onboarded = u['onboarding_completed'] == true;
+    final name = (u['full_name'] as String?) ?? '';
+    final email = (u['email'] as String?) ?? '';
+    final role = (u['role'] as String?) ?? '';
+    final busy = _changingRoleFor == id || _resendingFor == id;
+
+    return ListRow(
+      semanticLabel:
+          '${_nameOf(u)}, ${_roleMeta(role).label}${onboarded ? '' : ', invite pending'}',
+      onTap: () => _openMember(u),
+      leading: Avatar(_nameOf(u)),
+      title: _nameOf(u),
+      subtitle: name.isNotEmpty ? email : null,
+      trailing: busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : RowEnd(
+              top: StatusBadge(meta: _roleMeta(role)),
+              bottom: !onboarded && _canManageUsers && id != null
+                  ? GestureDetector(
+                      onTap: () => _resendInvite(id),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          entry.value,
+                          'Resend',
                           style: TextStyle(
-                            color: entry.key == role
-                                ? AppColors.accent
-                                : AppColors.text,
-                            fontSize: 14,
-                            fontWeight: entry.key == role
-                                ? FontWeight.w600
-                                : FontWeight.w400,
+                            color: AppColors.accent,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                             fontFamily: 'Satoshi',
                           ),
                         ),
                       ),
-                      if (entry.key == role)
-                        Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: AppColors.accent,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+                    )
+                  : null,
+            ),
     );
   }
 }
 
-// ── User detail screen ─────────────────────────────────────────────────
+// ── Member sheet ───────────────────────────────────────────────────────
 
-class _UserDetailScreen extends StatelessWidget {
-  const _UserDetailScreen({
+class _MemberSheet extends StatelessWidget {
+  const _MemberSheet({
     required this.user,
-    required this.isSuperadmin,
     required this.canManage,
-    required this.currentUserId,
-    required this.onRoleChanged,
+    required this.canDelete,
+    required this.onChangeRole,
     required this.onResend,
     required this.onDelete,
   });
 
   final Map<String, dynamic> user;
-  final bool isSuperadmin;
   final bool canManage;
-  final String? currentUserId;
-  final ValueChanged<String> onRoleChanged;
-  final VoidCallback onResend;
+  final bool canDelete;
+  final VoidCallback onChangeRole;
+  final VoidCallback? onResend;
   final VoidCallback onDelete;
-
-  static final _roleColors = {
-    'superadmin': AppColors.accent,
-    'admin': AppColors.emerald,
-    'speaker': AppColors.textMuted,
-  };
-
-  static const _roleLabels = {
-    'superadmin': 'Superadmin',
-    'admin': 'Admin',
-    'speaker': 'Speaker',
-  };
-
-  static const _rolePermissions = {
-    'superadmin': [
-      'Manage team members',
-      'Full data access',
-      'Send emails',
-      'System settings',
-    ],
-    'admin': [
-      'View & edit all data',
-      'Send proposals & invoices',
-      'Manage projects',
-    ],
-    'speaker': ['View all data', 'Read-only access'],
-  };
 
   @override
   Widget build(BuildContext context) {
-    final name = (user['full_name'] as String?) ?? '';
     final email = (user['email'] as String?) ?? '';
     final role = (user['role'] as String?) ?? '';
     final onboarded = user['onboarding_completed'] == true;
-    final initial = name.isNotEmpty
-        ? name[0].toUpperCase()
-        : email.isNotEmpty
-        ? email[0].toUpperCase()
-        : '?';
-    final color = _roleColors[role] ?? AppColors.textFaint;
-    final canDelete = isSuperadmin && user['id'] != currentUserId;
     final createdAt = user['created_at'] as String?;
-    String formattedDate = '';
-    if (createdAt != null) {
-      try {
-        final dt = DateTime.parse(createdAt);
-        final months = [
-          'Jan',
-          'Feb',
-          'Mar',
-          'Apr',
-          'May',
-          'Jun',
-          'Jul',
-          'Aug',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dec',
-        ];
-        final days = [
-          'Monday',
-          'Tuesday',
-          'Wednesday',
-          'Thursday',
-          'Friday',
-          'Saturday',
-          'Sunday',
-        ];
-        formattedDate =
-            '${days[dt.weekday - 1]}, ${months[dt.month - 1]} ${dt.day}, ${dt.year}';
-      } catch (_) {
-        formattedDate = createdAt;
-      }
-    }
+    final perms = _rolePermissions[role] ?? const <String>[];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('User Details'),
-        actions: [
-          if (!onboarded && canManage)
-            IconButton(
-              onPressed: onResend,
-              icon: const Icon(Icons.refresh, size: 20),
-              tooltip: 'Resend invitation',
-            ),
-          if (canDelete)
-            IconButton(
-              onPressed: onDelete,
-              icon: Icon(Icons.delete_outline, size: 20, color: AppColors.red),
-              tooltip: 'Delete user',
-            ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Hero
+            const SheetGrabber(),
             Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    border: Border.all(color: color.withValues(alpha: 0.25)),
-                  ),
-                  child: Text(
-                    initial,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
+                Avatar(_nameOf(user), size: 52),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name.isNotEmpty ? name : 'Unnamed',
+                        _nameOf(user),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: AppColors.text,
-                          fontSize: 18,
+                          fontSize: 19,
                           fontWeight: FontWeight.w600,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Clash Display',
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        email,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                          fontFamily: 'Satoshi',
+                      if (email.isNotEmpty && email != _nameOf(user))
+                        Text(
+                          email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13,
+                            fontFamily: 'Satoshi',
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      const SizedBox(height: 6),
+                      StatusBadge(meta: _statusMeta(onboarded)),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-
-            // Role card
-            _InfoCard(
-              label: 'ROLE',
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.08),
-                      border: Border.all(color: color.withValues(alpha: 0.2)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(color: color),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _roleLabels[role] ?? role,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  if (isSuperadmin)
-                    GestureDetector(
-                      onTap: () => _showRolePicker(context),
-                      child: Text(
-                        'Change',
+            const SizedBox(height: 16),
+            KvCard(
+              rows: [
+                ('Role', _roleMeta(role).label),
+                (
+                  'Status',
+                  onboarded ? 'Account set up' : 'Waiting for first login',
+                ),
+                if (createdAt != null) ('Joined', Fmt.date(createdAt)),
+              ],
+            ),
+            if (perms.isNotEmpty) ...[
+              SectionHead(
+                'What ${_roleMeta(role).label.toLowerCase()}s can do',
+                padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+              ),
+              for (final p in perms)
+                Padding(
+                  padding: const EdgeInsets.only(left: 2, bottom: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.check,
+                        size: 15,
+                        color: AppColors.emerald,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        p,
                         style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 12,
+                          color: AppColors.text,
+                          fontSize: 13.5,
                           fontFamily: 'Satoshi',
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Status card
-            _InfoCard(
-              label: 'STATUS',
-              child: Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: onboarded ? AppColors.emerald : AppColors.amber,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    onboarded ? 'Active' : 'Pending',
-                    style: TextStyle(
-                      color: onboarded ? AppColors.emerald : AppColors.amber,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    onboarded
-                        ? '— Account fully set up'
-                        : '— Awaiting first login',
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 12,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Joined card
-            if (formattedDate.isNotEmpty)
-              _InfoCard(
-                label: 'JOINED',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 14,
-                      color: AppColors.textFaint,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      formattedDate,
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (formattedDate.isNotEmpty) const SizedBox(height: 10),
-
-            // Permissions card
-            _InfoCard(
-              label: 'PERMISSIONS',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final perm in _rolePermissions[role] ?? []) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: AppColors.textFaint,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            perm,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Action buttons
-            if (!onboarded && canManage) ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onResend,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('RESEND INVITATION'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.text,
-                    side: BorderSide(color: AppColors.border),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: const RoundedRectangleBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (canDelete)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline, size: 16),
-                  label: const Text('DELETE USER'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.red,
-                    side: BorderSide(
-                      color: AppColors.red.withValues(alpha: 0.3),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: const RoundedRectangleBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showRolePicker(BuildContext context) {
-    final role = (user['role'] as String?) ?? '';
-    showAppSheet(
-      context: context,
-      color: AppColors.card,
-      radius: BorderRadius.zero,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'CHANGE ROLE',
-                      style: TextStyle(
-                        color: AppColors.textFaint,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-            ),
-            for (final entry in _roleLabels.entries) ...[
-              InkWell(
-                onTap: () {
-                  Navigator.pop(ctx);
-                  if (entry.key != role) onRoleChanged(entry.key);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderSoft),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _roleColors[entry.key] ?? AppColors.textFaint,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          entry.value,
-                          style: TextStyle(
-                            color: entry.key == role
-                                ? AppColors.accent
-                                : AppColors.text,
-                            fontSize: 14,
-                            fontWeight: entry.key == role
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ),
-                      if (entry.key == role)
-                        Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: AppColors.accent,
-                        ),
                     ],
                   ),
                 ),
+            ],
+            if (canManage || canDelete) ...[
+              const SizedBox(height: 14),
+              ListGroup(
+                flat: true,
+                children: [
+                  if (canManage && role.isNotEmpty)
+                    ListRow(
+                      leading: const IconTile(LucideIcons.shield),
+                      title: 'Change role',
+                      subtitle: _roleMeta(role).label,
+                      chevron: true,
+                      onTap: onChangeRole,
+                    ),
+                  if (!onboarded && canManage && onResend != null)
+                    ListRow(
+                      leading: const IconTile(LucideIcons.send),
+                      title: 'Resend invite',
+                      subtitle: 'Emails a new setup link',
+                      onTap: onResend,
+                    ),
+                  if (canDelete)
+                    ListRow(
+                      leading: Icon(
+                        LucideIcons.trash,
+                        size: 20,
+                        color: AppColors.red,
+                      ),
+                      title: 'Delete user',
+                      titleColor: AppColors.red,
+                      onTap: onDelete,
+                    ),
+                ],
               ),
             ],
           ],
@@ -1478,45 +699,7 @@ class _UserDetailScreen extends StatelessWidget {
   }
 }
 
-// ── Info card ──────────────────────────────────────────────────────────
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.label, required this.child});
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.mdAll,
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-// ── Invite bottom sheet ─────────────────────────────────────────────────
+// ── Invite sheet ───────────────────────────────────────────────────────
 
 class _InviteSheet extends StatefulWidget {
   const _InviteSheet({required this.onInvited});
@@ -1527,22 +710,11 @@ class _InviteSheet extends StatefulWidget {
 }
 
 class _InviteSheetState extends State<_InviteSheet> {
+  final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
   String _role = 'admin';
   bool _busy = false;
-
-  static const _roleDescriptions = {
-    'superadmin': 'Full access. Manage users, all data, send emails, settings.',
-    'admin': 'CRUD all data. Send proposals/invoices. Cannot manage users.',
-    'speaker': 'View-only. Can see all data but cannot edit or send emails.',
-  };
-
-  static final _roleColors = {
-    'superadmin': AppColors.accent,
-    'admin': AppColors.emerald,
-    'speaker': AppColors.textMuted,
-  };
 
   @override
   void dispose() {
@@ -1552,12 +724,9 @@ class _InviteSheetState extends State<_InviteSheet> {
   }
 
   Future<void> _invite() async {
+    if (!_formKey.currentState!.validate()) return;
     final name = _name.text.trim();
     final email = _email.text.trim();
-    if (name.isEmpty || email.isEmpty || !email.contains('@')) {
-      Toast.error(context, 'Enter a valid name and email');
-      return;
-    }
 
     setState(() => _busy = true);
     try {
@@ -1581,317 +750,93 @@ class _InviteSheetState extends State<_InviteSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final color = _roleColors[_role] ?? AppColors.textFaint;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
+    return SafeArea(
+      top: false,
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: AppColors.accent.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.person_add_outlined,
-                    size: 18,
-                    color: AppColors.accent,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Invite team member',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'They\'ll receive an email with setup instructions',
-                        style: TextStyle(
-                          color: AppColors.textFaint,
-                          fontSize: 11,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            // Name
-            _label('FULL NAME'),
-            TextField(
-              controller: _name,
-              enabled: !_busy,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontFamily: 'Satoshi',
-              ),
-              decoration: _input(),
-            ),
-            const SizedBox(height: 14),
-
-            // Email
-            _label('EMAIL ADDRESS'),
-            TextField(
-              controller: _email,
-              enabled: !_busy,
-              keyboardType: TextInputType.emailAddress,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontFamily: 'Satoshi',
-              ),
-              decoration: _input(),
-            ),
-            const SizedBox(height: 14),
-
-            // Role
-            _label('ROLE'),
-            GestureDetector(
-              onTap: _busy ? null : _showRolePicker,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(color: color),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _role[0].toUpperCase() + _role.substring(1),
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 14,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _roleDescriptions[_role] ?? '',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 11,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Submit
-            SizedBox(
-              width: double.infinity,
-              child: AccentButton(
-                height: 44,
-                onPressed: _busy ? null : _invite,
-                child: _busy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('SEND INVITATION'),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                'An auto-generated password will be emailed.',
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetGrabber(),
+              Text(
+                'Invite a team member',
                 style: TextStyle(
-                  color: AppColors.textFaint,
-                  fontSize: 11,
+                  color: AppColors.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Clash Display',
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'They get an email with a password to sign in.',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
                   fontFamily: 'Satoshi',
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showRolePicker() {
-    showAppSheet(
-      context: context,
-      color: AppColors.card,
-      radius: BorderRadius.zero,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+              const SizedBox(height: 18),
+              LabeledTextField(
+                controller: _name,
+                label: 'Full name',
+                hint: 'e.g. Aisha Khan',
+                required: true,
+                enabled: !_busy,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'SELECT ROLE',
-                      style: TextStyle(
-                        color: AppColors.textFaint,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-            ),
-            for (final entry in _roleColors.entries) ...[
-              InkWell(
-                onTap: () {
-                  Navigator.pop(ctx);
-                  setState(() => _role = entry.key);
+              LabeledTextField(
+                controller: _email,
+                label: 'Email',
+                hint: 'name@company.com',
+                keyboard: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                enabled: !_busy,
+                validator: (v) {
+                  final t = (v ?? '').trim();
+                  if (t.isEmpty) return 'Email is required';
+                  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)
+                      ? null
+                      : 'Enter a valid email';
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderSoft),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(color: entry.value),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              entry.key[0].toUpperCase() +
-                                  entry.key.substring(1),
-                              style: TextStyle(
-                                color: entry.key == _role
-                                    ? AppColors.accent
-                                    : AppColors.text,
-                                fontSize: 14,
-                                fontWeight: entry.key == _role
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _roleDescriptions[entry.key] ?? '',
-                              style: TextStyle(
-                                color: AppColors.textFaint,
-                                fontSize: 11,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                          ],
+              ),
+              LabeledField(
+                label: 'Role',
+                child: Column(
+                  children: [
+                    for (final r in _roleOrder)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _RoleOption(
+                          role: r,
+                          selected: _role == r,
+                          onTap: _busy
+                              ? () {}
+                              : () => setState(() => _role = r),
                         ),
                       ),
-                      if (entry.key == _role)
-                        Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: AppColors.accent,
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
+              AccentButton(
+                onPressed: _busy ? null : _invite,
+                child: _busy
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.onAccent,
+                        ),
+                      )
+                    : const Text('Send invite'),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
-
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      text,
-      style: TextStyle(
-        color: AppColors.textFaint,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
-        fontFamily: 'Satoshi',
-      ),
-    ),
-  );
-
-  InputDecoration _input() => InputDecoration(
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    border: OutlineInputBorder(
-      borderRadius: AppRadius.mdAll,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: AppRadius.mdAll,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: AppRadius.mdAll,
-      borderSide: BorderSide(color: AppColors.accent.withValues(alpha: 0.3)),
-    ),
-  );
 }

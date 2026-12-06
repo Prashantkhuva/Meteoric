@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_lucide/flutter_lucide.dart';
+
 import '../../core/constants.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import 'common.dart';
+import 'filter_bar.dart' show SheetGrabber;
+import 'list_kit.dart';
 
 /// Guided status transitions per entity, mirroring the web admin flow.
 /// Values list the statuses a record may legally move to from its key.
 class StatusFlow {
   static const Map<String, List<String>> invoices = {
     'draft': ['sent', 'cancelled'],
-    'sent': ['overdue', 'cancelled'],
-    'overdue': ['cancelled'],
+    'sent': ['partial', 'paid', 'overdue', 'cancelled'],
+    'partial': ['paid', 'overdue', 'cancelled'],
+    'overdue': ['partial', 'paid', 'cancelled'],
     'paid': [],
     'cancelled': [],
   };
@@ -43,8 +49,24 @@ class StatusFlow {
 
   static const Set<String> destructive = {'lost', 'cancelled', 'rejected'};
 
+  /// Happy-path order per flow, for the pipeline progress bar.
+  static const Map<String, List<String>> order = {
+    'leads': ['inquiry', 'discovery', 'proposal', 'in_progress', 'completed'],
+    'proposals': ['draft', 'sent', 'viewed', 'accepted'],
+    'invoices': ['draft', 'sent', 'partial', 'paid'],
+    'projects': ['planning', 'in_progress', 'review', 'completed'],
+  };
+
+  /// First legal next step that is not destructive — the primary action.
+  static String? nextStep(Map<String, List<String>> transitions, String? from) {
+    for (final s in transitions[from] ?? const <String>[]) {
+      if (!destructive.contains(s)) return s;
+    }
+    return null;
+  }
+
   static const Map<String, String> hints = {
-    'invoices': 'Draft → Sent → Paid · Cancelled',
+    'invoices': 'Draft → Sent → Partly paid → Paid · Cancelled',
     'proposals': 'Draft → Sent → Accepted / Rejected',
     'leads': 'Inquiry → Discovery → Proposal → In Progress → Completed',
     'projects': 'Planning → In Progress → Review → Completed',
@@ -79,33 +101,7 @@ class StatusFlowSection extends StatelessWidget {
       return;
     }
     final label = metaMap[next]?.label ?? next;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Mark as $label?'),
-        content: Text(
-          'This will change the status to "$label".',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textMuted,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            backgroundColor: AppColors.red,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('CONFIRM'),
-          ),
-        ],
-      ),
-    );
+    final ok = await confirmStatus(context, label);
     if (ok == true) onSelect(next);
   }
 
@@ -123,9 +119,8 @@ class StatusFlowSection extends StatelessWidget {
             Text(
               hint,
               style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 10,
-                letterSpacing: 0.5,
+                color: AppColors.textMuted,
+                fontSize: 12.5,
                 fontFamily: 'Satoshi',
               ),
             ),
@@ -182,18 +177,369 @@ class StatusFlowSection extends StatelessWidget {
     return GestureDetector(
       onTap: busy ? null : () => _pick(context, key),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(border: Border.all(color: AppColors.border)),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: AppRadius.pillAll,
+        ),
         child: Text(
           meta?.label ?? key,
           style: TextStyle(
             color: color,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
             fontFamily: 'Satoshi',
           ),
         ),
       ),
     );
   }
+}
+
+/// Red confirm for a destructive status change (lost / cancelled / rejected).
+Future<bool> confirmStatus(BuildContext context, String label) =>
+    showConfirmDialog(
+      context,
+      title: 'Mark as $label?',
+      message: 'The status changes to "$label". You can\'t move it back.',
+      confirmLabel: 'Mark as $label',
+      destructive: true,
+      icon: LucideIcons.circle_x,
+    );
+
+/// Pipeline card (mockup "Lead detail"): current stage, "2 of 5 · A → Z"
+/// and a segmented bar. Off-path states (lost, overdue…) tint the bar.
+class PipelineProgress extends StatelessWidget {
+  const PipelineProgress({
+    super.key,
+    required this.flowKey,
+    required this.metaMap,
+    required this.current,
+    this.footer,
+  });
+
+  final String flowKey;
+  final Map<String, StatusMeta> metaMap;
+  final String? current;
+
+  /// Optional line under the bar, e.g. [SentViewedLine].
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = StatusFlow.order[flowKey] ?? const <String>[];
+    if (order.isEmpty) return const SizedBox.shrink();
+    final idx = order.indexOf(current ?? '');
+    final onPath = idx >= 0;
+    final meta = Status.get(metaMap, current);
+    final caption = onPath
+        ? '${idx + 1} of ${order.length} · '
+              '${metaMap[order.first]?.label} → ${metaMap[order.last]?.label}'
+        : 'Off the pipeline';
+    final offColor = meta.color;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: AppElevation.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                meta.label,
+                style: TextStyle(
+                  color: onPath ? AppColors.text : offColor,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  caption,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 11.5,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            label: onPath ? 'Step ${idx + 1} of ${order.length}' : caption,
+            // Segments fill left to right; a status change fills or drains
+            // from where the bar is now.
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(
+                begin: 0,
+                end: (onPath ? idx + 1 : order.length).toDouble(),
+              ),
+              duration: AppMotion.reduce(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 650),
+              curve: AppMotion.emphasized,
+              builder: (context, v, _) => Row(
+                children: [
+                  for (var i = 0; i < order.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                          borderRadius: AppRadius.pillAll,
+                          color: AppColors.overlay,
+                        ),
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: (v - i).clamp(0.0, 1.0),
+                          heightFactor: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: AppRadius.pillAll,
+                              color: !onPath
+                                  ? offColor.withValues(alpha: 0.25)
+                                  : i < idx
+                                  ? AppColors.accent
+                                  : null,
+                              gradient: onPath && i == idx
+                                  ? LinearGradient(
+                                      colors: [
+                                        AppColors.accent,
+                                        AppColors.accent.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                      ],
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (footer != null) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: AppColors.borderSoft),
+            const SizedBox(height: 10),
+            footer!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "● Sent Dec 3   ● Viewed Dec 4" — or "Not opened yet" while [awaiting].
+/// Empty when nothing was sent.
+class SentViewedLine extends StatelessWidget {
+  const SentViewedLine({
+    super.key,
+    required this.sentAt,
+    required this.viewedAt,
+    required this.awaiting,
+    this.center = false,
+  });
+
+  final String? sentAt;
+  final String? viewedAt;
+
+  /// Still waiting on the recipient (e.g. status "sent"): shows "Not opened yet".
+  final bool awaiting;
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <(Color, String)>[
+      if (sentAt != null) (AppColors.accent, 'Sent ${Fmt.shortDate(sentAt)}'),
+      if (viewedAt != null)
+        (AppColors.emerald, 'Viewed ${Fmt.shortDate(viewedAt)}')
+      else if (awaiting)
+        (AppColors.textFaint, 'Not opened yet'),
+    ];
+    if (parts.isEmpty || (sentAt == null && viewedAt == null)) {
+      return const SizedBox.shrink();
+    }
+    return Wrap(
+      alignment: center ? WrapAlignment.center : WrapAlignment.start,
+      spacing: 14,
+      runSpacing: 4,
+      children: [
+        for (final (color, text) in parts)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                text,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// "Move to …" sheet: legal next steps (destructive ones red + confirmed),
+/// then optional extra actions under "More". Calls [onSelect] with the
+/// chosen status; extra actions run their own callbacks.
+Future<void> showStatusSheet(
+  BuildContext context, {
+  required String title,
+  required Map<String, StatusMeta> metaMap,
+  required Map<String, List<String>> transitions,
+  required String? current,
+  required ValueChanged<String> onSelect,
+  List<MenuAction> more = const [],
+
+  /// False for statuses that are not a pipeline (e.g. clients).
+  bool pipeline = true,
+}) async {
+  final next = transitions[current] ?? const <String>[];
+  final picked = await showAppSheet<Object>(
+    context: context,
+    builder: (ctx) {
+      Widget row({
+        required IconData icon,
+        required Color color,
+        required String label,
+        String? sub,
+        bool red = false,
+        required VoidCallback onTap,
+      }) => ListRow(
+        leading: IconTile(icon, color: color),
+        title: label,
+        subtitle: sub,
+        chevron: true,
+        titleColor: red ? AppColors.red : null,
+        onTap: onTap,
+      );
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetGrabber(),
+              Text(
+                title,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Now: ${Status.get(metaMap, current).label}',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (next.isEmpty)
+                Text(
+                  'No further steps — this record is closed.',
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13.5,
+                    fontFamily: 'Satoshi',
+                  ),
+                )
+              else
+                ListGroup(
+                  flat: true,
+                  children: [
+                    for (final k in next)
+                      row(
+                        icon: StatusFlow.destructive.contains(k)
+                            ? LucideIcons.circle_x
+                            : LucideIcons.arrow_right,
+                        color: StatusFlow.destructive.contains(k)
+                            ? AppColors.red
+                            : Status.get(metaMap, k).color,
+                        label: StatusFlow.destructive.contains(k)
+                            ? 'Mark as ${Status.get(metaMap, k).label.toLowerCase()}'
+                            : Status.get(metaMap, k).label,
+                        sub: StatusFlow.destructive.contains(k)
+                            ? 'Asks to confirm'
+                            : pipeline &&
+                                  k == StatusFlow.nextStep(transitions, current)
+                            ? 'Next step in the pipeline'
+                            : null,
+                        red: StatusFlow.destructive.contains(k),
+                        onTap: () => Navigator.pop(ctx, k),
+                      ),
+                  ],
+                ),
+              if (more.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+                  child: Text(
+                    'More',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                ),
+                ListGroup(
+                  flat: true,
+                  children: [
+                    for (final a in more)
+                      row(
+                        icon: a.icon,
+                        color: a.destructive ? AppColors.red : AppColors.accent,
+                        label: a.label,
+                        red: a.destructive,
+                        onTap: () => Navigator.pop(ctx, a),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (!context.mounted || picked == null) return;
+  if (picked is MenuAction) {
+    picked.onSelected();
+    return;
+  }
+  final status = picked as String;
+  if (StatusFlow.destructive.contains(status)) {
+    final ok = await confirmStatus(context, Status.get(metaMap, status).label);
+    if (!ok) return;
+  }
+  onSelect(status);
 }

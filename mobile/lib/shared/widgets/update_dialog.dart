@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/app_version.dart';
 import '../../core/theme.dart';
@@ -80,19 +81,19 @@ class _UpdateDialogState extends State<UpdateDialog> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_state.downloading,
+      canPop: !_state.downloading && !_state.forceUpgrade,
       child: Dialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.lgAll,
-          side: BorderSide(color: AppColors.border),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: _buildContent(),
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: _buildContent(),
+            ),
           ),
         ),
       ),
@@ -109,29 +110,223 @@ class _UpdateDialogState extends State<UpdateDialog> {
     return _buildUpToDate();
   }
 
-  Widget _buildChecking() {
+  // ── Pieces ──────────────────────────────────────────────────────
+
+  Widget _head(IconData icon, Color color, String title, Widget? sub) {
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 32,
-          height: 32,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: AppColors.accent,
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
           ),
+          child: Icon(icon, size: 22, color: color),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Text(
-          'Checking for updates...',
+          title,
           style: TextStyle(
             color: AppColors.text,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Satoshi',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Clash Display',
           ),
         ),
+        if (sub != null) ...[const SizedBox(height: 6), sub],
       ],
+    );
+  }
+
+  Widget _body(String text) => Text(
+    text,
+    style: TextStyle(
+      color: AppColors.textMuted,
+      fontSize: 14,
+      height: 1.45,
+      fontFamily: 'Satoshi',
+    ),
+  );
+
+  Widget _versionJump(String next) => Text.rich(
+    TextSpan(
+      text: 'v${AppVersion.version.split('+').first}  →  ',
+      children: [
+        TextSpan(
+          text: 'v$next',
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+    style: TextStyle(
+      color: AppColors.textMuted,
+      fontSize: 14,
+      fontFamily: 'Satoshi',
+    ),
+  );
+
+  Widget _notes(String? notes) {
+    if (notes == null || notes.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.inputFill,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        notes,
+        style: TextStyle(
+          color: AppColors.text,
+          fontSize: 13,
+          height: 1.55,
+          fontFamily: 'Satoshi',
+        ),
+      ),
+    );
+  }
+
+  Widget _progress() {
+    final progress = _state.progress ?? 0;
+    final elapsed = _downloadStart != null
+        ? DateTime.now().difference(_downloadStart!)
+        : Duration.zero;
+    String eta = '';
+    if (progress > 0.05 && elapsed.inSeconds > 2) {
+      final total = Duration(
+        milliseconds: (elapsed.inMilliseconds / progress).round(),
+      );
+      final remaining = total - elapsed;
+      eta = remaining.isNegative
+          ? 'Almost done'
+          : '~${_formatDuration(remaining)} left';
+    }
+    final small = TextStyle(
+      color: AppColors.textMuted,
+      fontSize: 12.5,
+      fontFamily: 'Satoshi',
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: AppRadius.pillAll,
+            child: LinearProgressIndicator(
+              value: progress > 0 ? progress : null,
+              minHeight: 6,
+              backgroundColor: AppColors.overlay,
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Downloading… ${(progress * 100).toStringAsFixed(0)}%',
+                  style: small,
+                ),
+              ),
+              if (eta.isNotEmpty) Text(eta, style: small),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _button(
+    String label,
+    VoidCallback? onPressed, {
+    bool primary = true,
+    Color? color,
+  }) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    const text = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      fontFamily: 'Satoshi',
+    );
+    if (!primary) {
+      return OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          foregroundColor: AppColors.text,
+          side: BorderSide(color: AppColors.border),
+          shape: shape,
+          textStyle: text,
+        ),
+        child: Text(label),
+      );
+    }
+    final bg = color ?? AppColors.accent;
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        backgroundColor: bg,
+        foregroundColor: color != null ? Colors.white : AppColors.onAccent,
+        disabledBackgroundColor: bg.withValues(alpha: 0.45),
+        disabledForegroundColor: Colors.white,
+        shape: shape,
+        textStyle: text,
+      ),
+      child: Text(label),
+    );
+  }
+
+  Widget _pair(Widget left, Widget right) => Padding(
+    padding: const EdgeInsets.only(top: 18),
+    child: Row(
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 10),
+        Expanded(child: right),
+      ],
+    ),
+  );
+
+  Widget _single(Widget b) =>
+      Padding(padding: const EdgeInsets.only(top: 18), child: b);
+
+  // ── States ──────────────────────────────────────────────────────
+
+  Widget _buildChecking() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: AppColors.accent,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            'Checking for updates…',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -139,212 +334,40 @@ class _UpdateDialogState extends State<UpdateDialog> {
     final update = _state.update!;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header
-        Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.1),
-                borderRadius: AppRadius.mdAll,
-              ),
-              child: Icon(
-                Icons.system_update_outlined,
-                color: AppColors.accent,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'UPDATE AVAILABLE',
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'v${update.version}',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        _head(
+          LucideIcons.sparkles,
+          AppColors.accent,
+          'Update available',
+          _versionJump(update.version),
         ),
-
-        // Release notes
-        if (update.notes != null && update.notes!.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Text(
-              update.notes!,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                fontFamily: 'Satoshi',
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 20),
-
-        // Buttons
-        Row(
-          children: [
-            Expanded(
-              child: GhostButton(
-                height: 40,
-                onPressed: () {
-                  _state.dismiss();
-                  Navigator.of(context).pop();
-                },
-                child: const Text('LATER'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AccentButton(
-                height: 40,
-                onPressed: _state.downloadAndInstall,
-                child: const Text('DOWNLOAD'),
-              ),
-            ),
-          ],
+        _notes(update.notes),
+        _pair(
+          _button('Later', () {
+            _state.dismiss();
+            Navigator.of(context).pop();
+          }, primary: false),
+          _button('Update now', _state.downloadAndInstall),
         ),
       ],
     );
   }
 
   Widget _buildDownloading() {
-    final progress = _state.progress ?? 0;
-    final percent = (progress * 100).toStringAsFixed(0);
     final update = _state.update;
-
-    // Estimate total size from content-length (if available)
-    // For now show percentage only
-    final elapsed = _downloadStart != null
-        ? DateTime.now().difference(_downloadStart!)
-        : Duration.zero;
-
-    // Estimate remaining time
-    String eta = '';
-    if (progress > 0.05 && elapsed.inSeconds > 2) {
-      final totalEstimate = Duration(
-        milliseconds: (elapsed.inMilliseconds / progress).round(),
-      );
-      final remaining = totalEstimate - elapsed;
-      if (remaining.isNegative) {
-        eta = 'Almost done...';
-      } else {
-        eta = '~${_formatDuration(remaining)} remaining';
-      }
-    }
-
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.accent,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                update != null
-                    ? 'Downloading v${update.version}'
-                    : 'Downloading update...',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-          ],
+        _head(
+          LucideIcons.download,
+          AppColors.accent,
+          'Downloading update',
+          update != null ? _versionJump(update.version) : null,
         ),
-        const SizedBox(height: 16),
-
-        // Progress bar
-        ClipRRect(
-          borderRadius: AppRadius.smAll,
-          child: LinearProgressIndicator(
-            value: progress > 0 ? progress : null,
-            minHeight: 6,
-            backgroundColor: AppColors.border,
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Stats row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '$percent%',
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            if (eta.isNotEmpty)
-              Text(
-                eta,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-          ],
-        ),
-
-        const SizedBox(height: 16),
-
-        // Cancel button
-        SizedBox(
-          width: double.infinity,
-          child: GhostButton(
-            height: 40,
-            onPressed: _state.cancelDownload,
-            child: const Text('CANCEL'),
-          ),
-        ),
+        _progress(),
+        _single(_button('Cancel', _state.cancelDownload, primary: false)),
       ],
     );
   }
@@ -352,104 +375,61 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget _buildInstallPermission() {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.shield_outlined, size: 36, color: AppColors.amber),
-        const SizedBox(height: 14),
-        Text(
-          'Permission Required',
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
+        _head(
+          LucideIcons.shield,
+          AppColors.amber,
+          'Allow installs',
+          _body(
+            'Turn on "Install unknown apps" for Meteoric Admin in Android '
+            'settings, then come back and tap Install.',
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Allow "Install unknown apps" for Meteoric Admin in Android settings, then come back and tap INSTALL.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 12,
-            fontFamily: 'Satoshi',
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: AccentButton(
-            height: 40,
-            onPressed: _state.retryInstall,
-            child: const Text('INSTALL'),
-          ),
-        ),
+        _single(_button('Install', _state.retryInstall)),
       ],
     );
   }
 
   Widget _buildForceUpgrade() {
     final update = _state.update;
+    final downloading = _state.downloading;
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.warning_amber_rounded, size: 36, color: AppColors.red),
-        const SizedBox(height: 14),
-        Text(
-          'UPDATE REQUIRED',
-          style: TextStyle(
-            color: AppColors.red,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            fontFamily: 'Satoshi',
+        _head(
+          LucideIcons.shield_alert,
+          AppColors.amber,
+          'Update required',
+          _body(
+            'This version is no longer supported. Install '
+            '${update != null ? 'v${update.version}' : 'the new version'} '
+            'to keep using Meteoric Admin.',
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'This version is no longer supported.\nPlease update to continue.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 13,
-            fontFamily: 'Satoshi',
-            height: 1.5,
-          ),
-        ),
-        if (update?.notes != null && update!.notes!.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
+        if (downloading) _progress() else _notes(update?.notes),
+        if (_state.needsInstallPermission)
+          _single(_button('Install', _state.retryInstall))
+        else
+          _single(
+            _button(
+              downloading ? 'Installing…' : 'Update now',
+              downloading ? null : _state.downloadAndInstall,
             ),
+          ),
+        if (_state.error != null && !downloading)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
             child: Text(
-              update.notes!,
+              _state.error!,
               style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
+                color: AppColors.red,
+                fontSize: 13,
                 fontFamily: 'Satoshi',
-                height: 1.5,
               ),
             ),
           ),
-        ],
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: AccentButton(
-            height: 40,
-            backgroundColor: AppColors.red,
-            onPressed: _state.downloadAndInstall,
-            child: const Text(
-              'UPDATE NOW',
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -457,48 +437,17 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget _buildError() {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.error_outline, size: 36, color: AppColors.red),
-        const SizedBox(height: 14),
-        Text(
-          'Update Failed',
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
-          ),
+        _head(
+          LucideIcons.circle_alert,
+          AppColors.red,
+          'Update failed',
+          _body(_state.error!),
         ),
-        const SizedBox(height: 8),
-        Text(
-          _state.error!,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 12,
-            fontFamily: 'Satoshi',
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: GhostButton(
-                height: 40,
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('CLOSE'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AccentButton(
-                height: 40,
-                onPressed: _state.downloadAndInstall,
-                child: const Text('RETRY'),
-              ),
-            ),
-          ],
+        _pair(
+          _button('Close', () => Navigator.of(context).pop(), primary: false),
+          _button('Retry', _state.downloadAndInstall),
         ),
       ],
     );
@@ -507,35 +456,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget _buildUpToDate() {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.check_circle_outline, size: 36, color: AppColors.emerald),
-        const SizedBox(height: 14),
-        Text(
-          'You\'re up to date!',
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
-          ),
+        _head(
+          LucideIcons.circle_check,
+          AppColors.emerald,
+          "You're up to date",
+          _body('v${_state.update?.version ?? AppVersion.version}'),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'v${_state.update?.version ?? AppVersion.version}',
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 12,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: GhostButton(
-            height: 40,
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
+        _single(
+          _button('OK', () => Navigator.of(context).pop(), primary: false),
         ),
       ],
     );

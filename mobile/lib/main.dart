@@ -37,6 +37,7 @@ class MeteoricAdminApp extends StatelessWidget {
     return MaterialApp(
       title: 'Meteoric Admin',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _NoStretchScroll(),
       theme: AppTheme.light,
       themeMode: ThemeMode.light,
       navigatorKey: _navKey,
@@ -91,4 +92,17 @@ class _AuthGateState extends State<AuthGate> {
     if (!onboarded && !isSuperadmin) return const OnboardingScreen();
     return const HomeShell();
   }
+}
+
+/// No Android 12+ stretch or glow on overscroll: pull-to-refresh shows only
+/// its spinner instead of squashing the page.
+class _NoStretchScroll extends MaterialScrollBehavior {
+  const _NoStretchScroll();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

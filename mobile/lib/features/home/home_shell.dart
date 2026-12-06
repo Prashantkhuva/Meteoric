@@ -42,6 +42,10 @@ class _HomeShellState extends State<HomeShell>
     value: 1,
   );
 
+  // Replay counter per tab, bumped when the tab is shown again.
+  final _epochs = List.filled(5, 0);
+  int _shown = -1;
+
   static const _tabs = [
     DashboardScreen(),
     LeadsScreen(),
@@ -83,7 +87,10 @@ class _HomeShellState extends State<HomeShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _notif.startPolling();
       _checkBiometricOnResume();
+    } else if (state == AppLifecycleState.paused) {
+      _notif.stopPolling();
     }
   }
 
@@ -169,6 +176,10 @@ class _HomeShellState extends State<HomeShell>
     return ValueListenableBuilder<int>(
       valueListenable: homeTab,
       builder: (context, index, _) {
+        if (index != _shown) {
+          if (_shown >= 0) _epochs[index]++;
+          _shown = index;
+        }
         return Scaffold(
           body: Stack(
             children: [
@@ -183,7 +194,13 @@ class _HomeShellState extends State<HomeShell>
                       ),
                       child: FadeTransition(
                         opacity: _tabFade,
-                        child: IndexedStack(index: index, children: _tabs),
+                        child: IndexedStack(
+                          index: index,
+                          children: [
+                            for (var i = 0; i < _tabs.length; i++)
+                              MotionEpoch(epoch: _epochs[i], child: _tabs[i]),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -217,36 +234,11 @@ class _HomeShellState extends State<HomeShell>
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                       child: Row(
                         children: [
-                          _navTab(
-                            index,
-                            0,
-                            LucideIcons.house,
-                            'Home',
-                          ),
-                          _navTab(
-                            index,
-                            1,
-                            LucideIcons.users,
-                            'Leads',
-                          ),
-                          _navTab(
-                            index,
-                            2,
-                            LucideIcons.file_text,
-                            'Proposals',
-                          ),
-                          _navTab(
-                            index,
-                            3,
-                            LucideIcons.receipt,
-                            'Invoices',
-                          ),
-                          _navTab(
-                            index,
-                            4,
-                            LucideIcons.layout_grid,
-                            'More',
-                          ),
+                          _navTab(index, 0, LucideIcons.house, 'Home'),
+                          _navTab(index, 1, LucideIcons.users, 'Leads'),
+                          _navTab(index, 2, LucideIcons.file_text, 'Proposals'),
+                          _navTab(index, 3, LucideIcons.receipt, 'Invoices'),
+                          _navTab(index, 4, LucideIcons.layout_grid, 'More'),
                         ],
                       ),
                     ),
@@ -333,7 +325,7 @@ class _HomeShellState extends State<HomeShell>
               Row(
                 children: [
                   Icon(
-                    Icons.check_circle_outline,
+                    LucideIcons.circle_check,
                     size: 16,
                     color: AppColors.emerald,
                   ),
@@ -352,7 +344,7 @@ class _HomeShellState extends State<HomeShell>
                   GestureDetector(
                     onTap: _updater.dismissShorebird,
                     child: Icon(
-                      Icons.close,
+                      LucideIcons.x,
                       size: 16,
                       color: AppColors.textFaint,
                     ),
@@ -364,36 +356,18 @@ class _HomeShellState extends State<HomeShell>
                 width: double.infinity,
                 child: AccentButton(
                   height: 38,
-                  onPressed: () {
-                    // Show restart confirmation dialog
-                    showAppDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('Restart App'),
-                        content: Text(
-                          'The app will restart to apply the update.',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('LATER'),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              _showRestartOverlay();
-                            },
-                            child: const Text('RESTART'),
-                          ),
-                        ],
-                      ),
+                  onPressed: () async {
+                    final ok = await showConfirmDialog(
+                      context,
+                      title: 'Restart the app?',
+                      message: 'The app restarts to apply the update.',
+                      confirmLabel: 'Restart',
+                      cancelLabel: 'Later',
+                      icon: LucideIcons.rotate_cw,
                     );
+                    if (ok) _showRestartOverlay();
                   },
-                  child: const Text('APPLY & RESTART'),
+                  child: const Text('Apply and restart'),
                 ),
               ),
             ] else if (updating) ...[
@@ -424,7 +398,11 @@ class _HomeShellState extends State<HomeShell>
             ] else if (error != null) ...[
               Row(
                 children: [
-                  Icon(Icons.error_outline, size: 16, color: AppColors.red),
+                  Icon(
+                    LucideIcons.circle_alert,
+                    size: 16,
+                    color: AppColors.red,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -439,7 +417,7 @@ class _HomeShellState extends State<HomeShell>
                   GestureDetector(
                     onTap: _updater.dismissShorebird,
                     child: Icon(
-                      Icons.close,
+                      LucideIcons.x,
                       size: 16,
                       color: AppColors.textFaint,
                     ),
@@ -450,11 +428,7 @@ class _HomeShellState extends State<HomeShell>
               // Patch available — compact banner
               Row(
                 children: [
-                  Icon(
-                    Icons.system_update_outlined,
-                    size: 16,
-                    color: AppColors.accent,
-                  ),
+                  Icon(LucideIcons.download, size: 16, color: AppColors.accent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -470,7 +444,7 @@ class _HomeShellState extends State<HomeShell>
                   GestureDetector(
                     onTap: _updater.dismissShorebird,
                     child: Icon(
-                      Icons.close,
+                      LucideIcons.x,
                       size: 16,
                       color: AppColors.textFaint,
                     ),
@@ -484,7 +458,7 @@ class _HomeShellState extends State<HomeShell>
                     child: GhostButton(
                       height: 36,
                       onPressed: _updater.dismissShorebird,
-                      child: const Text('LATER'),
+                      child: const Text('Later'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -492,7 +466,7 @@ class _HomeShellState extends State<HomeShell>
                     child: AccentButton(
                       height: 36,
                       onPressed: _updater.applyShorebirdPatch,
-                      child: const Text('APPLY'),
+                      child: const Text('Apply'),
                     ),
                   ),
                 ],
@@ -514,7 +488,8 @@ class _RestartCountdown extends StatefulWidget {
 }
 
 class _RestartCountdownState extends State<_RestartCountdown> {
-  int _seconds = 2;
+  static const _total = 2;
+  int _seconds = _total;
 
   @override
   void initState() {
@@ -541,39 +516,61 @@ class _RestartCountdownState extends State<_RestartCountdown> {
       canPop: false,
       child: Dialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Ring drains once over the whole countdown; number ticks down.
               SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: AppColors.accent,
+                width: 84,
+                height: 84,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 1, end: 0),
+                  duration: const Duration(seconds: _total),
+                  builder: (context, v, child) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox.expand(
+                        child: CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 6,
+                          strokeCap: StrokeCap.round,
+                          color: AppColors.accent,
+                          backgroundColor: AppColors.overlay,
+                        ),
+                      ),
+                      child!,
+                    ],
+                  ),
+                  child: Text(
+                    '$_seconds',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Clash Display',
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Text(
-                'Restarting...',
+                'Update installed',
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 16,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Clash Display',
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
-                'App will restart in $_seconds...',
+                'Restarting the app…',
                 style: TextStyle(
                   color: AppColors.textMuted,
-                  fontSize: 13,
+                  fontSize: 14,
                   fontFamily: 'Satoshi',
                 ),
               ),

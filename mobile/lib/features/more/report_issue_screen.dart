@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/app_version.dart';
 import '../../core/config.dart';
@@ -9,7 +10,7 @@ import '../../core/device_info.dart';
 import '../../core/supabase.dart';
 import '../../core/toast.dart';
 import '../../core/theme.dart';
-import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
 
 class ReportIssueScreen extends StatefulWidget {
   const ReportIssueScreen({super.key});
@@ -27,9 +28,9 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   bool _dirty = false;
 
   static const _types = [
-    ('bug', 'Bug Report', Icons.bug_report_outlined),
-    ('suggestion', 'Suggestion', Icons.lightbulb_outline),
-    ('feedback', 'Feedback', Icons.chat_bubble_outline),
+    ('bug', 'Bug', LucideIcons.bug),
+    ('suggestion', 'Suggestion', LucideIcons.lightbulb),
+    ('feedback', 'Feedback', LucideIcons.message_circle),
   ];
 
   @override
@@ -82,7 +83,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode == 200 && json['success'] == true) {
         if (mounted) {
-          Toast.success(context, 'Submitted! Thank you for your feedback.');
+          Toast.success(context, 'Report sent. Thank you.');
           Navigator.of(context).pop();
         }
       } else {
@@ -99,28 +100,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    return discard == true;
+    return confirmDiscard(context);
   }
 
   @override
@@ -134,178 +114,128 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       },
       child: UnfocusOnTap(
         child: Scaffold(
-          appBar: AppBar(title: const Text('Report Issue')),
+          appBar: AppBar(titleSpacing: 0, title: const Text('Report an issue')),
+          bottomNavigationBar: SaveBar(
+            label: 'Send report',
+            saving: _submitting,
+            onPressed: _submit,
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                // Type selector
-                Text(
-                  'TYPE',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-                const SizedBox(height: 10),
+                const FormSection('What kind of issue?', first: true),
                 Row(
-                  children: _types.map((t) {
-                    final selected = _type == t.$1;
-                    return Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          Haptic.tap();
-                          setState(() => _type = t.$1);
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.accent.withValues(alpha: 0.12)
-                                : AppColors.card,
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.accent
-                                  : AppColors.border,
-                            ),
-                            borderRadius: AppRadius.mdAll,
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                t.$3,
-                                size: 20,
-                                color: selected
-                                    ? AppColors.accent
-                                    : AppColors.textMuted,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                t.$2,
-                                style: TextStyle(
-                                  color: selected
-                                      ? AppColors.accent
-                                      : AppColors.textMuted,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  fontFamily: 'Satoshi',
-                                ),
-                              ),
-                            ],
-                          ),
+                  children: [
+                    for (final (i, t) in _types.indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: _TypeCard(
+                          icon: t.$3,
+                          label: t.$2,
+                          selected: _type == t.$1,
+                          onTap: () => setState(() => _type = t.$1),
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-
-                // Title
-                Text(
-                  'TITLE',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _titleCtrl,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 14,
-                    fontFamily: 'Satoshi',
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Brief summary...',
-                    hintStyle: TextStyle(
-                      color: AppColors.textFaint,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 20),
-
-                // Description
-                Text(
-                  'DESCRIPTION',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    fontFamily: 'Satoshi',
-                  ),
+                LabeledTextField(
+                  controller: _titleCtrl,
+                  label: 'Title',
+                  hint: 'Short summary',
+                  required: true,
                 ),
-                const SizedBox(height: 8),
-                TextFormField(
+                LabeledTextField(
                   controller: _descCtrl,
+                  label: 'Description',
+                  hint: 'What happened? What did you expect?',
                   maxLines: 6,
-                  textInputAction: TextInputAction.done,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  required: true,
+                  textInputAction: TextInputAction.newline,
+                ),
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.smartphone,
+                      size: 14,
+                      color: AppColors.textFaint,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Sent with v${AppVersion.version} (patch ${AppVersion.patch}) · ${DeviceInfo.summary}',
+                        style: TextStyle(
+                          color: AppColors.textFaint,
+                          fontSize: 12,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TypeCard extends StatelessWidget {
+  const _TypeCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.accent : AppColors.textMuted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? AppColors.accentSoft : AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? AppColors.accent : AppColors.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            Haptic.tap();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+            child: Column(
+              children: [
+                Icon(icon, size: 22, color: fg),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 14,
+                    color: selected ? AppColors.text : AppColors.textMuted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'Satoshi',
-                    height: 1.5,
                   ),
-                  decoration: InputDecoration(
-                    hintText: 'What happened? What did you expect?',
-                    hintStyle: TextStyle(
-                      color: AppColors.textFaint,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-
-                // Device info hint
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: AppRadius.smAll,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    'v${AppVersion.version} (patch ${AppVersion.patch}) — ${DeviceInfo.summary}',
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 11,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                // Submit
-                AccentButton(
-                  height: 48,
-                  onPressed: _submitting ? null : _submit,
-                  child: _submitting
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.background,
-                          ),
-                        )
-                      : const Text('SUBMIT'),
                 ),
               ],
             ),

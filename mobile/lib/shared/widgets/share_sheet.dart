@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/native.dart';
 import '../../core/theme.dart';
+import '../../core/toast.dart';
 import 'common.dart';
+import 'filter_bar.dart';
 
-/// Bottom sheet mirroring the web admin's share actions:
-/// copy link, open preview, WhatsApp, system share.
+/// Share sheet (mockup "Share proposal"): the link, then labelled tiles for
+/// Copy link, WhatsApp, Open preview and the system share menu.
 Future<void> showShareSheet(
   BuildContext context, {
   required String title,
@@ -14,81 +17,108 @@ Future<void> showShareSheet(
 }) {
   return showAppSheet<void>(
     context: context,
-    color: AppColors.card,
-    radius: AppRadius.mdAll,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title.toUpperCase(),
+    builder: (ctx) {
+      void run(VoidCallback f) {
+        Haptic.tap();
+        Navigator.pop(ctx);
+        f();
+      }
+
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetGrabber(),
+              Text(
+                'Share $title',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: AppColors.textFaint,
-                  fontSize: 10,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'Satoshi',
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SelectableText(
-              url,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                fontFamily: 'Satoshi',
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.overlay,
+                  borderRadius: AppRadius.mdAll,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.link,
+                      size: 15,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        url,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12.5,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _ShareTile(
+                    icon: LucideIcons.copy,
+                    label: 'Copy link',
+                    onTap: () => run(() {
+                      Clipboard.setData(ClipboardData(text: url));
+                      Toast.success(context, 'Link copied');
+                    }),
+                  ),
+                  _ShareTile(
+                    icon: LucideIcons.message_circle,
+                    label: 'WhatsApp',
+                    onTap: () => run(
+                      () => Native.openUrl(
+                        'https://wa.me/?text=${Uri.encodeComponent(url)}',
+                      ),
+                    ),
+                  ),
+                  _ShareTile(
+                    icon: LucideIcons.external_link,
+                    label: 'Open',
+                    onTap: () => run(() => Native.openUrl(url)),
+                  ),
+                  _ShareTile(
+                    icon: LucideIcons.share_2,
+                    label: 'More',
+                    onTap: () => run(() => Native.shareText('$title\n$url')),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          _ShareAction(
-            icon: Icons.copy_outlined,
-            label: 'Copy link',
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: url));
-              Navigator.pop(ctx);
-            },
-          ),
-          _ShareAction(
-            icon: Icons.open_in_new_outlined,
-            label: 'Open preview',
-            onTap: () {
-              Navigator.pop(ctx);
-              Native.openUrl(url);
-            },
-          ),
-          _ShareAction(
-            icon: Icons.chat_outlined,
-            label: 'WhatsApp',
-            onTap: () {
-              Navigator.pop(ctx);
-              Native.openUrl('https://wa.me/?text=${Uri.encodeComponent(url)}');
-            },
-          ),
-          _ShareAction(
-            icon: Icons.share_outlined,
-            label: 'Share...',
-            onTap: () {
-              Navigator.pop(ctx);
-              Native.shareText('$title\n$url');
-            },
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }
 
-class _ShareAction extends StatelessWidget {
-  const _ShareAction({
+class _ShareTile extends StatelessWidget {
+  const _ShareTile({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -100,30 +130,39 @@ class _ShareAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Haptic.tap();
-        onTap();
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 17, color: AppColors.accent),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 13,
-                fontFamily: 'Satoshi',
-              ),
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          borderRadius: AppRadius.mdAll,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, size: 21, color: AppColors.accent),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

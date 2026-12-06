@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -104,39 +106,40 @@ class AppPalette {
     infoTint: Color(0x1AFFFFFF), // white @ 10%
   );
 
-  /// Light — cool off-white base, navy accent, pale-blue tint.
+  /// Light — refined: cool grey canvas, white cards, ink text, navy accent.
+  /// Mirrors mobile/design/admin-redesign.html :root tokens.
   static const AppPalette light = AppPalette(
-    background: Color(0xFFF6F7FA), // cool off-white
+    background: Color(0xFFF4F5F7),
     card: Color(0xFFFFFFFF),
-    cardRaised: Color(0xFFFFFFFF),
-    overlay: Color(0xFFEBEDF0), // pressed / elevated surface
-    border: Color(0x14000000), // black @ 8%
-    borderSoft: Color(0x0A000000), // black @ 4%
-    borderFaint: Color(0x05000000), // black @ 2%
-    highlight: Color(0xFFFFFFFF), // white top-edge lift on cards
-    text: Color(0xE6000000), // black @ 90%
-    textMuted: Color(0x8A000000), // black @ 54%
-    textFaint: Color(0x52000000), // black @ 32%
+    cardRaised: Color(0xFFFAFAFB),
+    overlay: Color(0xFFEEF0F3), // pressed / grouped tray
+    border: Color(0x14101828), // ink @ 8%
+    borderSoft: Color(0x0D101828), // ink @ 5%
+    borderFaint: Color(0x08101828), // ink @ 3%
+    highlight: Color(0xFFFFFFFF),
+    text: Color(0xFF101423),
+    textMuted: Color(0xFF5D6372),
+    textFaint: Color(0xFF9BA1AD),
     accent: Color(0xFF37477C), // navy — primary CTA / active states
-    accentSoft: Color(0x1437477C), // navy @ 8% — chips, indicators
-    tint: Color(0xFFEDF1F8), // pale blue — secondary stat tiles
-    navyDeep: Color(0xFF2C3961), // hero gradient end
-    emerald: Color(0xFF059669),
-    amber: Color(0xFFD97706),
-    red: Color(0xFFDC2626),
-    sky: Color(0xFF6B7280), // neutral gray (was blue)
-    violet: Color(0xFF7C3AED),
-    starGold: Color(0xFFB45309),
+    accentSoft: Color(0x1437477C), // navy @ 8%
+    tint: Color(0xFFEEF1F8),
+    navyDeep: Color(0xFF232E52), // hero gradient end
+    emerald: Color(0xFF0F9F6E),
+    amber: Color(0xFFC27803),
+    red: Color(0xFFD63B3B),
+    sky: Color(0xFF2F6FDB),
+    violet: Color(0xFF6E56CF),
+    starGold: Color(0xFFB7791F),
     onAccent: Color(0xFFFFFFFF),
-    inputFill: Color(0x0A000000), // black @ 4%
+    inputFill: Color(0xFFF1F2F5),
     inputFillDark: Color(0x05000000),
-    pressedFill: Color(0x0A000000),
-    overlayScrim: Color(0x66000000),
-    shimmerBase: Color(0xFFEDEEF1),
-    shimmerHighlight: Color(0xFFF8F9FB),
-    successTint: Color(0x1A059669),
-    errorTint: Color(0x1ADC2626),
-    infoTint: Color(0x1A37477C), // accent @ 10%
+    pressedFill: Color(0x0A101828),
+    overlayScrim: Color(0x6B0A0E1C),
+    shimmerBase: Color(0xFFECEEF1),
+    shimmerHighlight: Color(0xFFF7F8FA),
+    successTint: Color(0x1A0F9F6E),
+    errorTint: Color(0x1AD63B3B),
+    infoTint: Color(0x1A37477C),
   );
 
   static AppPalette current = light;
@@ -212,10 +215,14 @@ class ThemeController {
 /// Shared design constants.
 class AppRadius {
   static const double xxs = 2;
-  static const double sm = 6;
-  static const double md = 10;
-  static const double lg = 12;
-  static const double xl = 16;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 20;
+  static const double sheet = 24;
+
+  /// Inputs and buttons (mockup: 14).
+  static const double input = 14;
   static const double pill = 999;
 
   static BorderRadius get xxsAll => BorderRadius.circular(xxs);
@@ -223,6 +230,8 @@ class AppRadius {
   static BorderRadius get mdAll => BorderRadius.circular(md);
   static BorderRadius get lgAll => BorderRadius.circular(lg);
   static BorderRadius get xlAll => BorderRadius.circular(xl);
+  static BorderRadius get inputAll => BorderRadius.circular(input);
+  static BorderRadius get sheetAll => BorderRadius.circular(sheet);
   static BorderRadius get pillAll => BorderRadius.circular(pill);
 }
 
@@ -238,7 +247,9 @@ class AppSpacing {
   static const double xxl = 32;
 }
 
-/// Motion tokens — snappy, 100–260ms, never bouncy.
+/// Motion tokens. Nav, pages, dialogs: 120–220ms ease-out.
+/// Small moving parts (thumbs, knobs, chips, checks, digits): [spring].
+/// Crossfades, collapses, sheets: [soft]. Respect [reduce].
 class AppMotion {
   static const Duration instant = Duration(milliseconds: 100);
   static const Duration fast = Duration(milliseconds: 120);
@@ -250,31 +261,100 @@ class AppMotion {
   static const Curve enter = Curves.easeOutCubic;
   static const Curve exit = Curves.easeInCubic;
 
-  /// Standard page route: 180ms fade + 12px rise.
+  /// Light spring from rest (ζ≈0.55, ~12% overshoot). Small things only.
+  static const Curve spring = _SpringCurve();
+
+  /// Critically damped — no overshoot.
+  static const Curve soft = _SoftCurve();
+
+  static const Duration springDuration = Duration(milliseconds: 650);
+  static const Duration softDuration = Duration(milliseconds: 500);
+
+  /// True when the OS asks for reduced motion: jump to end state.
+  static bool reduce(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// Standard page route: 300ms push, 220ms pop. See [pageTransition].
   static Route<T> page<T extends Object?>(Widget page) {
     return PageRouteBuilder<T>(
-      transitionDuration: base,
-      reverseTransitionDuration: fast,
+      transitionDuration: const Duration(milliseconds: 300),
+      reverseTransitionDuration: slow,
       pageBuilder: (_, _, _) => page,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: enter,
-          reverseCurve: exit,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 0.03),
-              end: Offset.zero,
-            ).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionsBuilder: pageTransition,
     );
   }
+
+  /// Incoming page slides 8% in from the right and fades up (ease-out quint);
+  /// the page beneath drifts 4% left. Reduced motion: fade only.
+  static Widget pageTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondary,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: emphasized,
+      reverseCurve: exit,
+    );
+    if (reduce(context)) return FadeTransition(opacity: curved, child: child);
+    final under = CurvedAnimation(
+      parent: secondary,
+      curve: emphasized,
+      reverseCurve: exit,
+    );
+    return SlideTransition(
+      position: Tween(
+        begin: Offset.zero,
+        end: const Offset(-0.04, 0),
+      ).animate(under),
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0.08, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Goes up each time a home tab is shown, so the tab's numbers and charts
+/// replay their entrance. 0 outside the home tabs.
+class MotionEpoch extends InheritedWidget {
+  const MotionEpoch({super.key, required this.epoch, required super.child});
+
+  final int epoch;
+
+  static int of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MotionEpoch>()?.epoch ?? 0;
+
+  @override
+  bool updateShouldNotify(MotionEpoch old) => old.epoch != epoch;
+}
+
+class _SpringCurve extends Curve {
+  const _SpringCurve();
+
+  static double _raw(double t) =>
+      1 -
+      math.exp(-6.5 * t) *
+          (math.cos(9.86 * t) + (6.5 / 9.86) * math.sin(9.86 * t));
+
+  @override
+  double transformInternal(double t) => _raw(t) / _raw(1);
+}
+
+class _SoftCurve extends Curve {
+  const _SoftCurve();
+
+  static double _raw(double t) => 1 - math.exp(-7 * t) * (1 + 7 * t);
+
+  @override
+  double transformInternal(double t) => _raw(t) / _raw(1);
 }
 
 /// Phosphor icon set (MIT, phosphor-icons/core) — vendored Phosphor-Bold +
@@ -320,8 +400,7 @@ class Phosphor {
   );
 }
 
-/// Detail push: horizontal slide from right + fade, ease-in-out, no spring.
-/// Route default duration (300ms) drives it; curve set here.
+/// MaterialPageRoute uses the same motion as [AppMotion.page].
 class SlideRightPageTransitionsBuilder extends PageTransitionsBuilder {
   const SlideRightPageTransitionsBuilder();
 
@@ -332,41 +411,21 @@ class SlideRightPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(curved),
-      child: child,
-    );
-  }
+  ) => AppMotion.pageTransition(context, animation, secondaryAnimation, child);
 }
 
 /// Soft drop shadow for elevated hero/CTA cards (light theme).
 class AppShadows {
   /// Elevated card — large blur, navy-black @ ~6%.
   static List<BoxShadow> get soft => const [
-        BoxShadow(
-          color: Color(0x120B1533),
-          blurRadius: 24,
-          offset: Offset(0, 8),
-        ),
-      ];
+    BoxShadow(color: Color(0x120B1533), blurRadius: 24, offset: Offset(0, 8)),
+  ];
 
-  /// Subtle card shadow — small blur for KPI cards and list items.
+  /// Card shadow — two soft layers (1px contact + 24px ambient), 5% each.
   static List<BoxShadow> get subtle => const [
-        BoxShadow(
-          color: Color(0x0A0B1533),
-          blurRadius: 12,
-          offset: Offset(0, 4),
-        ),
-      ];
+    BoxShadow(color: Color(0x0D101828), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0D101828), blurRadius: 24, offset: Offset(0, 8)),
+  ];
 
   /// Deprecated — kept as no-op for compile compatibility.
   static List<BoxShadow> get card => subtle;
@@ -377,8 +436,9 @@ class AppElevation {
   /// Flat card: fill + hairline (borderRadius requires uniform border color).
   static BoxDecoration get card => BoxDecoration(
     color: AppColors.card,
-    borderRadius: AppRadius.mdAll,
-    border: Border.all(color: AppColors.border),
+    borderRadius: AppRadius.xlAll,
+    border: Border.all(color: AppColors.borderSoft),
+    boxShadow: AppShadows.subtle,
   );
 
   /// Raised surface: brighter fill + slightly stronger border.
@@ -401,6 +461,9 @@ class AppElevation {
 
 /// Typography helpers.
 class AppText {
+  /// Satoshi has no ₹ glyph; Clash Display does.
+  static const fallback = ['Clash Display'];
+
   /// Tabular figures — money, KPIs, dates, counters. Stops width jitter.
   static TextStyle tabular(TextStyle style) =>
       style.copyWith(fontFeatures: [FontFeature.tabularFigures()]);
@@ -415,6 +478,7 @@ class AppText {
   /// Weight 510 emphasis (between medium and semibold — Linear trick).
   static final TextStyle emphasis = TextStyle(
     fontFamily: 'Satoshi',
+    fontFamilyFallback: AppText.fallback,
     color: AppColors.text,
     fontWeight: FontWeight.w500,
     fontFeatures: [
@@ -443,6 +507,7 @@ class AppTheme {
       List<FontFeature>? features,
     }) => TextStyle(
       fontFamily: 'Satoshi',
+      fontFamilyFallback: AppText.fallback,
       fontSize: size,
       color: color ?? AppColors.text,
       fontWeight: weight,
@@ -526,39 +591,110 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: display(18, weight: FontWeight.w700, spacing: -0.2),
+        titleTextStyle: display(20, weight: FontWeight.w600, spacing: -0.2),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.accent,
+          textStyle: inter(14, weight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.text,
+          backgroundColor: AppColors.card,
+          side: BorderSide(color: AppColors.border),
+          textStyle: inter(14, weight: FontWeight.w700),
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+          textStyle: inter(14, weight: FontWeight.w700),
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: const Color(0x33101828),
+        textStyle: inter(14, weight: FontWeight.w600),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lgAll,
+          side: BorderSide(color: AppColors.borderSoft),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.accent
+              : AppColors.overlay,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        side: BorderSide(color: AppColors.textFaint, width: 1.5),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.accent : null,
+        ),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.card,
+        headerForegroundColor: AppColors.text,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.sheetAll),
+        dayShape: const WidgetStatePropertyAll(CircleBorder()),
+        todayBorder: BorderSide(color: AppColors.accent),
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.mdAll,
+          borderRadius: AppRadius.xlAll,
           side: BorderSide(color: AppColors.border),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.inputFillDark,
-        hintStyle: inter(14, color: AppColors.textMuted),
+        fillColor: AppColors.card,
+        hintStyle: inter(14, color: AppColors.textFaint),
+        labelStyle: inter(14, color: AppColors.textMuted),
+        floatingLabelStyle: inter(13, color: AppColors.accent),
+        prefixIconColor: AppColors.textFaint,
+        suffixIconColor: AppColors.textMuted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md2,
           vertical: AppSpacing.md2,
         ),
         border: OutlineInputBorder(
-          borderRadius: AppRadius.mdAll,
+          borderRadius: AppRadius.inputAll,
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.mdAll,
+          borderRadius: AppRadius.inputAll,
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: AppColors.accent, width: 1),
+          borderRadius: AppRadius.inputAll,
+          borderSide: BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: AppRadius.mdAll,
+          borderRadius: AppRadius.inputAll,
           borderSide: BorderSide(color: AppColors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppRadius.inputAll,
+          borderSide: BorderSide(color: AppColors.red, width: 1.5),
         ),
       ),
       dividerTheme: DividerThemeData(color: AppColors.borderSoft),
@@ -601,13 +737,12 @@ class AppTheme {
         iconColor: AppColors.textMuted,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.cardRaised,
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.xlAll,
-          side: BorderSide(color: AppColors.border),
-        ),
-        titleTextStyle: display(16, weight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.sheetAll),
+        titleTextStyle: display(19, weight: FontWeight.w600),
+        contentTextStyle: inter(14, color: AppColors.textMuted, height: 1.45),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.transparent,
@@ -615,15 +750,18 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.xl),
+            top: Radius.circular(AppRadius.sheet),
           ),
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: AppColors.accent,
-        unselectedLabelColor: AppColors.textMuted,
+        labelColor: AppColors.text,
+        unselectedLabelColor: AppColors.textFaint,
         dividerColor: AppColors.border,
-        indicatorColor: AppColors.accent,
+        indicatorColor: AppColors.text,
+        indicatorSize: TabBarIndicatorSize.label,
+        labelStyle: inter(14, weight: FontWeight.w700),
+        unselectedLabelStyle: inter(14, weight: FontWeight.w700),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: AppColors.accent,
@@ -640,7 +778,7 @@ class AccentButton extends StatelessWidget {
     super.key,
     required this.child,
     this.onPressed,
-    this.height = 46,
+    this.height = 48,
     this.padding,
     this.backgroundColor,
   });
@@ -658,20 +796,20 @@ class AccentButton extends StatelessWidget {
       opacity: enabled ? 1 : 0.5,
       child: Pressable(
         onPressed: onPressed,
-        borderRadius: AppRadius.mdAll,
+        borderRadius: AppRadius.inputAll,
         child: Container(
           height: height,
           padding: padding,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: backgroundColor ?? AppColors.accent,
-            borderRadius: AppRadius.mdAll,
+            borderRadius: AppRadius.inputAll,
           ),
           child: DefaultTextStyle.merge(
             style: TextStyle(
               color: AppColors.onAccent,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
               fontFamily: 'Satoshi',
             ),
             child: child,
@@ -688,7 +826,7 @@ class GhostButton extends StatelessWidget {
     super.key,
     required this.child,
     this.onPressed,
-    this.height = 46,
+    this.height = 48,
     this.borderColor,
     this.textColor,
   });
@@ -706,19 +844,20 @@ class GhostButton extends StatelessWidget {
       opacity: enabled ? 1 : 0.5,
       child: Pressable(
         onPressed: onPressed,
-        borderRadius: AppRadius.mdAll,
+        borderRadius: AppRadius.inputAll,
         child: Container(
           height: height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
+            color: AppColors.card,
             border: Border.all(color: borderColor ?? AppColors.border),
-            borderRadius: AppRadius.mdAll,
+            borderRadius: AppRadius.inputAll,
           ),
           child: DefaultTextStyle.merge(
             style: TextStyle(
-              color: textColor ?? AppColors.textMuted,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              color: textColor ?? AppColors.text,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
               fontFamily: 'Satoshi',
             ),
             child: child,

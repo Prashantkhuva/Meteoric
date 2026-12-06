@@ -3,6 +3,7 @@ import { authGuard, denyUnless, jsonToFormData, fail } from "../_lib/helpers";
 import { leadsMobileToken } from "@/lib/admin-permissions";
 import {
   getLeadsPaginated,
+  getLeadStatusCounts,
   getLeads,
   addLead,
   updateLead,
@@ -65,8 +66,12 @@ export async function POST(request: NextRequest): Promise<Response> {
   return leadsMobileToken.run(auth.token, async () => {
     try {
       switch (action) {
-        case "list":
-          return respond(await getLeadsPaginated(payload));
+        case "list": {
+          const page = await getLeadsPaginated(payload);
+          if (!payload.withCounts || (page as { error?: unknown }).error) return respond(page);
+          const counts = await getLeadStatusCounts();
+          return respond({ ...page, statusCounts: "counts" in counts ? counts.counts : null });
+        }
         case "simple": {
           const data = await getLeads();
           return Array.isArray(data) ? Response.json({ data }) : respond(data);

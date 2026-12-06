@@ -137,20 +137,26 @@ void main() {
     });
 
     test('returns minutes ago', () {
-      final fiveMinAgo =
-          DateTime.now().subtract(const Duration(minutes: 5)).toUtc().toIso8601String();
+      final fiveMinAgo = DateTime.now()
+          .subtract(const Duration(minutes: 5))
+          .toUtc()
+          .toIso8601String();
       expect(Fmt.timeAgo(fiveMinAgo), '5m ago');
     });
 
     test('returns hours ago', () {
-      final twoHoursAgo =
-          DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String();
+      final twoHoursAgo = DateTime.now()
+          .subtract(const Duration(hours: 2))
+          .toUtc()
+          .toIso8601String();
       expect(Fmt.timeAgo(twoHoursAgo), '2h ago');
     });
 
     test('returns days ago', () {
-      final threeDaysAgo =
-          DateTime.now().subtract(const Duration(days: 3)).toUtc().toIso8601String();
+      final threeDaysAgo = DateTime.now()
+          .subtract(const Duration(days: 3))
+          .toUtc()
+          .toIso8601String();
       expect(Fmt.timeAgo(threeDaysAgo), '3d ago');
     });
   });

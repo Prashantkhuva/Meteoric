@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../main.dart';
 import '../../shared/widgets/common.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,6 +38,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (_locked) return;
+    // Check locally first: an empty form would only get a vague server error.
+    final email = _email.text.trim();
+    final missing = email.isEmpty
+        ? 'Enter your email.'
+        : !email.contains('@')
+        ? 'Enter a valid email.'
+        : _password.text.isEmpty
+        ? 'Enter your password.'
+        : null;
+    if (missing != null) {
+      setState(() => _error = missing);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -94,384 +111,236 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final fieldError = _error != null && !_locked;
     return UnfocusOnTap(
       child: Scaffold(
         backgroundColor: AppColors.background,
-        resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            const _LoginBackground(),
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 380),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Column(
-                          children: [
-                            Semantics(
-                              label: 'Meteoric logo',
-                              child: Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: AppColors.accent,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Image.asset(
-                                  'assets/m.png',
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              // Content top, footer pinned to the bottom; centred column
+              // capped at 400 wide on tablets.
+              padding: EdgeInsets.fromLTRB(
+                math.max(24, (box.maxWidth - 400) / 2),
+                40,
+                math.max(24, (box.maxWidth - 400) / 2),
+                16,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight - 56),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          label: 'Meteoric logo',
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: AppColors.accent,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: AppShadows.soft,
                             ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Meteoric',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.5,
-                                fontFamily: 'Satoshi',
-                              ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              'assets/m.png',
+                              fit: BoxFit.cover,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Admin Dashboard',
-                              style: TextStyle(
-                                color: AppColors.textFaint,
-                                fontSize: 13,
-                                letterSpacing: 0.4,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 48),
-                        Container(
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            color: AppColors.card.withValues(alpha: 0.9),
-                            borderRadius: AppRadius.xlAll,
-                            border: Border.all(color: AppColors.border),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.accent.withValues(alpha: 0.03),
-                                blurRadius: 80,
-                                spreadRadius: 4,
-                              ),
-                            ],
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Meteoric Admin',
+                        style: AppText.display(
+                          TextStyle(
+                            color: AppColors.text,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.5,
+                          ),
+                          tabular: false,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sign in to manage leads, proposals and invoices.',
+                        style: authText(14.5, color: AppColors.textMuted),
+                      ),
+                      const SizedBox(height: 32),
+                      AuthField(
+                        label: 'Email',
+                        icon: LucideIcons.mail,
+                        controller: _email,
+                        hint: 'you@withmeteoric.com',
+                        enabled: !_loading,
+                        error: fieldError,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 16),
+                      AuthField(
+                        label: 'Password',
+                        labelTrailing: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _loading
+                              ? null
+                              : () {
+                                  Haptic.tap();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ForgotPasswordScreen(
+                                        email: _email.text.trim(),
+                                      ),
+                                    ),
+                                  );
+                                },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Text(
+                              'Forgot password?',
+                              style: authText(
+                                13,
+                                color: AppColors.accent,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        icon: LucideIcons.lock,
+                        controller: _password,
+                        hint: 'Enter your password',
+                        enabled: !_loading,
+                        error: fieldError,
+                        obscure: _obscure,
+                        autofillHints: const [AutofillHints.password],
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        trailing: Semantics(
+                          button: true,
+                          label: _obscure ? 'Show password' : 'Hide password',
+                          child: IconButton(
+                            icon: Icon(
+                              _obscure ? LucideIcons.eye_off : LucideIcons.eye,
+                              size: 19,
+                              color: AppColors.textMuted,
+                            ),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
+                          ),
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 10),
+                        Semantics(
+                          liveRegion: true,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _FieldLabel('Email'),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: _email,
-                                keyboardType: TextInputType.emailAddress,
-                                autocorrect: false,
-                                enabled: !_loading,
-                                style: TextStyle(
-                                  color: AppColors.text,
-                                  fontSize: 14,
-                                  fontFamily: 'Satoshi',
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'you@example.com',
-                                  hintStyle: TextStyle(
-                                    color: AppColors.textFaint,
-                                    fontSize: 14,
-                                    fontFamily: 'Satoshi',
-                                  ),
-                                  filled: true,
-                                  fillColor: AppColors.inputFillDark,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.lg,
-                                    vertical: AppSpacing.md2,
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.accent,
-                                    ),
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  _locked
+                                      ? LucideIcons.lock_keyhole
+                                      : LucideIcons.circle_alert,
+                                  size: 15,
+                                  color: AppColors.red,
                                 ),
                               ),
-                              const SizedBox(height: 20),
-                              _FieldLabel('Password'),
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: _password,
-                                obscureText: _obscure,
-                                enabled: !_loading,
-                                onSubmitted: (_) => _submit(),
-                                style: TextStyle(
-                                  color: AppColors.text,
-                                  fontSize: 14,
-                                  fontFamily: 'Satoshi',
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'Enter your password',
-                                  hintStyle: TextStyle(
-                                    color: AppColors.textFaint,
-                                    fontSize: 14,
-                                    fontFamily: 'Satoshi',
-                                  ),
-                                  suffixIcon: Semantics(
-                                    button: true,
-                                    label: _obscure
-                                        ? 'Show password'
-                                        : 'Hide password',
-                                    child: IconButton(
-                                      icon: Icon(
-                                        _obscure
-                                            ? Icons.visibility_off
-                                            : Icons.visibility,
-                                        size: 18,
-                                        color: AppColors.textMuted,
-                                      ),
-                                      onPressed: () =>
-                                          setState(() => _obscure = !_obscure),
-                                    ),
-                                  ),
-                                  filled: true,
-                                  fillColor: AppColors.inputFillDark,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.lg,
-                                    vertical: AppSpacing.md2,
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.accent,
-                                    ),
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: AppRadius.lgAll,
-                                    borderSide: BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (_error != null) ...[
-                                const SizedBox(height: 16),
-                                Semantics(
-                                  liveRegion: true,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.red.withValues(
-                                        alpha: 0.04,
-                                      ),
-                                      borderRadius: AppRadius.lgAll,
-                                      border: Border.all(
-                                        color: AppColors.red.withValues(
-                                          alpha: 0.1,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _error!,
-                                      style: TextStyle(
-                                        color: AppColors.red,
-                                        fontSize: 13,
-                                        fontFamily: 'Satoshi',
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 24),
-                              SizedBox(
-                                height: 48,
-                                child: Semantics(
-                                  button: true,
-                                  label: _locked
-                                      ? 'Locked, try again shortly'
-                                      : 'Sign in',
-                                  child: Material(
-                                    color: _loading
-                                        ? AppColors.accent.withValues(
-                                            alpha: 0.4,
-                                          )
-                                        : AppColors.accent,
-                                    borderRadius: AppRadius.lgAll,
-                                    child: InkWell(
-                                      borderRadius: AppRadius.lgAll,
-                                      onTap: _loading || _locked
-                                          ? null
-                                          : _submit,
-                                      child: Center(
-                                        child: _loading
-                                            ? Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  SizedBox(
-                                                    width: 16,
-                                                    height: 16,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                          strokeWidth: 2,
-                                                          color: AppColors
-                                                              .onAccent,
-                                                        ),
-                                                  ),
-                                                  SizedBox(width: 8),
-                                                  Text(
-                                                    'Signing in...',
-                                                    style: TextStyle(
-                                                      color: AppColors.onAccent,
-                                                      fontSize: 14,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontFamily: 'Satoshi',
-                                                    ),
-                                                  ),
-                                                ],
-                                              )
-                                            : Text(
-                                                _locked
-                                                    ? 'Locked — try again shortly'
-                                                    : 'Sign in',
-                                                style: TextStyle(
-                                                  color: AppColors.onAccent,
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontFamily: 'Satoshi',
-                                                ),
-                                              ),
-                                      ),
-                                    ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  _error!,
+                                  style: authText(
+                                    13,
+                                    color: AppColors.red,
+                                    weight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-                        Text(
-                          'Protected area — authorized personnel only',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textFaint,
-                            fontSize: 11,
-                            letterSpacing: 0.4,
-                            fontFamily: 'Satoshi',
                           ),
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 52,
+                        child: Semantics(
+                          button: true,
+                          label: _locked
+                              ? 'Locked, try again shortly'
+                              : 'Sign in',
+                          child: Material(
+                            color: _loading || _locked
+                                ? AppColors.accent.withValues(alpha: 0.5)
+                                : AppColors.accent,
+                            borderRadius: AppRadius.lgAll,
+                            child: InkWell(
+                              borderRadius: AppRadius.lgAll,
+                              onTap: _loading || _locked ? null : _submit,
+                              child: Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_loading) ...[
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.onAccent,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                    ],
+                                    Text(
+                                      _loading
+                                          ? 'Signing in…'
+                                          : _locked
+                                          ? 'Locked — try again shortly'
+                                          : 'Sign in',
+                                      style: authText(
+                                        15,
+                                        color: AppColors.onAccent,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 32),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            LucideIcons.shield_check,
+                            size: 14,
+                            color: AppColors.textFaint,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Protected area — authorized personnel only',
+                              textAlign: TextAlign.center,
+                              style: authText(12, color: AppColors.textFaint),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: TextStyle(
-        color: AppColors.textFaint,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.3,
-        fontFamily: 'Satoshi',
-      ),
-    );
-  }
-}
-
-/// Dot-grid + glow orbs backdrop, matching the web login page.
-class _LoginBackground extends StatelessWidget {
-  const _LoginBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Stack(
-          children: [
-            const CustomPaint(painter: _DotGridPainter(), size: Size.infinite),
-            const _GlowOrb(top: -200, left: -200, size: 500, opacity: 0.025),
-            Positioned(
-              bottom: -150,
-              right: -180,
-              child: _GlowOrb(size: 400, opacity: 0.015),
-            ),
-            const _GlowOrb(top: 320, left: -300, size: 600, opacity: 0.010),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({
-    this.top,
-    this.left,
-    required this.size,
-    required this.opacity,
-  });
-
-  final double? top;
-  final double? left;
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: top,
-      left: left,
-      width: size,
-      height: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              AppColors.accent.withValues(alpha: opacity),
-              AppColors.accent.withValues(alpha: 0),
-            ],
           ),
         ),
       ),
@@ -479,25 +348,112 @@ class _GlowOrb extends StatelessWidget {
   }
 }
 
-class _DotGridPainter extends CustomPainter {
-  const _DotGridPainter();
+TextStyle authText(double size, {required Color color, FontWeight? weight}) =>
+    TextStyle(
+      fontFamily: 'Satoshi',
+      fontSize: size,
+      color: color,
+      fontWeight: weight ?? FontWeight.w500,
+    );
+
+/// Label above a filled input with a leading icon; red outline on [error].
+/// Shared by the login and forgot-password screens.
+class AuthField extends StatelessWidget {
+  const AuthField({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.controller,
+    required this.hint,
+    required this.enabled,
+    required this.error,
+    this.obscure = false,
+    this.keyboardType,
+    this.autofillHints,
+    this.textInputAction,
+    this.onSubmitted,
+    this.trailing,
+    this.labelTrailing,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final TextEditingController controller;
+  final String hint;
+  final bool enabled;
+  final bool error;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final Widget? trailing;
+  final Widget? labelTrailing;
+  final bool autofocus;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.borderSoft
-      ..style = PaintingStyle.fill;
-    const spacing = 32.0;
-    const dotRadius = 1.0;
-    for (double y = 0; y < size.height; y += spacing) {
-      for (double x = 0; x < size.width; x += spacing) {
-        canvas.drawCircle(Offset(x, y), dotRadius, paint);
-      }
-    }
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: c, width: w),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: authText(
+                    13,
+                    color: AppColors.text,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              ?labelTrailing,
+            ],
+          ),
+        ),
+        TextField(
+          controller: controller,
+          autofocus: autofocus,
+          enabled: enabled,
+          obscureText: obscure,
+          autocorrect: false,
+          enableSuggestions: !obscure,
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted,
+          style: authText(15, color: AppColors.text),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: authText(15, color: AppColors.textFaint),
+            filled: true,
+            fillColor: AppColors.card,
+            prefixIcon: Icon(icon, size: 19, color: AppColors.textMuted),
+            suffixIcon: trailing,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            enabledBorder: border(error ? AppColors.red : AppColors.border),
+            disabledBorder: border(AppColors.borderSoft),
+            focusedBorder: border(
+              error ? AppColors.red : AppColors.accent,
+              1.5,
+            ),
+            border: border(AppColors.border),
+          ),
+        ),
+      ],
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Shown after a successful sign-in so auth state settles before swapping to

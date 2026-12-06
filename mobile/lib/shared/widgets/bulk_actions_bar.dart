@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_lucide/flutter_lucide.dart';
+
 import '../../core/theme.dart';
 import 'common.dart';
+import 'filter_bar.dart' show SheetGrabber;
 
 /// Fixed bottom bar shown while rows are selected — mirrors the web
 /// admin's BulkActionBar: "N selected · Clear" + optional Delete and
@@ -30,43 +33,43 @@ class BulkActionBar extends StatelessWidget {
     final options = statusOptions!;
     final selected = await showAppSheet<String>(
       context: context,
-      color: AppColors.card,
-      radius: const BorderRadius.vertical(top: Radius.circular(14)),
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: Align(
-                alignment: Alignment.centerLeft,
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetGrabber(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(
-                  'SET STATUS',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ),
-            ),
-            for (final opt in options)
-              ListTile(
-                dense: true,
-                title: Text(
-                  opt.value,
+                  'Move $count to…',
                   style: TextStyle(
                     color: AppColors.text,
-                    fontSize: 13,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'Satoshi',
                   ),
                 ),
-                onTap: () => Navigator.pop(sheetContext, opt.key),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final opt in options)
+                ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+                  title: Text(
+                    opt.value,
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, opt.key),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -75,85 +78,101 @@ class BulkActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardRaised,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        10 + MediaQuery.of(context).padding.bottom,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: busy ? null : onClear,
+    // Floating dark bar above the list (mockup `.sel-bar`).
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: AppColors.text,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33101828),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            _BarIcon(
+              icon: LucideIcons.x,
+              tooltip: 'Clear selection',
+              onPressed: busy ? null : onClear,
+            ),
+            Expanded(
               child: Text(
-                '$count selected · CLEAR',
-                style: TextStyle(
-                  color: busy ? AppColors.textFaint : AppColors.textMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
+                '$count selected',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'Satoshi',
                 ),
               ),
             ),
-          ),
-          if (statusOptions != null && onStatus != null) ...[
-            _BulkButton(
-              label: 'STATUS',
-              color: AppColors.accent,
-              onPressed: busy ? null : () => _pickStatus(context),
-            ),
-            const SizedBox(width: 8),
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            if (statusOptions != null && onStatus != null)
+              _BarIcon(
+                icon: LucideIcons.arrow_right_left,
+                tooltip: 'Change status',
+                onPressed: busy ? null : () => _pickStatus(context),
+              ),
+            if (onDelete != null)
+              _BarIcon(
+                icon: LucideIcons.trash,
+                tooltip: 'Delete selected',
+                color: const Color(0xFFFFB4B4),
+                onPressed: busy ? null : onDelete,
+              ),
           ],
-          if (onDelete != null)
-            _BulkButton(
-              label: 'DELETE',
-              color: AppColors.red,
-              onPressed: busy ? null : onDelete,
-            ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _BulkButton extends StatelessWidget {
-  const _BulkButton({required this.label, required this.color, this.onPressed});
+class _BarIcon extends StatelessWidget {
+  const _BarIcon({
+    required this.icon,
+    required this.tooltip,
+    this.onPressed,
+    this.color = Colors.white,
+  });
 
-  final String label;
-  final Color color;
+  final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        if (onPressed != null) {
-          Haptic.tap();
-          onPressed!.call();
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          border: Border.all(color: color.withValues(alpha: 0.4)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: onPressed == null ? AppColors.textFaint : color,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
-            fontFamily: 'Satoshi',
-          ),
-        ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              Haptic.tap();
+              onPressed!();
+            },
+      icon: Icon(
+        icon,
+        size: 20,
+        color: onPressed == null ? color.withValues(alpha: 0.4) : color,
       ),
     );
   }
@@ -164,57 +183,11 @@ Future<bool> confirmBulkDelete(
   BuildContext context, {
   required int count,
   String label = 'items',
-}) async {
-  final result = await showAppDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppColors.cardRaised,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-      title: Text(
-        'Delete $count $label?',
-        style: TextStyle(
-          color: AppColors.text,
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          fontFamily: 'Satoshi',
-        ),
-      ),
-      content: Text(
-        'This permanently deletes the selected $label. This cannot be undone.',
-        style: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 13,
-          height: 1.5,
-          fontFamily: 'Satoshi',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(
-            'CANCEL',
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: Text(
-            'DELETE',
-            style: TextStyle(
-              color: AppColors.red,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-  return result == true;
-}
+}) => showConfirmDialog(
+  context,
+  title: 'Delete $count $label?',
+  message:
+      'This permanently deletes the selected $label. This cannot be undone.',
+  confirmLabel: 'Delete',
+  destructive: true,
+);

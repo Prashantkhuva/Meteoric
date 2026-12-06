@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
@@ -6,8 +7,10 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
 import 'project_form_screen.dart';
+import 'projects_screen.dart' show projectDueLabel;
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.project});
@@ -56,27 +59,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   Future<void> _delete() async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete project'),
-        content: const Text('Delete this project? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            backgroundColor: AppColors.red,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('DELETE'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete this project?',
+      message:
+          '${_project['name'] ?? 'This project'} will be removed. '
+          'This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: LucideIcons.trash,
     );
-    if (ok != true) return;
+    if (!ok || !mounted) return;
 
     setState(() => _busy = true);
     try {
@@ -90,14 +83,51 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(ProjectFormScreen(project: _project)));
+    if (changed == true && mounted) setState(() => _changed = true);
+  }
+
+  void _openStatusSheet() => showStatusSheet(
+    context,
+    title: 'Move project',
+    metaMap: Status.projects,
+    transitions: StatusFlow.projects,
+    current: _project['status'] as String?,
+    onSelect: _changeStatus,
+    more: [
+      MenuAction('Edit project', LucideIcons.pencil, _edit),
+      MenuAction(
+        'Delete project',
+        LucideIcons.trash,
+        _delete,
+        destructive: true,
+      ),
+    ],
+  );
+
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
+
+  String? _date(Object? v) {
+    final s = '${v ?? ''}';
+    return s.isEmpty ? null : Fmt.date(s);
+  }
 
   @override
   Widget build(BuildContext context) {
     final client = _client;
     final budget = (_project['budget'] as num?)?.toDouble();
     final currency = (_project['currency'] as String?) ?? 'INR';
+    final status = _project['status'] is String
+        ? _project['status'] as String
+        : null;
+    final next = StatusFlow.nextStep(StatusFlow.projects, status);
+    final due = projectDueLabel(_project);
+    final description = '${_project['description'] ?? ''}'.trim();
+    final services = '${_project['services'] ?? ''}'.trim();
+    final notes = '${_project['notes'] ?? ''}'.trim();
 
     return PopScope(
       canPop: false,
@@ -105,112 +135,182 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_changed);
       },
-      child: AppScaffold(
-        title: _project['name'] ?? 'Project',
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                StatusBadge(
-                  meta: Status.get(Status.projects, _project['status']),
-                ),
-                const Spacer(),
-                Text(
-                  Fmt.date(_project['created_at'] as String?),
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 10,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ],
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Project'),
+          actions: [
+            BarIcon(
+              icon: LucideIcons.pencil,
+              tooltip: 'Edit project',
+              onPressed: _busy ? null : _edit,
             ),
-            const SizedBox(height: 16),
-            if (client != null)
-              SectionCard(
-                title: 'Client',
-                child: Column(
-                  children: [
-                    DetailRow(label: 'Name', value: client['name'] ?? '—'),
-                    DetailRow(label: 'Email', value: client['email'] ?? '—'),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 16),
-            SectionCard(
-              title: 'Details',
-              child: Column(
+            BarIcon(
+              icon: LucideIcons.ellipsis_vertical,
+              tooltip: 'More',
+              onPressed: _busy ? null : _openStatusSheet,
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        bottomNavigationBar: next == null
+            ? null
+            : ActionBar(
                 children: [
-                  DetailRow(
-                    label: 'Description',
-                    value: _project['description'] ?? '—',
+                  AccentButton(
+                    height: 50,
+                    onPressed: _busy ? null : () => _changeStatus(next),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Move to ${Status.get(Status.projects, next).label}',
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          LucideIcons.arrow_right,
+                          size: 18,
+                          color: AppColors.onAccent,
+                        ),
+                      ],
+                    ),
                   ),
-                  DetailRow(
-                    label: 'Budget',
-                    value: budget != null && budget > 0
-                        ? Fmt.money(budget, currency: currency)
-                        : '—',
-                  ),
-                  DetailRow(
-                    label: 'Services',
-                    value: _project['services'] ?? '—',
-                  ),
-                  DetailRow(
-                    label: 'Start date',
-                    value: _project['start_date'] ?? '—',
-                  ),
-                  DetailRow(
-                    label: 'Deadline',
-                    value: _project['deadline'] ?? '—',
-                  ),
-                  DetailRow(label: 'Notes', value: _project['notes'] ?? '—'),
                 ],
               ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            if (client != null)
+              Text(
+                '${client['name'] ?? ''}',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            const SizedBox(height: 2),
+            Text(
+              '${_project['name'] ?? 'Project'}',
+              style: AppText.display(
+                TextStyle(
+                  color: AppColors.text,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
+                tabular: false,
+              ),
             ),
-            const SizedBox(height: 16),
-            StatusFlowSection(
-              metaMap: Status.projects,
-              transitions: StatusFlow.projects,
-              current: _project['status'] is String
-                  ? _project['status'] as String
-                  : null,
-              busy: _busy,
-              flowKey: 'projects',
-              onSelect: _changeStatus,
-            ),
-            const SizedBox(height: 20),
-            Row(
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: GhostButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            final changed = await Navigator.of(context)
-                                .push<bool>(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        ProjectFormScreen(project: _project),
-                                  ),
-                                );
-                            if (changed == true && mounted) setState(() {});
-                          },
-                    child: const Text('EDIT'),
+                StatusBadge(meta: Status.get(Status.projects, status)),
+                if (due != null)
+                  Text(
+                    due.$1,
+                    style: TextStyle(
+                      color: due.$2 ? AppColors.red : AppColors.textMuted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Satoshi',
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GhostButton(
-                    borderColor: AppColors.red.withValues(alpha: 0.4),
-                    textColor: AppColors.red,
-                    onPressed: _busy ? null : _delete,
-                    child: const Text('DELETE'),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
+            PipelineProgress(
+              flowKey: 'projects',
+              metaMap: Status.projects,
+              current: status,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _tile('Start', _date(_project['start_date']) ?? 'Not set'),
+                const SizedBox(width: 10),
+                _tile('Deadline', _date(_project['deadline']) ?? 'Not set'),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _tile(
+                  'Budget',
+                  budget != null && budget > 0
+                      ? Fmt.money(budget, currency: currency)
+                      : 'Not set',
+                ),
+                const SizedBox(width: 10),
+                _tile('Created', _date(_project['created_at']) ?? '—'),
+              ],
+            ),
+            if (client != null) ...[
+              const SectionHead('Client'),
+              ListGroup(
+                children: [
+                  ListRow(
+                    leading: Avatar('${client['name'] ?? '?'}'),
+                    title: '${client['name'] ?? '—'}',
+                    subtitle: '${client['email'] ?? client['company'] ?? ''}',
+                  ),
+                ],
+              ),
+            ],
+            if (description.isNotEmpty ||
+                services.isNotEmpty ||
+                notes.isNotEmpty) ...[
+              const SectionHead('About'),
+              KvCard(
+                rows: [
+                  if (services.isNotEmpty) ('Services', services),
+                  if (description.isNotEmpty) ('Description', description),
+                  if (notes.isNotEmpty) ('Notes', notes),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One cell of the facts grid: small label over a bold value.
+  Widget _tile(String label, String value) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: AppColors.textFaint,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Satoshi',
+              ),
+            ),
           ],
         ),
       ),

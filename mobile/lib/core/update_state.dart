@@ -56,7 +56,8 @@ class UpdateState extends ChangeNotifier {
   bool get shorebirdUpdating => _shorebirdUpdating;
   bool get shorebirdRestartReady => _shorebirdRestartReady;
   String? get shorebirdError => _shorebirdError;
-  bool get showShorebirdBanner => _shorebirdUpdateAvailable || _shorebirdRestartReady;
+  bool get showShorebirdBanner =>
+      _shorebirdUpdateAvailable || _shorebirdRestartReady;
 
   static int _parseLocalBuild() {
     final plus = AppVersion.version.split('+');

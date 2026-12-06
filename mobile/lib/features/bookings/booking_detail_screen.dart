@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
+import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/list_kit.dart';
 import 'bookings_helpers.dart';
 
 /// Full-screen booking detail — opened from the bookings list/calendar.
@@ -53,10 +57,23 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     }
   }
 
-  Future<void> _setStatus(String status) => _run(
-    () => ApiClient.instance.bookingStatus(_bookingUid, status),
-    status == 'accepted' ? 'Booking accepted' : 'Booking rejected',
-  );
+  Future<void> _setStatus(String status) async {
+    if (status == 'rejected') {
+      final ok = await showConfirmDialog(
+        context,
+        title: 'Reject booking?',
+        message: 'The guest will be told the slot is declined.',
+        confirmLabel: 'Reject',
+        destructive: true,
+        icon: LucideIcons.calendar_x,
+      );
+      if (!ok || !mounted) return;
+    }
+    return _run(
+      () => ApiClient.instance.bookingStatus(_bookingUid, status),
+      status == 'accepted' ? 'Booking accepted' : 'Booking rejected',
+    );
+  }
 
   Future<void> _createLead() {
     final attendee = attendeeOf(widget.booking);
@@ -76,328 +93,189 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final booking = widget.booking;
     final attendee = attendeeOf(booking);
     final name = '${attendee['name'] ?? '—'}';
-    final email = '${attendee['email'] ?? ''}';
+    final email = '${attendee['email'] ?? ''}'.trim();
     final phone = '${attendee['phoneNumber'] ?? attendee['phone'] ?? ''}'
         .trim();
-    final start = booking['start'] ?? booking['startTime'];
-    final end = booking['end'] ?? booking['endTime'];
-    final duration = (booking['duration'] as num?)?.toInt();
+    final start = DateTime.tryParse(
+      '${booking['start'] ?? booking['startTime'] ?? ''}',
+    )?.toLocal();
+    final end = DateTime.tryParse(
+      '${booking['end'] ?? booking['endTime'] ?? ''}',
+    )?.toLocal();
+    final duration =
+        (booking['duration'] as num?)?.toInt() ??
+        (start != null && end != null ? end.difference(start).inMinutes : null);
     final title = shortTitle(booking['title'] as String?);
-    final location = booking['location'];
-    final description = booking['description'];
-    final timezone = booking['timeZone'];
+    final location = '${booking['location'] ?? ''}'.trim();
+    final description = '${booking['description'] ?? ''}'.trim();
+    final timezone = '${booking['timeZone'] ?? ''}'.trim();
     final createdAt = booking['createdAt'];
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final canAccept = _status != 'accepted' && _status != 'cancelled';
+    final canReject = _status != 'rejected' && _status != 'cancelled';
+    final isLink = location.startsWith('http');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking')),
+      appBar: AppBar(
+        title: const Text('Booking'),
+        actions: [
+          MoreMenu(
+            actions: [
+              MenuAction('Create lead', LucideIcons.user_plus, _createLead),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      bottomNavigationBar: !canAccept && !canReject
+          ? null
+          : ActionBar(
+              children: [
+                if (canReject)
+                  GhostButton(
+                    height: 50,
+                    textColor: AppColors.red,
+                    onPressed: _busy ? null : () => _setStatus('rejected'),
+                    child: const Text('Reject'),
+                  ),
+                if (canAccept)
+                  AccentButton(
+                    height: 50,
+                    onPressed: _busy ? null : () => _setStatus('accepted'),
+                    child: const Text('Accept'),
+                  ),
+              ],
+            ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          // When — the first thing to know.
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: AppColors.card,
+              borderRadius: AppRadius.xlAll,
               border: Border.all(color: AppColors.border),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.cardRaised,
-                    border: Border.all(color: AppColors.borderSoft),
-                  ),
-                  child: Text(
-                    initial,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title.isEmpty ? 'Booking' : title,
                         style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'Satoshi',
                         ),
                       ),
-                      if (email.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
+                    StatusBadge(meta: Status.get(Status.bookings, _status)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  start == null
+                      ? 'No time set'
+                      : DateFormat('EEE, d MMM').format(start),
+                  style: AppText.display(
+                    TextStyle(
+                      color: AppColors.text,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    tabular: false,
                   ),
                 ),
-                const SizedBox(width: 8),
-                _StatusTag(status: _status),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SectionCard(
-            title: 'SCHEDULE',
-            child: Column(
-              children: [
-                if (title.isNotEmpty)
-                  _KvRow(
-                    'Event',
-                    duration != null ? '$title · $duration min' : title,
+                if (start != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      end == null
+                          ? DateFormat('h:mm a').format(start)
+                          : '${DateFormat('h:mm').format(start)} – '
+                                '${DateFormat('h:mm a').format(end)}',
+                      if (duration != null && duration > 0) '$duration min',
+                      if (timezone.isNotEmpty) timezone,
+                    ].join(' · '),
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 14,
+                      fontFamily: 'Satoshi',
+                    ),
                   ),
-                if (title.isNotEmpty) const _KvDivider(),
-                _KvRow('Start', start != null ? Fmt.dateTime('$start') : '—'),
-                const _KvDivider(),
-                _KvRow('End', end != null ? Fmt.dateTime('$end') : '—'),
-                if (timezone is String && timezone.isNotEmpty) ...[
-                  const _KvDivider(),
-                  _KvRow('Timezone', timezone),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          SectionCard(
-            title: 'ATTENDEE',
-            child: Column(
+          if (location.isNotEmpty) ...[
+            const SectionHead('Where'),
+            ListGroup(
               children: [
-                _KvRow('Email', email.isEmpty ? '—' : email),
-                const _KvDivider(),
-                _KvRow('Phone', phone.isEmpty ? '—' : phone),
+                ListRow(
+                  leading: IconTile(
+                    isLink ? LucideIcons.video : LucideIcons.map_pin,
+                  ),
+                  title: location,
+                  titleMaxLines: 2,
+                ),
               ],
             ),
-          ),
-          if (location is String && location.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionCard(
-              title: 'LOCATION',
-              child: SelectableText(
-                location,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 12.5,
-                  height: 1.55,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
           ],
-          if (description is String && description.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionCard(
-              title: 'NOTES',
+          const SectionHead('Who'),
+          ListGroup(
+            children: [
+              ListRow(
+                leading: Avatar(name),
+                title: name,
+                subtitle: [
+                  if (email.isNotEmpty) email,
+                  if (phone.isNotEmpty) phone,
+                ].join(' · '),
+              ),
+              ListRow(
+                leading: IconTile(LucideIcons.user_plus),
+                title: 'Create lead from this booking',
+                chevron: true,
+                onTap: _busy ? null : _createLead,
+              ),
+            ],
+          ),
+          if (phone.isNotEmpty || email.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ContactButtons(phone: phone, email: email),
+          ],
+          if (description.isNotEmpty) ...[
+            const SectionHead('Notes'),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: AppColors.border),
+              ),
               child: SelectableText(
                 description,
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 12.5,
-                  height: 1.6,
+                  fontSize: 14,
+                  height: 1.5,
                   fontFamily: 'Satoshi',
                 ),
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          SectionCard(
-            title: 'REFERENCE',
-            child: Column(
-              children: [
-                _KvRow('UID', '${booking['uid'] ?? '—'}'),
-                const _KvDivider(),
-                _KvRow('ID', '${_bookingId ?? booking['id'] ?? '—'}'),
-                if (createdAt != null) ...[
-                  const _KvDivider(),
-                  _KvRow('Created', Fmt.dateTime('$createdAt')),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              if (_status != 'accepted')
-                Expanded(
-                  child: _ActionChip.filled(
-                    label: 'ACCEPT',
-                    onTap: _busy ? null : () => _setStatus('accepted'),
-                  ),
-                ),
-              if (_status != 'accepted') const SizedBox(width: 8),
-              if (_status != 'rejected')
-                Expanded(
-                  child: _ActionChip.outline(
-                    label: 'REJECT',
-                    onTap: _busy ? null : () => _setStatus('rejected'),
-                  ),
-                ),
-              if (_status != 'rejected') const SizedBox(width: 8),
-              Expanded(
-                child: _ActionChip.outline(
-                  label: 'CREATE LEAD',
-                  onTap: _busy ? null : _createLead,
-                ),
-              ),
+          const SectionHead('Reference'),
+          KvCard(
+            rows: [
+              ('UID', '${booking['uid'] ?? '—'}'),
+              ('ID', '${_bookingId ?? booking['id'] ?? '—'}'),
+              if (createdAt != null) ('Created', Fmt.dateTime('$createdAt')),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusTag extends StatelessWidget {
-  const _StatusTag({required this.status});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.inputFillDark,
-        border: Border.all(color: AppColors.borderSoft),
-      ),
-      child: Text(
-        status.toUpperCase(),
-        style: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1,
-          fontFamily: 'Satoshi',
-        ),
-      ),
-    );
-  }
-}
-
-class _KvDivider extends StatelessWidget {
-  const _KvDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      height: 1,
-      color: AppColors.borderSoft,
-    );
-  }
-}
-
-class _KvRow extends StatelessWidget {
-  const _KvRow(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 78,
-          child: Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ),
-        Expanded(
-          child: SelectableText(
-            value,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionChip extends StatelessWidget {
-  const _ActionChip.filled({required this.label, this.onTap}) : _filled = true;
-
-  const _ActionChip.outline({required this.label, this.onTap})
-    : _filled = false;
-
-  final String label;
-  final VoidCallback? onTap;
-  final bool _filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: _filled ? AppColors.accent : Colors.transparent,
-          border: _filled
-              ? null
-              : Border.all(
-                  color: AppColors.accent.withValues(
-                    alpha: enabled ? 0.45 : 0.15,
-                  ),
-                ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: _filled
-                ? AppColors.background
-                : AppColors.accent.withValues(alpha: enabled ? 1 : 0.35),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-            fontFamily: 'Satoshi',
-          ),
-        ),
+        ],
       ),
     );
   }

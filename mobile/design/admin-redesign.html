@@ -1,0 +1,3596 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meteoric Admin — Redesign v1 (all screens)</title>
+    <style>
+      /* Fonts: same files the app ships (pubspec maps weight 400 → Satoshi-Medium). */
+      @font-face {
+        font-family: Satoshi;
+        src: url(../assets/fonts/Satoshi-Medium.ttf);
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: Satoshi;
+        src: url(../assets/fonts/Satoshi-Medium.ttf);
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: Satoshi;
+        src: url(../assets/fonts/Satoshi-Bold.ttf);
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: Satoshi;
+        src: url(../assets/fonts/Satoshi-Black.ttf);
+        font-weight: 900;
+      }
+      @font-face {
+        font-family: "Clash Display";
+        src: url(../assets/fonts/ClashDisplay-Regular.ttf);
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Clash Display";
+        src: url(../assets/fonts/ClashDisplay-Medium.ttf);
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Clash Display";
+        src: url(../assets/fonts/ClashDisplay-SemiBold.ttf);
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "Clash Display";
+        src: url(../assets/fonts/ClashDisplay-Bold.ttf);
+        font-weight: 700;
+      }
+
+      /* Tokens — names match AppPalette fields in lib/core/theme.dart, so phase 2 is a value swap. */
+      :root {
+        --background: #f4f5f7;
+        --card: #ffffff;
+        --cardRaised: #fafafb;
+        --overlay: #eef0f3;
+        --border: rgba(16, 24, 40, 0.08);
+        --borderSoft: rgba(16, 24, 40, 0.05);
+        --borderFaint: rgba(16, 24, 40, 0.03);
+        --text: #101423;
+        --textMuted: #5d6372;
+        --textFaint: #9ba1ad;
+        --accent: #37477c;
+        --accentSoft: rgba(55, 71, 124, 0.08);
+        --tint: #eef1f8;
+        --navyDeep: #232e52;
+        --onAccent: #ffffff;
+        --emerald: #0f9f6e;
+        --amber: #c27803;
+        --red: #d63b3b;
+        --sky: #2f6fdb;
+        --violet: #6e56cf;
+        --starGold: #b7791f;
+        --inputFill: #f1f2f5;
+        --pressedFill: rgba(16, 24, 40, 0.04);
+        --overlayScrim: rgba(10, 14, 28, 0.42);
+        --shimmerBase: #eceef1;
+        --shimmerHighlight: #f7f8fa;
+        --successTint: rgba(15, 159, 110, 0.1);
+        --errorTint: rgba(214, 59, 59, 0.1);
+        --infoTint: rgba(55, 71, 124, 0.1);
+        --amberTint: rgba(194, 120, 3, 0.11);
+        --skyTint: rgba(47, 111, 219, 0.1);
+        --violetTint: rgba(110, 86, 207, 0.1);
+        /* AppRadius / AppSpacing proposal */
+        --r-sm: 8px;
+        --r-md: 12px;
+        --r-lg: 16px;
+        --r-xl: 20px;
+        --r-sheet: 24px;
+        --shadow-card:
+          0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.05);
+        --shadow-float:
+          0 8px 24px rgba(16, 24, 40, 0.1), 0 2px 6px rgba(16, 24, 40, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: Satoshi, system-ui, sans-serif;
+        background: #e7e9ed;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+      .page-head {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 48px 32px 8px;
+      }
+      .page-head h1 {
+        font-family: "Clash Display";
+        font-weight: 600;
+        font-size: 40px;
+        letter-spacing: -0.01em;
+      }
+      .page-head p {
+        color: var(--textMuted);
+        font-size: 16px;
+        margin-top: 8px;
+        max-width: 820px;
+        line-height: 1.5;
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+        margin-top: 28px;
+      }
+      .legend .box {
+        background: #fff;
+        border-radius: 16px;
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+      }
+      .legend h3 {
+        font-size: 13px;
+        color: var(--textMuted);
+        font-weight: 700;
+        margin-bottom: 10px;
+        letter-spacing: 0.02em;
+      }
+      .legend li {
+        list-style: none;
+        font-size: 14px;
+        line-height: 1.55;
+        padding-left: 14px;
+        position: relative;
+      }
+      .legend li:before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 5px;
+        height: 5px;
+        border-radius: 9px;
+        background: var(--accent);
+      }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .sw {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--textMuted);
+      }
+      .sw i {
+        display: block;
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+      }
+      .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .toc a {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+        background: #fff;
+        border: 1px solid var(--border);
+        padding: 7px 12px;
+        border-radius: 99px;
+        text-decoration: none;
+      }
+      .coverage {
+        columns: 3 260px;
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .coverage div {
+        break-inside: avoid;
+        padding: 3px 0;
+        color: var(--textMuted);
+      }
+      .coverage b {
+        color: var(--emerald);
+        margin-right: 6px;
+      }
+
+      section.group {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 40px 32px 8px;
+      }
+      section.group > h2 {
+        font-family: "Clash Display";
+        font-weight: 600;
+        font-size: 28px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+      section.group > h2 small {
+        font-family: Satoshi;
+        font-size: 14px;
+        color: var(--textMuted);
+        font-weight: 500;
+      }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 36px 28px;
+        margin-top: 24px;
+        align-items: flex-start;
+      }
+      .frame {
+        width: 360px;
+      }
+      .frame .cap {
+        margin-top: 12px;
+      }
+      .frame .cap b {
+        font-size: 14px;
+        display: block;
+      }
+      .frame .cap code {
+        font-size: 11.5px;
+        color: var(--textMuted);
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .frame .cap ul {
+        margin-top: 6px;
+      }
+      .frame .cap li {
+        list-style: none;
+        font-size: 12.5px;
+        color: var(--textMuted);
+        line-height: 1.45;
+        padding-left: 14px;
+        position: relative;
+      }
+      .frame .cap li:before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: var(--emerald);
+        font-weight: 700;
+      }
+      .frame .cap li.alt:before {
+        content: "◆";
+        color: var(--violet);
+      }
+
+      /* ===== Device ===== */
+      .phone {
+        width: 360px;
+        height: 780px;
+        background: var(--background);
+        border-radius: 28px;
+        overflow: hidden;
+        position: relative;
+        box-shadow:
+          0 0 0 7px #111317,
+          0 0 0 8px #2a2d33,
+          0 24px 60px rgba(0, 0, 0, 0.22);
+        display: flex;
+        flex-direction: column;
+      }
+      .phone.tall {
+        height: auto;
+        min-height: 780px;
+      }
+      .sbar {
+        height: 30px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px 0 20px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .sbar .r {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .sbar svg {
+        width: 14px;
+        height: 14px;
+      }
+      .sbar.dark {
+        color: #fff;
+      }
+      .gnav {
+        height: 22px;
+        flex: none;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .gnav i {
+        width: 108px;
+        height: 4px;
+        border-radius: 9px;
+        background: #111;
+        opacity: 0.75;
+        display: block;
+      }
+      .screen {
+        flex: 1;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .scroll {
+        flex: 1;
+        overflow: hidden;
+        padding: 0 16px 16px;
+      }
+      .tall .scroll {
+        overflow: visible;
+      }
+
+      /* ===== Type ===== */
+      .disp {
+        font-family: "Clash Display";
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .h-title {
+        font-family: "Clash Display";
+        font-weight: 600;
+        font-size: 26px;
+        letter-spacing: -0.01em;
+      }
+      .h-sec {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .t-body {
+        font-size: 14px;
+      }
+      .t-sm {
+        font-size: 12.5px;
+      }
+      .t-xs {
+        font-size: 11.5px;
+      }
+      .muted {
+        color: var(--textMuted);
+      }
+      .faint {
+        color: var(--textFaint);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ===== App bars ===== */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px 12px;
+        flex: none;
+      }
+      .topbar .acts {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .ib {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        color: var(--text);
+        position: relative;
+      }
+      .ib svg {
+        width: 20px;
+        height: 20px;
+        stroke-width: 2;
+      }
+      .ib.filled {
+        background: var(--card);
+        border: 1px solid var(--border);
+      }
+      .ib .dot {
+        position: absolute;
+        top: 9px;
+        right: 10px;
+        width: 7px;
+        height: 7px;
+        border-radius: 9px;
+        background: var(--red);
+        box-shadow: 0 0 0 2px var(--background);
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--accent);
+        background: var(--tint);
+        flex: none;
+      }
+      .avatar.sm {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+      }
+      .avatar.lg {
+        width: 56px;
+        height: 56px;
+        font-size: 19px;
+      }
+      .subbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px 10px;
+        flex: none;
+      }
+      .subbar .ttl {
+        flex: 1;
+        font-weight: 700;
+        font-size: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* ===== Bottom nav ===== */
+      .bnav {
+        flex: none;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        display: flex;
+        padding: 8px 6px 4px;
+      }
+      .bnav a {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--textFaint);
+      }
+      .bnav a .ic {
+        width: 52px;
+        height: 30px;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+      }
+      .bnav a svg {
+        width: 20px;
+        height: 20px;
+        stroke-width: 2;
+      }
+      .bnav a.on {
+        color: var(--accent);
+      }
+      .bnav a.on .ic {
+        background: var(--accentSoft);
+      }
+
+      /* ===== Surfaces ===== */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--borderSoft);
+        border-radius: var(--r-xl);
+        box-shadow: var(--shadow-card);
+      }
+      .pad {
+        padding: 16px;
+      }
+      .stack > * + * {
+        margin-top: 12px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .between {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 22px 2px 10px;
+      }
+      .sec-head a {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .divider {
+        height: 1px;
+        background: var(--borderSoft);
+        margin: 0 16px;
+      }
+      .list .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+      .list .item + .item {
+        border-top: 1px solid var(--borderSoft);
+      }
+      .item .main {
+        flex: 1;
+        min-width: 0;
+      }
+      .item .t1 {
+        font-size: 14.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item .t2 {
+        font-size: 12.5px;
+        color: var(--textMuted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item .end {
+        text-align: right;
+        flex: none;
+      }
+      .item .chev {
+        color: var(--textFaint);
+        width: 16px;
+        height: 16px;
+      }
+      .ico-tile {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--tint);
+        color: var(--accent);
+      }
+      .ico-tile svg {
+        width: 18px;
+        height: 18px;
+        stroke-width: 2;
+      }
+
+      /* ===== Pills / chips ===== */
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 9px;
+        border-radius: 99px;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .pill:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 9px;
+        background: currentColor;
+      }
+      .pill.nodot:before {
+        display: none;
+      }
+      .p-sky {
+        color: var(--sky);
+        background: var(--skyTint);
+      }
+      .p-violet {
+        color: var(--violet);
+        background: var(--violetTint);
+      }
+      .p-amber {
+        color: var(--amber);
+        background: var(--amberTint);
+      }
+      .p-accent {
+        color: var(--accent);
+        background: var(--infoTint);
+      }
+      .p-emerald {
+        color: var(--emerald);
+        background: var(--successTint);
+      }
+      .p-red {
+        color: var(--red);
+        background: var(--errorTint);
+      }
+      .p-gray {
+        color: var(--textMuted);
+        background: var(--overlay);
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow: hidden;
+        padding: 0 16px 12px;
+        flex: none;
+      }
+      .chip {
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 99px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        color: var(--text);
+        flex: none;
+      }
+      .chip .c {
+        font-size: 11.5px;
+        color: var(--textFaint);
+      }
+      .chip.on {
+        background: var(--text);
+        color: #fff;
+        border-color: var(--text);
+      }
+      .chip.on .c {
+        color: rgba(255, 255, 255, 0.6);
+      }
+      .chip svg {
+        width: 15px;
+        height: 15px;
+      }
+      .score {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .score svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      /* ===== Inputs / buttons ===== */
+      .search {
+        margin: 0 16px 12px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        color: var(--textFaint);
+        font-size: 14px;
+        flex: none;
+      }
+      .search svg {
+        width: 18px;
+        height: 18px;
+      }
+      .field {
+        display: block;
+      }
+      .field .lbl {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--textMuted);
+        margin: 0 2px 6px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .field .in {
+        height: 48px;
+        border-radius: 14px;
+        background: var(--inputFill);
+        border: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        font-size: 15px;
+        gap: 10px;
+      }
+      .field .in.focus {
+        background: var(--card);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px var(--accentSoft);
+      }
+      .field .in.err {
+        background: var(--card);
+        border-color: var(--red);
+      }
+      .field .in.area {
+        height: auto;
+        min-height: 96px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        line-height: 1.45;
+      }
+      .field .in .ph {
+        color: var(--textFaint);
+      }
+      .field .in svg {
+        width: 18px;
+        height: 18px;
+        color: var(--textFaint);
+      }
+      .field .help {
+        font-size: 12px;
+        color: var(--textMuted);
+        margin: 6px 2px 0;
+      }
+      .field .help.err {
+        color: var(--red);
+      }
+      .btn {
+        height: 50px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+        width: 100%;
+      }
+      .btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .btn.primary {
+        background: var(--accent);
+        color: var(--onAccent);
+      }
+      .btn.dark {
+        background: var(--text);
+        color: #fff;
+      }
+      .btn.ghost {
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .btn.soft {
+        background: var(--accentSoft);
+        color: var(--accent);
+      }
+      .btn.danger {
+        background: var(--errorTint);
+        color: var(--red);
+      }
+      .btn.sm {
+        height: 38px;
+        font-size: 13.5px;
+        border-radius: 12px;
+        width: auto;
+        padding: 0 14px;
+      }
+      .btnrow {
+        display: flex;
+        gap: 10px;
+      }
+      .actionbar {
+        flex: none;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        padding: 12px 16px 10px;
+        display: flex;
+        gap: 10px;
+      }
+      .fab {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        height: 52px;
+        padding: 0 20px 0 16px;
+        border-radius: 18px;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+        box-shadow: var(--shadow-float);
+      }
+      .fab svg {
+        width: 20px;
+        height: 20px;
+      }
+      .seg {
+        display: flex;
+        background: var(--overlay);
+        border-radius: 12px;
+        padding: 3px;
+      }
+      .seg a {
+        flex: 1;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 7px 0;
+        border-radius: 9px;
+        color: var(--textMuted);
+      }
+      .seg a.on {
+        background: var(--card);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+      }
+      .toggle {
+        display: inline-block;
+        vertical-align: middle;
+        width: 44px;
+        height: 26px;
+        border-radius: 99px;
+        background: var(--overlay);
+        position: relative;
+        flex: none;
+      }
+      .toggle:after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 99px;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      }
+      .toggle.on {
+        background: var(--accent);
+      }
+      .toggle.on:after {
+        left: 21px;
+      }
+      .check {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        border: 1.5px solid var(--textFaint);
+        flex: none;
+        display: grid;
+        place-items: center;
+      }
+      .check.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .check svg {
+        width: 14px;
+        height: 14px;
+        stroke-width: 3;
+      }
+
+      /* ===== Overlays ===== */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--overlayScrim);
+        z-index: 5;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--card);
+        border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+        z-index: 6;
+        padding: 8px 16px 16px;
+      }
+      .grab {
+        width: 36px;
+        height: 4px;
+        border-radius: 9px;
+        background: var(--border);
+        margin: 2px auto 14px;
+      }
+      .dialog {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--card);
+        border-radius: 24px;
+        z-index: 6;
+        padding: 22px 20px 18px;
+      }
+      .menu {
+        position: absolute;
+        right: 12px;
+        top: 72px;
+        width: 210px;
+        background: var(--card);
+        border-radius: 16px;
+        box-shadow: var(--shadow-float);
+        z-index: 6;
+        padding: 6px;
+        border: 1px solid var(--borderSoft);
+      }
+      .menu .mi {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .menu .mi svg {
+        width: 18px;
+        height: 18px;
+        color: var(--textMuted);
+      }
+      .menu .mi.red,
+      .menu .mi.red svg {
+        color: var(--red);
+      }
+      .menu hr {
+        border: 0;
+        height: 1px;
+        background: var(--borderSoft);
+        margin: 4px 8px;
+      }
+      .toast {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 92px;
+        background: var(--text);
+        color: #fff;
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 7;
+        box-shadow: var(--shadow-float);
+      }
+      .toast svg {
+        width: 18px;
+        height: 18px;
+      }
+      .toast a {
+        margin-left: auto;
+        font-weight: 700;
+        color: #afc0ff;
+      }
+      .skel {
+        background: linear-gradient(
+          90deg,
+          var(--shimmerBase),
+          var(--shimmerHighlight),
+          var(--shimmerBase)
+        );
+        border-radius: 8px;
+      }
+
+      /* ===== Specific ===== */
+      .hero {
+        background: linear-gradient(
+          160deg,
+          var(--accent) 0%,
+          var(--navyDeep) 100%
+        );
+        color: #fff;
+        border-radius: var(--r-xl);
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+      }
+      .hero .lbl {
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.65);
+        font-weight: 500;
+      }
+      .hero .big {
+        font-family: "Clash Display";
+        font-weight: 600;
+        font-size: 36px;
+        letter-spacing: -0.01em;
+        margin-top: 2px;
+      }
+      .hero .sub {
+        display: flex;
+        gap: 16px;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .hero .sub div {
+        flex: 1;
+      }
+      .hero .sub b {
+        display: block;
+        font-size: 15px;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .hero .sub span {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.6);
+      }
+      .delta {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #b8f2d8;
+      }
+      .delta svg {
+        width: 13px;
+        height: 13px;
+      }
+      .qa {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .qa a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .qa .ci {
+        width: 54px;
+        height: 54px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1px solid var(--borderSoft);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        box-shadow: var(--shadow-card);
+      }
+      .qa .ci svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 2;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .kpi {
+        background: var(--card);
+        border: 1px solid var(--borderSoft);
+        border-radius: 16px;
+        padding: 12px;
+      }
+      .kpi .v {
+        font-family: "Clash Display";
+        font-weight: 600;
+        font-size: 22px;
+        margin-top: 4px;
+      }
+      .kpi .l {
+        font-size: 12px;
+        color: var(--textMuted);
+        font-weight: 500;
+      }
+      .kpi .s {
+        font-size: 11.5px;
+        color: var(--emerald);
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .pipe {
+        display: flex;
+        height: 10px;
+        border-radius: 99px;
+        overflow: hidden;
+        gap: 2px;
+        margin: 12px 0 14px;
+      }
+      .pipe i {
+        display: block;
+        height: 100%;
+      }
+      .pleg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+      }
+      .pleg div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .pleg i {
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        display: block;
+      }
+      .pleg b {
+        margin-left: auto;
+        font-weight: 700;
+      }
+      .today .item .ico-tile.red {
+        background: var(--errorTint);
+        color: var(--red);
+      }
+      .today .item .ico-tile.amber {
+        background: var(--amberTint);
+        color: var(--amber);
+      }
+      .today .item .ico-tile.violet {
+        background: var(--violetTint);
+        color: var(--violet);
+      }
+      .badge {
+        min-width: 20px;
+        height: 20px;
+        border-radius: 99px;
+        background: var(--red);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-grid;
+        place-items: center;
+        padding: 0 6px;
+      }
+      .steps {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 12px;
+      }
+      .steps .st {
+        flex: 1;
+        height: 6px;
+        border-radius: 9px;
+        background: var(--overlay);
+      }
+      .steps .st.done {
+        background: var(--accent);
+      }
+      .steps .st.cur {
+        background: linear-gradient(90deg, var(--accent), #8c9ad0);
+      }
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 12px 16px;
+        font-size: 14px;
+      }
+      .kv + .kv {
+        border-top: 1px solid var(--borderSoft);
+      }
+      .kv .k {
+        color: var(--textMuted);
+        flex: none;
+      }
+      .kv .v {
+        font-weight: 700;
+        text-align: right;
+      }
+      .tabs {
+        display: flex;
+        gap: 20px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        flex: none;
+      }
+      .tabs a {
+        padding: 10px 0 11px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--textFaint);
+        position: relative;
+      }
+      .tabs a.on {
+        color: var(--text);
+      }
+      .tabs a.on:after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--text);
+      }
+      .empty {
+        text-align: center;
+        padding: 36px 20px;
+      }
+      .empty .art {
+        width: 72px;
+        height: 72px;
+        border-radius: 24px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        display: grid;
+        place-items: center;
+        margin: 0 auto 16px;
+        color: var(--accent);
+        box-shadow: var(--shadow-card);
+      }
+      .empty .art svg {
+        width: 30px;
+        height: 30px;
+        stroke-width: 1.7;
+      }
+      .empty h4 {
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .empty p {
+        font-size: 14px;
+        color: var(--textMuted);
+        margin-top: 6px;
+        line-height: 1.45;
+      }
+      .sel-bar {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        background: var(--text);
+        color: #fff;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 8px 8px 16px;
+        z-index: 4;
+        box-shadow: var(--shadow-float);
+      }
+      .sel-bar .ib {
+        color: #fff;
+        width: 40px;
+      }
+      .sel-bar b {
+        flex: 1;
+        font-size: 14px;
+      }
+      .chart {
+        height: 64px;
+        margin-top: 12px;
+      }
+      .money {
+        font-family: "Clash Display";
+        font-weight: 600;
+      }
+    </style>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>Meteoric Admin — redesign v1</h1>
+      <p>
+        Every screen, sheet and dialog of the Flutter admin app, redrawn in one
+        light system. Same fonts (Satoshi + Clash Display), same navy brand
+        accent, same 5 tabs. Under each frame: the Dart file it maps to and the
+        problem from the current build it fixes.
+      </p>
+      <div class="legend">
+        <div class="box">
+          <h3>WHAT CHANGES ACROSS THE APP</h3>
+          <ul>
+            <li>
+              Home leads with <b>Today</b>: follow-ups due, overdue invoices,
+              pending bookings.
+            </li>
+            <li>
+              One create action per screen (FAB). Header <code>+</code> removed.
+            </li>
+            <li>Pull-to-refresh replaces header refresh icons.</li>
+            <li>Import / export move into a <code>⋯</code> menu.</li>
+            <li>
+              Filters are scrollable chips with counts. No truncated "SOURCE
+              Al".
+            </li>
+            <li>
+              Detail screens: sticky next-step button at the bottom, Delete in
+              <code>⋯</code>.
+            </li>
+            <li>Every list has a designed empty, loading and error state.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>TOKENS (AppPalette.light, proposed values)</h3>
+          <div class="swatches" id="swatches"></div>
+          <h3 style="margin-top: 14px">TYPE</h3>
+          <div class="t-sm" style="line-height: 1.6">
+            <span class="disp" style="font-size: 22px">Clash Display 600</span>
+            — titles, money<br /><b>Satoshi 700</b> — labels, row titles ·
+            Satoshi 500 — body
+          </div>
+        </div>
+        <div class="box">
+          <h3>RADIUS · SPACING · MOTION</h3>
+          <ul>
+            <li>Cards 20 · inputs/buttons 14 · chips pill · sheets 24</li>
+            <li>Screen padding 16 · card padding 16 · gaps 8/12</li>
+            <li>
+              Cards: 1px hairline + soft two-layer shadow (1px + 24px blur, 5%
+              each). Stronger shadow only on floating things (FAB, menu, toast).
+            </li>
+            <li>
+              Nav, pages, dialogs keep AppMotion 120–220ms. Small moving parts
+              use a light spring — see Motion.
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="toc" id="toc"></div>
+      <details style="margin-top: 20px">
+        <summary style="cursor: pointer; font-weight: 700; font-size: 14px">
+          Coverage checklist — every screen / modal file in lib/
+        </summary>
+        <div class="coverage" id="coverage"></div>
+      </details>
+    </header>
+
+    <main id="root"></main>
+
+    <script>
+      /* ================= helpers ================= */
+      const I = (n, s = "") => `<i data-lucide="${n}" ${s}></i>`;
+      const SB = (dark) =>
+        `<div class="sbar ${dark ? "dark" : ""}"><span>9:41</span><span class="r">${I("signal")}${I("wifi")}${I("battery-full")}</span></div>`;
+      const GN = () => `<div class="gnav"><i></i></div>`;
+      const TABS = [
+        ["home", "house", "Home"],
+        ["leads", "users", "Leads"],
+        ["proposals", "file-text", "Proposals"],
+        ["invoices", "receipt", "Invoices"],
+        ["more", "layout-grid", "More"],
+      ];
+      const NAV = (on) =>
+        `<nav class="bnav">${TABS.map(([k, ic, l]) => `<a class="${k === on ? "on" : ""}"><span class="ic">${I(ic)}</span>${l}</a>`).join("")}</nav>`;
+      // status → [label, colour class]. Mirrors lib/core/constants.dart Status maps.
+      const ST = {
+        inquiry: ["Inquiry", "sky"],
+        discovery: ["Discovery", "violet"],
+        proposal: ["Proposal", "amber"],
+        in_progress: ["In Progress", "accent"],
+        completed: ["Completed", "emerald"],
+        lost: ["Lost", "red"],
+        active: ["Active", "emerald"],
+        inactive: ["Inactive", "gray"],
+        draft: ["Draft", "gray"],
+        sent: ["Sent", "sky"],
+        viewed: ["Viewed", "violet"],
+        accepted: ["Accepted", "emerald"],
+        rejected: ["Rejected", "red"],
+        paid: ["Paid", "emerald"],
+        overdue: ["Overdue", "red"],
+        cancelled: ["Cancelled", "gray"],
+        planning: ["Planning", "gray"],
+        review: ["Review", "violet"],
+        on_hold: ["On Hold", "amber"],
+        pending: ["Pending", "amber"],
+        approved: ["Approved", "emerald"],
+        running: ["Running", "sky"],
+      };
+      const P = (k) => {
+        const [l, c] = ST[k];
+        return `<span class="pill p-${c}">${l}</span>`;
+      };
+      const SCORE = {
+        hot: ["Hot", "red", "flame"],
+        warm: ["Warm", "amber", "sun"],
+        cold: ["Cold", "sky", "snowflake"],
+      };
+      const SC = (k) => {
+        const [l, c, ic] = SCORE[k];
+        return `<span class="score" style="color:var(--${c})">${I(ic)}${l}</span>`;
+      };
+      const ini = (n) =>
+        n
+          .split(" ")
+          .map((w) => w[0])
+          .slice(0, 2)
+          .join("");
+      const AV = (n, cls = "") =>
+        `<span class="avatar ${cls}">${ini(n)}</span>`;
+      const TOP = (title, acts = "") =>
+        `<div class="topbar"><div class="h-title">${title}</div><div class="acts">${acts}</div></div>`;
+      const SUB = (title, acts = "", back = "arrow-left") =>
+        `<div class="subbar"><span class="ib">${I(back)}</span><span class="ttl">${title}</span>${acts}</div>`;
+      const IB = (n, extra = "") => `<span class="ib">${I(n)}${extra}</span>`;
+      const SEARCH = (ph) =>
+        `<div class="search">${I("search")}<span>${ph}</span></div>`;
+      const CHIPS = (arr) =>
+        `<div class="chips">${arr.map((c) => (typeof c === "string" ? `<span class="chip">${c}</span>` : `<span class="chip ${c.on ? "on" : ""}">${c.ic ? I(c.ic) : ""}${c.l}${c.c != null ? `<span class="c">${c.c}</span>` : ""}</span>`)).join("")}</div>`;
+      const FIELD = (lbl, val, o = {}) =>
+        `<label class="field"><div class="lbl"><span>${lbl}</span>${o.right || ""}</div><div class="in ${o.cls || ""}">${o.icon ? I(o.icon) : ""}${val ? `<span>${val}</span>` : `<span class="ph">${o.ph || ""}</span>`}${o.trail ? `<span style="margin-left:auto">${I(o.trail)}</span>` : ""}</div>${o.help ? `<div class="help ${o.cls === "err" ? "err" : ""}">${o.help}</div>` : ""}</label>`;
+      const ITEM = (lead, t1, t2, end = "", chev = false) =>
+        `<div class="item">${lead}<div class="main"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${end ? `<div class="end">${end}</div>` : ""}${chev ? I("chevron-right", 'class="chev"') : ""}</div>`;
+      const TILE = (ic, cls = "") =>
+        `<span class="ico-tile ${cls}">${I(ic)}</span>`;
+      const SEC = (t, link = "") =>
+        `<div class="sec-head"><span class="h-sec">${t}</span>${link ? `<a>${link}</a>` : ""}</div>`;
+      const KV = (rows) =>
+        `<div class="card">${rows.map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}</div>`;
+
+      /** One device frame. o: {nav, tall, dark, overlay, noScroll} */
+      function phone(inner, o = {}) {
+        return `<div class="phone ${o.tall ? "tall" : ""}" style="${o.bg ? `background:${o.bg}` : ""}">${SB(o.dark)}<div class="screen">${inner}${o.overlay || ""}</div>${o.nav ? NAV(o.nav) : ""}${GN()}</div>`;
+      }
+      const S = []; // sections: {id,title,sub,frames:[{name,file,fixes,html}]}
+      function section(id, title, sub) {
+        const s = { id, title, sub, frames: [] };
+        S.push(s);
+        return s;
+      }
+    </script>
+
+    <script>
+      /* ================= HOME ================= */
+      {
+        const s = section(
+          "home",
+          "Home",
+          "dashboard_screen · notifications · global search",
+        );
+
+        s.frames.push({
+          name: "Dashboard — with data",
+          file: "features/dashboard/dashboard_screen.dart",
+          fixes: [
+            "Greeting uses profile name, not the email local-part",
+            "NEW: Today block first — follow-ups due, overdue invoices, pending bookings (needs a small query, no new table)",
+            "Revenue card: one number, one delta, one clean chart (current chart repeats $1 $1 $2 $2 and Jul Jul Jul)",
+            'Stat tiles rebuilt — current ones show "BOTTOM OVERFLOWED BY 2.0 PIXELS"',
+            "5 pipeline bars + gauge → one stacked bar",
+            '3 "Recent" cards → one activity feed',
+          ],
+          html: phone(
+            `
+  <div class="topbar"><div><div class="t-sm muted">Friday, 4 Dec</div><div class="h-title" style="font-size:21px;white-space:nowrap">Good evening, Prashant</div></div>
+   <div class="acts">${IB("search")}${IB("bell", '<span class="dot"></span>')}</div></div>
+  <div class="scroll" style="overflow:visible">
+   <div class="hero">
+    <div class="between"><span class="lbl">Collected this month</span><span class="delta">${I("trending-up")}18%</span></div>
+    <div class="big num">₹2,48,500</div>
+    <svg class="chart" style="height:48px" viewBox="0 0 300 64" preserveAspectRatio="none" width="100%"><defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path d="M0 52 C30 48 45 40 70 42 S110 30 140 34 S190 18 215 22 S265 8 300 6 L300 64 L0 64Z" fill="url(#g1)"/><path d="M0 52 C30 48 45 40 70 42 S110 30 140 34 S190 18 215 22 S265 8 300 6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+    <div class="sub"><div><span>Outstanding</span><b class="num">₹86,000</b></div><div><span>Overdue</span><b class="num" style="color:#FFB4B4">₹24,000</b></div><div><span>Won leads</span><b class="num">3</b></div></div>
+   </div>
+   <div class="qa">
+    <a><span class="ci">${I("user-plus")}</span>Lead</a><a><span class="ci">${I("file-plus-2")}</span>Proposal</a><a><span class="ci">${I("receipt")}</span>Invoice</a><a><span class="ci">${I("scan-search")}</span>Find leads</a>
+   </div>
+   ${SEC('Today <span class="badge" style="margin-left:6px">4</span>', "See all")}
+   <div class="card list today">
+    ${ITEM(TILE("phone-call", "amber"), "Follow up · Aarav Mehta", "Bloom Studio · due 11:30 AM", `<span class="btn sm soft">Call</span>`)}
+    ${ITEM(TILE("alert-circle", "red"), "INV-0042 overdue 6 days", "Northwind Foods · ₹24,000", `<span class="btn sm soft">Resend</span>`)}
+    ${ITEM(TILE("calendar-clock", "violet"), "2 bookings to accept", "Discovery call · Sat 10:00 AM", "", true)}
+   </div>
+  </div>`,
+            { nav: "home" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Dashboard — scrolled",
+          file: "features/dashboard/dashboard_screen.dart",
+          fixes: [
+            "KPI tiles fixed height, no overflow, change vs last period under each",
+            "Pipeline readable in one glance: stacked bar + legend with counts",
+            "NEW: Week / Month / Year switch on the overview",
+            'Recent leads / clients / invoices merged into one "Activity" feed',
+          ],
+          html: phone(
+            `
+  <div class="topbar" style="padding-bottom:6px"><div class="h-sec">Overview</div><div class="seg" style="width:180px"><a>Week</a><a class="on">Month</a><a>Year</a></div></div>
+  <div class="scroll">
+   <div class="kpis">
+    <div class="kpi"><div class="l">Leads</div><div class="v num">48</div><div class="s">+12</div></div>
+    <div class="kpi"><div class="l">Clients</div><div class="v num">14</div><div class="s">+2</div></div>
+    <div class="kpi"><div class="l">Projects</div><div class="v num">6</div><div class="s" style="color:var(--textMuted)">4 active</div></div>
+   </div>
+   ${SEC("Lead pipeline", "48 leads · 19% won")}
+   <div class="card pad">
+    <div class="between"><span class="disp num" style="font-size:22px">48</span><span class="t-sm muted">Inquiry → Completed</span></div>
+    <div class="pipe"><i style="flex:14;background:var(--sky)"></i><i style="flex:10;background:var(--violet)"></i><i style="flex:8;background:var(--amber)"></i><i style="flex:5;background:var(--accent)"></i><i style="flex:9;background:var(--emerald)"></i><i style="flex:2;background:var(--red)"></i></div>
+    <div class="pleg">
+     <div><i style="background:var(--sky)"></i>Inquiry<b>14</b></div><div><i style="background:var(--violet)"></i>Discovery<b>10</b></div>
+     <div><i style="background:var(--amber)"></i>Proposal<b>8</b></div><div><i style="background:var(--accent)"></i>In Progress<b>5</b></div>
+     <div><i style="background:var(--emerald)"></i>Completed<b>9</b></div><div><i style="background:var(--red)"></i>Lost<b>2</b></div>
+    </div>
+   </div>
+   ${SEC("Activity", "View all")}
+   <div class="card list">
+    ${ITEM(AV("Riya Kapoor", "sm"), "Riya Kapoor", "New lead · Website · 12m ago", P("inquiry"))}
+    ${ITEM(TILE("receipt"), "INV-0045 paid", "Lumen Labs · ₹60,000 · 1h ago", P("paid"))}
+    ${ITEM(TILE("file-text"), "Proposal viewed", "Bloom Studio · 3h ago", P("viewed"))}
+    ${ITEM(TILE("building-2"), "New client", "Northwind Foods · yesterday", P("active"))}
+   </div>
+  </div>`,
+            { nav: "home" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Dashboard — empty (what you see today)",
+          file: "features/dashboard/dashboard_screen.dart",
+          fixes: [
+            'Zero data → a 3-step "Get started" card instead of 4 tall "Nothing yet" cards',
+            "Hero still shows ₹0 cleanly, no broken empty chart",
+          ],
+          html: phone(
+            `
+  <div class="topbar"><div><div class="t-sm muted">Friday, 4 Dec</div><div class="h-title" style="font-size:21px;white-space:nowrap">Good evening, Prashant</div></div>
+   <div class="acts">${IB("search")}${IB("bell")}</div></div>
+  <div class="scroll">
+   <div class="hero"><span class="lbl">Collected this month</span><div class="big num">₹0</div>
+    <div class="sub"><div><span>Outstanding</span><b>₹0</b></div><div><span>Overdue</span><b>₹0</b></div><div><span>Won leads</span><b>0</b></div></div></div>
+   ${SEC("Get started", "1 of 3")}
+   <div class="card list">
+    ${ITEM(`<span class="check on">${I("check")}</span>`, '<s class="faint">Set up your account</s>', "Done", "")}
+    ${ITEM(`<span class="check"></span>`, "Find your first leads", "Search businesses by city and type", "", true)}
+    ${ITEM(`<span class="check"></span>`, "Add a bank account", "Shown on invoices for payment", "", true)}
+   </div>
+   ${SEC("Today")}
+   <div class="card pad row"><span class="ico-tile" style="background:var(--successTint);color:var(--emerald)">${I("check-check")}</span><div><div class="t1" style="font-weight:700">All clear</div><div class="t-sm muted">No follow-ups, invoices or bookings due.</div></div></div>
+  </div>`,
+            { nav: "home" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Notifications",
+          file: "features/notifications/notifications_screen.dart",
+          fixes: [
+            "Unread rows marked with a dot + tinted background, icon per type",
+            "Mark all read as a text action, refresh by pull",
+          ],
+          html: phone(`
+  ${SUB("Notifications", `<a class="t-sm" style="font-weight:700;color:var(--accent);padding-right:8px">Mark all read</a>`)}
+  <div class="scroll">
+   <div class="t-xs faint" style="font-weight:700;margin:6px 4px 8px">TODAY</div>
+   <div class="card list">
+    ${ITEM(TILE("user-plus"), "New lead: Riya Kapoor", "Website form · 12m", `<i style="display:block;width:8px;height:8px;border-radius:9px;background:var(--accent)"></i>`)}
+    ${ITEM(TILE("badge-indian-rupee"), "Payment received ₹60,000", "INV-0045 · Lumen Labs · 1h", `<i style="display:block;width:8px;height:8px;border-radius:9px;background:var(--accent)"></i>`)}
+    ${ITEM(TILE("calendar-plus"), "New booking request", "Discovery call · Sat 10:00 · 3h")}
+   </div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">YESTERDAY</div>
+   <div class="card list">
+    ${ITEM(TILE("eye"), "Proposal viewed", "Bloom Studio · 9:12 PM")}
+    ${ITEM(TILE("star"), "New review pending", "5★ from Kabir S. · 4:40 PM")}
+    ${ITEM(TILE("scan-search"), "Lead search finished", "Cafés in Pune · 18 found · 2:05 PM")}
+   </div>
+  </div>`),
+        });
+
+        s.frames.push({
+          name: "Global search",
+          file: "features/search/global_search_screen.dart",
+          fixes: [
+            "One search for everything; the duplicate search bar on More is removed",
+            "Results grouped by type with type filter chips",
+          ],
+          html: phone(`
+  <div class="subbar">${IB("arrow-left")}<div class="field" style="flex:1"><div class="in focus" style="height:44px">${I("search")}<span>bloom</span><span style="margin-left:auto">${I("x")}</span></div></div></div>
+  ${CHIPS([
+    { l: "All", on: 1, c: 5 },
+    { l: "Leads", c: 2 },
+    { l: "Clients", c: 1 },
+    { l: "Proposals", c: 1 },
+    { l: "Invoices", c: 1 },
+  ])}
+  <div class="scroll">
+   <div class="t-xs faint" style="font-weight:700;margin:4px 4px 8px">LEADS</div>
+   <div class="card list">${ITEM(AV("Aarav Mehta", "sm"), "Aarav Mehta", "<b>Bloom</b> Studio · aarav@bloom.studio", P("proposal"))}${ITEM(AV("Bloom Florist", "sm"), "<b>Bloom</b> Florist", "Ahmedabad · Website", P("inquiry"))}</div>
+   <div class="t-xs faint" style="font-weight:700;margin:16px 4px 8px">CLIENTS</div>
+   <div class="card list">${ITEM(TILE("building-2"), "<b>Bloom</b> Studio", "3 projects · since Aug", P("active"))}</div>
+   <div class="t-xs faint" style="font-weight:700;margin:16px 4px 8px">PROPOSALS · INVOICES</div>
+   <div class="card list">${ITEM(TILE("file-text"), "Website redesign — <b>Bloom</b>", "₹1,20,000", P("viewed"))}${ITEM(TILE("receipt"), "INV-0039 · <b>Bloom</b> Studio", "₹40,000 · due 12 Dec", P("sent"))}</div>
+  </div>`),
+        });
+
+        s.frames.push({
+          name: "Quick create sheet (from Home)",
+          file: "features/home/home_shell.dart",
+          fixes: [
+            "NEW: one place to create anything, opened from Home quick actions",
+          ],
+          html: phone(
+            `<div class="scroll" style="opacity:.5;padding-top:60px"><div class="hero" style="height:200px"></div></div>`,
+            {
+              nav: "home",
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="h-sec" style="margin:0 4px 12px">Create</div>
+   <div class="card list" style="border:0;box-shadow:none">
+    ${ITEM(TILE("user-plus"), "Lead", "Add a person or business manually", "", true)}
+    ${ITEM(TILE("file-plus-2"), "Proposal", "Scope, pricing and timeline for a lead", "", true)}
+    ${ITEM(TILE("receipt"), "Invoice", "Bill a client, share a pay link", "", true)}
+    ${ITEM(TILE("building-2"), "Client", "", "", true)}
+    ${ITEM(TILE("folder-plus"), "Project", "", "", true)}
+    ${ITEM(TILE("mail"), "Email", "", "", true)}
+   </div></div>`,
+            },
+          ),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= LEADS ================= */
+      {
+        const s = section(
+          "leads",
+          "Leads",
+          "leads list · detail · form · lead search · filter sheet · bulk actions",
+        );
+        const leadRows = [
+          ["Aarav Mehta", "Bloom Studio · Website", "proposal", "hot", "₹1.2L"],
+          ["Riya Kapoor", "Kapoor Dental · Website", "inquiry", "warm", "12m"],
+          ["Nikhil Rao", "Rao Motors · Cal.com", "discovery", "hot", "2h"],
+          ["Sana Qureshi", "Qureshi Bakes · WhatsApp", "inquiry", "cold", "1d"],
+          ["Dev Patel", "Patel Realty · Manual", "in_progress", "warm", "₹85K"],
+          ["Meera Iyer", "Iyer Yoga · Website", "completed", "warm", "₹40K"],
+          ["Kabir Singh", "Urban Fit · CSV", "lost", "cold", "5d"],
+        ];
+        const leadList = (sel = false) =>
+          `<div class="card list">${leadRows
+            .map(([n, sub, st, sc, end], i) =>
+              ITEM(
+                sel
+                  ? `<span class="check ${i < 2 ? "on" : ""}">${i < 2 ? I("check") : ""}</span>`
+                  : AV(n, "sm"),
+                `${n}`,
+                sub,
+                `<div>${P(st)}</div><div class="t-xs muted" style="margin-top:4px">${SC(sc)}</div>`,
+              ),
+            )
+            .join("")}</div>`;
+
+        s.frames.push({
+          name: "Leads list",
+          file: "features/leads/leads_screen.dart",
+          fixes: [
+            "Header: title + count + sort + ⋯ (was 4 unlabelled icons: import, export, +, refresh)",
+            "One create button (FAB) — header + removed",
+            "Status filters are chips with counts, scroll sideways; Score/Source live in the filter sheet",
+            "Each row: who, where from, stage, temperature — readable without opening",
+          ],
+          html: phone(
+            `
+  ${TOP('Leads <span class="t-sm muted" style="font-family:Satoshi;font-weight:700">48</span>', IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  ${SEARCH("Search name, email, company")}
+  ${CHIPS([
+    { l: "Filters", ic: "sliders-horizontal" },
+    { l: "All", on: 1, c: 48 },
+    { l: "Inquiry", c: 14 },
+    { l: "Discovery", c: 10 },
+    { l: "Proposal", c: 8 },
+  ])}
+  <div class="scroll">${leadList()}</div>
+  <div class="fab">${I("plus")}New lead</div>`,
+            { nav: "leads" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Leads — ⋯ menu",
+          file: "features/leads/leads_screen.dart",
+          fixes: [
+            "Import CSV, Export CSV and Select live here with text labels",
+            "Refresh = pull down on the list",
+          ],
+          html: phone(
+            `
+  ${TOP('Leads <span class="t-sm muted" style="font-family:Satoshi;font-weight:700">48</span>', IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  ${SEARCH("Search name, email, company")}
+  ${CHIPS([
+    { l: "Filters", ic: "sliders-horizontal" },
+    { l: "All", on: 1, c: 48 },
+    { l: "Inquiry", c: 14 },
+    { l: "Discovery", c: 10 },
+  ])}
+  <div class="scroll">${leadList()}</div>`,
+            {
+              nav: "leads",
+              overlay: `<div class="scrim" style="background:rgba(10,14,28,.08)"></div><div class="menu" style="top:46px">
+   <div class="mi">${I("list-checks")}Select</div><div class="mi">${I("file-up")}Import CSV</div><div class="mi">${I("file-down")}Export CSV</div><hr><div class="mi">${I("scan-search")}Find new leads</div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Leads — select mode + bulk bar",
+          file: "shared/widgets/bulk_actions_bar.dart",
+          fixes: [
+            "Bulk bar floats above the list, actions have icons + counts",
+            "Long-press a row to enter select mode",
+          ],
+          html: phone(
+            `
+  <div class="subbar">${IB("x")}<span class="ttl">2 selected</span><a class="t-sm" style="font-weight:700;color:var(--accent);padding-right:8px">Select all</a></div>
+  ${CHIPS([
+    { l: "All", on: 1, c: 48 },
+    { l: "Inquiry", c: 14 },
+    { l: "Discovery", c: 10 },
+    { l: "Proposal", c: 8 },
+  ])}
+  <div class="scroll">${leadList(true)}</div>
+  <div class="sel-bar"><b>2 leads</b><span class="ib">${I("arrow-right-left")}</span><span class="ib">${I("file-down")}</span><span class="ib" style="color:#FFB4B4">${I("trash-2")}</span></div>`,
+            { nav: "leads" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Filter + sort sheet",
+          file: "shared/widgets/filter_bar.dart (_FilterSheet)",
+          fixes: [
+            'All filters in one sheet with full labels (no "SOURCE Al" truncation)',
+            "Live result count on the apply button",
+          ],
+          html: phone(
+            `<div class="scroll" style="opacity:.4;padding-top:110px">${leadList()}</div>`,
+            {
+              nav: "leads",
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+  <div class="between" style="margin:0 2px 14px"><span class="h-sec" style="font-size:17px">Filter leads</span><a class="t-sm" style="font-weight:700;color:var(--accent)">Reset</a></div>
+  <div class="t-sm muted" style="font-weight:700;margin:0 2px 8px">Status</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">${["Inquiry", "Discovery", "Proposal", "In Progress", "Completed", "Lost"].map((l, i) => `<span class="chip ${i < 2 ? "on" : ""}">${l}</span>`).join("")}</div>
+  <div class="t-sm muted" style="font-weight:700;margin:16px 2px 8px">Score</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip on">Hot</span><span class="chip">Warm</span><span class="chip">Cold</span><span class="chip">Unscored</span></div>
+  <div class="t-sm muted" style="font-weight:700;margin:16px 2px 8px">Source</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip">Website</span><span class="chip">Cal.com</span><span class="chip">WhatsApp</span><span class="chip">Manual</span><span class="chip">CSV</span><span class="chip">Other</span></div>
+  <div class="t-sm muted" style="font-weight:700;margin:16px 2px 8px">Sort</div>
+  <div class="seg"><a class="on">Newest</a><a>Oldest</a><a>Name A–Z</a></div>
+  <div class="btn primary" style="margin-top:18px">Show 9 leads</div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Leads — empty",
+          file: "features/leads/leads_screen.dart",
+          fixes: [
+            "Empty state gives two ways forward: add one, or find leads by city",
+          ],
+          html: phone(
+            `
+  ${TOP("Leads", IB("ellipsis-vertical"))}
+  ${SEARCH("Search name, email, company")}
+  <div class="scroll"><div class="empty" style="padding-top:70px"><div class="art">${I("users")}</div><h4>No leads yet</h4><p>Add a lead yourself, or search businesses by city and type.</p>
+   <div style="display:flex;flex-direction:column;gap:10px;margin-top:22px"><div class="btn primary">${I("scan-search")}Find leads</div><div class="btn ghost">${I("plus")}Add manually</div><div class="btn ghost">${I("file-up")}Import CSV</div></div></div></div>`,
+            { nav: "leads" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Leads — loading / no match / error",
+          file: "shared/widgets/skeleton.dart · error_views.dart",
+          fixes: [
+            "Skeleton rows match the real row shape",
+            'No-match state offers "Clear filters"; error state offers Retry',
+          ],
+          html: phone(
+            `
+  ${TOP("Leads", IB("ellipsis-vertical"))}
+  ${SEARCH("Search name, email, company")}
+  <div class="scroll">
+   <div class="card list">${[1, 2, 3].map(() => `<div class="item"><span class="avatar sm skel"></span><div class="main"><div class="skel" style="height:12px;width:60%"></div><div class="skel" style="height:10px;width:40%;margin-top:8px"></div></div><div class="skel" style="height:20px;width:64px;border-radius:99px"></div></div>`).join("")}</div>
+   <div class="card pad" style="margin-top:14px;text-align:center"><div class="h-sec">No leads match</div><div class="t-sm muted" style="margin:4px 0 12px">“Hot” + “WhatsApp” returns nothing.</div><span class="btn sm ghost" style="display:inline-flex">Clear filters</span></div>
+   <div class="card pad row" style="margin-top:14px;background:var(--errorTint);border-color:transparent"><span class="ico-tile" style="background:#fff;color:var(--red)">${I("wifi-off")}</span><div style="flex:1"><div style="font-weight:700">Couldn’t load leads</div><div class="t-sm muted">Check your connection.</div></div><span class="btn sm ghost">Retry</span></div>
+  </div>`,
+            { nav: "leads" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Lead detail",
+          file: "features/leads/lead_detail_screen.dart",
+          fixes: [
+            "Header: who + stage + temperature at a glance",
+            "Call / Email / WhatsApp as one-tap buttons",
+            "Pipeline progress bar shows where the lead is",
+            'Sticky bottom: the next step ("Move to Discovery"); Edit/Delete in ⋯',
+          ],
+          html: phone(`
+  ${SUB("", IB("pencil") + IB("ellipsis-vertical"))}
+  <div class="scroll">
+   <div class="row" style="margin:2px 2px 0">${AV("Nikhil Rao", "lg")}<div><div class="disp" style="font-size:22px">Nikhil Rao</div><div class="t-sm muted">Rao Motors · via Cal.com · 2h ago</div><div class="row" style="gap:8px;margin-top:6px">${P("inquiry")}${SC("hot")}</div></div></div>
+   <div class="btnrow" style="margin-top:16px"><span class="btn soft">${I("phone")}Call</span><span class="btn soft">${I("mail")}Email</span><span class="btn soft">${I("message-circle")}WhatsApp</span></div>
+   <div class="card pad" style="margin-top:14px"><div class="between"><span class="t-sm" style="font-weight:700">Inquiry</span><span class="t-xs muted">1 of 5 · Inquiry → Completed</span></div>
+    <div class="steps"><span class="st cur"></span><span class="st"></span><span class="st"></span><span class="st"></span><span class="st"></span></div></div>
+   <div class="card pad" style="margin-top:12px;background:var(--tint);border-color:transparent"><div class="row" style="gap:8px"><span style="color:var(--accent)">${I("sparkles", 'style="width:16px;height:16px"')}</span><b class="t-sm">AI score 82 · Hot</b></div><div class="t-sm" style="margin-top:6px;line-height:1.45;color:var(--textMuted)">Dealer with outdated site and no booking flow. Fits a website + booking build.</div></div>
+   ${SEC("Follow-up")}
+   <div class="card list">${ITEM(TILE("alarm-clock", "amber"), "Today, 11:30 AM IST", "“Share 2 dealer site references”", P("pending"))}</div>
+   ${SEC("Details")}
+   ${KV([
+     ["Email", "nikhil@raomotors.in"],
+     ["Phone", "+91 98250 41xx"],
+     ["Company", "Rao Motors"],
+     ["Services", "Website, Booking"],
+     ["Budget", "₹1,00,000"],
+   ])}
+  </div>
+  <div class="actionbar"><span class="btn primary">Move to Discovery${I("arrow-right")}</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Lead detail — ⋯ menu + status sheet",
+          file: "shared/widgets/status_flow.dart",
+          fixes: [
+            "Status change shows only legal next steps (from StatusFlow.leads)",
+            "Destructive step (Lost) is red and asks for confirm",
+            "Convert to client + Delete moved off the main screen into ⋯",
+          ],
+          html: phone(
+            `${SUB("", IB("pencil") + IB("ellipsis-vertical"))}<div class="scroll" style="opacity:.35"><div class="row">${AV("Nikhil Rao", "lg")}<div class="disp" style="font-size:22px">Nikhil Rao</div></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+  <div class="h-sec" style="font-size:17px;margin:0 2px 4px">Move lead</div><div class="t-sm muted" style="margin:0 2px 14px">Now: Inquiry</div>
+  <div class="card list" style="box-shadow:none">
+   ${ITEM(`<span class="ico-tile" style="background:var(--violetTint);color:var(--violet)">${I("compass")}</span>`, "Discovery", "Next step in the pipeline", "", true)}
+   ${ITEM(`<span class="ico-tile" style="background:var(--errorTint);color:var(--red)">${I("x-circle")}</span>`, '<span style="color:var(--red)">Mark as lost</span>', "Asks to confirm", "", true)}
+  </div>
+  <div class="t-sm muted" style="font-weight:700;margin:18px 2px 8px">More</div>
+  <div class="card list" style="box-shadow:none">
+   ${ITEM(TILE("building-2"), "Convert to client", "", "", true)}
+   ${ITEM(TILE("file-plus-2"), "Create proposal", "", "", true)}
+   ${ITEM(`<span class="ico-tile" style="background:var(--errorTint);color:var(--red)">${I("trash-2")}</span>`, '<span style="color:var(--red)">Delete lead</span>', "")}
+  </div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Add / edit lead (form)",
+          file: "features/leads/lead_form_screen.dart",
+          fixes: [
+            "Labels above fields, grouped into Contact · Deal · Follow-up",
+            "Source as chips instead of a dropdown",
+            "Save sits in a sticky bar, always reachable",
+          ],
+          html: phone(`
+  ${SUB("New lead", "", "x")}
+  <div class="scroll stack">
+   <div class="t-xs faint" style="font-weight:700;margin:2px 2px -2px">CONTACT</div>
+   ${FIELD("Name", "Riya Kapoor", { cls: "focus" })}
+   ${FIELD("Email", "", { ph: "name@company.com" })}
+   ${FIELD("Phone", "", { ph: "+91" })}
+   ${FIELD("Company", "Kapoor Dental")}
+   <div class="t-xs faint" style="font-weight:700;margin:18px 2px -2px">DEAL</div>
+   <div class="field"><div class="lbl">Source</div><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip on">Website</span><span class="chip">Cal.com</span><span class="chip">WhatsApp</span><span class="chip">Manual</span><span class="chip">Other</span></div></div>
+   ${FIELD("Services", "", { ph: "Website, SEO, App…" })}
+  </div>
+  <div class="actionbar"><span class="btn primary">Add lead</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Form — follow-up + date picker",
+          file: "features/leads/lead_form_screen.dart (showDatePicker)",
+          fixes: [
+            "Follow-up date + IST time picked in one dialog",
+            "Date picker restyled: brand accent, rounded, IST time row",
+          ],
+          html: phone(
+            `${SUB("Edit lead", "", "x")}<div class="scroll stack" style="opacity:.35">${FIELD("Follow-up time (IST)", "Fri, 4 Dec · 11:30 AM", { icon: "calendar" })}</div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="dialog" style="padding:18px 16px 14px">
+  <div class="t-sm muted" style="font-weight:700">Follow-up date</div><div class="disp" style="font-size:24px;margin:2px 0 12px">Mon, 7 Dec</div>
+  <div class="between" style="margin-bottom:8px"><b>December 2026</b><span class="row" style="gap:2px">${IB("chevron-left")}${IB("chevron-right")}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12.5px;row-gap:4px">
+   ${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="faint" style="font-weight:700;padding:4px 0">${d}</span>`).join("")}
+   ${Array.from({ length: 35 }, (_, i) => {
+     const day = i;
+     if (day < 1 || day > 31) return "<span></span>";
+     const on = day === 7,
+       today = day === 4;
+     return `<span style="height:34px;display:grid;place-items:center;border-radius:99px;font-weight:${on || today ? 700 : 500};${on ? "background:var(--accent);color:#fff" : ""};${today && !on ? "color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)" : ""}">${day}</span>`;
+   }).join("")}
+  </div>
+  <div class="between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--borderSoft)"><span class="t-sm muted">Time (IST)</span><span class="chip">11:30 AM</span></div>
+  <div class="btnrow" style="margin-top:14px"><span class="btn ghost">Cancel</span><span class="btn primary">Set</span></div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Discard changes? dialog",
+          file: "features/leads/lead_form_screen.dart",
+          fixes: [
+            "Same dialog used by every form: clear title, keep-editing as the safe default",
+          ],
+          html: phone(
+            `${SUB("Edit lead", "", "x")}<div class="scroll stack" style="opacity:.35">${FIELD("Name", "Riya Kapoor")}${FIELD("Company", "Kapoor Dental")}</div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="dialog">
+  <span class="ico-tile" style="background:var(--amberTint);color:var(--amber);margin-bottom:12px">${I("triangle-alert")}</span>
+  <div class="h-sec" style="font-size:18px">Discard changes?</div><div class="t-body muted" style="margin-top:6px;line-height:1.45">You have unsaved changes that will be lost.</div>
+  <div class="btnrow" style="margin-top:20px"><span class="btn ghost">Keep editing</span><span class="btn danger">Discard</span></div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Lead search",
+          file: "features/lead_search/lead_search_screen.dart",
+          fixes: [
+            'Monthly budget shown as a meter, not a "Checking…" line',
+            "City + business type side by side as the main inputs; max results as a stepper",
+            "Recent searches as cards with status + count",
+          ],
+          html: phone(`
+  ${SUB("Find leads")}
+  <div class="scroll stack">
+   <div class="card pad"><div class="between"><span class="t-sm" style="font-weight:700">This month’s budget</span><span class="t-sm muted num">62 / 200 left</span></div>
+    <div class="pipe" style="margin:10px 0 0;height:8px;background:var(--overlay)"><i style="flex:138;background:var(--accent)"></i><i style="flex:62;background:transparent"></i></div></div>
+   ${FIELD("City", "Pune", { icon: "map-pin" })}
+   ${FIELD("Business type", "Cafés", { icon: "store", cls: "focus" })}
+   <div class="card list" style="margin-top:-4px;box-shadow:var(--shadow-float)">${ITEM(TILE("store"), "Cafés", "Suggested", "")}${ITEM(TILE("store"), "Cafés & bakeries", "Suggested", "")}</div>
+   <div class="between card pad" style="padding:10px 12px 10px 16px"><div><div class="t-sm" style="font-weight:700">Max results</div><div class="t-xs muted">1–50</div></div><div class="row" style="gap:6px"><span class="ib filled">${I("minus")}</span><b class="num" style="width:28px;text-align:center">20</b><span class="ib filled">${I("plus")}</span></div></div>
+  </div>
+  <div class="actionbar"><span class="btn primary">${I("scan-search")}Run search</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Lead search — recent searches",
+          file: "features/lead_search/lead_search_screen.dart",
+          fixes: [
+            "Each search shows city · type · status · found count; running ones show progress",
+            "Force refresh is a labelled toggle with its cost explained",
+          ],
+          html: phone(`
+  ${SUB("Find leads")}
+  <div class="scroll stack">
+   <div class="between card pad" style="padding:12px 16px"><div style="max-width:230px"><div class="t-sm" style="font-weight:700">Force refresh</div><div class="t-xs muted">Runs a fresh search. Still counts toward this month’s budget.</div></div><span class="toggle"></span></div>
+   ${SEC("Recent searches")}
+   <div class="card list" style="margin-top:-4px">
+    ${ITEM(TILE("loader"), "Gyms · Ahmedabad", "Started 1m ago", P("running"))}
+    ${ITEM(TILE("check"), "Cafés · Pune", "18 leads found · 2h ago", P("completed"))}
+    ${ITEM(TILE("check"), "Dentists · Surat", "11 leads found · yesterday", P("completed"))}
+    ${ITEM(TILE("clock"), "Salons · Rajkot", "Queued", P("pending"))}
+    ${ITEM(TILE("x"), "Hotels · Goa", "Cancelled · 3d ago", P("cancelled"))}
+   </div>
+  </div>
+  <div class="actionbar"><span class="btn primary">${I("scan-search")}Run search</span></div>`),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= PROPOSALS ================= */
+      {
+        const s = section(
+          "proposals",
+          "Proposals",
+          "list · detail · form · rich text editor · preview · share sheet",
+        );
+        const rows = [
+          [
+            "Website redesign",
+            "Bloom Studio · Aarav Mehta",
+            "viewed",
+            "₹1,20,000",
+            "3h",
+          ],
+          [
+            "Booking app MVP",
+            "Rao Motors · Nikhil Rao",
+            "sent",
+            "₹2,40,000",
+            "1d",
+          ],
+          [
+            "SEO retainer",
+            "Kapoor Dental · Riya Kapoor",
+            "draft",
+            "₹30,000/mo",
+            "2d",
+          ],
+          [
+            "Landing page",
+            "Iyer Yoga · Meera Iyer",
+            "accepted",
+            "₹40,000",
+            "1w",
+          ],
+          [
+            "E-commerce store",
+            "Qureshi Bakes · Sana Qureshi",
+            "rejected",
+            "₹95,000",
+            "2w",
+          ],
+        ];
+        const list = `<div class="card list">${rows.map(([t, sub, st, amt, ago]) => ITEM(TILE("file-text"), t, sub, `<div class="money num" style="font-size:15px">${amt}</div><div style="margin-top:4px">${P(st)}</div>`)).join("")}</div>`;
+
+        s.frames.push({
+          name: "Proposals list",
+          file: "features/proposals/proposals_screen.dart",
+          fixes: [
+            "Amount right-aligned in Clash Display, status under it — scan value + state in one column",
+            "Summary strip: open value and how many are waiting on the client",
+            "Export in ⋯, one FAB for new",
+          ],
+          html: phone(
+            `
+  ${TOP("Proposals", IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  ${SEARCH("Search proposals")}
+  ${CHIPS([
+    { l: "All", on: 1, c: 12 },
+    { l: "Draft", c: 3 },
+    { l: "Sent", c: 4 },
+    { l: "Viewed", c: 2 },
+    { l: "Accepted", c: 2 },
+  ])}
+  <div class="scroll">
+   <div class="card pad between" style="margin-bottom:12px"><div><div class="t-xs muted">Open value</div><div class="money num" style="font-size:20px">₹3,60,000</div></div><div style="text-align:right"><div class="t-xs muted">Waiting on client</div><div class="money num" style="font-size:20px">6</div></div></div>
+   ${list}</div>
+  <div class="fab">${I("plus")}New proposal</div>`,
+            { nav: "proposals" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Proposal detail",
+          file: "features/proposals/proposal_detail_screen.dart",
+          fixes: [
+            "Status track Draft → Sent → Viewed → Accepted at the top",
+            "Content, Pricing, Timeline, Terms as rows that open, instead of one long page",
+            "Sticky bar: Preview + the one next action (Send to lead)",
+          ],
+          html: phone(`
+  ${SUB("Proposal", IB("share-2") + IB("ellipsis-vertical"))}
+  <div class="scroll">
+   <div class="t-sm muted">Bloom Studio · Aarav Mehta</div>
+   <div class="disp" style="font-size:24px;margin-top:2px">Website redesign</div>
+   <div class="row" style="gap:10px;margin-top:8px"><span class="money num" style="font-size:20px">₹1,20,000</span>${P("viewed")}</div>
+   <div class="card pad" style="margin-top:14px"><div class="between t-xs" style="font-weight:700"><span>Draft</span><span>Sent</span><span style="color:var(--accent)">Viewed</span><span class="faint">Accepted</span></div><div class="steps"><span class="st done"></span><span class="st done"></span><span class="st cur"></span><span class="st"></span></div><div class="t-xs muted" style="margin-top:8px">Opened 3 times · last 3h ago</div></div>
+   ${SEC("Content")}
+   <div class="card list">
+    ${ITEM(TILE("list-checks"), "Content", "6 pages, CMS, booking form", "", true)}
+    ${ITEM(TILE("indian-rupee"), "Pricing", "3 milestones · ₹1,20,000", "", true)}
+    ${ITEM(TILE("calendar-range"), "Timeline", "5 weeks", "", true)}
+    ${ITEM(TILE("scroll-text"), "Terms", "50% upfront", "", true)}
+   </div>
+   ${SEC("Lead")}
+   <div class="card list">${ITEM(AV("Aarav Mehta", "sm"), "Aarav Mehta", "aarav@bloom.studio", "", true)}</div>
+  </div>
+  <div class="actionbar"><span class="btn ghost" style="flex:0 0 120px">${I("eye")}Preview</span><span class="btn primary">${I("send")}Send to lead</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Proposal form",
+          file: "features/proposals/proposal_form_screen.dart",
+          fixes: [
+            "Lead picker as a tappable row with avatar",
+            "Pricing table with live total",
+            "Content: AI generate or open the full-screen editor",
+          ],
+          html: phone(`
+  ${SUB("New proposal", "", "x")}
+  <div class="scroll stack">
+   <div class="field"><div class="lbl">Lead</div><div class="card list">${ITEM(AV("Aarav Mehta", "sm"), "Aarav Mehta", "Bloom Studio", "", true)}</div></div>
+   ${FIELD("Title", "Website redesign")}
+   <div class="field"><div class="lbl"><span>Pricing</span><a style="color:var(--accent)">+ Add line</a></div><div class="card">
+    <div class="kv"><span class="k">Design + build</span><span class="v num">₹90,000</span></div>
+    <div class="kv"><span class="k">CMS + booking</span><span class="v num">₹30,000</span></div>
+    <div class="kv" style="background:var(--cardRaised);border-radius:0 0 20px 20px"><b>Total</b><span class="money num" style="font-size:17px">₹1,20,000</span></div></div></div>
+   <div class="field"><div class="lbl"><span>Proposal content</span><a style="color:var(--accent)">${I("sparkles", 'style="width:13px;height:13px;vertical-align:-2px"')} AI generate</a></div><div class="in area"><span>6 pages, CMS, booking form, SEO basics…</span><span style="margin-left:auto">${I("maximize-2")}</span></div></div>
+   <div style="display:flex;gap:10px">${FIELD("Timeline", "5 weeks")}${FIELD("Terms", "50% upfront")}</div>
+  </div>
+  <div class="actionbar"><span class="btn ghost" style="flex:0 0 130px">Save draft</span><span class="btn primary">Create</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Rich text editor",
+          file: "shared/widgets/rich_text_editor_screen.dart",
+          fixes: [
+            "Toolbar pinned above the keyboard, icon buttons get a pressed state",
+            "Done in the top bar saves back to the form",
+          ],
+          html: phone(`
+  <div class="subbar">${IB("x")}<span class="ttl">Proposal content</span><a class="btn sm primary">Done</a></div>
+  <div class="scroll" style="padding-top:8px;font-size:15px;line-height:1.6">
+   <h3 class="disp" style="font-size:20px;margin-bottom:8px">What we’ll build</h3>
+   <ul style="padding-left:18px"><li>6-page marketing site</li><li>CMS for blog and services</li><li>Booking form with email alerts</li></ul>
+   <p style="margin-top:10px">Includes on-page SEO basics and <b>2 rounds</b> of revisions.<span style="display:inline-block;width:2px;height:18px;background:var(--accent);vertical-align:middle;margin-left:1px"></span></p>
+  </div>
+  <div style="flex:none;background:var(--card);border-top:1px solid var(--border);display:flex;gap:2px;padding:6px 8px">${["bold", "italic", "underline", "heading-2", "list", "list-ordered", "link", "undo-2"].map((n, i) => `<span class="ib" style="${i == 0 ? "background:var(--accentSoft);color:var(--accent)" : ""}">${I(n)}</span>`).join("")}</div>
+  <div style="height:200px;background:#D5D8DE;flex:none;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:10px 6px">${Array.from({ length: 30 }, () => `<span style="background:#fff;border-radius:6px;height:38px"></span>`).join("")}</div>`),
+        });
+
+        s.frames.push({
+          name: "Preview + share sheet",
+          file: "features/proposals/proposal_preview_screen.dart · shared/widgets/share_sheet.dart",
+          fixes: [
+            "Preview sits on a neutral canvas like a document; actions in a bottom sheet",
+            "Share sheet: Send email, WhatsApp, Copy link, Download PDF — labelled",
+          ],
+          html: phone(
+            `
+  ${SUB("Preview", IB("download"))}
+  <div class="scroll" style="background:#E4E6EA;padding-top:14px"><div style="background:#0B0B0D;border-radius:8px;height:440px;padding:22px;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.2)"><div class="disp" style="font-size:12px;opacity:.6">METEORIC</div><div class="disp" style="font-size:22px;margin-top:40px">Website redesign</div><div class="t-xs" style="opacity:.6;margin-top:4px">Prepared for Bloom Studio</div>${[80, 95, 60, 90, 70].map((w) => `<div style="height:6px;border-radius:4px;background:rgba(255,255,255,.12);width:${w}%;margin-top:14px"></div>`).join("")}</div></div>`,
+            {
+              overlay: `<div class="scrim" style="background:rgba(10,14,28,.25)"></div><div class="sheet"><div class="grab"></div><div class="h-sec" style="margin:0 2px 14px">Share proposal</div>
+  <div class="qa" style="margin-top:0"><a><span class="ci">${I("mail")}</span>Email</a><a><span class="ci">${I("message-circle")}</span>WhatsApp</a><a><span class="ci">${I("link")}</span>Copy link</a><a><span class="ci">${I("file-down")}</span>PDF</a></div>
+  <div class="btn primary" style="margin-top:18px">${I("send")}Send to aarav@bloom.studio</div></div>`,
+            },
+          ),
+        });
+      }
+
+      /* ================= INVOICES ================= */
+      {
+        const s = section(
+          "invoices",
+          "Invoices",
+          "list · detail · form · preview · mark paid · pay link",
+        );
+        const rows = [
+          ["INV-0042", "Northwind Foods", "overdue", "₹24,000", "6 days late"],
+          ["INV-0045", "Lumen Labs", "paid", "₹60,000", "Paid 1h ago"],
+          ["INV-0046", "Bloom Studio", "sent", "₹40,000", "Due 12 Dec"],
+          ["INV-0047", "Rao Motors", "sent", "$1,800", "Due 20 Dec"],
+          ["INV-0048", "Kapoor Dental", "draft", "₹15,000", "Not sent"],
+          ["INV-0040", "Iyer Yoga", "cancelled", "₹8,000", "Cancelled"],
+        ];
+        s.frames.push({
+          name: "Invoices list",
+          file: "features/invoices/invoices_screen.dart",
+          fixes: [
+            "Top summary: Outstanding / Overdue / Paid this month — tap to filter",
+            "Overdue rows say how late, not just a red pill",
+            "Amounts keep their own currency (₹ / $)",
+          ],
+          html: phone(
+            `
+  ${TOP("Invoices", IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  <div style="display:flex;gap:8px;padding:0 16px 12px;flex:none">
+   <div class="kpi" style="flex:1"><div class="l">Outstanding</div><div class="v num" style="font-size:18px">₹86K</div></div>
+   <div class="kpi" style="flex:1;background:var(--errorTint);border-color:transparent"><div class="l" style="color:var(--red)">Overdue</div><div class="v num" style="font-size:18px;color:var(--red)">₹24K</div></div>
+   <div class="kpi" style="flex:1"><div class="l">Paid · Dec</div><div class="v num" style="font-size:18px">₹2.5L</div></div>
+  </div>
+  ${CHIPS([
+    { l: "All", on: 1, c: 18 },
+    { l: "Draft", c: 2 },
+    { l: "Sent", c: 6 },
+    { l: "Overdue", c: 1 },
+    { l: "Paid", c: 8 },
+  ])}
+  <div class="scroll"><div class="card list">${rows.map(([no, cl, st, amt, due]) => ITEM(TILE("receipt", st === "overdue" ? "red" : ""), `${cl}`, `${no} · <span style="${st === "overdue" ? "color:var(--red);font-weight:700" : ""}">${due}</span>`, `<div class="money num" style="font-size:15px">${amt}</div><div style="margin-top:4px">${P(st)}</div>`)).join("")}</div></div>
+  <div class="fab">${I("plus")}New invoice</div>`,
+            { nav: "invoices" },
+          ).replace(
+            /class="ico-tile red"/g,
+            'class="ico-tile" style="background:var(--errorTint);color:var(--red)"',
+          ),
+        });
+
+        s.frames.push({
+          name: "Invoice detail",
+          file: "features/invoices/invoice_detail_screen.dart",
+          fixes: [
+            "Amount due is the hero; due date and status beside it",
+            "Line items, subtotal, tax, total in one receipt-style card",
+            "Sticky bar: Mark paid + Resend (= Send to client). Pay now link, resend receipt, delete in ⋯",
+          ],
+          html: phone(`
+  ${SUB("INV-0042", IB("share-2") + IB("ellipsis-vertical"))}
+  <div class="scroll">
+   <div class="card pad" style="text-align:center;padding:20px 16px">
+    ${P("overdue")}<div class="money num" style="font-size:36px;margin-top:8px">₹24,000</div>
+    <div class="t-sm muted">Due 28 Nov · <b style="color:var(--red)">6 days late</b></div>
+   </div>
+   ${SEC("Bill to")}
+   <div class="card list">${ITEM(TILE("building-2"), "Northwind Foods", "accounts@northwind.in", "", true)}</div>
+   ${SEC("Items")}
+   <div class="card">
+    <div class="kv"><span class="k">Monthly SEO · Nov<br><span class="t-xs faint">1 × ₹20,000</span></span><span class="v num">₹20,000</span></div>
+    <div class="kv"><span class="k">Landing page edits<br><span class="t-xs faint">2 × ₹1,000</span></span><span class="v num">₹2,000</span></div>
+    <div class="kv"><span class="k">Subtotal</span><span class="v num">₹22,000</span></div>
+    <div class="kv"><span class="k">Tax</span><span class="v num">₹2,000</span></div>
+    <div class="kv" style="background:var(--cardRaised);border-radius:0 0 20px 20px"><b>Total</b><span class="money num" style="font-size:17px">₹24,000</span></div>
+   </div>
+  </div>
+  <div class="actionbar"><span class="btn ghost">${I("send")}Resend</span><span class="btn primary">${I("check")}Mark paid</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Invoice ⋯ menu",
+          file: "features/invoices/invoice_detail_screen.dart",
+          fixes: [
+            "Rare actions grouped: Edit, Preview, Pay now link, Resend receipt, Delete (red, last)",
+          ],
+          html: phone(
+            `${SUB("INV-0042", IB("share-2") + IB("ellipsis-vertical"))}<div class="scroll"><div class="card pad" style="text-align:center;padding:20px 16px">${P("overdue")}<div class="money num" style="font-size:36px;margin-top:8px">₹24,000</div></div></div>`,
+            {
+              overlay: `<div class="scrim" style="background:rgba(10,14,28,.08)"></div><div class="menu" style="top:40px">
+  <div class="mi">${I("pencil")}Edit</div><div class="mi">${I("eye")}Preview</div><div class="mi">${I("credit-card")}Pay now link</div><div class="mi">${I("mail-check")}Resend receipt</div><hr><div class="mi red">${I("trash-2")}Delete invoice</div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Mark paid — confirm",
+          file: "features/invoices/invoice_detail_screen.dart",
+          fixes: [
+            "Confirm names the amount and the client before anything changes",
+          ],
+          html: phone(
+            `${SUB("INV-0042")}<div class="scroll" style="opacity:.35"><div class="card pad" style="height:140px"></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+  <span class="ico-tile" style="background:var(--successTint);color:var(--emerald);margin:0 2px 12px">${I("badge-check")}</span>
+  <div class="h-sec" style="font-size:18px;margin:0 2px">Mark ₹24,000 as paid?</div>
+  <div class="t-body muted" style="margin:6px 2px 16px">Northwind Foods · INV-0042</div>
+  <div class="t-sm muted" style="margin:0 2px">Status moves to Paid. The client gets a receipt.</div>
+  <div class="btnrow" style="margin-top:18px"><span class="btn ghost">Cancel</span><span class="btn primary">Mark paid</span></div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Invoice form",
+          file: "features/invoices/invoice_form_screen.dart",
+          fixes: [
+            "Client, currency, bank account as picker rows (no stacked dropdowns)",
+            "Line items as cards with qty × rate = amount; live total in the sticky bar",
+          ],
+          html: phone(`
+  ${SUB("New invoice", "", "x")}
+  <div class="scroll stack">
+   <div class="card list">
+    ${ITEM(TILE("building-2"), "Northwind Foods", "Client", "", true)}
+    ${ITEM(TILE("file-text"), "No proposal linked", "Proposal (optional)", "", true)}
+    ${ITEM(TILE("landmark"), "HDFC ••4821", "Bank account", "", true)}
+   </div>
+   <div class="field"><div class="lbl">Currency</div><div class="seg"><a class="on">INR</a><a>USD</a><a>EUR</a><a>GBP</a><a>AED</a></div></div>
+   <div class="field"><div class="lbl"><span>Line items</span><a style="color:var(--accent)">+ Add item</a></div>
+    <div class="card pad"><div style="font-weight:700">Monthly SEO · Nov</div><div class="between t-sm muted" style="margin-top:8px"><span>1 × ₹20,000</span><b style="color:var(--text)" class="num">₹20,000</b></div></div>
+    <div class="card pad" style="margin-top:8px"><div style="font-weight:700">Landing page edits</div><div class="between t-sm muted" style="margin-top:8px"><span>2 × ₹1,000</span><b style="color:var(--text)" class="num">₹2,000</b></div></div></div>
+   ${FIELD("Due date", "28 Nov 2026", { icon: "calendar" })}
+  </div>
+  <div class="actionbar" style="align-items:center"><div style="flex:1"><div class="t-xs muted">Total incl. tax</div><div class="money num" style="font-size:20px">₹24,000</div></div><span class="btn primary" style="width:150px">Create</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Invoice — empty",
+          file: "features/invoices/invoices_screen.dart",
+          fixes: [
+            "Empty state explains what comes first (a client), with the direct action",
+          ],
+          html: phone(
+            `${TOP("Invoices", IB("ellipsis-vertical"))}<div class="scroll"><div class="empty" style="padding-top:110px"><div class="art">${I("receipt")}</div><h4>No invoices yet</h4><p>Create one for a client, or turn an accepted proposal into an invoice.</p><div class="btn primary" style="margin-top:22px">${I("plus")}New invoice</div></div></div>`,
+            { nav: "invoices" },
+          ),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= CLIENTS · PROJECTS · BOOKINGS · REVIEWS ================= */
+      {
+        const s = section(
+          "clients",
+          "Clients & projects",
+          "clients · projects · forms",
+        );
+        s.frames.push({
+          name: "Clients list",
+          file: "features/clients/clients_screen.dart",
+          fixes: [
+            "Rows show billed total + open projects, not only name/email",
+            "Header: one search, sort, ⋯ (export) — create via FAB",
+          ],
+          html: phone(`
+  ${SUB("Clients", IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  ${SEARCH("Search name, email, company")}
+  ${CHIPS([
+    { l: "All", on: 1, c: 14 },
+    { l: "Active", c: 11 },
+    { l: "Inactive", c: 3 },
+  ])}
+  <div class="scroll"><div class="card list">${[
+    ["Bloom Studio", "Aarav Mehta · 2 projects", "₹3.2L", "active"],
+    ["Northwind Foods", "Kiran Shah · 1 project", "₹1.1L", "active"],
+    ["Lumen Labs", "Ishaan Roy · 1 project", "₹60K", "active"],
+    ["Iyer Yoga", "Meera Iyer · done", "₹40K", "inactive"],
+    ["Rao Motors", "Nikhil Rao · 1 project", "₹0", "active"],
+  ]
+    .map(([n, sub, amt, st]) =>
+      ITEM(
+        AV(n, "sm"),
+        n,
+        sub,
+        `<div class="money num" style="font-size:15px">${amt}</div><div style="margin-top:4px">${P(st)}</div>`,
+      ),
+    )
+    .join("")}</div></div>
+  <div class="fab">${I("plus")}New client</div>`),
+        });
+
+        s.frames.push({
+          name: "Client detail",
+          file: "features/clients/client_detail_screen.dart",
+          fixes: [
+            "Money summary first: billed, paid, outstanding",
+            "Tabs for Projects · Invoices · Proposals instead of one long scroll",
+            "Status change via a small chip, Delete in ⋯",
+          ],
+          html: phone(`
+  ${SUB("", IB("pencil") + IB("ellipsis-vertical"))}
+  <div class="scroll" style="padding-bottom:0">
+   <div class="row">${AV("Bloom Studio", "lg")}<div><div class="disp" style="font-size:22px">Bloom Studio</div><div class="t-sm muted">Aarav Mehta · client since Aug</div><div style="margin-top:6px">${P("active")}</div></div></div>
+   <div class="btnrow" style="margin-top:14px"><span class="btn soft">${I("phone")}Call</span><span class="btn soft">${I("mail")}Email</span><span class="btn soft">${I("receipt")}Invoice</span></div>
+   <div class="kpis" style="margin-top:14px"><div class="kpi"><div class="l">Billed</div><div class="v num" style="font-size:18px">₹3.2L</div></div><div class="kpi"><div class="l">Paid</div><div class="v num" style="font-size:18px">₹2.8L</div></div><div class="kpi"><div class="l">Due</div><div class="v num" style="font-size:18px;color:var(--amber)">₹40K</div></div></div>
+  </div>
+  <div class="tabs" style="margin-top:8px"><a class="on">Projects 2</a><a>Invoices 5</a><a>Proposals 2</a><a>Details</a></div>
+  <div class="scroll" style="padding-top:12px"><div class="card list">
+   ${ITEM(TILE("folder"), "Website redesign", "Deadline 18 Dec · ₹1,20,000", P("in_progress"), true)}
+   ${ITEM(TILE("folder"), "Brand refresh", "Done 2 Oct · ₹2,00,000", P("completed"), true)}
+  </div></div>`),
+        });
+
+        s.frames.push({
+          name: "Client form",
+          file: "features/clients/client_form_screen.dart",
+          fixes: [
+            "Same form layout as leads: labels above, inline errors, sticky save",
+          ],
+          html: phone(`
+  ${SUB("New client", "", "x")}
+  <div class="scroll stack">
+   ${FIELD("Name", "Kiran Shah")}
+   ${FIELD("Company", "Northwind Foods")}
+   ${FIELD("Email", "", { ph: "name@company.com", cls: "err", help: "Enter a valid email" })}
+   ${FIELD("Phone", "+91 99099 12xxx")}
+  </div>
+  <div class="actionbar"><span class="btn primary">Add client</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Projects list",
+          file: "features/projects/projects_screen.dart",
+          fixes: [
+            "Each project shows deadline countdown + progress through its stages",
+            "Status chips: Planning · In Progress · Review · On Hold",
+          ],
+          html: phone(`
+  ${SUB("Projects", IB("arrow-down-up") + IB("ellipsis-vertical"))}
+  ${SEARCH("Search projects")}
+  ${CHIPS([
+    { l: "All", on: 1, c: 6 },
+    { l: "Planning", c: 1 },
+    { l: "In Progress", c: 3 },
+    { l: "Review", c: 1 },
+    { l: "On Hold", c: 1 },
+  ])}
+  <div class="scroll stack">${[
+    ["Website redesign", "Bloom Studio", "in_progress", "14 days left", 2],
+    ["Booking app MVP", "Rao Motors", "planning", "Starts 10 Dec", 1],
+    ["SEO retainer", "Kapoor Dental", "review", "Due tomorrow", 3],
+    ["Online store", "Qureshi Bakes", "on_hold", "Paused", 2],
+  ]
+    .map(
+      ([t, c, st, dl, step]) =>
+        `<div class="card pad"><div class="between"><div><div style="font-weight:700;font-size:15px">${t}</div><div class="t-sm muted">${c}</div></div>${P(st)}</div><div class="steps">${[1, 2, 3, 4].map((n) => `<span class="st ${n < step ? "done" : n === step ? "cur" : ""}"></span>`).join("")}</div><div class="between t-xs muted" style="margin-top:8px"><span>${I("calendar", 'style="width:13px;height:13px;vertical-align:-2px"')} ${dl}</span><span>Planning → Completed</span></div></div>`,
+    )
+    .join("")}</div>
+  <div class="fab">${I("plus")}New project</div>`),
+        });
+
+        s.frames.push({
+          name: "Project detail",
+          file: "features/projects/project_detail_screen.dart",
+          fixes: [
+            "Dates, budget, client in a compact grid",
+            "Sticky next step from StatusFlow.projects (In Progress → Review)",
+          ],
+          html: phone(`
+  ${SUB("", IB("pencil") + IB("ellipsis-vertical"))}
+  <div class="scroll">
+   <div class="t-sm muted">Bloom Studio</div><div class="disp" style="font-size:24px">Website redesign</div><div style="margin-top:8px">${P("in_progress")}</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+    <div class="kpi"><div class="l">Start</div><div style="font-weight:700;margin-top:4px">10 Nov</div></div><div class="kpi"><div class="l">Deadline</div><div style="font-weight:700;margin-top:4px">18 Dec · <span style="color:var(--amber)">14d</span></div></div>
+    <div class="kpi"><div class="l">Budget</div><div class="money num" style="font-size:18px;margin-top:2px">₹1,20,000</div></div><div class="kpi"><div class="l">Services</div><div style="font-weight:700;margin-top:4px">Web, CMS</div></div>
+   </div>
+   ${SEC("Description")}
+   <div class="card pad t-body" style="line-height:1.5;color:var(--textMuted)">6-page marketing site with CMS and booking form. Content from client by 25 Nov.</div>
+   ${SEC("Notes")}
+   <div class="card pad t-body" style="line-height:1.5;color:var(--textMuted)">Waiting on final logo files.</div>
+  </div>
+  <div class="actionbar"><span class="btn ghost" style="flex:0 0 120px">On hold</span><span class="btn primary">Move to Review${I("arrow-right")}</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Project form",
+          file: "features/projects/project_form_screen.dart",
+          fixes: ["Start / deadline side by side, budget with currency prefix"],
+          html: phone(`
+  ${SUB("New project", "", "x")}
+  <div class="scroll stack">
+   ${FIELD("Name", "Booking app MVP", { cls: "focus" })}
+   <div class="field"><div class="lbl">Client</div><div class="card list">${ITEM(AV("Rao Motors", "sm"), "Rao Motors", "Nikhil Rao", "", true)}</div></div>
+   <div style="display:flex;gap:10px">${FIELD("Start", "10 Dec", { icon: "calendar" })}${FIELD("Deadline", "30 Jan", { icon: "calendar" })}</div>
+   ${FIELD("Budget", "2,40,000", { icon: "indian-rupee" })}
+   ${FIELD("Services", "", { ph: "App, Backend" })}
+   <div class="field"><div class="lbl">Description</div><div class="in area"><span class="ph">What are we building?</span></div></div>
+  </div>
+  <div class="actionbar"><span class="btn primary">Create project</span></div>`),
+        });
+      }
+      {
+        const s = section(
+          "bookings",
+          "Bookings & reviews",
+          "Cal.com bookings · reviews moderation",
+        );
+        s.frames.push({
+          name: "Bookings list",
+          file: "features/bookings/bookings_screen.dart",
+          fixes: [
+            "Grouped by day with a time column, like an agenda",
+            "Pending bookings pinned on top with Accept / Reject inline",
+          ],
+          html: phone(`
+  ${SUB("Bookings", IB("calendar-days") + IB("ellipsis-vertical"))}
+  ${CHIPS([{ l: "Upcoming", on: 1, c: 4 }, { l: "Pending", c: 2 }, { l: "Past" }, { l: "Cancelled" }])}
+  <div class="scroll">
+   <div class="card pad" style="background:var(--amberTint);border-color:transparent"><div class="between"><b class="t-sm">2 need a reply</b>${P("pending")}</div>
+    <div class="row" style="margin-top:10px"><div style="flex:1"><div style="font-weight:700">Discovery call · Sana Qureshi</div><div class="t-sm muted">Sat 5 Dec · 10:00–10:30</div></div></div>
+    <div class="btnrow" style="margin-top:10px"><span class="btn sm ghost" style="flex:1">Reject</span><span class="btn sm primary" style="flex:1">Accept</span></div></div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">MON 7 DEC</div>
+   <div class="card list">
+    ${ITEM(`<div style="width:44px;font-weight:700;font-size:13px">11:00<div class="t-xs faint">30m</div></div>`, "Project kickoff", "Aarav Mehta · Google Meet", P("accepted"))}
+    ${ITEM(`<div style="width:44px;font-weight:700;font-size:13px">16:30<div class="t-xs faint">15m</div></div>`, "Quick intro", "Dev Patel · Phone", P("accepted"))}
+   </div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">WED 9 DEC</div>
+   <div class="card list">${ITEM(`<div style="width:44px;font-weight:700;font-size:13px">12:00<div class="t-xs faint">30m</div></div>`, "Discovery call", "Riya Kapoor · Zoom", P("accepted"))}</div>
+  </div>`),
+        });
+
+        s.frames.push({
+          name: "Booking detail",
+          file: "features/bookings/booking_detail_screen.dart",
+          fixes: [
+            "When / where / who first; reference IDs pushed to the bottom",
+            "Sticky Accept / Reject; Create lead as a secondary action",
+          ],
+          html: phone(`
+  ${SUB("Booking", IB("ellipsis-vertical"))}
+  <div class="scroll">
+   ${P("pending")}<div class="disp" style="font-size:24px;margin-top:8px">Discovery call</div>
+   <div class="card list" style="margin-top:14px">
+    ${ITEM(TILE("calendar"), "Sat 5 Dec · 10:00–10:30", "Asia/Kolkata")}
+    ${ITEM(TILE("video"), "Google Meet", "Link sent after accept")}
+    ${ITEM(AV("Sana Qureshi", "sm"), "Sana Qureshi", "sana@qureshibakes.in · +91 97xxx")}
+   </div>
+   ${SEC("Notes from guest")}
+   <div class="card pad t-body" style="line-height:1.5;color:var(--textMuted)">Need an online store for cakes, with delivery slots.</div>
+   <div class="card list" style="margin-top:12px">${ITEM(TILE("user-plus"), "Create lead from booking", "Adds Sana to Leads", "", true)}</div>
+   <div class="t-xs faint" style="margin:14px 4px 0">REFERENCE · UID 8f2c…91ab · created 4 Dec</div>
+  </div>
+  <div class="actionbar"><span class="btn danger" style="flex:0 0 120px">Reject</span><span class="btn primary">Accept</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Reviews",
+          file: "features/reviews/reviews_screen.dart",
+          fixes: [
+            "Review text visible in the card; stars in starGold",
+            "Approve / Reject inline on pending ones; Verify + Delete in ⋯",
+          ],
+          html: phone(`
+  ${SUB("Reviews", IB("arrow-down-up"))}
+  ${CHIPS([
+    { l: "Pending", on: 1, c: 2 },
+    { l: "Approved", c: 9 },
+    { l: "Rejected", c: 1 },
+  ])}
+  <div class="scroll stack">${[
+    [
+      "Kabir Singh",
+      "Urban Fit",
+      5,
+      "Fast, clear, and the site loads instantly. Bookings doubled in a month.",
+    ],
+    [
+      "Meera Iyer",
+      "Iyer Yoga",
+      4,
+      "Lovely design. Took one extra week but worth it.",
+    ],
+  ]
+    .map(
+      ([n, c, r, t]) =>
+        `<div class="card pad"><div class="between"><div class="row" style="gap:10px">${AV(n, "sm")}<div><div style="font-weight:700">${n}</div><div class="t-xs muted">${c} · 2d ago</div></div></div>${IB("ellipsis-vertical")}</div><div style="color:var(--starGold);margin-top:10px;letter-spacing:2px">${"★".repeat(r)}<span style="color:var(--border)">${"★".repeat(5 - r)}</span></div><div class="t-body" style="margin-top:6px;line-height:1.5">${t}</div><div class="btnrow" style="margin-top:12px"><span class="btn sm ghost" style="flex:1">Reject</span><span class="btn sm primary" style="flex:1">Approve</span></div></div>`,
+    )
+    .join("")}</div>`),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= MORE ================= */
+      {
+        const s = section(
+          "more",
+          "More tab",
+          "hub · email · bank accounts · issues · team · settings",
+        );
+        const tile = (ic, l, sub, badge = "") =>
+          `<div class="card pad" style="padding:14px"><div class="between"><span class="ico-tile">${I(ic)}</span>${badge}</div><div style="font-weight:700;margin-top:12px">${l}</div><div class="t-xs muted" style="margin-top:2px">${sub}</div></div>`;
+        s.frames.push({
+          name: "More — hub",
+          file: "features/more/more_screen.dart",
+          fixes: [
+            "Work items as a 2-column grid with live counts — less scrolling than the 11-row list",
+            "Duplicate search bar removed (search icon on Home already covers it)",
+            "Profile card on top opens Settings",
+          ],
+          html: phone(
+            `
+  ${TOP("More")}
+  <div class="scroll">
+   <div class="card pad row">${AV("Prashant K")}<div style="flex:1"><div style="font-weight:700">Prashant K</div><div class="t-sm muted">Superadmin · Settings</div></div>${I("chevron-right", 'class="chev" style="width:18px;color:var(--textFaint)"')}</div>
+   ${SEC("Work")}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    ${tile("building-2", "Clients", "14 active")}${tile("folder", "Projects", "4 in progress")}
+    ${tile("calendar-days", "Bookings", "2 pending", '<span class="badge">2</span>')}${tile("scan-search", "Find leads", "62 searches left")}
+    ${tile("star", "Reviews", "2 to approve", '<span class="badge">2</span>')}${tile("mail", "Email", "Compose, sent")}
+   </div>
+   ${SEC("Admin")}
+   <div class="card list">
+    ${ITEM(TILE("landmark"), "Bank accounts", "2 accounts", "", true)}
+    ${ITEM(TILE("users-round"), "Team", "3 members", "", true)}
+    ${ITEM(TILE("square-kanban"), "Issues", "Linear · 7 open", "", true)}
+    ${ITEM(TILE("bug"), "Report an issue", "", "", true)}
+   </div>
+  </div>`,
+            { nav: "more" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Email",
+          file: "features/email/email_screen.dart · sent_emails_screen.dart",
+          fixes: [
+            "Email hub = sent list with a Compose FAB (one screen instead of two links)",
+            "Each sent email shows recipient type, subject, status",
+          ],
+          html: phone(`
+  ${SUB("Email", IB("search"))}
+  ${CHIPS([{ l: "All", on: 1, c: 24 }, { l: "Leads" }, { l: "Clients" }, { l: "Prospects" }])}
+  <div class="scroll"><div class="card list">${[
+    ["Aarav Mehta", "Proposal: Website redesign", "2h"],
+    ["Northwind Foods", "Reminder: INV-0042 is overdue", "1d"],
+    ["Riya Kapoor", "Thanks for reaching out", "2d"],
+    ["Lumen Labs", "Receipt for INV-0045", "3d"],
+    ["Dev Patel", "Next steps for Patel Realty", "5d"],
+  ]
+    .map(([n, sub, t]) =>
+      ITEM(
+        AV(n, "sm"),
+        n,
+        sub,
+        `<span class="t-xs muted">${t}</span><div style="margin-top:4px">${I("check-check", 'style="width:15px;height:15px;color:var(--emerald)"')}</div>`,
+      ),
+    )
+    .join("")}</div></div>
+  <div class="fab">${I("pen-line")}Compose</div>`),
+        });
+
+        s.frames.push({
+          name: "Compose email",
+          file: "features/email/compose_email_screen.dart",
+          fixes: [
+            "Mail-app layout: From / To / Subject as lines, body fills the screen",
+            "Recipients as removable chips; attachments as file cards",
+            "Send in the top bar, always visible",
+          ],
+          html: phone(`
+  <div class="subbar">${IB("x")}<span class="ttl">New email</span>${IB("paperclip")}<a class="btn sm primary">${I("send")}Send</a></div>
+  <div class="scroll" style="padding:0">
+   <div class="kv" style="border-bottom:1px solid var(--borderSoft)"><span class="k">From</span><span class="v">Meteoric · Billing ${I("chevron-down", 'style="width:14px;height:14px;vertical-align:-2px"')}</span></div>
+   <div style="padding:10px 16px;border-bottom:1px solid var(--borderSoft);display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="t-body muted" style="margin-right:6px">To</span><span class="chip" style="height:28px">Aarav Mehta ${I("x", 'style="width:13px;height:13px"')}</span><span class="t-body faint">Add…</span></div>
+   <div style="padding:14px 16px;border-bottom:1px solid var(--borderSoft);font-weight:700">Proposal: Website redesign</div>
+   <div style="padding:14px 16px;line-height:1.6;font-size:15px">Hi Aarav,<br><br>Sharing the proposal we discussed. It covers scope, pricing and a 5-week timeline.<br><br>Happy to walk through it on a call.</div>
+   <div style="margin:4px 16px" class="card pad row">${TILE("file-text")}<div style="flex:1"><div style="font-weight:700" class="t-sm">Proposal-Bloom.pdf</div><div class="t-xs muted">412 KB</div></div>${I("x", 'style="width:16px;color:var(--textFaint)"')}</div>
+  </div>`),
+        });
+
+        s.frames.push({
+          name: "Bank accounts + form",
+          file: "features/bank_accounts/bank_accounts_screen.dart · bank_account_form_screen.dart",
+          fixes: [
+            "Accounts as cards with masked number; Default badge",
+            "Form opens as a sheet; Currency, Country, IBAN, SWIFT, Routing continue below the fold",
+          ],
+          html: phone(
+            `
+  ${SUB("Bank accounts")}
+  <div class="scroll stack">
+   <div class="card pad" style="background:linear-gradient(150deg,var(--accent),var(--navyDeep));color:#fff;border:0"><div class="between"><b>HDFC Bank</b><span class="pill nodot" style="background:rgba(255,255,255,.16);color:#fff">Default</span></div><div class="disp num" style="font-size:20px;margin-top:22px;letter-spacing:.06em">•••• •••• 4821</div><div class="t-xs" style="opacity:.7;margin-top:4px">Primary INR · UPI meteoric@hdfc</div></div>
+   <div class="card pad"><div class="between"><b>ICICI Bank</b>${IB("ellipsis-vertical")}</div><div class="num t-body muted">Primary USD · •••• 0917</div></div>
+  </div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="h-sec" style="font-size:17px;margin:0 2px 14px">New bank account</div><div class="stack">${FIELD("Label", "", { ph: "e.g. Primary USD" })}${FIELD("Account holder", "Meteoric")}${FIELD("Bank name", "Axis Bank")}${FIELD("Account number", "", { ph: "Enter account number" })}${FIELD("UPI ID", "", { ph: "name@bank" })}<div class="between" style="padding:4px 2px"><span class="t-body">Set as default account</span><span class="toggle"></span></div></div><div class="btn primary" style="margin-top:14px">Add account</div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Issues (Linear)",
+          file: "features/linear/linear_issues_screen.dart",
+          fixes: [
+            "Priority icon + state pill per row; filter chips by state",
+            "Tap opens a sheet to change state/priority and comment",
+          ],
+          html: phone(`
+  ${SUB("Issues", IB("external-link"))}
+  ${SEARCH("Search issues")}
+  ${CHIPS([{ l: "All", on: 1, c: 7 }, { l: "Todo", c: 3 }, { l: "In Progress", c: 2 }, { l: "Backlog", c: 2 }, { l: "Done" }])}
+  <div class="scroll"><div class="card list">${[
+    ["MET-41", "Invoice PDF cuts long client names", "urgent", "in_progress"],
+    ["MET-39", "Lead search: retry on quota error", "high", "planning"],
+    ["MET-37", "Dark preview for proposals", "medium", "in_progress"],
+    ["MET-33", "Add Razorpay test mode toggle", "low", "planning"],
+  ]
+    .map(([id, t, pr, st]) =>
+      ITEM(
+        `<span class="ico-tile" style="background:${pr === "urgent" ? "var(--errorTint)" : pr === "high" ? "var(--amberTint)" : "var(--overlay)"};color:${pr === "urgent" ? "var(--red)" : pr === "high" ? "var(--amber)" : "var(--textMuted)"}">${I(pr === "urgent" ? "siren" : "signal-" + (pr === "high" ? "high" : pr === "medium" ? "medium" : "low"))}</span>`,
+        t,
+        `${id} · ${pr[0].toUpperCase() + pr.slice(1)}`,
+        `<span class="pill p-${st === "in_progress" ? "accent" : "gray"}">${st === "in_progress" ? "In Progress" : "Todo"}</span>`,
+      ),
+    )
+    .join("")}</div></div>`),
+        });
+
+        s.frames.push({
+          name: "Issue sheet",
+          file: "features/linear/linear_issues_screen.dart",
+          fixes: [
+            "State + priority as segmented choices, optional comment, one Update button",
+          ],
+          html: phone(
+            `${SUB("Issues")}<div class="scroll" style="opacity:.35"><div class="card" style="height:300px"></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+  <div class="t-xs muted" style="font-weight:700;margin:0 2px">MET-41</div><div class="h-sec" style="font-size:17px;margin:2px 2px 14px">Invoice PDF cuts long client names</div>
+  <div class="t-sm muted" style="font-weight:700;margin:0 2px 8px">State</div><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip">Backlog</span><span class="chip">Todo</span><span class="chip on">In Progress</span><span class="chip">Done</span><span class="chip">Canceled</span></div>
+  <div class="t-sm muted" style="font-weight:700;margin:16px 2px 8px">Priority</div><div class="seg"><a class="on">Urgent</a><a>High</a><a>Medium</a><a>Low</a></div>
+  <div style="margin-top:16px">${FIELD("Comment", "", { ph: "Optional comment…", cls: "area" })}</div>
+  <div class="btnrow" style="margin-top:14px"><span class="btn ghost" style="flex:0 0 140px">${I("external-link")}Linear</span><span class="btn primary">Update issue</span></div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Report issue",
+          file: "features/more/report_issue_screen.dart",
+          fixes: [
+            "Type as 3 cards (Bug / Feedback / Suggestion) instead of a dropdown",
+          ],
+          html: phone(`
+  ${SUB("Report an issue", "", "x")}
+  <div class="scroll stack">
+   <div class="field"><div class="lbl">Type</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[
+     ["bug", "Bug", 1],
+     ["message-square", "Feedback"],
+     ["lightbulb", "Suggestion"],
+   ]
+     .map(
+       ([ic, l, on]) =>
+         `<div class="card pad" style="text-align:center;padding:12px 6px;${on ? "border:1.5px solid var(--accent);background:var(--tint)" : ""}"><span style="color:${on ? "var(--accent)" : "var(--textMuted)"}">${I(ic)}</span><div class="t-sm" style="font-weight:700;margin-top:4px">${l}</div></div>`,
+     )
+     .join("")}</div></div>
+   ${FIELD("Title", "", { ph: "Brief summary…" })}
+   <div class="field"><div class="lbl">Description</div><div class="in area" style="min-height:150px"><span class="ph">What happened? What did you expect?</span></div></div>
+   <div class="t-xs muted" style="margin:0 2px">App version and device are attached automatically.</div>
+  </div>
+  <div class="actionbar"><span class="btn primary">Submit</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Team",
+          file: "features/users/users_screen.dart",
+          fixes: [
+            "Role + status per member; pending invites grouped with Resend",
+            "Tap a member to open the member sheet (next frame)",
+          ],
+          html: phone(`
+  ${SUB("Team", IB("search"))}
+  <div class="scroll">
+   <div class="card list">
+    ${ITEM(AV("Prashant K", "sm"), 'Prashant K <span class="t-xs muted">(you)</span>', "Joined Mar 2025", '<span class="pill nodot p-accent">Superadmin</span>')}
+    ${ITEM(AV("Hetvi Shah", "sm"), "Hetvi Shah", "Joined Aug 2026", '<span class="pill nodot p-gray">Admin</span>')}
+   </div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">PENDING INVITES</div>
+   <div class="card list">${ITEM(AV("Om Joshi", "sm"), "Om Joshi", "Invited 2d ago · Speaker", `<span class="btn sm soft">Resend</span>`)}</div>
+  </div>
+  <div class="fab">${I("user-plus")}Invite</div>`),
+        });
+
+        s.frames.push({
+          name: "Invite sheet",
+          file: "features/users/users_screen.dart (_InviteSheet)",
+          fixes: ["Role picker shows what each role can do"],
+          html: phone(
+            `${SUB("Team")}<div class="scroll" style="opacity:.35"><div class="card" style="height:200px"></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="h-sec" style="font-size:17px;margin:0 2px 4px">Invite team member</div><div class="t-sm muted" style="margin:0 2px 14px">An auto-generated password will be emailed.</div>
+  <div class="stack">${FIELD("Full name", "Om Joshi")}${FIELD("Email address", "om@withmeteoric.com")}</div>
+  <div class="t-sm muted" style="font-weight:700;margin:16px 2px 8px">Role</div>
+  <div class="card list" style="box-shadow:none">
+   ${ITEM(`<span class="check on" style="border-radius:99px">${I("check")}</span>`, "Admin", "Full data access")}
+   ${ITEM(`<span class="check" style="border-radius:99px"></span>`, "Speaker", "Read-only access")}
+  </div>
+  <div class="btn primary" style="margin-top:14px">${I("send")}Send invitation</div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Settings",
+          file: "features/settings/settings_screen.dart",
+          fixes: [
+            "Profile, Security, App as grouped rows with current values on the right",
+            "Toggles for Biometric / PIN; Sign out separated at the bottom",
+          ],
+          html: phone(`
+  ${SUB("Settings")}
+  <div class="scroll">
+   <div class="card pad row">${AV("Prashant K", "lg")}<div style="flex:1"><div class="disp" style="font-size:20px">Prashant K</div><div class="t-sm muted">Superadmin</div></div><span class="btn sm ghost">Edit</span></div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">SECURITY</div>
+   <div class="card list">
+    ${ITEM(TILE("fingerprint"), "Biometric lock", "Fingerprint / face to open app", '<span class="toggle on"></span>')}
+    ${ITEM(TILE("lock-keyhole"), "PIN lock", "4-digit PIN", '<span class="toggle on"></span>')}
+    ${ITEM(TILE("key-round"), "Change password", "", "", true)}
+   </div>
+   <div class="t-xs faint" style="font-weight:700;margin:18px 4px 8px">APP</div>
+   <div class="card list">
+    ${ITEM(TILE("download"), "Updates", "Up to date", '<span class="t-sm muted">v0.23.1</span>')}
+    ${ITEM(TILE("smartphone"), "Device", "This phone")}
+   </div>
+   <div class="btn danger" style="margin-top:18px">${I("log-out")}Sign out</div>
+  </div>`),
+        });
+
+        s.frames.push({
+          name: "Set PIN sheet",
+          file: "features/settings/settings_screen.dart (_PinSetupSheet)",
+          fixes: ["Dots + big numeric keypad; step label (Set → Confirm)"],
+          html: phone(
+            `${SUB("Settings")}<div class="scroll" style="opacity:.35"><div class="card" style="height:200px"></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet" style="padding-bottom:8px"><div class="grab"></div>
+  <div style="text-align:center"><div class="h-sec" style="font-size:17px">Confirm your PIN</div><div class="t-sm muted" style="margin-top:4px">Step 2 of 2</div>
+  <div style="display:flex;justify-content:center;gap:14px;margin:20px 0 18px">${[1, 1, 0, 0].map((f) => `<i style="width:14px;height:14px;border-radius:9px;display:block;${f ? "background:var(--accent)" : "box-shadow:inset 0 0 0 2px var(--border)"}"></i>`).join("")}</div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k) => `<div style="height:54px;border-radius:16px;display:grid;place-items:center;font-family:'Clash Display';font-weight:500;font-size:24px;${k && k !== "⌫" ? "background:var(--inputFill)" : ""}">${k}</div>`).join("")}</div></div>`,
+            },
+          ),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= AUTH + SYSTEM ================= */
+      {
+        const s = section(
+          "auth",
+          "Sign in & lock",
+          "login · onboarding · app lock",
+        );
+        const logo = `<div style="width:56px;height:56px;border-radius:18px;background:var(--text);display:grid;place-items:center"><img src="../assets/m.png" style="width:30px;height:30px;object-fit:contain;filter:invert(1)" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'M',style:'color:#fff;font-family:Clash Display;font-size:26px'}))"></div>`;
+        s.frames.push({
+          name: "Login",
+          file: "features/auth/login_screen.dart",
+          fixes: [
+            "Brand block + 2 fields + 1 button, nothing else on screen",
+            "Errors inline under the field (shown: wrong password state)",
+          ],
+          html: phone(`<div class="scroll" style="padding:40px 24px 16px;display:flex;flex-direction:column">
+   ${logo}<div class="disp" style="font-size:30px;margin-top:24px">Meteoric Admin</div><div class="t-body muted" style="margin-top:6px">Sign in to manage leads, proposals and invoices.</div>
+   <div class="stack" style="margin-top:28px">${FIELD("Email", "you@withmeteoric.com", { icon: "mail" })}${FIELD("Password", "••••••••", { icon: "lock", trail: "eye", cls: "err", help: "Invalid email or password." })}</div>
+   <div class="btn primary" style="margin-top:20px">Sign in</div>
+   <div class="t-xs faint" style="text-align:center;margin-top:auto">${I("shield-check", 'style="width:13px;height:13px;vertical-align:-2px"')} Protected area — authorized personnel only</div></div>`),
+        });
+
+        s.frames.push({
+          name: "Onboarding — name",
+          file: "features/onboarding/onboarding_screen.dart",
+          fixes: [
+            "Step progress at top; one question per screen; big Continue",
+          ],
+          html: phone(`<div class="scroll" style="padding:12px 24px 16px;display:flex;flex-direction:column">
+   <div class="steps" style="margin:0 0 32px"><span class="st done"></span><span class="st"></span><span class="st"></span></div>
+   <div class="t-sm muted" style="font-weight:700">Step 1 of 3</div><div class="disp" style="font-size:28px;margin-top:4px">What should we call you?</div><div class="t-body muted" style="margin-top:6px">This is how your name appears to the team.</div>
+   <div style="margin-top:24px">${FIELD("Your name", "Hetvi Shah", { cls: "focus" })}</div>
+   <div class="btn primary" style="margin-top:auto">Continue</div></div>`),
+        });
+
+        s.frames.push({
+          name: "Onboarding — password",
+          file: "features/onboarding/onboarding_screen.dart",
+          fixes: [
+            "Password rules shown live as checks",
+            "Back is a real button, not a text link",
+          ],
+          html: phone(`<div class="scroll" style="padding:12px 24px 16px;display:flex;flex-direction:column">
+   <div class="steps" style="margin:0 0 32px"><span class="st done"></span><span class="st done"></span><span class="st"></span></div>
+   <div class="t-sm muted" style="font-weight:700">Step 2 of 3</div><div class="disp" style="font-size:28px;margin-top:4px">Set a new password</div>
+   <div class="stack" style="margin-top:24px">${FIELD("New password", "••••••••", { icon: "lock", trail: "eye" })}${FIELD("Confirm password", "••••••••", { icon: "lock", trail: "eye" })}</div>
+   <div style="margin-top:12px" class="t-sm"><div style="color:var(--emerald)">${I("check", 'style="width:14px;height:14px;vertical-align:-2px"')} Min. 6 characters</div><div style="color:var(--emerald);margin-top:4px">${I("check", 'style="width:14px;height:14px;vertical-align:-2px"')} Passwords match</div></div>
+   <div class="btnrow" style="margin-top:auto"><span class="btn ghost" style="flex:0 0 100px">Back</span><span class="btn primary">Continue</span></div></div>`),
+        });
+
+        s.frames.push({
+          name: "App lock",
+          file: "features/home/app_lock_view.dart",
+          fixes: [
+            "Same keypad as PIN setup; biometrics as a clear secondary button",
+            "Wrong PIN: dots shake + red message",
+          ],
+          html: phone(`<div class="scroll" style="padding:56px 24px 16px;display:flex;flex-direction:column;align-items:center;text-align:center">
+   ${logo}<div class="disp" style="font-size:24px;margin-top:18px">Unlock Meteoric Admin</div><div class="t-sm" style="color:var(--red);margin-top:6px;font-weight:700">Incorrect PIN</div>
+   <div style="display:flex;gap:14px;margin:20px 0 26px">${[1, 1, 1, 1].map(() => `<i style="width:14px;height:14px;border-radius:9px;display:block;background:var(--red)"></i>`).join("")}</div>
+   <div style="display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k) => `<div style="height:64px;width:72px;border-radius:99px;display:grid;place-items:center;font-family:'Clash Display';font-weight:500;font-size:26px;${k && k !== "⌫" ? "background:var(--card);border:1px solid var(--borderSoft)" : ""}">${k}</div>`).join("")}</div>
+   <div class="btn soft" style="margin-top:auto">${I("fingerprint")}Use biometrics</div></div>`),
+        });
+      }
+      {
+        const s = section(
+          "system",
+          "System states",
+          "dialogs · toasts · updates · previews",
+        );
+        const bg = (t = "Leads") =>
+          `${TOP(t)}<div class="scroll" style="opacity:.35"><div class="card" style="height:420px"></div></div>`;
+        s.frames.push({
+          name: "Delete confirm",
+          file: "shared/widgets/common.dart (showAppDialog)",
+          fixes: [
+            "Says exactly what is deleted; destructive button in red, cancel as default",
+          ],
+          html: phone(bg("Invoices"), {
+            nav: "invoices",
+            overlay: `<div class="scrim"></div><div class="dialog"><span class="ico-tile" style="background:var(--errorTint);color:var(--red);margin-bottom:12px">${I("trash-2")}</span><div class="h-sec" style="font-size:18px">Delete INV-0048?</div><div class="t-body muted" style="margin-top:6px;line-height:1.45">Kapoor Dental · ₹15,000. This cannot be undone.</div><div class="btnrow" style="margin-top:20px"><span class="btn ghost">Cancel</span><span class="btn" style="background:var(--red);color:#fff">Delete</span></div></div>`,
+          }),
+        });
+
+        s.frames.push({
+          name: "Toasts",
+          file: "core/toast.dart",
+          fixes: [
+            "One dark toast style above the nav; success / error / undo variants",
+          ],
+          html: phone(
+            `${bg()}<div class="toast" style="bottom:160px">${I("circle-check", 'style="color:#6EE7B7"')}Lead added</div><div class="toast" style="bottom:100px;background:#3B1212">${I("circle-alert", 'style="color:#FCA5A5"')}Couldn’t send email<a>Retry</a></div><div class="toast" style="bottom:40px">${I("trash-2")}2 leads deleted<a>Undo</a></div>`,
+            { nav: "leads" },
+          ),
+        });
+
+        s.frames.push({
+          name: "Update available",
+          file: "shared/widgets/update_dialog.dart",
+          fixes: [
+            "Version jump + short notes; Later is allowed unless the update is required",
+          ],
+          html: phone(bg("Home"), {
+            nav: "home",
+            overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div><span class="ico-tile" style="margin:0 2px 12px">${I("sparkles")}</span><div class="h-sec" style="font-size:18px;margin:0 2px">Update available</div><div class="t-body muted" style="margin:4px 2px 14px">v0.23.1 → <b style="color:var(--text)">v0.24.0</b> · 18 MB</div>
+  <div class="card pad t-sm" style="line-height:1.7;box-shadow:none;background:var(--cardRaised)">• New lead search budgets<br>• Faster invoice PDFs<br>• Fixes</div>
+  <div class="pipe" style="height:6px;margin:16px 0 4px;background:var(--overlay)"><i style="flex:64;background:var(--accent)"></i><i style="flex:36"></i></div><div class="t-xs muted" style="margin:0 2px">Downloading… 64%</div>
+  <div class="btnrow" style="margin-top:14px"><span class="btn ghost">Later</span><span class="btn primary">Update now</span></div></div>`,
+          }),
+        });
+
+        s.frames.push({
+          name: "Restart countdown",
+          file: "features/home/home_shell.dart (_RestartCountdown)",
+          fixes: ["Ring countdown so the restart is expected, not a surprise"],
+          html: phone(bg("Home"), {
+            nav: "home",
+            overlay: `<div class="scrim"></div><div class="dialog" style="text-align:center"><svg width="84" height="84" viewBox="0 0 84 84" style="display:block;margin:4px auto 10px"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--overlay)" stroke-width="6"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="90" transform="rotate(-90 42 42)"/><text x="42" y="51" text-anchor="middle" font-family="Clash Display" font-weight="600" font-size="26" fill="var(--text)">3</text></svg><div class="h-sec" style="font-size:18px">Update installed</div><div class="t-body muted" style="margin-top:4px">Restarting the app…</div></div>`,
+          }),
+        });
+
+        s.frames.push({
+          name: "Invoice preview",
+          file: "features/invoices/invoice_preview_screen.dart",
+          fixes: [
+            "Document on a neutral canvas; Download / Share / Send in a bottom bar",
+          ],
+          html: phone(`${SUB("INV-0042 preview")}<div class="scroll" style="background:#E4E6EA;padding-top:14px"><div style="background:#0B0B0D;border-radius:8px;height:500px;padding:22px;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.2)"><div class="between"><div class="disp" style="font-size:12px;opacity:.6">METEORIC</div><div class="t-xs" style="opacity:.6">INVOICE · INV-0042</div></div><div class="disp num" style="font-size:30px;margin-top:40px">₹24,000</div><div class="t-xs" style="opacity:.6">Due 28 Nov 2026 · Northwind Foods</div>${[90, 70, 90, 60].map((w) => `<div style="display:flex;justify-content:space-between;margin-top:16px"><i style="display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.14);width:${w / 2}%"></i><i style="display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.14);width:15%"></i></div>`).join("")}</div></div>
+  <div class="actionbar"><span class="ib filled">${I("download")}</span><span class="ib filled">${I("share-2")}</span><span class="btn primary">${I("send")}Send to client</span></div>`),
+        });
+      }
+    </script>
+
+    <script>
+      /* ================= EXTRA MODALS ================= */
+      {
+        const s = section(
+          "extra",
+          "More sheets & steps",
+          "team member · profile · password · onboarding done · forced update",
+        );
+        s.frames.push({
+          name: "Team member sheet",
+          file: "features/users/users_screen.dart (showAppSheet)",
+          fixes: [
+            "Member info, role, permissions and actions in one sheet",
+            "Delete user is last and red",
+          ],
+          html: phone(
+            `${SUB("Team")}<div class="scroll" style="opacity:.35"><div class="card" style="height:200px"></div></div>`,
+            {
+              overlay: `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+  <div class="row">${AV("Hetvi Shah", "lg")}<div><div class="disp" style="font-size:20px">Hetvi Shah</div><div class="t-sm muted">hetvi@withmeteoric.com</div></div></div>
+  <div style="margin-top:14px">${KV([
+    ["Role", '<span class="pill nodot p-gray">Admin</span>'],
+    ["Status", P("active")],
+    ["Joined", "Aug 2026"],
+    ["Permissions", "Full data access"],
+  ])}</div>
+  <div class="card list" style="margin-top:12px;box-shadow:none">
+   ${ITEM(TILE("user-cog"), "Change role", "Admin · Speaker", "", true)}
+   ${ITEM(`<span class="ico-tile" style="background:var(--errorTint);color:var(--red)">${I("user-x")}</span>`, '<span style="color:var(--red)">Delete user</span>', "")}
+  </div></div>`,
+            },
+          ),
+        });
+
+        s.frames.push({
+          name: "Edit profile",
+          file: "features/settings/settings_screen.dart",
+          fixes: [
+            'Opens from the profile card "Edit"; name + email only, role read-only',
+          ],
+          html: phone(`${SUB("Profile", "", "x")}<div class="scroll stack">
+   <div style="text-align:center;padding:8px 0 4px">${AV("Prashant K", "lg").replace("avatar lg", 'avatar lg" style="margin:0 auto;width:72px;height:72px;font-size:24px')}</div>
+   ${FIELD("Full name", "Prashant K", { cls: "focus" })}
+   ${FIELD("Email", "you@withmeteoric.com")}
+   ${FIELD("Role", "Superadmin", { help: "Only a superadmin can change roles." })}
+  </div><div class="actionbar"><span class="btn primary">Save profile</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Change password",
+          file: "features/settings/settings_screen.dart",
+          fixes: [
+            "Rules shown under the fields, error inline (shown: mismatch)",
+          ],
+          html: phone(`${SUB("Change password", "", "x")}<div class="scroll stack">
+   ${FIELD("New password", "••••••••", { icon: "lock", trail: "eye" })}
+   ${FIELD("Confirm password", "•••••••", { icon: "lock", trail: "eye", cls: "err", help: "Passwords do not match" })}
+   <div class="t-sm" style="color:var(--emerald)">${I("check", 'style="width:14px;height:14px;vertical-align:-2px"')} At least 6 characters</div>
+  </div><div class="actionbar"><span class="btn primary">Update password</span></div>`),
+        });
+
+        s.frames.push({
+          name: "Onboarding — done",
+          file: "features/onboarding/onboarding_screen.dart",
+          fixes: ["Step 3: account ready, one button into the app"],
+          html: phone(`<div class="scroll" style="padding:12px 24px 16px;display:flex;flex-direction:column">
+   <div class="steps" style="margin:0 0 32px"><span class="st done"></span><span class="st done"></span><span class="st done"></span></div>
+   <div style="margin:auto 0;text-align:center"><span class="ico-tile" style="width:72px;height:72px;border-radius:24px;margin:0 auto;background:var(--successTint);color:var(--emerald)">${I("party-popper", 'style="width:32px;height:32px"')}</span>
+   <div class="disp" style="font-size:28px;margin-top:20px">You’re all set, Hetvi</div><div class="t-body muted" style="margin-top:8px">Your account is ready. Welcome to the team!</div></div>
+   <div class="btn primary">Enter app${I("arrow-right")}</div></div>`),
+        });
+
+        s.frames.push({
+          name: "Update required (forced)",
+          file: "shared/widgets/update_dialog.dart",
+          fixes: [
+            "Forced variant: no Later, cannot be dismissed, progress shown",
+          ],
+          html: phone(
+            `${TOP("Home")}<div class="scroll" style="opacity:.35"><div class="card" style="height:420px"></div></div>`,
+            {
+              nav: "home",
+              overlay: `<div class="scrim"></div><div class="dialog"><span class="ico-tile" style="background:var(--amberTint);color:var(--amber);margin-bottom:12px">${I("shield-alert")}</span><div class="h-sec" style="font-size:18px">Update required</div><div class="t-body muted" style="margin-top:6px;line-height:1.45">This version is no longer supported. Install v0.24.0 to keep using Meteoric Admin.</div>
+  <div class="pipe" style="height:6px;margin:16px 0 4px;background:var(--overlay)"><i style="flex:30;background:var(--accent)"></i><i style="flex:70"></i></div><div class="t-xs muted">Downloading… 30%</div>
+  <div class="btn primary" style="margin-top:16px;opacity:.5">Installing…</div></div>`,
+            },
+          ),
+        });
+      }
+    </script>
+
+    <style>
+      /* Motion demos — curves ported from the bento-ui-motion-grid template (spring / soft / expo). */
+      .mgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 20px;
+        margin-top: 24px;
+      }
+      .mcard {
+        background: var(--card);
+        border-radius: 22px;
+        padding: 18px;
+        box-shadow: var(--shadow-card);
+        border: 1px solid var(--borderSoft);
+        min-height: 250px;
+        display: flex;
+        flex-direction: column;
+      }
+      .mcard .mt {
+        font-weight: 700;
+        font-size: 14.5px;
+      }
+      .mcard .ms {
+        font-size: 12.5px;
+        color: var(--textMuted);
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+      .mcard .stage {
+        flex: 1;
+        margin-top: 14px;
+        position: relative;
+        background: var(--background);
+        border-radius: 16px;
+        padding: 14px;
+        overflow: hidden;
+        min-height: 170px;
+      }
+      .mcard .spec {
+        margin-top: 12px;
+        font-size: 11.5px;
+        font-family: ui-monospace, Consolas, monospace;
+        color: var(--textMuted);
+        line-height: 1.5;
+      }
+      .rl {
+        display: inline-flex;
+        vertical-align: top;
+        overflow: hidden;
+        height: 1.2em;
+        line-height: 1.2em;
+      }
+      .rc {
+        display: inline-block;
+        height: 1.2em;
+        overflow: hidden;
+        position: relative;
+      }
+      .rc b {
+        display: block;
+        height: 1.2em;
+        line-height: 1.2em;
+        font-weight: inherit;
+      }
+      .mtable {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 24px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        font-size: 13.5px;
+      }
+      .mtable th {
+        text-align: left;
+        font-size: 12px;
+        color: var(--textMuted);
+        padding: 12px 14px;
+        background: var(--cardRaised);
+        font-weight: 700;
+      }
+      .mtable td {
+        padding: 11px 14px;
+        border-top: 1px solid var(--borderSoft);
+        vertical-align: top;
+      }
+      .mtable code {
+        font-size: 12px;
+        background: var(--overlay);
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+    </style>
+    <script>
+      /* ================= MOTION ================= */
+      // Easing — same maths as the bento template. Flutter port: see the spec table below.
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const mix = (a, b, p) => a + (b - a) * p;
+      const expo = (p) =>
+        p <= 0
+          ? 0
+          : p >= 1
+            ? 1
+            : (1 - Math.pow(2, -10 * p)) / (1 - Math.pow(2, -10));
+      const sprRaw = (p) =>
+        1 -
+        Math.exp(-6.5 * p) *
+          (Math.cos(9.86 * p) + (6.5 / 9.86) * Math.sin(9.86 * p));
+      const spring = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : sprRaw(p) / sprRaw(1));
+      const soft = (p) => {
+        const f = (q) => 1 - Math.exp(-7 * q) * (1 + 7 * q);
+        return p <= 0 ? 0 : p >= 1 ? 1 : f(p) / f(1);
+      };
+      const md = (k, n) => ((k % n) + n) % n;
+      function cyc(t, P, o) {
+        const x = t - o;
+        if (x < 0) return { k: 0, l: 99 };
+        const k = Math.floor(x / P) + 1;
+        return { k, l: x - (k - 1) * P };
+      }
+      function hexmix(a, b, p) {
+        const pa = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)),
+          pb = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16));
+        return `rgb(${pa.map((v, i) => Math.round(mix(v, pb[i], p))).join(",")})`;
+      }
+      // Odometer digits: each digit column rolls, left-to-right stagger. Non-digits crossfade.
+      function roll(f, to, l, dur = 0.7, stg = 0.045) {
+        const n = Math.max(f.length, to.length);
+        f = f.padStart(n, " ");
+        to = to.padStart(n, " ");
+        let s = "";
+        for (let i = 0; i < n; i++) {
+          const a = f[i],
+            b = to[i];
+          const p = spring(clamp((l - i * stg) / dur));
+          const da = /\d/.test(a),
+            db = /\d/.test(b);
+          if (da && db) {
+            const y = mix(+a, +b, p);
+            s += `<span class="rc"><span style="display:block;transform:translateY(${-y * 1.2}em)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<b>${d}</b>`).join("")}</span></span>`;
+          } else if (a === b) {
+            s += a === " " ? "" : `<span class="rc">${a}</span>`;
+          } else {
+            const pe = expo(clamp((l - i * stg) / (dur * 0.6)));
+            const w = a === " " ? pe : b === " " ? 1 - pe : 1;
+            s += `<span class="rc" style="max-width:${w * 0.7}em"><span style="display:block;transform:translateY(${-pe * 1.2}em)"><b style="opacity:${1 - pe}">${a === " " ? "&nbsp;" : a}</b><b style="opacity:${pe}">${b === " " ? "&nbsp;" : b}</b></span></span>`;
+          }
+        }
+        return `<span class="rl">${s}</span>`;
+      }
+
+      const M = {};
+      // 1. Dashboard intro: cards spring 0.92→1, fade, content rises; delay by position.
+      M.intro = (t) => {
+        const T = md(t, 4.2);
+        const blocks = [
+          [0, 0, 1, 58],
+          [0, 66, 0.24, 40],
+          [0.26, 66, 0.24, 40],
+          [0.52, 66, 0.24, 40],
+          [0.78, 66, 0.22, 40],
+          [0, 114, 1, 30],
+          [0, 152, 1, 30],
+        ];
+        return blocks
+          .map(([x, y, w, h], i) => {
+            const d = 0.1 + x * 0.35 + (y / 180) * 0.5;
+            const p = clamp((T - d) / 0.75);
+            const sc = 0.92 + 0.08 * spring(p);
+            const op = expo(clamp((T - d) / 0.3));
+            return `<div style="position:absolute;left:${14 + x * 100 * 2.9}px;top:${14 + y}px;width:${w * 290 - (w < 1 ? 6 : 0)}px;height:${h}px;border-radius:12px;background:${i === 0 ? "linear-gradient(160deg,var(--accent),var(--navyDeep))" : "#fff"};box-shadow:var(--shadow-card);transform:scale(${sc});opacity:${op}"></div>`;
+          })
+          .join("");
+      };
+      // 2. Hero total rolls when data refreshes.
+      M.money = (t) => {
+        const vals = ["2,48,500", "2,72,500", "3,06,000", "2,48,500"];
+        const { k, l } = cyc(t, 2.6, 0.6);
+        const a = vals[md(k - 1, 4)],
+          b = vals[md(k, 4)];
+        return `<div class="hero" style="padding:16px"><span class="lbl">Collected this month</span><div class="big num" style="font-size:34px">₹${roll(a, b, l, 0.75, 0.05)}</div><div class="t-sm" style="color:rgba(255,255,255,.6);margin-top:6px">Outstanding ₹${roll(b === "2,72,500" ? "86,000" : "62,000", b === "2,72,500" ? "62,000" : "86,000", l, 0.7, 0.05)}</div></div>`;
+      };
+      // 3. Segmented glide (Week / Month / Year, Monthly / Yearly in filters).
+      M.seg = (t) => {
+        const order = [0, 1, 2, 1];
+        const { k, l } = cyc(t, 1.8, 0.4);
+        const a = order[md(k - 1, 4)],
+          b = order[md(k, 4)];
+        const x = mix(a, b, spring(clamp(l / 0.7)));
+        const opts = ["Week", "Month", "Year"];
+        return `<div style="position:relative;height:40px;background:var(--overlay);border-radius:12px;padding:3px;margin-top:20px"><div style="position:absolute;top:3px;left:calc(3px + ${x} * (100% - 6px) / 3);width:calc((100% - 6px)/3);height:34px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 3px 8px rgba(16,24,40,.06)"></div><div style="position:relative;display:flex;height:34px;align-items:center">${opts.map((o, i) => `<span style="flex:1;text-align:center;font-weight:700;font-size:13.5px;color:${hexmix("#9BA1AD", "#101423", clamp(1 - Math.abs(x - i)))}">${o}</span>`).join("")}</div></div>
+ <div class="chips" style="padding:16px 0 0;flex-wrap:wrap">${[
+   "All",
+   "Inquiry",
+   "Discovery",
+ ]
+   .map((c, i) => {
+     const on = clamp(1 - Math.abs(x - i));
+     return `<span class="chip" style="background:${hexmix("#FFFFFF", "#101423", on)};color:${hexmix("#101423", "#FFFFFF", on)};border-color:${hexmix("#E6E8EC", "#101423", on)};transform:scale(${1 + 0.04 * on * (1 - on) * 4})">${c}</span>`;
+   })
+   .join("")}</div>`;
+      };
+      // 4. Today block: check draws, row strikes, then collapses out; next one rises.
+      M.today = (t) => {
+        const rows = [
+          "Follow up · Aarav Mehta",
+          "INV-0042 · resend",
+          "Accept 2 bookings",
+          "Call Riya Kapoor",
+        ];
+        const P = 2.2,
+          o = 0.8;
+        const { k, l } = cyc(t, P, o);
+        let h = "";
+        for (let j = 0; j < 3; j++) {
+          const i = k - 1 + j;
+          const it = rows[md(i, 4)];
+          const done = j === 0;
+          const pc = done ? spring(clamp((l - 0.1) / 0.5)) : 0;
+          const out = done ? soft(clamp((l - 1.1) / 0.6)) : 0;
+          const rise = soft(clamp((l - 1.1) / 0.6));
+          const y = (j - rise) * 52;
+          h += `<div class="card row" style="position:absolute;left:14px;right:14px;top:${14 + y}px;height:44px;padding:0 12px;border-radius:14px;opacity:${1 - out};transform:translateX(${out * -30}px)"><span class="check ${pc > 0.5 ? "on" : ""}" style="transform:scale(${0.85 + 0.15 * pc});background:${hexmix("#FFFFFF", "#37477C", pc)};border-color:${hexmix("#9BA1AD", "#37477C", pc)}"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24" stroke-dashoffset="${24 * (1 - pc)}"/></svg></span><span style="font-weight:700;font-size:13.5px;position:relative;color:${hexmix("#101423", "#9BA1AD", pc)}">${it}<i style="position:absolute;left:0;top:50%;height:1.5px;background:#9BA1AD;width:${pc * 100}%"></i></span></div>`;
+        }
+        return h;
+      };
+      // 5. Notification stack: new one springs in from above, older ones push down (soft), third fades and shrinks.
+      M.notif = (t) => {
+        const N = [
+          ["user-plus", "New lead: Riya Kapoor", "Website form"],
+          [
+            "badge-indian-rupee",
+            "Payment received ₹60,000",
+            "INV-0045 · Lumen Labs",
+          ],
+          ["calendar-plus", "New booking request", "Discovery call · Sat"],
+          ["eye", "Proposal viewed", "Bloom Studio"],
+        ];
+        const S = 2,
+          o = 0.5,
+          H = 54;
+        const n = Math.floor((t - o) / S);
+        let h = "";
+        for (let i = n - 3; i <= n + 1; i++) {
+          const ai = o + i * S;
+          const loc = t - ai;
+          if (loc < 0) continue;
+          let depth = 0;
+          for (let j = i + 1; j <= n + 1; j++)
+            depth += soft(clamp((t - (o + j * S)) / 0.6));
+          const inn = spring(clamp(loc / 0.7));
+          const it = N[md(i, 4)];
+          const y = depth * H - (1 - inn) * 24;
+          const sc = 1 - Math.max(0, depth - 2) * 0.08;
+          const op = clamp(inn * 1.5) * clamp(3 - depth);
+          h += `<div class="card row" style="position:absolute;left:14px;right:14px;top:${14 + y}px;height:46px;padding:0 12px;gap:10px;border-radius:14px;opacity:${op};transform:scale(${sc});z-index:${100 - Math.round(depth * 10)}"><span class="ico-tile" style="width:30px;height:30px;border-radius:9px"><i data-lucide="${it[0]}"></i></span><div style="min-width:0;line-height:1.3"><div style="font-weight:700;font-size:13px">${it[1]}</div><div class="t-xs muted">${it[2]}</div></div><span class="t-xs faint" style="margin-left:auto">now</span></div>`;
+        }
+        return h;
+      };
+      // 6. Lead status move: progress bar spring-fills, pill crossfades.
+      M.status = (t) => {
+        const st = [
+          ["Inquiry", "sky"],
+          ["Discovery", "violet"],
+          ["Proposal", "amber"],
+          ["In Progress", "accent"],
+          ["Completed", "emerald"],
+        ];
+        const { k, l } = cyc(t, 1.6, 0.6);
+        const a = md(k - 1, 5),
+          b = md(k, 5);
+        const p = b === 0 ? soft(clamp(l / 0.6)) : spring(clamp(l / 0.7));
+        const pos = mix(a, b, p);
+        const cf = soft(clamp(l / 0.4));
+        return `<div class="row" style="gap:12px;margin-top:6px"><span class="avatar lg">NR</span><div><div class="disp" style="font-size:20px">Nikhil Rao</div><div style="position:relative;height:22px;margin-top:6px">${[
+          [a, 1 - cf],
+          [b, cf],
+        ]
+          .map(
+            ([s, o]) =>
+              `<span class="pill p-${st[s][1]}" style="position:absolute;opacity:${o};transform:translateY(${(1 - o) * (s === b ? 6 : -6)}px)">${st[s][0]}</span>`,
+          )
+          .join("")}</div></div></div>
+ <div class="card pad" style="margin-top:16px;padding:14px"><div class="t-xs muted" style="font-weight:700">${roll(String(a + 1), String(b + 1), l, 0.5)} of 5</div><div style="position:relative;height:6px;border-radius:9px;background:var(--overlay);margin-top:10px"><i style="position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--accent);width:${((pos + 1) / 5) * 100}%"></i></div></div>`;
+      };
+      // 7. Toggle: knob springs, track colour soft-fades.
+      M.toggle = (t) => {
+        const { k, l } = cyc(t, 1.6, 0.5);
+        const on = k % 2 === 1;
+        const p = spring(clamp(l / 0.6));
+        const x = on ? p : 1 - p;
+        const c = on ? soft(clamp(l / 0.4)) : 1 - soft(clamp(l / 0.4));
+        return `<div class="card list" style="margin-top:8px">${[
+          ["fingerprint", "Biometric lock", x, c],
+          ["lock-keyhole", "PIN lock", 1, 1],
+        ]
+          .map(
+            ([ic, lb, xx, cc]) =>
+              `<div class="item"><span class="ico-tile"><i data-lucide="${ic}"></i></span><div class="main"><div class="t1">${lb}</div></div><span style="width:44px;height:26px;border-radius:99px;position:relative;background:${hexmix("#EEF0F3", "#37477C", cc)};flex:none"><i style="position:absolute;top:3px;left:${3 + 18 * xx}px;width:20px;height:20px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transform:scaleX(${1 + 0.18 * Math.sin(Math.PI * clamp(xx))})"></i></span></div>`,
+          )
+          .join("")}</div>`;
+      };
+      // 8. Mark paid: amount pulses, Overdue → Paid crossfade, badge pops.
+      M.paid = (t) => {
+        const { k, l } = cyc(t, 2.6, 0.6);
+        const paid = k % 2 === 1;
+        const p = paid ? spring(clamp(l / 0.6)) : 1 - soft(clamp(l / 0.5));
+        const cf = paid ? soft(clamp(l / 0.4)) : 1 - soft(clamp(l / 0.4));
+        return `<div class="card pad" style="text-align:center;padding:18px 14px;margin-top:4px"><div style="position:relative;height:22px">${[
+          ["overdue", "Overdue", "red", 1 - cf],
+          ["paid", "Paid", "emerald", cf],
+        ]
+          .map(
+            ([k2, lb, c, o]) =>
+              `<span class="pill p-${c}" style="position:absolute;left:50%;transform:translateX(-50%) scale(${0.9 + 0.1 * o});opacity:${o}">${lb}</span>`,
+          )
+          .join("")}</div>
+ <div class="money num" style="font-size:32px;margin-top:8px;color:${hexmix("#101423", "#0F9F6E", cf)}">₹24,000</div>
+ <div style="width:40px;height:40px;border-radius:99px;margin:10px auto 0;background:var(--successTint);color:var(--emerald);display:grid;place-items:center;transform:scale(${p});opacity:${clamp(p)}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24" stroke-dashoffset="${24 * (1 - clamp(p))}"/></svg></div></div>`;
+      };
+      // 9. Lead search running: progress + found count rolls; row turns Completed.
+      M.search = (t) => {
+        const T = md(t, 5);
+        const p = soft(clamp((T - 0.4) / 3));
+        const n = Math.round(p * 18);
+        const prev = Math.max(0, n - 1);
+        const done = soft(clamp((T - 3.5) / 0.4));
+        return `<div class="card list" style="margin-top:6px">${ITEM(
+          `<span class="ico-tile"><i data-lucide="${done > 0.5 ? "check" : "loader"}" style="transform:rotate(${done > 0.5 ? 0 : T * 360}deg)"></i></span>`,
+          "Cafés · Pune",
+          `<span class="num">${roll(String(prev).padStart(2, " "), String(n).padStart(2, " "), 0.9, 0.3)}</span> leads found`,
+          `<span style="position:relative;display:inline-block;width:86px;height:22px">${[
+            ["p-sky", "Running", 1 - done],
+            ["p-emerald", "Completed", done],
+          ]
+            .map(
+              ([c, lb, o]) =>
+                `<span class="pill ${c}" style="position:absolute;right:0;opacity:${o}">${lb}</span>`,
+            )
+            .join("")}</span>`,
+        )}
+ <div style="height:4px;background:var(--overlay);margin:0 16px 14px;border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${p * 100}%;background:var(--accent);border-radius:9px"></i></div></div>`;
+      };
+
+      const MOTIONS = [
+        [
+          "intro",
+          "Dashboard intro",
+          "Cards appear one after another, top-left first, with a small spring scale.",
+          "spring · 750ms · stagger by position 0–550ms",
+        ],
+        [
+          "money",
+          "Rolling ₹ amounts",
+          "On refresh, the hero total and KPIs roll digit by digit instead of jumping.",
+          "spring · 750ms per digit · 50ms stagger",
+        ],
+        [
+          "seg",
+          "Segmented + chips glide",
+          "The white thumb springs to the new option; label colours blend.",
+          "spring · 700ms (thumb) · colour follows position",
+        ],
+        [
+          "today",
+          "Today: complete a task",
+          "Check draws, text strikes through, row slides out, next rows rise.",
+          "spring 500ms (check) → soft 600ms (collapse)",
+        ],
+        [
+          "notif",
+          "Notifications arrive",
+          "New item springs in at the top; older ones push down; 3rd shrinks and fades.",
+          "spring 700ms (in) · soft 600ms (push)",
+        ],
+        [
+          "status",
+          "Lead moves stage",
+          "Pill crossfades, step count rolls, progress bar springs forward.",
+          "soft 400ms (pill) · spring 700ms (bar)",
+        ],
+        [
+          "toggle",
+          "Biometric / PIN toggle",
+          "Knob springs across and stretches mid-way; track colour fades.",
+          "spring 600ms (knob) · soft 400ms (track)",
+        ],
+        [
+          "paid",
+          "Mark invoice paid",
+          "Overdue → Paid crossfade, amount turns green, check badge pops and draws.",
+          "soft 400ms · spring 600ms (badge)",
+        ],
+        [
+          "search",
+          "Lead search running",
+          "Progress fills, found count rolls, Running → Completed.",
+          "soft (progress) · roll per change",
+        ],
+      ];
+      {
+        const s = section(
+          "motion",
+          "Motion",
+          "live — curves from bento-ui-motion-grid, applied to our screens",
+        );
+        s.frames.push({
+          name: "",
+          file: "",
+          fixes: [],
+          wide: true,
+          html: `<div style="flex:1 1 100%;min-width:0"><div class="mgrid">${MOTIONS.map(([id, t, d, sp]) => `<div class="mcard"><div class="mt">${t}</div><div class="ms">${d}</div><div class="stage" id="m-${id}"></div><div class="spec">${sp}</div></div>`).join("")}</div>
+ <table class="mtable"><tr><th>Use</th><th>Curve</th><th>Duration</th><th>Flutter</th></tr>
+  <tr><td>Things that travel: thumbs, knobs, chips, checkmarks, digits, progress</td><td>spring (ζ≈0.55, ~12% overshoot, starts from rest)</td><td>500–750ms</td><td><code>AppMotion.spring</code> — custom <code>Curve</code> with the same formula</td></tr>
+  <tr><td>Crossfades, colour flips, list push / collapse, sheets</td><td>soft (critically damped, no overshoot)</td><td>400–600ms</td><td><code>AppMotion.soft</code></td></tr>
+  <tr><td>Opacity reveals only</td><td>expo (ease-out)</td><td>300ms</td><td><code>Curves.easeOutExpo</code></td></tr>
+  <tr><td>Page transitions, bottom nav, dialogs</td><td>keep current AppMotion</td><td>120–220ms</td><td>no change — navbar untouched</td></tr>
+  <tr><td>Rolling numbers</td><td>spring per digit, 45–50ms stagger</td><td>700ms</td><td><code>RollingNumber</code> widget (new, ~60 lines)</td></tr>
+  <tr><td>Screen intro</td><td>spring scale 0.92→1 + expo fade</td><td>750ms, stagger 40ms/item, max 8 items</td><td><code>flutter_animate</code> (already installed)</td></tr>
+ </table></div>
+ <p class="t-sm muted" style="margin-top:12px">Rules from the template: no binary swaps (layer both states and crossfade), never expo on big colour areas, spring only on small things, respect “reduce motion” (MediaQuery.disableAnimations → skip to end state).</p>`,
+        });
+      }
+      // Drive the demos. Pure draw(t) per card, like the template.
+      function drawMotion() {
+        // ?still=<sec> renders one fixed frame (headless screenshots hang on an endless rAF loop)
+        const still = new URLSearchParams(location.search).get("still");
+        const t = still ? +still : performance.now() / 1000;
+        for (const [id] of MOTIONS) {
+          const el = document.getElementById("m-" + id);
+          if (el) {
+            el.innerHTML = M[id](t);
+          }
+        }
+        if (window.lucide) lucide.createIcons();
+        if (!still) requestAnimationFrame(drawMotion);
+      }
+      window.addEventListener("load", () => requestAnimationFrame(drawMotion));
+    </script>
+
+    <!--SECTIONS-->
+
+    <script>
+      /* ================= render ================= */
+      const COVER = [
+        "auth/login_screen",
+        "onboarding/onboarding_screen",
+        "home/app_lock_view",
+        "home/home_shell (_RestartCountdown)",
+        "dashboard/dashboard_screen",
+        "notifications/notifications_screen",
+        "search/global_search_screen",
+        "leads/leads_screen",
+        "leads/lead_detail_screen",
+        "leads/lead_form_screen",
+        "lead_search/lead_search_screen",
+        "proposals/proposals_screen",
+        "proposals/proposal_detail_screen",
+        "proposals/proposal_form_screen",
+        "proposals/proposal_preview_screen",
+        "invoices/invoices_screen",
+        "invoices/invoice_detail_screen",
+        "invoices/invoice_form_screen",
+        "invoices/invoice_preview_screen",
+        "clients/clients_screen",
+        "clients/client_detail_screen",
+        "clients/client_form_screen",
+        "projects/projects_screen",
+        "projects/project_detail_screen",
+        "projects/project_form_screen",
+        "bookings/bookings_screen",
+        "bookings/booking_detail_screen",
+        "reviews/reviews_screen",
+        "email/email_screen",
+        "email/compose_email_screen",
+        "email/sent_emails_screen",
+        "bank_accounts/bank_accounts_screen",
+        "bank_accounts/bank_account_form_screen",
+        "linear/linear_issues_screen",
+        "more/more_screen",
+        "more/report_issue_screen",
+        "users/users_screen (_InviteSheet)",
+        "settings/settings_screen (_PinSetupSheet)",
+        "shared/filter_bar (_FilterSheet)",
+        "shared/bulk_actions_bar",
+        "shared/status_flow",
+        "shared/share_sheet",
+        "shared/update_dialog",
+        "shared/rich_text_editor_screen",
+        "shared/error_views",
+        "shared/skeleton",
+        "core/toast",
+        "Discard changes? dialog",
+        "Delete confirm dialog",
+        "Date picker",
+      ];
+      const root = document.getElementById("root");
+      root.innerHTML = S.map(
+        (s) =>
+          `<section class="group" id="${s.id}"><h2>${s.title}<small>${s.sub || ""}</small></h2><div class="frames">${s.frames
+            .map((f) =>
+              f.wide
+                ? f.html
+                : `
+  <div class="frame">${f.html}<div class="cap"><b>${f.name}</b><code>lib/${f.file}</code><ul>${(f.fixes || []).map((x) => `<li class="${x.startsWith("ALT:") ? "alt" : ""}">${x.replace("ALT:", "")}</li>`).join("")}</ul></div></div>`,
+            )
+            .join("")}</div></section>`,
+      ).join("");
+      document.getElementById("toc").innerHTML = S.map(
+        (s) => `<a href="#${s.id}">${s.title} · ${s.frames.length}</a>`,
+      ).join("");
+      const allFiles = S.flatMap((s) =>
+        s.frames.map((f) => f.file + " " + f.name),
+      ).join(" ");
+      document.getElementById("coverage").innerHTML = COVER.map((c) => {
+        const key = c.split(" ")[0].split("/").pop();
+        const ok =
+          allFiles.includes(key) ||
+          allFiles.includes(c.split("(")[1]?.replace(")", "") || "@@");
+        return `<div><b style="color:${ok ? "var(--emerald)" : "var(--red)"}">${ok ? "✓" : "✗"}</b>${c}</div>`;
+      }).join("");
+      document.getElementById("swatches").innerHTML = [
+        "background",
+        "card",
+        "text",
+        "textMuted",
+        "textFaint",
+        "accent",
+        "navyDeep",
+        "tint",
+        "emerald",
+        "amber",
+        "red",
+        "sky",
+        "violet",
+      ]
+        .map(
+          (k) =>
+            `<span class="sw"><i style="background:var(--${k})"></i>${k}</span>`,
+        )
+        .join("");
+      lucide.createIcons();
+    </script>
+  </body>
+</html>

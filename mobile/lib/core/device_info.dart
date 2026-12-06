@@ -24,15 +24,15 @@ class DeviceInfo {
     if (_cachedSummary != null) return _cachedSummary!;
     if (!Platform.isAndroid) return 'unknown';
     final d = _device;
-    _cachedSummary = '${d.model} (Android ${d.version.release}, SDK ${d.version.sdkInt})';
+    _cachedSummary =
+        '${d.model} (Android ${d.version.release}, SDK ${d.version.sdkInt})';
     return _cachedSummary!;
   }
 
   static String get model => Platform.isAndroid ? _device.model : 'unknown';
   static String get osVersion =>
       Platform.isAndroid ? 'Android ${_device.version.release}' : 'unknown';
-  static int get sdkInt =>
-      Platform.isAndroid ? _device.version.sdkInt : 0;
+  static int get sdkInt => Platform.isAndroid ? _device.version.sdkInt : 0;
   static String get brand => Platform.isAndroid ? _device.brand : 'unknown';
   static String get device => Platform.isAndroid ? _device.device : 'unknown';
 }

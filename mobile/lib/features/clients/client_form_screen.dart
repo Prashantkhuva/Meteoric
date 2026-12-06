@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
 
 class ClientFormScreen extends StatefulWidget {
   const ClientFormScreen({super.key, this.client});
@@ -83,28 +84,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    return discard == true;
+    return confirmDiscard(context);
   }
 
   @override
@@ -118,56 +98,50 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
       },
       child: UnfocusOnTap(
         child: AppScaffold(
-          title: _isEdit ? 'Edit client' : 'Add client',
+          title: _isEdit ? 'Edit client' : 'New client',
+          bottomBar: SaveBar(
+            label: _isEdit ? 'Save changes' : 'Add client',
+            saving: _saving,
+            onPressed: _save,
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                TextFormField(
+                const FormSection('Contact', first: true),
+                LabeledTextField(
                   controller: _name,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Name is required'
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  label: 'Name',
+                  hint: 'e.g. Riya Kapoor',
+                  required: true,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  label: 'Email',
+                  hint: 'name@company.com',
+                  keyboard: TextInputType.emailAddress,
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return null;
+                    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)
+                        ? null
+                        : 'Enter a valid email';
+                  },
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Phone'),
+                  label: 'Phone',
+                  hint: '+91 98765 43210',
+                  keyboard: TextInputType.phone,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                const FormSection('Business'),
+                LabeledTextField(
                   controller: _company,
+                  label: 'Company',
+                  hint: 'e.g. Kapoor Dental Clinic',
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Company'),
                 ),
-                const SizedBox(height: 24),
-                AccentButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccent,
-                          ),
-                        )
-                      : Text(_isEdit ? 'SAVE CHANGES' : 'ADD CLIENT'),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
           ),

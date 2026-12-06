@@ -40,6 +40,7 @@ class Status {
     'draft': StatusMeta('Draft', AppColors.textMuted),
     'sent': StatusMeta('Sent', AppColors.sky),
     'paid': StatusMeta('Paid', AppColors.emerald),
+    'partial': StatusMeta('Partly paid', AppColors.amber),
     'overdue': StatusMeta('Overdue', AppColors.red),
     'cancelled': StatusMeta('Cancelled', AppColors.textFaint),
   };
@@ -81,30 +82,48 @@ class Status {
   }
 }
 
-/// Small bordered status pill, matching the web `StatusBadge`.
+/// Status pill: tinted fill, leading dot, sentence case (mockup `.pill`).
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.meta});
+  const StatusBadge({super.key, required this.meta, this.dot = true});
 
   final StatusMeta meta;
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
-        border: Border.all(color: meta.color.withValues(alpha: 0.35)),
-        color: meta.color.withValues(alpha: 0.08),
-        borderRadius: AppRadius.smAll,
+        color: meta.color.withValues(alpha: 0.1),
+        borderRadius: AppRadius.pillAll,
       ),
-      child: Text(
-        meta.label.toUpperCase(),
-        style: TextStyle(
-          color: meta.color,
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.6,
-          fontFamily: 'Satoshi',
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: meta.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            meta.label,
+            maxLines: 1,
+            style: TextStyle(
+              color: meta.color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              height: 1.1,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -40,10 +40,7 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
         animation: _controller,
         builder: (context, child) {
           final t = Curves.easeInOut.transform(_controller.value);
-          return Opacity(
-            opacity: 0.45 + 0.40 * t,
-            child: child,
-          );
+          return Opacity(opacity: 0.45 + 0.40 * t, child: child);
         },
         child: widget.child,
       ),
@@ -105,65 +102,43 @@ class SkeletonListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SkeletonLoader(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: AppRadius.mdAll,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title row: name + status badge
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SkeletonBlock(
-                          width: double.infinity,
-                          height: 14,
-                          borderRadius: AppRadius.smAll,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SkeletonBlock(
-                        width: 52,
-                        height: 20,
-                        borderRadius: AppRadius.smAll,
-                      ),
-                    ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          const SkeletonCircle(size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FractionallySizedBox(
+                  widthFactor: 0.6,
+                  child: SkeletonBlock(
+                    height: 12,
+                    borderRadius: AppRadius.smAll,
                   ),
-                  const SizedBox(height: 8),
-                  // Subtitle
-                  SkeletonBlock(width: 180, height: 11),
-                  const SizedBox(height: 8),
-                  // Bottom row: tags / meta
-                  Row(
-                    children: [
-                      SkeletonBlock(width: 60, height: 10),
-                      const SizedBox(width: 8),
-                      SkeletonBlock(width: 40, height: 10),
-                      const Spacer(),
-                      SkeletonBlock(width: 48, height: 10),
-                    ],
+                ),
+                const SizedBox(height: 8),
+                FractionallySizedBox(
+                  widthFactor: 0.4,
+                  child: SkeletonBlock(
+                    height: 10,
+                    borderRadius: AppRadius.smAll,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          SkeletonBlock(width: 64, height: 20, borderRadius: AppRadius.pillAll),
+        ],
       ),
     );
   }
 }
 
-/// A column of skeleton list cards.
+/// Skeleton rows in one card, shaped like the real list rows.
 class SkeletonList extends StatelessWidget {
   const SkeletonList({super.key, this.count = 6});
 
@@ -171,11 +146,22 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: count,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemBuilder: (_, _) => const SkeletonListCard(),
+    return SkeletonLoader(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Container(
+          decoration: AppElevation.card,
+          child: Column(
+            children: [
+              for (var i = 0; i < count; i++) ...[
+                if (i > 0) Divider(height: 1, color: AppColors.borderSoft),
+                const SkeletonListCard(),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
