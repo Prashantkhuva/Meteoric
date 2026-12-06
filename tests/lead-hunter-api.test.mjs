@@ -5,6 +5,7 @@ import {
   roleAllowed,
   createEnabled,
   getUsage,
+  getJob,
   listJobs,
   createJob,
   searchCitiesApi,
@@ -200,4 +201,42 @@ test("GET categories: 1 letter returns empty, 3 letters finds Clinic", () => {
   });
   const { suggestions } = searchCategoriesApi("cli", categories).body;
   assert.ok(suggestions.includes("Clinic"));
+});
+
+function jobGetClient(result) {
+  const seen = { table: null, cols: null, eq: null };
+  const b = {
+    select: (c) => {
+      seen.cols = c;
+      return b;
+    },
+    eq: (col, val) => {
+      seen.eq = [col, val];
+      return b;
+    },
+    maybeSingle: async () => result,
+  };
+  return { seen, from: (t) => ((seen.table = t), b) };
+}
+
+test("GET job: reads one row by id with the list columns", async () => {
+  const row = { id: 7, city: "Rajkot", status: "done" };
+  const c = jobGetClient({ data: row, error: null });
+  const r = await getJob(c, 7);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { job: row });
+  assert.equal(c.seen.table, "search_jobs");
+  assert.deepEqual(c.seen.eq, ["id", 7]);
+  assert.match(c.seen.cols, /result_count/);
+});
+
+test("GET job: missing row returns 404, read error returns 500", async () => {
+  const none = await getJob(jobGetClient({ data: null, error: null }), 9);
+  assert.equal(none.status, 404);
+  const bad = await getJob(
+    jobGetClient({ data: null, error: { message: "boom" } }),
+    9,
+  );
+  assert.equal(bad.status, 500);
+  assert.equal(bad.body.error, "Could not load search.");
 });

@@ -10,12 +10,27 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getSiteUrl } from "@/config/site-url";
 import { sanitizeEmailHtml } from "@/lib/sanitize";
-import { sendProposalEmail, sendInvoiceEmail, sendOverdueReminder, sendClientWelcome, sendHotLeadAlert, sendCustomEmail, sendPaymentConfirmation, sendInvitationEmail } from "@/lib/email/email";
+import {
+  sendProposalEmail,
+  sendInvoiceEmail,
+  sendClientWelcome,
+  sendHotLeadAlert,
+  sendCustomEmail,
+  sendPaymentConfirmation,
+  sendInvitationEmail,
+} from "@/lib/email/email";
 import { callAIJson } from "@/lib/ai/provider";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
 import { sanitizeSearch } from "@/lib/search";
-import { assertCan, bearerSupabase, getCallerPermissions, mobileBearerToken } from "@/lib/admin-permissions";
+import {
+  assertCan,
+  assertSelf,
+  bearerSupabase,
+  getCallerPermissions,
+  mobileBearerToken,
+} from "@/lib/admin-permissions";
+import { runOverdueCheck } from "@/lib/overdue-invoices";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 import { runDecisionForLead, runDecisionsForLeads } from "@/lib/decisions";
 import { draftFollowUp } from "@/lib/ai/follow-up-draft";
@@ -61,7 +76,10 @@ export async function getClientChecklist(id: number | string) {
   }
 }
 
-export async function toggleChecklistItem(itemId: number | string, done: boolean) {
+export async function toggleChecklistItem(
+  itemId: number | string,
+  done: boolean,
+) {
   const denied = await assertCan("write");
   if (denied) return denied;
   const supabase = await getSupabase();
@@ -124,7 +142,8 @@ async function getSupabase() {
 function leadFailure(err: unknown, fallback: string) {
   if (err instanceof z.ZodError) return { error: "Invalid input", status: 400 };
   // validateFormData reports field-level input problems only (no database text), so the message is safe to return.
-  if (err instanceof Error && err.message.startsWith("Validation failed:")) return { error: err.message, status: 400 };
+  if (err instanceof Error && err.message.startsWith("Validation failed:"))
+    return { error: err.message, status: 400 };
   console.error(fallback, err);
   return { error: fallback, status: 500 };
 }
@@ -140,7 +159,12 @@ function revalidateAdmin(...paths: string[]) {
   revalidatePath("/admin");
 }
 
-async function isRateLimited(supabase: Awaited<ReturnType<typeof getSupabase>>, scope: string, email: string | null | undefined, maxPerMinute = 5) {
+async function isRateLimited(
+  supabase: Awaited<ReturnType<typeof getSupabase>>,
+  scope: string,
+  email: string | null | undefined,
+  maxPerMinute = 5,
+) {
   const since = new Date(Date.now() - 60000).toISOString();
 
   if (scope === "sent_emails") {
@@ -222,7 +246,8 @@ export async function addLead(formData: FormData) {
       .select("id")
       .eq("email", safeEmail)
       .maybeSingle();
-    if (existing) return { error: "A lead with this email already exists", status: 400 };
+    if (existing)
+      return { error: "A lead with this email already exists", status: 400 };
   }
 
   const { data: inserted, error } = await supabase
@@ -250,7 +275,9 @@ export async function addLead(formData: FormData) {
 
   if (error) return { error: error.message };
 
-  after(() => runDecisionForLead({ ...data, id: inserted?.id, status: "inquiry" }));
+  after(() =>
+    runDecisionForLead({ ...data, id: inserted?.id, status: "inquiry" }),
+  );
 
   let aiScore = null;
   let aiCategory = null;
@@ -284,7 +311,7 @@ export async function addLead(formData: FormData) {
   }
 
   revalidateAdmin("/admin/leads");
-  return { success: true };
+  return { success: true, id: inserted?.id };
 }
 
 const IMPORT_CHUNK_SIZE = 50;
@@ -295,8 +322,13 @@ export async function importLeads(rows: unknown) {
     const denied = await assertCan("write");
     if (denied) return denied;
     const supabase = await getSupabase();
-    if (!Array.isArray(rows) || rows.length === 0) return { error: "No rows provided", status: 400 };
-    if (rows.length > IMPORT_MAX_ROWS) return { error: `Maximum ${IMPORT_MAX_ROWS} rows per import`, status: 400 };
+    if (!Array.isArray(rows) || rows.length === 0)
+      return { error: "No rows provided", status: 400 };
+    if (rows.length > IMPORT_MAX_ROWS)
+      return {
+        error: `Maximum ${IMPORT_MAX_ROWS} rows per import`,
+        status: 400,
+      };
 
     const prepared = [];
     const errors = [];
@@ -312,7 +344,8 @@ export async function importLeads(rows: unknown) {
         continue;
       }
 
-      const email = raw.email != null ? String(raw.email).trim().toLowerCase() : "";
+      const email =
+        raw.email != null ? String(raw.email).trim().toLowerCase() : "";
       if (email) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           errors.push({ row: rowNum, reason: `Invalid email: ${email}` });
@@ -329,31 +362,52 @@ export async function importLeads(rows: unknown) {
       if (raw.status != null && String(raw.status).trim()) {
         const mapped = normalizeImportStatus(raw.status);
         if (!mapped) {
-          errors.push({ row: rowNum, reason: `Unknown status: ${String(raw.status).trim()}` });
+          errors.push({
+            row: rowNum,
+            reason: `Unknown status: ${String(raw.status).trim()}`,
+          });
           continue;
         }
         status = mapped;
       }
 
-      const sourceRaw = raw.source != null ? String(raw.source).trim().toLowerCase() : "";
-      const source = sourceRaw ? normalizeImportSource(sourceRaw) : "csv_import";
+      const sourceRaw =
+        raw.source != null ? String(raw.source).trim().toLowerCase() : "";
+      const source = sourceRaw
+        ? normalizeImportSource(sourceRaw)
+        : "csv_import";
 
       try {
         const data = leadSchema.parse({ ...raw, name, email, source });
-        prepared.push({ row: rowNum, data: { ...data, email: email || null, status, source: source || "csv_import" } });
+        prepared.push({
+          row: rowNum,
+          data: {
+            ...data,
+            email: email || null,
+            status,
+            source: source || "csv_import",
+          },
+        });
       } catch (err) {
-        errors.push({ row: rowNum, reason: (err as Error).message || "Invalid row" });
+        errors.push({
+          row: rowNum,
+          reason: (err as Error).message || "Invalid row",
+        });
       }
     }
 
-    const emailsToCheck = prepared.filter((p) => p.data.email).map((p) => p.data.email);
+    const emailsToCheck = prepared
+      .filter((p) => p.data.email)
+      .map((p) => p.data.email);
     const existingEmails = new Set();
     if (emailsToCheck.length) {
       const { data: existing } = await supabase
         .from("leads")
         .select("email")
         .in("email", emailsToCheck);
-      (existing || []).forEach((e) => { if (e.email) existingEmails.add(e.email); });
+      (existing || []).forEach((e) => {
+        if (e.email) existingEmails.add(e.email);
+      });
     }
 
     const final = [];
@@ -368,13 +422,20 @@ export async function importLeads(rows: unknown) {
     let imported = 0;
     const decisionLeads: any[] = [];
     for (let i = 0; i < final.length; i += IMPORT_CHUNK_SIZE) {
-      const chunk = final.slice(i, i + IMPORT_CHUNK_SIZE).map((item) => item.data);
+      const chunk = final
+        .slice(i, i + IMPORT_CHUNK_SIZE)
+        .map((item) => item.data);
       const { data: inserted, error } = await supabase
         .from("leads")
         .insert(chunk)
-        .select("id, name, email, company, services, budget, details, source, status");
+        .select(
+          "id, name, email, company, services, budget, details, source, status",
+        );
       if (error) {
-        errors.push({ row: 0, reason: `Batch insert failed: ${error.message}` });
+        errors.push({
+          row: 0,
+          reason: `Batch insert failed: ${error.message}`,
+        });
         break;
       }
       for (const row of inserted || []) decisionLeads.push(row);
@@ -473,9 +534,11 @@ export async function reviewDecision(
   if (denied) return denied;
   try {
     const safeId = idSchema.parse(id);
-    if (verdict !== "agree" && verdict !== "disagree") return { error: "Invalid verdict" };
+    if (verdict !== "agree" && verdict !== "disagree")
+      return { error: "Invalid verdict" };
     const safeReason =
-      verdictReason && (VERDICT_REASONS as readonly string[]).includes(verdictReason)
+      verdictReason &&
+      (VERDICT_REASONS as readonly string[]).includes(verdictReason)
         ? verdictReason
         : null;
     const caller = await getCallerPermissions();
@@ -552,13 +615,20 @@ export async function updateLeadFollowUp(formData: FormData) {
 
     const patch: Record<string, unknown> = { follow_up_status: status };
     if (typeof raw.follow_up_at === "string") {
-      patch.follow_up_at = leadSchema.shape.follow_up_at.parse(raw.follow_up_at);
+      patch.follow_up_at = leadSchema.shape.follow_up_at.parse(
+        raw.follow_up_at,
+      );
     }
     if (typeof raw.follow_up_time === "string") {
-      patch.follow_up_time = leadSchema.shape.follow_up_time.parse(raw.follow_up_time);
+      patch.follow_up_time = leadSchema.shape.follow_up_time.parse(
+        raw.follow_up_time,
+      );
     }
 
-    const { error } = await supabase.from("leads").update(patch).eq("id", raw.id);
+    const { error } = await supabase
+      .from("leads")
+      .update(patch)
+      .eq("id", raw.id);
     if (error) return { error: error.message };
 
     const { data: fresh } = await supabase
@@ -575,7 +645,13 @@ export async function updateLeadFollowUp(formData: FormData) {
   }
 }
 
-const ACTIVITY_OUTCOMES = ["contacted", "no_answer", "interested", "not_interested", "other"] as const;
+const ACTIVITY_OUTCOMES = [
+  "contacted",
+  "no_answer",
+  "interested",
+  "not_interested",
+  "other",
+] as const;
 
 // Manual outcome log. One database transaction (log_lead_activity) saves the activity and any follow-up
 // change together. No date and no clear = the existing follow-up is kept. Notes are plain text.
@@ -587,16 +663,29 @@ export async function logLeadActivity(formData: FormData) {
     const leadId = idSchema.parse(formData.get("lead_id"));
     const outcome = z.enum(ACTIVITY_OUTCOMES).parse(formData.get("outcome"));
     const noteRaw = formData.get("note");
-    const note = typeof noteRaw === "string" && noteRaw.trim() ? z.string().max(500).parse(noteRaw) : null;
+    const note =
+      typeof noteRaw === "string" && noteRaw.trim()
+        ? z.string().max(500).parse(noteRaw)
+        : null;
     const nextRaw = formData.get("next_follow_up_at");
-    const next = typeof nextRaw === "string" && nextRaw ? leadSchema.shape.follow_up_at.parse(nextRaw) : null;
+    const next =
+      typeof nextRaw === "string" && nextRaw
+        ? leadSchema.shape.follow_up_at.parse(nextRaw)
+        : null;
     const expRaw = formData.get("expected_follow_up_at");
-    const expected = typeof expRaw === "string" && expRaw ? leadSchema.shape.follow_up_at.parse(expRaw) : null;
+    const expected =
+      typeof expRaw === "string" && expRaw
+        ? leadSchema.shape.follow_up_at.parse(expRaw)
+        : null;
     const clear = formData.get("clear_follow_up") === "on";
     const nextTimeRaw = formData.get("next_follow_up_time");
-    const nextTime = typeof nextTimeRaw === "string" && nextTimeRaw
-      ? z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).parse(nextTimeRaw)
-      : null;
+    const nextTime =
+      typeof nextTimeRaw === "string" && nextTimeRaw
+        ? z
+            .string()
+            .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)
+            .parse(nextTimeRaw)
+        : null;
 
     const { data, error } = await supabase.rpc("log_lead_activity", {
       p_lead_id: Number(leadId),
@@ -648,7 +737,9 @@ export async function getTodayLeads() {
   const today = istDate(new Date());
   const { data, error } = await supabase
     .from("leads")
-    .select("id, name, company, status, follow_up_at, follow_up_time, follow_up_status")
+    .select(
+      "id, name, company, status, follow_up_at, follow_up_time, follow_up_status",
+    )
     .not("follow_up_at", "is", null)
     .lte("follow_up_at", today)
     .or("follow_up_status.is.null,follow_up_status.in.(pending,rescheduled)")
@@ -668,7 +759,9 @@ export async function getFollowUpWindow(days = 7) {
   const until = addDaysIst(today, Math.min(Math.max(Math.trunc(days), 0), 31));
   const { data, error } = await supabase
     .from("leads")
-    .select("id, name, company, status, follow_up_at, follow_up_time, follow_up_status")
+    .select(
+      "id, name, company, status, follow_up_at, follow_up_time, follow_up_status",
+    )
     .not("follow_up_at", "is", null)
     .lte("follow_up_at", until)
     .or("follow_up_status.is.null,follow_up_status.in.(pending,rescheduled)")
@@ -676,7 +769,13 @@ export async function getFollowUpWindow(days = 7) {
     .order("follow_up_at", { ascending: true })
     .limit(300);
   if (error) return { error: error.message };
-  return { success: true, today, until, nowTime: istTime(now), leads: data ?? [] };
+  return {
+    success: true,
+    today,
+    until,
+    nowTime: istTime(now),
+    leads: data ?? [],
+  };
 }
 
 // Whether the signed-in user may log outcomes. Used only to show or hide the button; the server
@@ -695,7 +794,9 @@ export async function listLeadActivities(leadId: number | string) {
   const id = Number(idSchema.parse(leadId));
   const { data, error } = await supabase
     .from("lead_activities")
-    .select("id, outcome, note, previous_follow_up_at, previous_follow_up_time, new_follow_up_at, new_follow_up_time, created_at")
+    .select(
+      "id, outcome, note, previous_follow_up_at, previous_follow_up_time, new_follow_up_at, new_follow_up_time, created_at",
+    )
     .eq("lead_id", id)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -716,9 +817,11 @@ export async function convertLeadToClient(id: number | string) {
       .eq("id", safeId)
       .single();
 
-    if (fetchError && fetchError.code !== "PGRST116") return { error: fetchError.message };
+    if (fetchError && fetchError.code !== "PGRST116")
+      return { error: fetchError.message };
     if (!lead) return { error: "Lead not found", status: 404 };
-    if (lead.status === "completed") return { error: "Lead has already been converted", status: 400 };
+    if (lead.status === "completed")
+      return { error: "Lead has already been converted", status: 400 };
 
     if (lead.email) {
       const safeEmail = emailSchema.parse(lead.email);
@@ -727,7 +830,11 @@ export async function convertLeadToClient(id: number | string) {
         .select("id")
         .eq("email", safeEmail)
         .maybeSingle();
-      if (existing) return { error: "A client with this email already exists", status: 400 };
+      if (existing)
+        return {
+          error: "A client with this email already exists",
+          status: 400,
+        };
     }
 
     const { data: inserted, error: insertError } = await supabase
@@ -759,7 +866,10 @@ export async function convertLeadToClient(id: number | string) {
       try {
         await sendClientWelcome({ name: lead.name, email: lead.email });
       } catch (welcomeErr) {
-        console.warn("[email] client welcome failed:", (welcomeErr as Error)?.message);
+        console.warn(
+          "[email] client welcome failed:",
+          (welcomeErr as Error)?.message,
+        );
       }
     }
 
@@ -777,10 +887,7 @@ export async function deleteLead(id: number | string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
 
-    const { error } = await supabase
-      .from("leads")
-      .delete()
-      .eq("id", safeId);
+    const { error } = await supabase.from("leads").delete().eq("id", safeId);
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/leads");
@@ -807,7 +914,9 @@ export async function updateClientStatus(id: number | string, status: string) {
     revalidateAdmin("/admin/clients");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update client status" };
+    return {
+      error: (err as Error).message || "Failed to update client status",
+    };
   }
 }
 
@@ -847,7 +956,7 @@ export async function addClient(formData: FormData) {
     }
 
     revalidateAdmin("/admin/clients");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to add client" };
   }
@@ -895,7 +1004,8 @@ export async function deleteClient(id: number | string) {
       .select("id");
 
     if (error) return { error: error.message };
-    if (!data || data.length === 0) return { error: "Client was not deleted (0 rows affected)" };
+    if (!data || data.length === 0)
+      return { error: "Client was not deleted (0 rows affected)" };
 
     revalidateAdmin("/admin/clients");
     return { success: true };
@@ -904,7 +1014,10 @@ export async function deleteClient(id: number | string) {
   }
 }
 
-export async function updateBookingStatus(bookingId: number | string, status: string) {
+export async function updateBookingStatus(
+  bookingId: number | string,
+  status: string,
+) {
   const denied = await assertCan("write");
   if (denied) return denied;
   const key = process.env.CALCOM_API_KEY;
@@ -922,9 +1035,8 @@ export async function updateBookingStatus(bookingId: number | string, status: st
 
   const baseUrl = `https://api.cal.com/v2/bookings/${safeId}`;
 
-  const endpoint = safeStatus === "accepted"
-    ? `${baseUrl}/confirm`
-    : `${baseUrl}/cancel`;
+  const endpoint =
+    safeStatus === "accepted" ? `${baseUrl}/confirm` : `${baseUrl}/cancel`;
 
   try {
     const res = await fetch(endpoint, {
@@ -934,12 +1046,17 @@ export async function updateBookingStatus(bookingId: number | string, status: st
         "cal-api-version": "2024-08-13",
         "Content-Type": "application/json",
       },
-      body: safeStatus === "rejected" ? JSON.stringify({ cancellationReason: "Cancelled by admin" }) : undefined,
+      body:
+        safeStatus === "rejected"
+          ? JSON.stringify({ cancellationReason: "Cancelled by admin" })
+          : undefined,
     });
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      return { error: err.error?.message || `Cal.com API error: ${res.status}` };
+      return {
+        error: err.error?.message || `Cal.com API error: ${res.status}`,
+      };
     }
 
     revalidateAdmin("/admin/cal-bookings");
@@ -977,14 +1094,21 @@ export async function createLeadFromBooking(formData: FormData) {
 
     if (inserted?.id) {
       after(() =>
-        runDecisionForLead({ ...data, id: inserted.id, status: "inquiry", source: "cal.com" }),
+        runDecisionForLead({
+          ...data,
+          id: inserted.id,
+          status: "inquiry",
+          source: "cal.com",
+        }),
       );
     }
 
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to create lead from booking" };
+    return {
+      error: (err as Error).message || "Failed to create lead from booking",
+    };
   }
 }
 
@@ -1030,13 +1154,20 @@ export async function generateProposalDraft(leadId: number | string) {
   const fallback = () => ({
     title: `${lead.services || "Web Development"} — Proposal`,
     content: `<p>We propose delivering a tailored solution for ${lead.company || lead.name} covering ${lead.services || "web development"} within your budget of ${lead.budget || "market rate"}.</p>`,
-    pricing: [{ description: lead.services || "Web Development", quantity: 1, rate: 2500 }],
+    pricing: [
+      {
+        description: lead.services || "Web Development",
+        quantity: 1,
+        rate: 2500,
+      },
+    ],
     timeline: "4-6 weeks",
     terms: "50% deposit to start, net 30 on completion",
   });
 
   // OpenRouter free tier first (no quota cliff); Gemini only as secondary.
-  const { callOpenRouterJson, openRouterConfigured } = await import("@/lib/ai/openrouter");
+  const { callOpenRouterJson, openRouterConfigured } =
+    await import("@/lib/ai/openrouter");
   const { proposalDraftPrompt } = await import("@/lib/ai/prompts");
   const prompt = proposalDraftPrompt(lead);
 
@@ -1049,9 +1180,16 @@ export async function generateProposalDraft(leadId: number | string) {
         content: r.content
           ? `<p>${String(r.content).replace(/\n/g, "</p><p>")}</p>`
           : `<p>Proposal for ${lead.company || lead.name}.</p>`,
-        pricing: Array.isArray(r.pricing) && r.pricing.length
-          ? r.pricing.slice(0, 5)
-          : [{ description: lead.services || "Web Development", quantity: 1, rate: 2500 }],
+        pricing:
+          Array.isArray(r.pricing) && r.pricing.length
+            ? r.pricing.slice(0, 5)
+            : [
+                {
+                  description: lead.services || "Web Development",
+                  quantity: 1,
+                  rate: 2500,
+                },
+              ],
         timeline: r.timeline || "4-6 weeks",
         terms: r.terms || "50% deposit to start, net 30 on completion",
       };
@@ -1070,7 +1208,15 @@ export async function generateProposalDraft(leadId: number | string) {
     content: result?.content
       ? `<p>${result.content.replace(/\n/g, "</p><p>")}</p>`
       : `<p>Proposal for ${lead.company || lead.name}.</p>`,
-    pricing: result?.pricing?.length ? result.pricing : [{ description: lead.services || "Web Development", quantity: 1, rate: 2500 }],
+    pricing: result?.pricing?.length
+      ? result.pricing
+      : [
+          {
+            description: lead.services || "Web Development",
+            quantity: 1,
+            rate: 2500,
+          },
+        ],
     timeline: result?.timeline || "4-6 weeks",
     terms: result?.terms || "50% deposit to start, net 30 on completion",
   };
@@ -1099,26 +1245,28 @@ export async function createProposal(formData: FormData) {
     const supabase = await getSupabase();
     const data = validateFormData(proposalSchema, formData);
 
-      const content = data.content
-      ? sanitizeProposalContent(data.content)
-      : null;
+    const content = data.content ? sanitizeProposalContent(data.content) : null;
 
     const pricing = sanitizePricing(data.pricing);
 
-    const { error } = await supabase.from("proposals").insert({
-      lead_id: data.lead_id,
-      title: data.title,
-      status: "draft",
-      content,
-      pricing,
-      currency: data.currency || "USD",
-      timeline: data.timeline,
-      terms: data.terms,
-    });
+    const { data: inserted, error } = await supabase
+      .from("proposals")
+      .insert({
+        lead_id: data.lead_id,
+        title: data.title,
+        status: "draft",
+        content,
+        pricing,
+        currency: data.currency || "USD",
+        timeline: data.timeline,
+        terms: data.terms,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/proposals");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create proposal" };
   }
@@ -1131,9 +1279,7 @@ export async function updateProposal(formData: FormData) {
     const supabase = await getSupabase();
     const data = validateFormData(proposalSchema, formData);
 
-    const content = data.content
-      ? sanitizeProposalContent(data.content)
-      : null;
+    const content = data.content ? sanitizeProposalContent(data.content) : null;
 
     const pricing = sanitizePricing(data.pricing);
 
@@ -1195,10 +1341,14 @@ export async function sendProposal(id: number | string) {
 
     if (fetchError) return { success: false, error: fetchError.message };
     if (!proposal) return { success: false, error: "Proposal not found" };
-    if (!proposal.lead?.email) return { success: false, error: "Lead has no email address" };
+    if (!proposal.lead?.email)
+      return { success: false, error: "Lead has no email address" };
 
     if (await isRateLimited(supabase, "proposals", proposal.lead.email)) {
-      return { success: false, error: "Too many proposal emails sent recently. Try again in a minute." };
+      return {
+        success: false,
+        error: "Too many proposal emails sent recently. Try again in a minute.",
+      };
     }
 
     const shareToken = randomUUID();
@@ -1208,7 +1358,11 @@ export async function sendProposal(id: number | string) {
 
     const { error } = await supabase
       .from("proposals")
-      .update({ status: "sent", sent_at: new Date().toISOString(), share_token: shareToken })
+      .update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        share_token: shareToken,
+      })
       .eq("id", safeId);
 
     if (error) return { success: false, error: error.message };
@@ -1217,11 +1371,17 @@ export async function sendProposal(id: number | string) {
     return { success: true };
   } catch (err) {
     console.error("sendProposal error:", err);
-    return { success: false, error: (err as Error).message || "Failed to send proposal" };
+    return {
+      success: false,
+      error: (err as Error).message || "Failed to send proposal",
+    };
   }
 }
 
-export async function updateProposalStatus(id: number | string, status: string) {
+export async function updateProposalStatus(
+  id: number | string,
+  status: string,
+) {
   try {
     const denied = await assertCan("write");
     if (denied) return denied;
@@ -1238,7 +1398,9 @@ export async function updateProposalStatus(id: number | string, status: string) 
     revalidateAdmin("/admin/proposals");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update proposal status" };
+    return {
+      error: (err as Error).message || "Failed to update proposal status",
+    };
   }
 }
 
@@ -1275,32 +1437,39 @@ export async function createInvoice(formData: FormData) {
 
     const subtotal = data.items.reduce(
       (s, i) => s + (Number(i.quantity) || 0) * (Number(i.rate) || 0),
-      0
+      0,
     );
     const total = subtotal + data.tax;
-    const exchange_rate_to_usd = await getExchangeRate(data.currency, new Date());
+    const exchange_rate_to_usd = await getExchangeRate(
+      data.currency,
+      new Date(),
+    );
 
-    const { error } = await supabase.from("invoices").insert({
-      client_id: data.client_id,
-      proposal_id: data.proposal_id,
-      bank_account_id: data.bank_account_id,
-      project_id: data.project_id,
-      invoice_number: invoiceNumber,
-      status: "draft",
-      items: data.items,
-      subtotal,
-      tax: data.tax,
-      total,
-      currency: data.currency,
-      exchange_rate_to_usd,
-      notes: data.notes,
-      terms: data.terms,
-      due_date: data.due_date,
-    });
+    const { data: inserted, error } = await supabase
+      .from("invoices")
+      .insert({
+        client_id: data.client_id,
+        proposal_id: data.proposal_id,
+        bank_account_id: data.bank_account_id,
+        project_id: data.project_id,
+        invoice_number: invoiceNumber,
+        status: "draft",
+        items: data.items,
+        subtotal,
+        tax: data.tax,
+        total,
+        currency: data.currency,
+        exchange_rate_to_usd,
+        notes: data.notes,
+        terms: data.terms,
+        due_date: data.due_date,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/invoices");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create invoice" };
   }
@@ -1315,10 +1484,13 @@ export async function updateInvoice(formData: FormData) {
 
     const subtotal = data.items.reduce(
       (s, i) => s + (Number(i.quantity) || 0) * (Number(i.rate) || 0),
-      0
+      0,
     );
     const total = subtotal + data.tax;
-    const exchange_rate_to_usd = await getExchangeRate(data.currency, new Date());
+    const exchange_rate_to_usd = await getExchangeRate(
+      data.currency,
+      new Date(),
+    );
 
     const { error } = await supabase
       .from("invoices")
@@ -1356,10 +1528,7 @@ export async function deleteInvoice(id: number | string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
 
-    const { error } = await supabase
-      .from("invoices")
-      .delete()
-      .eq("id", safeId);
+    const { error } = await supabase.from("invoices").delete().eq("id", safeId);
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/invoices");
@@ -1370,58 +1539,10 @@ export async function deleteInvoice(id: number | string) {
 }
 
 export async function checkOverdueInvoices() {
-  const supabase = await getSupabase();
-
-  const { data: overdue, error } = await supabase
-    .from("invoices")
-    .select("*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)")
-    .eq("status", "sent")
-    .lt("due_date", new Date().toISOString())
-    .or(`last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`);
-
-  if (error) {
-    console.error("[overdue] query failed:", error);
-    return { sent: 0, errors: [error.message] };
-  }
-
-  const errors = [];
-  let sent = 0;
-
-  for (const invoice of overdue || []) {
-    await createNotification({
-      type: NOTIFICATION_TYPES.INVOICE_OVERDUE,
-      title: `Overdue · ${invoice.invoice_number || `#${invoice.id}`}`,
-      body:
-        invoice.total != null
-          ? `${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}${invoice.client?.name ? ` — ${invoice.client.name}` : ""}`
-          : null,
-      entityType: "invoice",
-      entityId: invoice.id,
-      dedupeKey: `invoice_overdue:${invoice.id}`,
-    });
-
-    if (!invoice.client?.email) continue;
-
-    const shareToken = invoice.share_token || randomUUID();
-    const previewUrl = `${getSiteUrl()}/preview/invoice/${invoice.id}?token=${shareToken}`;
-
-    try {
-      await sendOverdueReminder(invoice, invoice.client, previewUrl);
-      await supabase
-        .from("invoices")
-        .update({
-          last_reminder_sent_at: new Date().toISOString(),
-          reminder_count: (invoice.reminder_count || 0) + 1,
-          share_token: invoice.share_token || shareToken,
-        })
-        .eq("id", invoice.id);
-      sent++;
-    } catch (e) {
-      errors.push((e as Error).message);
-    }
-  }
-
-  return { sent, errors };
+  // Sends reminder emails to clients, so it needs the same permission as other client emails.
+  const denied = await assertCan("send_email");
+  if (denied) return { sent: 0, errors: [denied.error], ...denied };
+  return runOverdueCheck(await getSupabase());
 }
 
 export async function sendInvoice(id: number | string) {
@@ -1433,16 +1554,22 @@ export async function sendInvoice(id: number | string) {
 
     const { data: invoice, error: fetchError } = await supabase
       .from("invoices")
-      .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
+      .select(
+        "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+      )
       .eq("id", safeId)
       .single();
 
     if (fetchError) return { success: false, error: fetchError.message };
     if (!invoice) return { success: false, error: "Invoice not found" };
-    if (!invoice.client?.email) return { success: false, error: "Client has no email address" };
+    if (!invoice.client?.email)
+      return { success: false, error: "Client has no email address" };
 
     if (await isRateLimited(supabase, "invoices", invoice.client.email)) {
-      return { success: false, error: "Too many invoice emails sent recently. Try again in a minute." };
+      return {
+        success: false,
+        error: "Too many invoice emails sent recently. Try again in a minute.",
+      };
     }
 
     const shareToken = randomUUID();
@@ -1452,7 +1579,11 @@ export async function sendInvoice(id: number | string) {
 
     const { error } = await supabase
       .from("invoices")
-      .update({ status: "sent", sent_at: new Date().toISOString(), share_token: shareToken })
+      .update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        share_token: shareToken,
+      })
       .eq("id", safeId);
 
     if (error) return { success: false, error: error.message };
@@ -1461,12 +1592,18 @@ export async function sendInvoice(id: number | string) {
     return { success: true };
   } catch (err) {
     console.error("sendInvoice error:", err);
-    return { success: false, error: (err as Error).message || "Failed to send invoice" };
+    return {
+      success: false,
+      error: (err as Error).message || "Failed to send invoice",
+    };
   }
 }
 
 /** Sum of recorded payments for one invoice. */
-async function paidSum(supabase: Awaited<ReturnType<typeof getSupabase>>, invoiceId: number) {
+async function paidSum(
+  supabase: Awaited<ReturnType<typeof getSupabase>>,
+  invoiceId: number,
+) {
   const { data, error } = await supabase
     .from("invoice_payments")
     .select("amount")
@@ -1476,7 +1613,10 @@ async function paidSum(supabase: Awaited<ReturnType<typeof getSupabase>>, invoic
 }
 
 /** Full payment completes the linked project: payment and delivery stay in step. */
-async function completeLinkedProject(supabase: Awaited<ReturnType<typeof getSupabase>>, invoiceId: number) {
+async function completeLinkedProject(
+  supabase: Awaited<ReturnType<typeof getSupabase>>,
+  invoiceId: number,
+) {
   const { data: inv } = await supabase
     .from("invoices")
     .select("project_id")
@@ -1501,7 +1641,10 @@ export async function recordInvoicePayment(input: unknown) {
       .object({
         invoiceId: z.coerce.number().int().positive(),
         amount: z.coerce.number().positive(),
-        paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional(),
+        paidAt: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}/)
+          .optional(),
         method: z.string().max(40).optional(),
         note: z.string().max(500).optional(),
       })
@@ -1520,13 +1663,17 @@ export async function recordInvoicePayment(input: unknown) {
     const balance = Math.max(0, total - before);
     if (balance <= 0) return { error: "Invoice is already fully paid" };
     if (data.amount > balance + 0.005) {
-      return { error: `Amount is more than the balance (${balance.toFixed(2)})` };
+      return {
+        error: `Amount is more than the balance (${balance.toFixed(2)})`,
+      };
     }
 
     const { error: insErr } = await supabase.from("invoice_payments").insert({
       invoice_id: data.invoiceId,
       amount: Math.min(data.amount, balance),
-      paid_at: data.paidAt ? new Date(data.paidAt).toISOString() : new Date().toISOString(),
+      paid_at: data.paidAt
+        ? new Date(data.paidAt).toISOString()
+        : new Date().toISOString(),
       method: data.method || null,
       note: data.note || null,
     });
@@ -1567,7 +1714,8 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
       .select("total")
       .eq("id", safeId)
       .single();
-    const owed = Number(base?.total ?? 0) - (await paidSum(supabase, Number(safeId)));
+    const owed =
+      Number(base?.total ?? 0) - (await paidSum(supabase, Number(safeId)));
     if (owed > 0.005) {
       const { error: payErr } = await supabase.from("invoice_payments").insert({
         invoice_id: Number(safeId),
@@ -1612,7 +1760,9 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
     try {
       const { data: invoice } = await supabase
         .from("invoices")
-        .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
+        .select(
+          "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+        )
         .eq("id", safeId)
         .single();
 
@@ -1627,26 +1777,31 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
 
         await sendPaymentConfirmation(
           { ...invoice, paid_at: safeDate },
-          invoice.client
+          invoice.client,
         );
 
         if (invoice.client.phone) {
           const phone = invoice.client.phone.replace(/[^0-9]/g, "");
           const pdfUrl = `${getSiteUrl()}/api/pdf/invoice/${safeId}?token=${shareToken}`;
           const msg = encodeURIComponent(
-            `Hi ${invoice.client.name || "there"}!\n\nPayment received for Invoice ${invoice.invoice_number}\nAmount: ${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}\n\nThank you for your business!\n\nView receipt:\n${pdfUrl || ""}`
+            `Hi ${invoice.client.name || "there"}!\n\nPayment received for Invoice ${invoice.invoice_number}\nAmount: ${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}\n\nThank you for your business!\n\nView receipt:\n${pdfUrl || ""}`,
           );
           whatsappUrl = `https://wa.me/${phone}?text=${msg}`;
         }
       }
     } catch (notifyErr) {
-      console.warn("[markInvoiceAsPaid] confirmation send failed:", (notifyErr as Error).message);
+      console.warn(
+        "[markInvoiceAsPaid] confirmation send failed:",
+        (notifyErr as Error).message,
+      );
     }
 
     revalidateAdmin("/admin/invoices");
     return { success: true, whatsappUrl };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to mark invoice as paid" };
+    return {
+      error: (err as Error).message || "Failed to mark invoice as paid",
+    };
   }
 }
 
@@ -1659,14 +1814,17 @@ export async function sendPaymentConfirmationAction(id: number | string) {
 
     const { data: invoice, error: fetchError } = await supabase
       .from("invoices")
-      .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
+      .select(
+        "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+      )
       .eq("id", safeId)
       .single();
 
     if (fetchError) return { error: fetchError.message };
     if (!invoice) return { error: "Invoice not found" };
     if (!invoice.client?.email) return { error: "Client has no email address" };
-    if (invoice.status !== "paid") return { error: "Invoice is not marked as paid" };
+    if (invoice.status !== "paid")
+      return { error: "Invoice is not marked as paid" };
 
     const shareToken = invoice.share_token || randomUUID();
 
@@ -1683,7 +1841,7 @@ export async function sendPaymentConfirmationAction(id: number | string) {
       const phone = invoice.client.phone.replace(/[^0-9]/g, "");
       const pdfUrl = `${getSiteUrl()}/api/pdf/invoice/${safeId}?token=${shareToken}`;
       const msg = encodeURIComponent(
-        `Hi ${invoice.client.name || "there"}!\n\nPayment received for Invoice ${invoice.invoice_number}\nAmount: ${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}\n\nThank you for your business!\n\nView receipt:\n${pdfUrl || ""}`
+        `Hi ${invoice.client.name || "there"}!\n\nPayment received for Invoice ${invoice.invoice_number}\nAmount: ${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}\n\nThank you for your business!\n\nView receipt:\n${pdfUrl || ""}`,
       );
       whatsappUrl = `https://wa.me/${phone}?text=${msg}`;
     }
@@ -1691,7 +1849,9 @@ export async function sendPaymentConfirmationAction(id: number | string) {
     revalidateAdmin("/admin/invoices");
     return { success: true, whatsappUrl };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to send payment confirmation" };
+    return {
+      error: (err as Error).message || "Failed to send payment confirmation",
+    };
   }
 }
 
@@ -1713,7 +1873,9 @@ export async function markInvoiceAsOverdue(ids: unknown) {
     revalidateAdmin("/admin/invoices");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to mark invoices as overdue" };
+    return {
+      error: (err as Error).message || "Failed to mark invoices as overdue",
+    };
   }
 }
 
@@ -1781,7 +1943,9 @@ export async function updateInvoiceStatus(id: number | string, status: string) {
     revalidateAdmin("/admin/invoices");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update invoice status" };
+    return {
+      error: (err as Error).message || "Failed to update invoice status",
+    };
   }
 }
 
@@ -1792,22 +1956,26 @@ export async function createProject(formData: FormData) {
     const supabase = await getSupabase();
     const data = validateFormData(projectSchema, formData);
 
-    const { error } = await supabase.from("projects").insert({
-      client_id: data.client_id,
-      name: data.name,
-      description: data.description,
-      status: data.status || "planning",
-      start_date: data.start_date,
-      deadline: data.deadline,
-      budget: data.budget,
-      currency: data.currency || "INR",
-      services: data.services || null,
-      notes: data.notes,
-    });
+    const { data: inserted, error } = await supabase
+      .from("projects")
+      .insert({
+        client_id: data.client_id,
+        name: data.name,
+        description: data.description,
+        status: data.status || "planning",
+        start_date: data.start_date,
+        deadline: data.deadline,
+        budget: data.budget,
+        currency: data.currency || "INR",
+        services: data.services || null,
+        notes: data.notes,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/projects");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create project" };
   }
@@ -1852,10 +2020,7 @@ export async function deleteProject(id: number | string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
 
-    const { error } = await supabase
-      .from("projects")
-      .delete()
-      .eq("id", safeId);
+    const { error } = await supabase.from("projects").delete().eq("id", safeId);
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/projects");
@@ -1865,7 +2030,10 @@ export async function deleteProject(id: number | string) {
   }
 }
 
-export async function updateProjectStatus(id: number | string, newStatus: string) {
+export async function updateProjectStatus(
+  id: number | string,
+  newStatus: string,
+) {
   try {
     const denied = await assertCan("write");
     if (denied) return denied;
@@ -1880,14 +2048,27 @@ export async function updateProjectStatus(id: number | string, newStatus: string
     revalidateAdmin("/admin/projects");
     return { success: true };
   } catch (err) {
-    return { error: (err as Error).message || "Failed to update project status" };
+    return {
+      error: (err as Error).message || "Failed to update project status",
+    };
   }
 }
 
 function resolveOrder(col: string, dir: string, sort: string) {
   const validCols = [
-    "name", "email", "status", "created_at", "invoice_number",
-    "total", "budget", "deadline", "title", "company", "phone", "ai_score", "source",
+    "name",
+    "email",
+    "status",
+    "created_at",
+    "invoice_number",
+    "total",
+    "budget",
+    "deadline",
+    "title",
+    "company",
+    "phone",
+    "ai_score",
+    "source",
     "rating",
   ];
   if (col && validCols.includes(col)) {
@@ -1902,22 +2083,42 @@ function resolveOrder(col: string, dir: string, sort: string) {
     number: { column: "invoice_number", ascending: true },
     deadline: { column: "deadline", ascending: true },
   };
-  return sortMap[sort as keyof typeof sortMap] || { column: "created_at", ascending: false };
+  return (
+    sortMap[sort as keyof typeof sortMap] || {
+      column: "created_at",
+      ascending: false,
+    }
+  );
 }
 
 export async function getLeadsPaginated(params: unknown) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { page, pageSize, search, status, score: scoreFilter, source, col, dir, sort } = paginationSchema.parse(params);
+  const {
+    page,
+    pageSize,
+    search,
+    status,
+    score: scoreFilter,
+    source,
+    col,
+    dir,
+    sort,
+  } = paginationSchema.parse(params);
 
   let query = supabase.from("leads").select("*", { count: "exact" });
-  if (search) query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`);
+  if (search)
+    query = query.or(
+      `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
+    );
   if (status !== "all") query = query.eq("status", status);
   if (source !== "all") query = query.eq("source", source);
   if (scoreFilter === "hot") query = query.gte("ai_score", 70);
-  else if (scoreFilter === "warm") query = query.gte("ai_score", 40).lt("ai_score", 70);
-  else if (scoreFilter === "cold") query = query.gte("ai_score", 0).lt("ai_score", 40);
+  else if (scoreFilter === "warm")
+    query = query.gte("ai_score", 40).lt("ai_score", 70);
+  else if (scoreFilter === "cold")
+    query = query.gte("ai_score", 0).lt("ai_score", 40);
   else if (scoreFilter === "scored") query = query.not("ai_score", "is", null);
   else if (scoreFilter === "unscored") query = query.is("ai_score", null);
   const order = resolveOrder(col, dir, sort);
@@ -1955,7 +2156,9 @@ export async function getClientSummary(id: number | string) {
   const [invoices, projects] = await Promise.all([
     supabase
       .from("invoices")
-      .select("*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)")
+      .select(
+        "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+      )
       .eq("client_id", safeId)
       .order("created_at", { ascending: false }),
     supabase
@@ -1987,10 +2190,14 @@ export async function getClientsPaginated(params: unknown) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { page, pageSize, search, status, col, dir, sort } = paginationSchema.parse(params);
+  const { page, pageSize, search, status, col, dir, sort } =
+    paginationSchema.parse(params);
 
   let query = supabase.from("clients").select("*", { count: "exact" });
-  if (search) query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`);
+  if (search)
+    query = query.or(
+      `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
+    );
   if (status !== "all") query = query.eq("status", status);
   const order = resolveOrder(col, dir, sort);
   query = query.order(order.column, { ascending: order.ascending });
@@ -2009,7 +2216,8 @@ export async function getProposalsPaginated(params: unknown) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { page, pageSize, search, status, col, dir, sort } = paginationSchema.parse(params);
+  const { page, pageSize, search, status, col, dir, sort } =
+    paginationSchema.parse(params);
 
   let query = supabase
     .from("proposals")
@@ -2040,11 +2248,15 @@ export async function getInvoicesPaginated(params: unknown) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { page, pageSize, search, status, col, dir, sort } = paginationSchema.parse(params);
+  const { page, pageSize, search, status, col, dir, sort } =
+    paginationSchema.parse(params);
 
   let query = supabase
     .from("invoices")
-    .select("*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)", { count: "exact" });
+    .select(
+      "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+      { count: "exact" },
+    );
   if (search) {
     const s = sanitizeSearch(search);
     try {
@@ -2075,7 +2287,9 @@ export async function getInvoiceById(id: number | string) {
     const supabase = await getSupabase();
     const { data, error } = await supabase
       .from("invoices")
-      .select("*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)")
+      .select(
+        "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+      )
       .eq("id", safeId)
       .single();
     if (error) return null;
@@ -2189,7 +2403,8 @@ export async function getProjectsPaginated(params: unknown) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
-  const { page, pageSize, search, status, col, dir, sort } = paginationSchema.parse(params);
+  const { page, pageSize, search, status, col, dir, sort } =
+    paginationSchema.parse(params);
 
   let query = supabase
     .from("projects")
@@ -2258,13 +2473,31 @@ export async function getRecipients() {
     if (denied) return denied;
     const supabase = await getSupabase();
     const [leads, clients] = await Promise.all([
-      supabase.from("leads").select("id, name, email").not("email", "is", null).limit(200),
-      supabase.from("clients").select("id, name, email").not("email", "is", null).limit(200),
+      supabase
+        .from("leads")
+        .select("id, name, email")
+        .not("email", "is", null)
+        .limit(200),
+      supabase
+        .from("clients")
+        .select("id, name, email")
+        .not("email", "is", null)
+        .limit(200),
     ]);
 
     const recipients = [
-      ...(leads.data || []).map((l) => ({ id: l.id, name: l.name, email: l.email, type: "lead" })),
-      ...(clients.data || []).map((c) => ({ id: c.id, name: c.name, email: c.email, type: "client" })),
+      ...(leads.data || []).map((l) => ({
+        id: l.id,
+        name: l.name,
+        email: l.email,
+        type: "lead",
+      })),
+      ...(clients.data || []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        email: c.email,
+        type: "client",
+      })),
     ].filter((r) => r.email);
 
     return { data: recipients };
@@ -2355,9 +2588,15 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
           continue;
         }
         const arrayBuffer = await response.arrayBuffer();
-        attachmentBuffers.push({ filename: file.name, content: Buffer.from(arrayBuffer) });
+        attachmentBuffers.push({
+          filename: file.name,
+          content: Buffer.from(arrayBuffer),
+        });
       } catch (fileErr) {
-        console.warn("[actions] file download failed:", (fileErr as Error).message);
+        console.warn(
+          "[actions] file download failed:",
+          (fileErr as Error).message,
+        );
       }
     }
 
@@ -2372,10 +2611,16 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
       });
     } catch (sendErr) {
       console.error("[actions] sendCustomEmail failed:", sendErr);
-      return { error: (sendErr as Error).message || "Failed to send email via Resend" };
+      return {
+        error: (sendErr as Error).message || "Failed to send email via Resend",
+      };
     }
 
-    const uploadedMeta = files.map((f) => ({ name: f.name, size: f.size, path: f.path }));
+    const uploadedMeta = files.map((f) => ({
+      name: f.name,
+      size: f.size,
+      path: f.path,
+    }));
     try {
       await supabase.from("sent_emails").insert({
         from_address: `${from}@withmeteoric.com`,
@@ -2389,7 +2634,10 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
         client_id: clientId,
       });
     } catch (logErr) {
-      console.warn("[actions] failed to log sent email:", (logErr as Error).message);
+      console.warn(
+        "[actions] failed to log sent email:",
+        (logErr as Error).message,
+      );
     }
 
     return { success: true, id: result?.data?.id };
@@ -2414,7 +2662,7 @@ export async function getSentEmails(page = 1, pageSize = 15, search?: string) {
     if (search) {
       const s = sanitizeSearch(search);
       query = query.or(
-        `subject.ilike.%${s}%,from_address.ilike.%${s}%,to_addresses::text.ilike.%${s}%`
+        `subject.ilike.%${s}%,from_address.ilike.%${s}%,to_addresses::text.ilike.%${s}%`,
       );
     }
 
@@ -2428,7 +2676,7 @@ export async function getSentEmails(page = 1, pageSize = 15, search?: string) {
         .order("created_at", { ascending: false })
         .range(from, from + pageSize - 1)
         .or(
-          `subject.ilike.%${sanitizeSearch(search)}%,from_address.ilike.%${sanitizeSearch(search)}%`
+          `subject.ilike.%${sanitizeSearch(search)}%,from_address.ilike.%${sanitizeSearch(search)}%`,
         );
     }
 
@@ -2444,7 +2692,10 @@ export async function deleteSentEmail(id: number | string) {
     if (denied) return denied;
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
-    const { error } = await supabase.from("sent_emails").delete().eq("id", safeId);
+    const { error } = await supabase
+      .from("sent_emails")
+      .delete()
+      .eq("id", safeId);
     if (error) return { error: error.message };
     revalidateAdmin("/admin/sent-emails");
     return { success: true };
@@ -2480,7 +2731,10 @@ export async function createBankAccount(formData: FormData) {
     const data = bankAccountSchema.parse(parseFormData(formData));
 
     if (data.is_default) {
-      await supabase.from("bank_accounts").update({ is_default: false }).eq("is_default", true);
+      await supabase
+        .from("bank_accounts")
+        .update({ is_default: false })
+        .eq("is_default", true);
     }
 
     const { error } = await supabase.from("bank_accounts").insert({
@@ -2514,7 +2768,10 @@ export async function updateBankAccount(formData: FormData) {
     if (!data.id) return { error: "Bank account ID is required" };
 
     if (data.is_default) {
-      await supabase.from("bank_accounts").update({ is_default: false }).eq("is_default", true);
+      await supabase
+        .from("bank_accounts")
+        .update({ is_default: false })
+        .eq("is_default", true);
     }
 
     const { error } = await supabase
@@ -2548,7 +2805,10 @@ export async function deleteBankAccount(id: number | string) {
     if (denied) return denied;
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
-    const { error } = await supabase.from("bank_accounts").delete().eq("id", safeId);
+    const { error } = await supabase
+      .from("bank_accounts")
+      .delete()
+      .eq("id", safeId);
     if (error) return { error: error.message };
     revalidateAdmin("/admin/bank-accounts");
     return { success: true };
@@ -2578,9 +2838,14 @@ export async function getReviewsPaginated({
     const supabase = await getSupabase();
     let query = supabase.from("reviews").select("*", { count: "exact" });
     if (status && status !== "all") query = query.eq("status", status);
-    if (search) query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%,content.ilike.%${sanitizeSearch(search)}%`);
+    if (search)
+      query = query.or(
+        `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%,content.ilike.%${sanitizeSearch(search)}%`,
+      );
     const from = (page - 1) * pageSize;
-    query = query.order(col, { ascending: dir === "asc" }).range(from, from + pageSize - 1);
+    query = query
+      .order(col, { ascending: dir === "asc" })
+      .range(from, from + pageSize - 1);
     const { data, error, count } = await query;
     if (error) return { error: error.message, data: [], total: 0 };
     return { data: data || [], total: count || 0 };
@@ -2596,7 +2861,10 @@ export async function updateReviewStatus(id: number | string, status: string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
     const safeStatus = statusSchema(VALID_REVIEW_STATUSES).parse(status);
-    const { error } = await supabase.from("reviews").update({ status: safeStatus }).eq("id", safeId);
+    const { error } = await supabase
+      .from("reviews")
+      .update({ status: safeStatus })
+      .eq("id", safeId);
     if (error) return { error: error.message };
     revalidateAdmin("/admin/reviews");
     return { success: true };
@@ -2605,14 +2873,22 @@ export async function updateReviewStatus(id: number | string, status: string) {
   }
 }
 
-export async function toggleReviewVerified(id: number | string, is_verified: boolean | string) {
+export async function toggleReviewVerified(
+  id: number | string,
+  is_verified: boolean | string,
+) {
   try {
     const denied = await assertCan("write");
     if (denied) return denied;
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
-    const safeVerified = z.union([z.boolean(), z.string().transform((v) => v === "true")]).parse(is_verified);
-    const { error } = await supabase.from("reviews").update({ is_verified: safeVerified }).eq("id", safeId);
+    const safeVerified = z
+      .union([z.boolean(), z.string().transform((v) => v === "true")])
+      .parse(is_verified);
+    const { error } = await supabase
+      .from("reviews")
+      .update({ is_verified: safeVerified })
+      .eq("id", safeId);
     if (error) return { error: error.message };
     revalidateAdmin("/admin/reviews");
     return { success: true };
@@ -2664,12 +2940,13 @@ export async function addUserInvite(formData: FormData) {
 
     // Create user in Supabase Auth
     const generatedPassword = generateAutoPassword();
-    const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
-      email,
-      password: generatedPassword,
-      email_confirm: true,
-      user_metadata: { full_name: name, role, onboarding_completed: false },
-    });
+    const { data: authUser, error: authError } =
+      await supabase.auth.admin.createUser({
+        email,
+        password: generatedPassword,
+        email_confirm: true,
+        user_metadata: { full_name: name, role, onboarding_completed: false },
+      });
 
     if (authError) return { error: authError.message };
     if (!authUser.user) return { error: "Failed to create user" };
@@ -2712,7 +2989,8 @@ export async function resendInvitation(userId: string) {
     const denied = await assertCan("manage_users");
     if (denied) return denied;
     const supabase = getAdminClient();
-    const { data: user, error: userError } = await supabase.auth.admin.getUserById(userId);
+    const { data: user, error: userError } =
+      await supabase.auth.admin.getUserById(userId);
 
     if (userError || !user.user) return { error: "User not found" };
 
@@ -2761,7 +3039,9 @@ export async function updateUserRole(userId: string, newRole: string) {
     const sessionSupabase = await getSupabase();
 
     // Verify current user is superadmin (uses session client — RLS allows reading own row)
-    const { data: { user: currentUser } } = await sessionSupabase.auth.getUser();
+    const {
+      data: { user: currentUser },
+    } = await sessionSupabase.auth.getUser();
     const { data: currentRole } = await sessionSupabase
       .from("user_roles")
       .select("role")
@@ -2804,6 +3084,9 @@ export async function updateUserRole(userId: string, newRole: string) {
 
 export async function onboardUserComplete(userId: string) {
   try {
+    // Service-role write below: only the signed-in user may mark their own onboarding done.
+    const denied = await assertSelf(userId);
+    if (denied) return denied;
     const supabase = getAdminClient();
 
     const { error } = await supabase
@@ -2817,7 +3100,10 @@ export async function onboardUserComplete(userId: string) {
     const { data: userData } = await supabase.auth.admin.getUserById(userId);
     if (userData.user) {
       await supabase.auth.admin.updateUserById(userId, {
-        user_metadata: { ...userData.user.user_metadata, onboarding_completed: true },
+        user_metadata: {
+          ...userData.user.user_metadata,
+          onboarding_completed: true,
+        },
       });
     }
 
@@ -2851,7 +3137,9 @@ export async function getUserPermissions(userId: string) {
     };
   } catch (err) {
     console.error("[actions] getUserPermissions error:", err);
-    return { error: (err as Error).message || "Failed to get user permissions" };
+    return {
+      error: (err as Error).message || "Failed to get user permissions",
+    };
   }
 }
 
@@ -2861,7 +3149,8 @@ export async function getUsersWithRoles() {
     if (denied) return denied;
     const supabase = getAdminClient();
 
-    const { data: authUsers, error: listError } = await supabase.auth.admin.listUsers();
+    const { data: authUsers, error: listError } =
+      await supabase.auth.admin.listUsers();
     if (listError) return { error: listError.message };
 
     const { data: roles } = await supabase
@@ -2870,14 +3159,20 @@ export async function getUsersWithRoles() {
       .order("created_at", { ascending: true });
 
     const roleMap: Record<string, NonNullable<typeof roles>[number]> = {};
-    (roles || []).forEach((r) => { roleMap[r.user_id] = r; });
+    (roles || []).forEach((r) => {
+      roleMap[r.user_id] = r;
+    });
 
     const users = authUsers.users.map((u) => {
       const roleData = roleMap[u.id] || null;
       return {
         id: u.id,
         email: u.email,
-        full_name: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "",
+        full_name:
+          u.user_metadata?.full_name ||
+          u.user_metadata?.name ||
+          u.email?.split("@")[0] ||
+          "",
         role: roleData?.role || null,
         can_manage_users: roleData?.can_manage_users ?? false,
         can_send_emails: roleData?.can_send_emails ?? false,
@@ -2907,7 +3202,9 @@ export async function deleteUser(userId: string) {
     const sessionSupabase = await getSupabase();
 
     // Verify current user is superadmin
-    const { data: { user: currentUser } } = await sessionSupabase.auth.getUser();
+    const {
+      data: { user: currentUser },
+    } = await sessionSupabase.auth.getUser();
     if (!currentUser) return { error: "Not authenticated" };
 
     const { data: currentRole } = await sessionSupabase
@@ -2972,7 +3269,10 @@ type GlobalSearchGroups = { groups: GlobalSearchGroup[] };
 
 const CAL_BOOKINGS_API = "https://api.cal.com/v2";
 const MEMO_TTL_MS = 3000;
-const searchMemo = new Map<string, { exp: number; value: GlobalSearchGroups }>();
+const searchMemo = new Map<
+  string,
+  { exp: number; value: GlobalSearchGroups }
+>();
 
 function pickField(row: Record<string, unknown>, path: string): unknown {
   return path.split(".").reduce<unknown>((o, k) => {
@@ -2986,7 +3286,11 @@ function fieldText(value: unknown): string {
   if (Array.isArray(value)) {
     return value
       .map((v) =>
-        typeof v === "string" ? v : v && typeof v === "object" ? JSON.stringify(v) : ""
+        typeof v === "string"
+          ? v
+          : v && typeof v === "object"
+            ? JSON.stringify(v)
+            : "",
       )
       .join(" ");
   }
@@ -2996,10 +3300,12 @@ function fieldText(value: unknown): string {
 function matchedFields(
   row: Record<string, unknown>,
   cols: string[],
-  needle: string
+  needle: string,
 ): string[] {
   const n = needle.toLowerCase();
-  return cols.filter((c) => fieldText(pickField(row, c)).toLowerCase().includes(n));
+  return cols.filter((c) =>
+    fieldText(pickField(row, c)).toLowerCase().includes(n),
+  );
 }
 
 /**
@@ -3010,9 +3316,13 @@ function matchedFields(
 function mergePhase(
   phase1Rows: Record<string, unknown>[],
   phase1Count: number,
-  phase2: { data?: Record<string, unknown>[] | null; count?: number | null; error?: unknown } | null,
+  phase2: {
+    data?: Record<string, unknown>[] | null;
+    count?: number | null;
+    error?: unknown;
+  } | null,
   matchesPhase1: (row: Record<string, unknown>) => boolean,
-  idOf: (row: Record<string, unknown>) => number | string
+  idOf: (row: Record<string, unknown>) => number | string,
 ): { rows: Record<string, unknown>[]; count: number } {
   const rows2 = (phase2 && !phase2.error && phase2.data) || [];
   const count2 = (phase2 && !phase2.error && phase2.count) || 0;
@@ -3032,24 +3342,29 @@ function mergePhase(
 }
 
 async function searchCalBookings(
-  q: string
+  q: string,
 ): Promise<{ count: number; items: GlobalSearchItem[] } | null> {
   const key = process.env.CALCOM_API_KEY;
   if (!key) return null;
   try {
-    const res = await fetch(`${CAL_BOOKINGS_API}/bookings?limit=250&sort=startDate:desc`, {
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "cal-api-version": "2024-08-13",
+    const res = await fetch(
+      `${CAL_BOOKINGS_API}/bookings?limit=250&sort=startDate:desc`,
+      {
+        headers: {
+          Authorization: `Bearer ${key}`,
+          "cal-api-version": "2024-08-13",
+        },
+        next: { revalidate: 120 },
       },
-      next: { revalidate: 120 },
-    });
+    );
     if (!res.ok) {
       console.error("[globalSearch] cal bookings:", res.status);
       return null;
     }
     const json = await res.json();
-    const all: Record<string, unknown>[] = Array.isArray(json?.data) ? json.data : [];
+    const all: Record<string, unknown>[] = Array.isArray(json?.data)
+      ? json.data
+      : [];
     const n = q.toLowerCase();
     const haystack = (b: Record<string, unknown>): string => {
       const attendees = Array.isArray(b.attendees) ? b.attendees : [];
@@ -3059,7 +3374,7 @@ async function searchCalBookings(
         ...attendees.map((a) =>
           a && typeof a === "object"
             ? `${(a as Record<string, unknown>).name || ""} ${(a as Record<string, unknown>).email || ""}`
-            : ""
+            : "",
         ),
       ]
         .filter(Boolean)
@@ -3073,11 +3388,13 @@ async function searchCalBookings(
         : [];
       const first = attendees[0];
       const matched: string[] = [];
-      if ((b.title || "").toString().toLowerCase().includes(n)) matched.push("title");
-      if ((b.description || "").toString().toLowerCase().includes(n)) matched.push("description");
+      if ((b.title || "").toString().toLowerCase().includes(n))
+        matched.push("title");
+      if ((b.description || "").toString().toLowerCase().includes(n))
+        matched.push("description");
       if (
         attendees.some((a) =>
-          `${a?.name || ""} ${a?.email || ""}`.toLowerCase().includes(n)
+          `${a?.name || ""} ${a?.email || ""}`.toLowerCase().includes(n),
         )
       ) {
         matched.push("attendee");
@@ -3103,7 +3420,7 @@ async function searchCalBookings(
 }
 
 export async function globalSearch(
-  rawQuery: string
+  rawQuery: string,
 ): Promise<GlobalSearchGroups | { error: string; status?: number }> {
   const denied = await assertCan("view");
   if (denied) return denied;
@@ -3144,28 +3461,36 @@ export async function globalSearch(
     supabase
       .from("leads")
       .select("*", { count: "exact" })
-      .or(`${like("name")},${like("email")},${like("phone")},${like("company")}`)
+      .or(
+        `${like("name")},${like("email")},${like("phone")},${like("company")}`,
+      )
       .limit(5),
     supabase
       .from("clients")
       .select("*", { count: "exact" })
-      .or(`${like("name")},${like("email")},${like("phone")},${like("company")}`)
+      .or(
+        `${like("name")},${like("email")},${like("phone")},${like("company")}`,
+      )
       .limit(5),
     supabase
       .from("clients")
       .select("id")
-      .or(`${like("name")},${like("email")},${like("phone")},${like("company")}`)
+      .or(
+        `${like("name")},${like("email")},${like("phone")},${like("company")}`,
+      )
       .limit(100),
     supabase
       .from("leads")
       .select("id")
-      .or(`${like("name")},${like("email")},${like("phone")},${like("company")}`)
+      .or(
+        `${like("name")},${like("email")},${like("phone")},${like("company")}`,
+      )
       .limit(100),
     supabase
       .from("invoices")
       .select(
         "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
-        { count: "exact" }
+        { count: "exact" },
       )
       .or(`${like("invoice_number")},${like("notes")}`)
       .order("created_at", { ascending: false })
@@ -3186,7 +3511,9 @@ export async function globalSearch(
         supabase
           .from("sent_emails")
           .select("*", { count: "exact" })
-          .or(`${like("subject")},${like("from_address")},to_addresses::text.ilike.%${s}%`)
+          .or(
+            `${like("subject")},${like("from_address")},to_addresses::text.ilike.%${s}%`,
+          )
           .order("created_at", { ascending: false })
           .limit(5);
       let res = await base();
@@ -3206,8 +3533,12 @@ export async function globalSearch(
 
   // Phase 2: rows that match via related client/lead name (or-filter cannot
   // span embeds without !inner, which would drop null-FK rows).
-  const clientIds = ((clientIdsRes.data || []) as { id: number }[]).map((r) => r.id);
-  const leadIds = ((leadIdsRes.data || []) as { id: number }[]).map((r) => r.id);
+  const clientIds = ((clientIdsRes.data || []) as { id: number }[]).map(
+    (r) => r.id,
+  );
+  const leadIds = ((leadIdsRes.data || []) as { id: number }[]).map(
+    (r) => r.id,
+  );
 
   const [invoicesExtra, proposalsExtra, projectsExtra] = await Promise.all([
     clientIds.length
@@ -3215,7 +3546,7 @@ export async function globalSearch(
           .from("invoices")
           .select(
             "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
-            { count: "exact" }
+            { count: "exact" },
           )
           .in("client_id", clientIds)
           .order("created_at", { ascending: false })
@@ -3224,7 +3555,9 @@ export async function globalSearch(
     leadIds.length
       ? supabase
           .from("proposals")
-          .select("*, lead:leads(name, email, phone, company)", { count: "exact" })
+          .select("*, lead:leads(name, email, phone, company)", {
+            count: "exact",
+          })
           .in("lead_id", leadIds)
           .order("created_at", { ascending: false })
           .limit(200)
@@ -3313,16 +3646,21 @@ export async function globalSearch(
       (r) =>
         fieldText(r.invoice_number).toLowerCase().includes(n) ||
         fieldText(r.notes).toLowerCase().includes(n),
-      (r) => r.id as number | string
+      (r) => r.id as number | string,
     );
     const items: GlobalSearchItem[] = merged.rows.slice(0, 5).map((i) => {
       const client = i.client as Record<string, unknown> | null;
       return {
         id: i.id as number,
         title: i.invoice_number as string,
-        subtitle: ((client?.name as string) || (client?.company as string)) || undefined,
+        subtitle:
+          (client?.name as string) || (client?.company as string) || undefined,
         meta: (i.status as string) || undefined,
-        matched: matchedFields(i, ["invoice_number", "notes", "client.name"], q),
+        matched: matchedFields(
+          i,
+          ["invoice_number", "notes", "client.name"],
+          q,
+        ),
         data: i,
       };
     });
@@ -3344,7 +3682,7 @@ export async function globalSearch(
       proposalsRes.count ?? phase1.length,
       proposalsExtra,
       (r) => fieldText(r.title).toLowerCase().includes(n),
-      (r) => r.id as number | string
+      (r) => r.id as number | string,
     );
     const items: GlobalSearchItem[] = merged.rows.slice(0, 5).map((p) => {
       const lead = p.lead as Record<string, unknown> | null;
@@ -3377,14 +3715,15 @@ export async function globalSearch(
       (r) =>
         fieldText(r.name).toLowerCase().includes(n) ||
         fieldText(r.services).toLowerCase().includes(n),
-      (r) => r.id as number | string
+      (r) => r.id as number | string,
     );
     const items: GlobalSearchItem[] = merged.rows.slice(0, 5).map((p) => {
       const client = p.client as Record<string, unknown> | null;
       return {
         id: p.id as number,
         title: p.name as string,
-        subtitle: ((client?.name as string) || (client?.company as string)) || undefined,
+        subtitle:
+          (client?.name as string) || (client?.company as string) || undefined,
         meta: (p.status as string) || undefined,
         matched: matchedFields(p, ["name", "services", "client.name"], q),
         data: p,
