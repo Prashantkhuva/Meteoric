@@ -59,3 +59,4 @@ Files, applied in this order:
 ## Other risks to close (not in this containment)
 - **Preview of `meteoric` project** still has live Razorpay and Resend keys. Do not test forms or payments there.
 - **Notion endpoint** is not yet on production. It needs the production key and a flag, separately approved.
+- **Share links** (`share_token`) never expire, and each one returns full invoice or proposal data, including unmasked bank details. Known; not changed in the MCP hardening pass.

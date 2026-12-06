@@ -1,5 +1,6 @@
 // Output shaping shared by the read tools: bank masking and untrusted wrapping.
 import { untrusted } from "./untrusted.js";
+import { stripShareTokens } from "./scrub.js";
 
 const BANK_FIELDS = [
   "account_number",
@@ -59,7 +60,7 @@ export const clientView = (row) =>
   splitUntrusted(row, ["id", "status", "created_at"], "submitted", "clients");
 
 export const invoiceView = (row) => {
-  let out = wrapJoined(row, "client", "invoices.client");
+  let out = wrapJoined(stripShareTokens(row), "client", "invoices.client");
   if (out && out.notes != null)
     out = { ...out, notes: untrusted(out.notes, "invoices.notes") };
   return out && "bank_account" in out
@@ -67,6 +68,7 @@ export const invoiceView = (row) => {
     : out;
 };
 
-export const proposalView = (row) => wrapJoined(row, "lead", "proposals.lead");
+export const proposalView = (row) =>
+  wrapJoined(stripShareTokens(row), "lead", "proposals.lead");
 
 export const failed = (r) => !r || (typeof r === "object" && "error" in r);
