@@ -285,7 +285,7 @@ export async function addLead(formData: FormData) {
   }
 
   revalidateAdmin("/admin/leads");
-  return { success: true };
+  return { success: true, id: inserted?.id };
 }
 
 const IMPORT_CHUNK_SIZE = 50;
@@ -848,7 +848,7 @@ export async function addClient(formData: FormData) {
     }
 
     revalidateAdmin("/admin/clients");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to add client" };
   }
@@ -1106,20 +1106,24 @@ export async function createProposal(formData: FormData) {
 
     const pricing = sanitizePricing(data.pricing);
 
-    const { error } = await supabase.from("proposals").insert({
-      lead_id: data.lead_id,
-      title: data.title,
-      status: "draft",
-      content,
-      pricing,
-      currency: data.currency || "USD",
-      timeline: data.timeline,
-      terms: data.terms,
-    });
+    const { data: inserted, error } = await supabase
+      .from("proposals")
+      .insert({
+        lead_id: data.lead_id,
+        title: data.title,
+        status: "draft",
+        content,
+        pricing,
+        currency: data.currency || "USD",
+        timeline: data.timeline,
+        terms: data.terms,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/proposals");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create proposal" };
   }
@@ -1281,26 +1285,30 @@ export async function createInvoice(formData: FormData) {
     const total = subtotal + data.tax;
     const exchange_rate_to_usd = await getExchangeRate(data.currency, new Date());
 
-    const { error } = await supabase.from("invoices").insert({
-      client_id: data.client_id,
-      proposal_id: data.proposal_id,
-      bank_account_id: data.bank_account_id,
-      invoice_number: invoiceNumber,
-      status: "draft",
-      items: data.items,
-      subtotal,
-      tax: data.tax,
-      total,
-      currency: data.currency,
-      exchange_rate_to_usd,
-      notes: data.notes,
-      terms: data.terms,
-      due_date: data.due_date,
-    });
+    const { data: inserted, error } = await supabase
+      .from("invoices")
+      .insert({
+        client_id: data.client_id,
+        proposal_id: data.proposal_id,
+        bank_account_id: data.bank_account_id,
+        invoice_number: invoiceNumber,
+        status: "draft",
+        items: data.items,
+        subtotal,
+        tax: data.tax,
+        total,
+        currency: data.currency,
+        exchange_rate_to_usd,
+        notes: data.notes,
+        terms: data.terms,
+        due_date: data.due_date,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/invoices");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create invoice" };
   }
@@ -1643,22 +1651,26 @@ export async function createProject(formData: FormData) {
     const supabase = await getSupabase();
     const data = validateFormData(projectSchema, formData);
 
-    const { error } = await supabase.from("projects").insert({
-      client_id: data.client_id,
-      name: data.name,
-      description: data.description,
-      status: data.status || "planning",
-      start_date: data.start_date,
-      deadline: data.deadline,
-      budget: data.budget,
-      currency: data.currency || "INR",
-      services: data.services || null,
-      notes: data.notes,
-    });
+    const { data: inserted, error } = await supabase
+      .from("projects")
+      .insert({
+        client_id: data.client_id,
+        name: data.name,
+        description: data.description,
+        status: data.status || "planning",
+        start_date: data.start_date,
+        deadline: data.deadline,
+        budget: data.budget,
+        currency: data.currency || "INR",
+        services: data.services || null,
+        notes: data.notes,
+      })
+      .select("id")
+      .single();
 
     if (error) return { error: error.message };
     revalidateAdmin("/admin/projects");
-    return { success: true };
+    return { success: true, id: inserted?.id };
   } catch (err) {
     return { error: (err as Error).message || "Failed to create project" };
   }
