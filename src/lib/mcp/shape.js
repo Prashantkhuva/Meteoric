@@ -90,3 +90,10 @@ export function mergeOver(current, supplied, keys) {
   }
   return out;
 }
+
+// Confirm-tier previews. Outsider-written names are wrapped; ids, numbers, amounts and addresses stay plain
+// because the owner rule is that a preview states them exactly.
+export const IRREVERSIBLE =
+  "This cannot be undone: the record is permanently removed and will not come back.";
+
+export const deleteSummary = (what) => `Delete ${what}. ${IRREVERSIBLE}`;

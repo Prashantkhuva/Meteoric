@@ -9,6 +9,7 @@ import {
   getInvoicesPaginated,
   getLeadById,
   getLeadsPaginated,
+  getProjectById,
   getProposalById,
   getProposalsPaginated,
 } from "../../../app/admin/actions";
@@ -35,6 +36,37 @@ export function createReadDeps(token: string) {
     listProposals: (params: unknown) =>
       asCaller(() => getProposalsPaginated(params)),
     getProposal: (id: number) => asCaller(() => getProposalById(id)),
+    getProject: (id: number) => asCaller(() => getProjectById(id)),
+    // No getReviewById action exists; a one-row read as the caller (RLS applies).
+    getReview: (id: number) =>
+      asCaller(async () => {
+        const { data, error } = await client()
+          .from("reviews")
+          .select("id, name, status")
+          .eq("id", id)
+          .maybeSingle();
+        return error ? null : data;
+      }),
+    // Lowercased subset of `addresses` that is a lead or client email (case-insensitive, as the caller).
+    knownEmails: (addresses: string[]) =>
+      asCaller(async () => {
+        const db = client();
+        const escape = (a: string) => a.replace(/[\\%_]/g, "\\$&");
+        const found = await Promise.all(
+          addresses.flatMap((a) =>
+            ["leads", "clients"].map(async (table) => {
+              const { data, error } = await db
+                .from(table)
+                .select("id")
+                .ilike("email", escape(a))
+                .limit(1);
+              if (error) throw new Error("Recipient lookup failed");
+              return data?.length ? a.toLowerCase() : null;
+            }),
+          ),
+        );
+        return found.filter((a): a is string => a !== null);
+      }),
     listInvoices: (params: unknown) =>
       asCaller(() => getInvoicesPaginated(params)),
     getInvoice: (id: number) => asCaller(() => getInvoiceById(id)),

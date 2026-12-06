@@ -17,7 +17,22 @@ import {
   leadSearchJobs,
   leadSearchJobGet,
   prospectsList,
+  leadSearchRun,
 } from "./lead-search.js";
+import {
+  proposalSend,
+  invoiceSend,
+  invoiceMarkPaid,
+  emailSend,
+} from "./confirm-send.js";
+import {
+  proposalDelete,
+  invoiceDelete,
+  leadDelete,
+  clientDelete,
+  projectDelete,
+  reviewDelete,
+} from "./confirm-delete.js";
 import {
   proposalsList,
   proposalGet,
@@ -59,6 +74,17 @@ export const tools = [
   reviewSetStatus,
   linearCreateIssue,
   linearUpdateStatus,
+  proposalSend,
+  proposalDelete,
+  invoiceSend,
+  invoiceMarkPaid,
+  invoiceDelete,
+  leadDelete,
+  clientDelete,
+  projectDelete,
+  reviewDelete,
+  emailSend,
+  leadSearchRun,
 ];
 
 export function buildRegistry(list) {
