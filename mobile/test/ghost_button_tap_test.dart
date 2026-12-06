@@ -4,8 +4,9 @@ import 'package:meteoric_admin/core/theme.dart';
 import 'package:meteoric_admin/shared/widgets/common.dart';
 
 void main() {
-  testWidgets('GhostButton fires inside UnfocusOnTap + ListView form layout',
-      (tester) async {
+  testWidgets('GhostButton fires inside UnfocusOnTap + ListView form layout', (
+    tester,
+  ) async {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -42,8 +43,9 @@ void main() {
     expect(taps, 1, reason: 'GhostButton tap must fire in form layout');
   });
 
-  testWidgets('GhostButton fires when keyboard-dismiss overlay competes',
-      (tester) async {
+  testWidgets('GhostButton fires when keyboard-dismiss overlay competes', (
+    tester,
+  ) async {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -68,8 +70,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('GhostButton fires while a text field has focus',
-      (tester) async {
+  testWidgets('GhostButton fires while a text field has focus', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(

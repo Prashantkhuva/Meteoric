@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
-import '../../shared/widgets/common.dart';
+import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
 
-const _currencies = ['USD', 'INR', 'EUR', 'GBP', 'AUD'];
+const _currencies = ['INR', 'USD', 'EUR', 'GBP', 'AUD'];
 
 class BankAccountFormScreen extends StatefulWidget {
   const BankAccountFormScreen({super.key, this.account});
@@ -43,7 +46,7 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
   late final _upiId = TextEditingController(
     text: widget.account?['upi_id'] ?? '',
   );
-  late String _currency = widget.account?['currency']?.toString() ?? 'USD';
+  late String _currency = widget.account?['currency']?.toString() ?? 'INR';
   late bool _isDefault = widget.account?['is_default'] == true;
   bool _saving = false;
   bool _dirty = false;
@@ -124,28 +127,7 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    return discard == true;
+    return confirmDiscard(context);
   }
 
   @override
@@ -158,152 +140,117 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
         if (shouldPop && context.mounted) Navigator.pop(context);
       },
       child: UnfocusOnTap(
-        child: AppScaffold(
-          title: _isEdit ? 'Edit bank account' : 'Add bank account',
+        child: Scaffold(
+          appBar: AppBar(
+            titleSpacing: 0,
+            leading: IconButton(
+              tooltip: 'Close',
+              icon: Icon(LucideIcons.x, size: 22, color: AppColors.text),
+              onPressed: () => Navigator.maybePop(context),
+            ),
+            title: Text(_isEdit ? 'Edit bank account' : 'Add bank account'),
+          ),
+          bottomNavigationBar: SaveBar(
+            label: _isEdit ? 'Save changes' : 'Add account',
+            saving: _saving,
+            onPressed: _save,
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                TextFormField(
+                const FormSection('Account', first: true),
+                LabeledTextField(
                   controller: _label,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Label is required'
-                      : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Label (e.g. Primary USD)',
-                  ),
+                  label: 'Label',
+                  hint: 'e.g. Primary INR',
+                  required: true,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _accountHolder,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Account holder is required'
-                      : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Account holder',
-                  ),
+                  label: 'Account holder',
+                  hint: 'Name on the account',
+                  required: true,
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _currency,
-                  decoration: const InputDecoration(labelText: 'Currency'),
-                  dropdownColor: AppColors.cardRaised,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 14,
-                    fontFamily: 'Satoshi',
-                  ),
-                  items: [
-                    for (final c in _currencies)
-                      DropdownMenuItem(value: c, child: Text(c)),
-                  ],
-                  onChanged: (v) => setState(() => _currency = v ?? 'USD'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _country,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Country'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _bankName,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Bank name'),
+                  label: 'Bank name',
+                  hint: 'e.g. HDFC Bank',
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _accountNumber,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Account number',
+                  label: 'Account number',
+                  keyboard: TextInputType.number,
+                ),
+                const FormSection('Currency & country'),
+                LabeledField(
+                  label: 'Currency',
+                  child: SegmentedPicker(
+                    options: [for (final c in _currencies) MapEntry(c, c)],
+                    value: _currency,
+                    onChanged: (v) => setState(() {
+                      _currency = v;
+                      _dirty = true;
+                    }),
                   ),
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _iban,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'IBAN'),
+                LabeledTextField(
+                  controller: _country,
+                  label: 'Country',
+                  hint: 'e.g. India',
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _swift,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'SWIFT / BIC'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _routingNumber,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Routing number',
-                  ),
-                ),
-                if (_currency == 'INR') ...[
-                  const SizedBox(height: 12),
-                  TextFormField(
+                const FormSection('Transfer details'),
+                if (_currency == 'INR')
+                  LabeledTextField(
                     controller: _upiId,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(labelText: 'UPI ID'),
+                    label: 'UPI ID',
+                    hint: 'name@bank',
                   ),
-                ],
-                const SizedBox(height: 16),
-                InkWell(
-                  onTap: () => setState(() => _isDefault = !_isDefault),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _isDefault
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                          size: 20,
-                          color: _isDefault
-                              ? AppColors.accent
-                              : AppColors.textFaint,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Set as default account',
-                            style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 13,
-                              fontFamily: 'Satoshi',
-                            ),
+                LabeledTextField(
+                  controller: _swift,
+                  label: 'SWIFT / BIC',
+                  hint: 'For international transfers',
+                ),
+                LabeledTextField(controller: _iban, label: 'IBAN'),
+                LabeledTextField(
+                  controller: _routingNumber,
+                  label: 'Routing number',
+                  keyboard: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                ),
+                const SizedBox(height: 6),
+                ListGroup(
+                  children: [
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile.adaptive(
+                        value: _isDefault,
+                        onChanged: (v) => setState(() {
+                          _isDefault = v;
+                          _dirty = true;
+                        }),
+                        title: Text(
+                          'Default account',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Satoshi',
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                AccentButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccent,
+                        subtitle: Text(
+                          'New invoices pay into this account',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12.5,
+                            fontFamily: 'Satoshi',
                           ),
-                        )
-                      : Text(_isEdit ? 'SAVE CHANGES' : 'ADD ACCOUNT'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
               ],
             ),
           ),

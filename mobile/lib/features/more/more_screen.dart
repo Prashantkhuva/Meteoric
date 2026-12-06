@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../clients/clients_screen.dart';
 import '../projects/projects_screen.dart';
 import '../reviews/reviews_screen.dart';
@@ -11,7 +13,6 @@ import '../email/email_screen.dart';
 import '../users/users_screen.dart';
 import '../settings/settings_screen.dart';
 import '../linear/linear_issues_screen.dart';
-import '../search/global_search_screen.dart';
 import '../lead_search/lead_search_screen.dart';
 import 'report_issue_screen.dart';
 
@@ -37,7 +38,10 @@ class _MoreScreenState extends State<MoreScreen> {
     if (mounted) {
       setState(() {
         _canManageUsers = roleRow?['can_manage_users'] ?? false;
-        _canSearchLeads = const {'admin', 'superadmin'}.contains(roleRow?['role']);
+        _canSearchLeads = const {
+          'admin',
+          'superadmin',
+        }.contains(roleRow?['role']);
       });
     }
   }
@@ -49,104 +53,108 @@ class _MoreScreenState extends State<MoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = [
-      _Group('WORK', [
-        _Item('Clients', Icons.people_outline, () => const ClientsScreen()),
-        _Item('Projects', Icons.folder_outlined, () => const ProjectsScreen()),
-        _Item('Bookings', Icons.event_outlined, () => const BookingsScreen()),
-        _Item('Reviews', Icons.star_outline, () => const ReviewsScreen()),
-        if (_canSearchLeads)
-          _Item(
-            'Lead search',
-            Icons.travel_explore_outlined,
-            () => const LeadSearchScreen(),
-          ),
-      ]),
-      _Group('COMMS & DOCS', [
-        _Item('Email', Icons.mail_outline, () => const EmailScreen()),
+    final work = [
+      _Item('Clients', LucideIcons.users, () => const ClientsScreen()),
+      _Item(
+        'Projects',
+        LucideIcons.folder_kanban,
+        () => const ProjectsScreen(),
+      ),
+      _Item('Bookings', LucideIcons.calendar, () => const BookingsScreen()),
+      _Item('Reviews', LucideIcons.star, () => const ReviewsScreen()),
+      _Item('Email', LucideIcons.mail, () => const EmailScreen()),
+      if (_canSearchLeads)
         _Item(
-          'Bank Accounts',
-          Icons.account_balance_outlined,
+          'Find leads',
+          LucideIcons.scan_search,
+          () => const LeadSearchScreen(),
+        )
+      else
+        _Item(
+          'Bank accounts',
+          LucideIcons.landmark,
           () => const BankAccountsScreen(),
         ),
+    ];
+    final rest = [
+      _Group('Money', [
+        if (_canSearchLeads)
+          _Item(
+            'Bank accounts',
+            LucideIcons.landmark,
+            () => const BankAccountsScreen(),
+          ),
       ]),
-      _Group('BUILD', [
+      _Group('Build', [
+        _Item('Issues', LucideIcons.code, () => const LinearIssuesScreen()),
         _Item(
-          'Issues',
-          Icons.code_outlined,
-          () => const LinearIssuesScreen(),
-        ),
-        _Item(
-          'Report Issue',
-          Icons.bug_report_outlined,
+          'Report an issue',
+          LucideIcons.bug,
           () => const ReportIssueScreen(),
         ),
       ]),
-      _Group('SYSTEM', [
+      _Group('System', [
         if (_canManageUsers)
-          _Item('Team', Icons.group_outlined, () => const UsersScreen()),
-        _Item('Settings', Icons.settings_outlined, () => const SettingsScreen()),
+          _Item('Team', LucideIcons.users_round, () => const UsersScreen()),
+        _Item('Settings', LucideIcons.settings, () => const SettingsScreen()),
       ]),
     ];
 
+    final user = AuthService.user;
+    final email = user?.email ?? '';
+    final meta = user?.userMetadata ?? const {};
+    final name = '${meta['full_name'] ?? meta['name'] ?? ''}'.trim();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('More'),
+        toolbarHeight: 64,
+        titleSpacing: 16,
+        title: const ScreenTitle('More'),
         automaticallyImplyLeading: false,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          // Search — most frequent action first (Fitts), opens global search.
-          Semantics(
-            button: true,
-            label: 'Search everything',
-            child: Material(
-              color: AppColors.card,
-              borderRadius: AppRadius.pillAll,
-              child: InkWell(
-                borderRadius: AppRadius.pillAll,
-                onTap: () => _open(const GlobalSearchScreen()),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.border),
-                    borderRadius: AppRadius.pillAll,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.search_outlined,
-                        size: 17,
-                        color: AppColors.textFaint,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Search everything',
-                          style: TextStyle(
-                            color: AppColors.textFaint,
-                            fontSize: 14,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          // Profile card opens Settings.
+          ListGroup(
+            children: [
+              ListRow(
+                semanticLabel: 'Account. Open settings',
+                leading: Avatar(name.isEmpty ? email : name, size: 48),
+                title: name.isEmpty ? 'Your account' : name,
+                subtitle: email.isEmpty ? 'Settings' : email,
+                chevron: true,
+                onTap: () => _open(const SettingsScreen()),
               ),
-            ),
+            ],
           ),
-          for (final group in groups) ...[
-            const SizedBox(height: 24),
-            _SectionLabel(group.label),
-            const SizedBox(height: 8),
-            _GroupCard(
-              items: group.items,
-              onTap: _open,
-            ),
-          ],
+          const SectionHead('Work'),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.75,
+            children: [
+              for (final item in work) _Tile(item: item, onTap: _open),
+            ],
+          ),
+          for (final group in rest)
+            if (group.items.isNotEmpty) ...[
+              SectionHead(group.label),
+              ListGroup(
+                children: [
+                  for (final item in group.items)
+                    ListRow(
+                      leading: IconTile(item.icon),
+                      title: item.label,
+                      chevron: true,
+                      onTap: () => _open(item.screen()),
+                    ),
+                ],
+              ),
+            ],
         ],
       ),
     );
@@ -166,58 +174,9 @@ class _Item {
   final Widget Function() screen;
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        color: AppColors.textFaint,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.4,
-        fontFamily: 'Satoshi',
-      ),
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.items, required this.onTap});
-
-  final List<_Item> items;
-  final void Function(Widget screen) onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.only(left: 66),
-                child: Divider(height: 1, color: AppColors.borderSoft),
-              ),
-            _Row(item: items[i], onTap: onTap),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.item, required this.onTap});
+/// Grid tile: icon on top, label at the bottom.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.item, required this.onTap});
 
   final _Item item;
   final void Function(Widget screen) onTap;
@@ -227,46 +186,36 @@ class _Row extends StatelessWidget {
     return Semantics(
       button: true,
       label: item.label,
-      child: InkWell(
-        onTap: () {
-          Haptic.tap();
-          onTap(item.screen());
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.textFaint.withValues(alpha: 0.06),
-                  borderRadius: AppRadius.smAll,
-                  border: Border.all(
-                    color: AppColors.textFaint.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: Icon(item.icon, size: 16, color: AppColors.textMuted),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
+      child: Material(
+        color: AppColors.card,
+        borderRadius: AppRadius.lgAll,
+        child: InkWell(
+          borderRadius: AppRadius.lgAll,
+          onTap: () => onTap(item.screen()),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconTile(item.icon),
+                Text(
                   item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.text,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'Satoshi',
                   ),
                 ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: AppColors.textFaint,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

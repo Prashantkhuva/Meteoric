@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/formatters.dart';
 import '../../core/native.dart';
+import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/pdf_export.dart';
 
 // ── Light preview colors (shared with proposal preview) ───────────────────
-const previewBg = Color(0xFFF5F5F5);
+const previewBg = Color(0xFFE4E6EA);
 const previewCard = Color(0xFFFFFFFF);
 const previewBorder = Color(0xFFE5E7EB);
 const previewBorderSoft = Color(0xFFF3F4F6);
@@ -75,7 +78,14 @@ class InvoicePreviewScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: previewCard,
-            border: Border.all(color: previewBorder),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F101828),
+                blurRadius: 20,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +228,9 @@ class InvoicePreviewScreen extends StatelessWidget {
                   children: [
                     TableRow(
                       decoration: const BoxDecoration(
-                        border: Border(bottom: BorderSide(color: previewBorder)),
+                        border: Border(
+                          bottom: BorderSide(color: previewBorder),
+                        ),
                       ),
                       children: [
                         _th('Description'),
@@ -336,11 +348,25 @@ class InvoicePreviewScreen extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: _ExportButton(onPressed: () => _exportPdf(context)),
-        ),
+      bottomNavigationBar: ActionBar(
+        children: [
+          AccentButton(
+            height: 50,
+            onPressed: () => _exportPdf(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.file_down,
+                  size: 17,
+                  color: AppColors.onAccent,
+                ),
+                const SizedBox(width: 8),
+                const Text('Download PDF'),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -455,10 +481,13 @@ class StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, bgColor, borderColor, label) = switch (
-      status.toLowerCase()
-    ) {
-      'paid' || 'accepted' => (previewGreen, const Color(0xFFF0FDF4), const Color(0xFFBBF7D0), 'Paid'),
+    final (color, bgColor, borderColor, label) = switch (status.toLowerCase()) {
+      'paid' || 'accepted' => (
+        previewGreen,
+        const Color(0xFFF0FDF4),
+        const Color(0xFFBBF7D0),
+        'Paid',
+      ),
       'overdue' || 'rejected' => (
         previewRed,
         const Color(0xFFFEF2F2),
@@ -501,47 +530,6 @@ class StatusDot extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ExportButton extends StatelessWidget {
-  const _ExportButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: previewText,
-      child: InkWell(
-        onTap: onPressed,
-        child: Container(
-          height: 46,
-          alignment: Alignment.center,
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.picture_as_pdf_outlined,
-                size: 16,
-                color: Colors.white,
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Export PDF',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

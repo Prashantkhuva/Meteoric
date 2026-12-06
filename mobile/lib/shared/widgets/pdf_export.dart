@@ -82,8 +82,7 @@ class PdfExport {
 
   static pw.Widget _statusBadge(String status) {
     final meta = switch (status.toLowerCase()) {
-      'paid' ||
-      'accepted' => (
+      'paid' || 'accepted' => (
         color: PdfColor.fromInt(0xFF16A34A),
         bg: PdfColor.fromInt(0xFFF0FDF4),
         border: PdfColor.fromInt(0xFFBBF7D0),

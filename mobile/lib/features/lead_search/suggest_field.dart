@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../shared/widgets/form_kit.dart';
 
 /// Text field with suggestions. Asks [fetch] only after 2+ letters and a
 /// 200 ms pause. Free text is always kept as typed; picking a suggestion
@@ -14,6 +15,7 @@ class SuggestField extends StatefulWidget {
     required this.label,
     required this.hint,
     required this.fetch,
+    this.icon,
     this.debounce = const Duration(milliseconds: 200),
   });
 
@@ -22,6 +24,9 @@ class SuggestField extends StatefulWidget {
   final String hint;
   final Future<List<String>> Function(String query) fetch;
   final Duration debounce;
+
+  /// Leading icon in the field and in each suggestion row.
+  final IconData? icon;
 
   @override
   State<SuggestField> createState() => _SuggestFieldState();
@@ -93,14 +98,19 @@ class _SuggestFieldState extends State<SuggestField> {
       optionsBuilder: _options,
       displayStringForOption: (s) => s,
       fieldViewBuilder: (context, controller, focusNode, onSubmit) {
-        return TextField(
-          controller: controller,
-          focusNode: focusNode,
-          textInputAction: TextInputAction.next,
-          onSubmitted: (_) => onSubmit(),
-          decoration: InputDecoration(
-            labelText: widget.label,
-            hintText: widget.hint,
+        return LabeledField(
+          label: widget.label,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => onSubmit(),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              prefixIcon: widget.icon == null
+                  ? null
+                  : Icon(widget.icon, size: 18),
+            ),
           ),
         );
       },
@@ -108,9 +118,11 @@ class _SuggestFieldState extends State<SuggestField> {
         return Align(
           alignment: Alignment.topLeft,
           child: Material(
-            elevation: 4,
+            elevation: 6,
+            shadowColor: const Color(0x33101828),
             color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240),
               child: ListView.builder(
@@ -121,7 +133,18 @@ class _SuggestFieldState extends State<SuggestField> {
                   final option = options.elementAt(i);
                   return ListTile(
                     dense: true,
-                    title: Text(option),
+                    leading: widget.icon == null
+                        ? null
+                        : Icon(widget.icon, size: 18, color: AppColors.accent),
+                    title: Text(
+                      option,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Satoshi',
+                      ),
+                    ),
                     onTap: () {
                       _picked = option;
                       onSelected(option);

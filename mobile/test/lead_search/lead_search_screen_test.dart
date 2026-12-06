@@ -13,6 +13,10 @@ Future<LeadSearchController> pumpScreen(
   FakeLeadSearchApi api,
 ) async {
   final c = LeadSearchController(repository: LeadSearchRepository(api));
+  // Tall view so the recent-searches list below the form is built.
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(home: LeadSearchScreen(controller: c)));
   await tester.pump();
   return c;
@@ -49,7 +53,7 @@ void main() {
       };
     final c = await pumpScreen(tester, api);
 
-    expect(find.text('190 / 230 searches this month'), findsOneWidget);
+    expect(find.text('40 / 230 left'), findsOneWidget);
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
@@ -217,7 +221,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('Clinic · Rajkot'), findsNWidgets(2));
-    expect(find.text('Done · 12 results'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.textContaining('12 leads found'), findsOneWidget);
     expect(find.text('Failed'), findsOneWidget);
     expect(find.text('SerpAPI timeout'), findsOneWidget);
     c.dispose();
@@ -233,7 +238,7 @@ void main() {
     final c = await pumpScreen(tester, api);
 
     expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('0 results'), findsNothing);
+    expect(find.textContaining('leads found'), findsNothing);
     c.dispose();
   });
 

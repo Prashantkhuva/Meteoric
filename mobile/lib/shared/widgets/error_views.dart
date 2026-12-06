@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/supabase.dart';
@@ -51,11 +52,11 @@ class _ErrorIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 64,
-      height: 64,
+      width: 72,
+      height: 72,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        color: color.withValues(alpha: 0.1),
+        borderRadius: AppRadius.sheetAll,
       ),
       child: Icon(icon, color: color, size: 26),
     );
@@ -71,12 +72,11 @@ class _Eyebrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text.toUpperCase(),
+      text,
       style: TextStyle(
-        color: color ?? AppColors.textFaint,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 2,
+        color: color ?? AppColors.textMuted,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
         fontFamily: 'Satoshi',
       ),
     );
@@ -116,8 +116,8 @@ class _BodyText extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         color: AppColors.textMuted,
-        fontSize: 12.5,
-        height: 1.55,
+        fontSize: 14,
+        height: 1.45,
         fontFamily: 'Satoshi',
       ),
     );
@@ -241,7 +241,7 @@ class _NoInternetViewState extends State<NoInternetView>
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(icon: Icons.wifi_off_rounded, color: AppColors.red),
+        _ErrorIconTile(icon: LucideIcons.wifi_off, color: AppColors.red),
         _gap(18),
         _Eyebrow('No connection', color: AppColors.red),
         _gap(8),
@@ -256,8 +256,8 @@ class _NoInternetViewState extends State<NoInternetView>
         ),
         _gap(22),
         _actionButton(
-          label: 'TRY AGAIN',
-          icon: Icons.refresh_rounded,
+          label: 'Try again',
+          icon: LucideIcons.refresh_cw,
           onPressed: () {
             Haptic.tap();
             _timer?.cancel();
@@ -320,10 +320,7 @@ class _AppErrorViewState extends State<AppErrorView> {
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(
-          icon: Icons.error_outline_rounded,
-          color: AppColors.amber,
-        ),
+        _ErrorIconTile(icon: LucideIcons.circle_alert, color: AppColors.amber),
         _gap(18),
         const _Eyebrow('Something went wrong'),
         _gap(8),
@@ -344,7 +341,7 @@ class _AppErrorViewState extends State<AppErrorView> {
               height: 34,
               onPressed: () => setState(() => _showDetails = !_showDetails),
               child: Text(
-                _showDetails ? 'HIDE DETAILS' : 'VIEW DETAILS',
+                _showDetails ? 'Hide details' : 'View details',
                 style: const TextStyle(fontSize: 11),
               ),
             ),
@@ -374,8 +371,8 @@ class _AppErrorViewState extends State<AppErrorView> {
         ],
         _gap(22),
         _actionButton(
-          label: 'TRY AGAIN',
-          icon: Icons.refresh_rounded,
+          label: 'Try again',
+          icon: LucideIcons.refresh_cw,
           onPressed: widget.onRetry,
         ),
         _gap(24),
@@ -407,7 +404,7 @@ class SessionExpiredView extends StatelessWidget {
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(icon: Icons.lock_clock_rounded, color: AppColors.sky),
+        _ErrorIconTile(icon: LucideIcons.lock_keyhole, color: AppColors.sky),
         _gap(18),
         const _Eyebrow('Security check'),
         _gap(8),
@@ -422,8 +419,8 @@ class SessionExpiredView extends StatelessWidget {
         ),
         _gap(22),
         _actionButton(
-          label: 'SIGN IN AGAIN',
-          icon: Icons.login_rounded,
+          label: 'Sign in again',
+          icon: LucideIcons.log_in,
           onPressed: () => _reauthenticate(context),
         ),
         _gap(24),

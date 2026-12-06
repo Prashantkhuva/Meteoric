@@ -23,7 +23,8 @@ void main() {
     });
 
     test('parses TipTap JSON string', () {
-      final json = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}';
+      final json =
+          '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}';
       final doc = FormatConverter.documentFromContent(json);
       expect(doc, isNotNull);
       expect(doc!.toPlainText(), contains('Hello'));
@@ -103,7 +104,9 @@ void main() {
               {
                 'type': 'text',
                 'text': 'Bold',
-                'marks': [{'type': 'bold'}],
+                'marks': [
+                  {'type': 'bold'},
+                ],
               },
             ],
           },

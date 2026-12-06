@@ -5,20 +5,20 @@ import 'package:meteoric_admin/features/invoices/invoice_form_screen.dart';
 import 'package:meteoric_admin/features/proposals/proposal_form_screen.dart';
 
 void main() {
-  testWidgets('InvoiceFormScreen: ADD LINE ITEM adds a row', (tester) async {
+  testWidgets('InvoiceFormScreen: Add item adds a row', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const InvoiceFormScreen(),
-      ),
+      MaterialApp(theme: AppTheme.light, home: const InvoiceFormScreen()),
     );
     // Allow initState network calls to fail fast (no host in tests).
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
 
-    expect(find.text('No line items yet.'), findsOneWidget);
+    expect(
+      find.text('No line items yet. Add what you are billing for.'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('ADD LINE ITEM'));
+    await tester.tap(find.text('Add item'));
     await tester.pump();
 
     expect(
@@ -28,13 +28,11 @@ void main() {
     );
   });
 
-  testWidgets('InvoiceFormScreen: ADD LINE ITEM works with focused field',
-      (tester) async {
+  testWidgets('InvoiceFormScreen: Add item works with focused field', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const InvoiceFormScreen(),
-      ),
+      MaterialApp(theme: AppTheme.light, home: const InvoiceFormScreen()),
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
@@ -44,25 +42,28 @@ void main() {
     await tester.tap(taxField);
     await tester.pump();
 
-    await tester.tap(find.text('ADD LINE ITEM'));
+    // Focusing scrolls the list; bring the button back before tapping.
+    await tester.ensureVisible(find.text('Add item'));
+    await tester.pump();
+    await tester.tap(find.text('Add item'));
     await tester.pump();
 
     expect(find.byKey(const ValueKey('item_0')), findsOneWidget);
   });
 
-  testWidgets('ProposalFormScreen: ADD LINE ITEM adds a row', (tester) async {
+  testWidgets('ProposalFormScreen: Add line adds a row', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const ProposalFormScreen(),
-      ),
+      MaterialApp(theme: AppTheme.light, home: const ProposalFormScreen()),
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
 
-    expect(find.text('No line items yet.'), findsOneWidget);
+    expect(
+      find.text('No line items yet. Add one to price this proposal.'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('ADD LINE ITEM'));
+    await tester.tap(find.text('Add line'));
     await tester.pump();
 
     expect(find.byKey(const ValueKey('pricing_0')), findsOneWidget);

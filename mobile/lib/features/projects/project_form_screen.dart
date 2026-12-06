@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/skeleton.dart';
 
 class ProjectFormScreen extends StatefulWidget {
   const ProjectFormScreen({super.key, this.project});
@@ -100,6 +107,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       initialDate: current != null ? DateTime.tryParse(current) ?? now : now,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now.add(const Duration(days: 3650)),
+      helpText: field == 'start' ? 'Start date' : 'Deadline',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -109,6 +117,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
         } else {
           _deadline = iso;
         }
+        _dirty = true;
       });
     }
   }
@@ -151,28 +160,30 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+    return confirmDiscard(context);
+  }
+
+  Future<void> _pickClient() async {
+    final picked = await showPickerSheet(
+      context,
+      hint: 'Search clients',
+      selectedId: _clientId,
+      noneLabel: 'No client linked',
+      options: [
+        for (final c in _clients)
+          PickerOption(
+            id: '${c['id']}',
+            title: '${c['name'] ?? '—'}',
+            subtitle: '${c['company'] ?? c['email'] ?? ''}',
+            leading: Avatar('${c['name'] ?? '?'}'),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
-    return discard == true;
+    if (picked == null || !mounted) return;
+    setState(() {
+      _clientId = picked.isEmpty ? null : picked;
+      _dirty = true;
+    });
   }
 
   @override
@@ -187,97 +198,108 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       child: UnfocusOnTap(
         child: AppScaffold(
           title: _isEdit ? 'Edit project' : 'New project',
+          bottomBar: SaveBar(
+            label: _isEdit ? 'Save changes' : 'Create project',
+            saving: _saving,
+            onPressed: _save,
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                TextFormField(
+                LabeledTextField(
                   controller: _name,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Name is required'
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  label: 'Project name',
+                  hint: 'e.g. Website redesign',
+                  required: true,
                 ),
-                const SizedBox(height: 12),
-                _clientField(),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _description,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledField(label: 'Client', child: _clientField()),
+                LabeledTextField(
                   controller: _services,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Services'),
+                  label: 'Services',
+                  hint: 'e.g. Design, development, SEO',
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _budget,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Budget'),
+                LabeledTextField(
+                  controller: _description,
+                  label: 'Description',
+                  hint: 'What is being built',
+                  maxLines: 3,
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _currency,
-                  decoration: const InputDecoration(labelText: 'Currency'),
-                  items: const [
-                    DropdownMenuItem(value: 'INR', child: Text('INR (\u20B9)')),
-                    DropdownMenuItem(value: 'USD', child: Text('USD (\$)')),
-                    DropdownMenuItem(value: 'EUR', child: Text('EUR (\u20AC)')),
-                    DropdownMenuItem(value: 'GBP', child: Text('GBP (\u00A3)')),
-                    DropdownMenuItem(value: 'AUD', child: Text('AUD (A\$)')),
-                  ],
-                  onChanged: (v) => setState(() => _currency = v ?? 'INR'),
-                ),
-                const SizedBox(height: 12),
+                const FormSection('Schedule & budget'),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: _dateTile(
-                        'Start date',
+                      child: _dateField(
+                        'Start',
                         _startDate,
                         () => _pickDate('start'),
+                        () => setState(() {
+                          _startDate = null;
+                          _dirty = true;
+                        }),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: _dateTile(
+                      child: _dateField(
                         'Deadline',
                         _deadline,
                         () => _pickDate('deadline'),
+                        () => setState(() {
+                          _deadline = null;
+                          _dirty = true;
+                        }),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledField(
+                  label: 'Currency',
+                  child: SegmentedPicker(
+                    options: const [
+                      MapEntry('INR', '₹ INR'),
+                      MapEntry('USD', '\$ USD'),
+                      MapEntry('EUR', '€ EUR'),
+                      MapEntry('GBP', '£ GBP'),
+                      MapEntry('AUD', 'A\$ AUD'),
+                    ],
+                    value: _currency,
+                    onChanged: (v) => setState(() {
+                      _currency = v;
+                      _dirty = true;
+                    }),
+                  ),
+                ),
+                LabeledTextField(
+                  controller: _budget,
+                  label: 'Budget',
+                  hint: '0',
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefix: Padding(
+                    padding: const EdgeInsets.only(left: 14, right: 6),
+                    child: Text(
+                      Fmt.symbol(_currency),
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Satoshi',
+                      ),
+                    ),
+                  ),
+                ),
+                LabeledTextField(
                   controller: _notes,
+                  label: 'Notes',
+                  hint: 'Anything the team should know',
                   maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(height: 24),
-                AccentButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccent,
-                          ),
-                        )
-                      : Text(_isEdit ? 'SAVE CHANGES' : 'CREATE PROJECT'),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -295,7 +317,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               'Could not load clients: $_clientsError',
               style: TextStyle(
                 color: AppColors.red,
-                fontSize: 11,
+                fontSize: 12,
                 fontFamily: 'Satoshi',
               ),
             ),
@@ -305,70 +327,73 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       );
     }
     if (!_clientsLoaded) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
+      return SkeletonLoader(
+        child: Container(
+          height: 64,
+          decoration: BoxDecoration(
+            color: AppColors.inputFillDark,
+            borderRadius: AppRadius.lgAll,
+          ),
         ),
       );
     }
-
-    final validValues = <String?>{'', ..._clients.map((c) => '${c['id']}')};
-    final safeClientId = validValues.contains(_clientId) ? _clientId : null;
-
-    return DropdownButtonFormField<String>(
-      initialValue: safeClientId,
-      decoration: const InputDecoration(labelText: 'Client'),
-      items: [
-        const DropdownMenuItem(value: '', child: Text('No client linked')),
-        for (final client in _clients)
-          DropdownMenuItem(
-            value: '${client['id']}',
-            child: Text(
-              '${client['name']}${client['company'] != null ? ' (${client['company']})' : ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+    Map<String, dynamic>? client;
+    for (final c in _clients) {
+      if ('${c['id']}' == _clientId) client = c;
+    }
+    return ListGroup(
+      children: [
+        ListRow(
+          leading: client == null
+              ? IconTile(LucideIcons.building)
+              : Avatar('${client['name'] ?? '?'}'),
+          title: client == null ? 'Choose a client' : '${client['name']}',
+          subtitle: client == null
+              ? 'Optional'
+              : '${client['company'] ?? client['email'] ?? 'Client'}',
+          trailing: Icon(
+            LucideIcons.chevron_right,
+            size: 17,
+            color: AppColors.textFaint,
           ),
+          onTap: _pickClient,
+        ),
       ],
-      onChanged: (v) => setState(() => _clientId = v == '' ? null : v),
     );
   }
 
-  Widget _dateTile(String label, String? value, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
-          color: AppColors.card,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label.toUpperCase(),
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1,
-                fontFamily: 'Satoshi',
-              ),
+  Widget _dateField(
+    String label,
+    String? value,
+    VoidCallback onTap,
+    VoidCallback onClear,
+  ) {
+    final d = value == null ? null : DateTime.tryParse(value);
+    return LabeledField(
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.inputAll,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            suffixIcon: value == null
+                ? const Icon(LucideIcons.calendar, size: 17)
+                : IconButton(
+                    tooltip: 'Clear $label',
+                    icon: const Icon(LucideIcons.x, size: 16),
+                    onPressed: onClear,
+                  ),
+          ),
+          child: Text(
+            d == null ? (value ?? 'Not set') : DateFormat('d MMM yy').format(d),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: value == null ? AppColors.textFaint : AppColors.text,
+              fontSize: 14,
+              fontFamily: 'Satoshi',
             ),
-            const SizedBox(height: 6),
-            Text(
-              value ?? 'Not set',
-              style: TextStyle(
-                color: value == null ? AppColors.textFaint : AppColors.text,
-                fontSize: 13,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

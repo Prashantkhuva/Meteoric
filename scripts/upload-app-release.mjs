@@ -14,7 +14,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 // Resolve .env relative to this script so it works from any working directory.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,17 +49,23 @@ const REPO = "Prashantkhuva/meteoric-app-releases";
 const apkUrl = `https://github.com/${REPO}/releases/download/v${version}/app-release.apk`;
 
 // 1. GitHub release with the APK (falls back to re-upload if release exists)
-try {
-  execSync(
-    `gh release create v${version} "${apkPath}#Meteoric Admin ${version}" --repo ${REPO} --title "v${version}" --notes "${notes}" --draft=false`,
-    { stdio: "inherit" },
-  );
-} catch {
+const asset = `${apkPath}#Meteoric Admin ${version}`;
+const gh = (args) => execFileSync("gh", args, { stdio: "inherit" });
+// Only fall back to upload when the release exists; any other create error must surface.
+const exists = (() => {
+  try {
+    execFileSync("gh", ["release", "view", `v${version}`, "--repo", REPO], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+if (exists) {
   console.log(`Release v${version} already exists — uploading asset instead`);
-  execSync(
-    `gh release upload v${version} "${apkPath}#Meteoric Admin ${version}" --repo ${REPO} --clobber && gh release edit v${version} --repo ${REPO} --draft=false`,
-    { stdio: "inherit" },
-  );
+  gh(["release", "upload", `v${version}`, asset, "--repo", REPO, "--clobber"]);
+  gh(["release", "edit", `v${version}`, "--repo", REPO, "--draft=false"]);
+} else {
+  gh(["release", "create", `v${version}`, asset, "--repo", REPO, "--title", `v${version}`, "--notes", notes, "--draft=false"]);
 }
 console.log(`GitHub release v${version} created`);
 
@@ -71,18 +77,15 @@ const supabase = createClient(
   { auth: { persistSession: false } },
 );
 let highestBuild = Number(build);
-try {
-  const { data } = await supabase.storage
-    .from("app-releases")
-    .download("latest.json");
-  if (data) {
-    const prev = JSON.parse(await data.text());
-    highestBuild = Math.max(
-      highestBuild,
-      prev.highest_build || prev.build || 0,
-    );
-  }
-} catch {}
+const { data: prevFile, error: prevErr } = await supabase.storage
+  .from("app-releases")
+  .download("latest.json");
+// A missing manifest (first release) is fine; any other error must not reset highest_build.
+if (prevErr && !/not found/i.test(prevErr.message)) throw prevErr;
+if (prevFile) {
+  const prev = JSON.parse(await prevFile.text());
+  highestBuild = Math.max(highestBuild, prev.highest_build || prev.build || 0);
+}
 const manifest = {
   version,
   build: Number(build),

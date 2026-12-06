@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import 'dart:async';
 
@@ -8,6 +9,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
 import 'lead_form_screen.dart';
 
@@ -121,11 +123,13 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         status,
         date: date,
       );
-      setState(() => _lead = {
-        ..._lead,
-        'follow_up_status': status,
-        'follow_up_at': ?date,
-      });
+      setState(
+        () => _lead = {
+          ..._lead,
+          'follow_up_status': status,
+          'follow_up_at': ?date,
+        },
+      );
       return {};
     });
   }
@@ -135,7 +139,8 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         DateTime.tryParse('${_lead['follow_up_at'] ?? ''}') ?? DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: (current.isBefore(DateTime(2024, 1, 1)) ||
+      initialDate:
+          (current.isBefore(DateTime(2024, 1, 1)) ||
               current.isAfter(DateTime(2030, 12, 31)))
           ? DateTime.now()
           : current,
@@ -143,35 +148,19 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
       lastDate: DateTime(2030, 12, 31),
     );
     if (picked == null || !mounted) return;
-    await _setFollowUp('rescheduled', date: picked.toIso8601String().split('T').first);
+    await _setFollowUp(
+      'rescheduled',
+      date: picked.toIso8601String().split('T').first,
+    );
   }
 
   Future<void> _convert() async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Convert to client'),
-        content: Text(
-          'This will create a client from this lead and mark the lead as completed. A welcome email is sent.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textMuted,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('CONVERT'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Convert to client?',
+      message: 'Creates a client from this lead, marks the lead completed and sends a welcome email.',
+      confirmLabel: 'Convert',
+      icon: LucideIcons.building,
     );
     if (ok != true) return;
 
@@ -183,32 +172,12 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
   }
 
   Future<void> _delete() async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete lead'),
-        content: Text(
-          'Delete "${_lead['name']}"? This cannot be undone.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textMuted,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            backgroundColor: AppColors.red,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('DELETE'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete ${_lead['name'] ?? 'this lead'}?',
+      message: 'The lead and its history are removed. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
     if (ok != true) return;
 
@@ -314,7 +283,10 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
           Text(
             order
                 .where((k) => probs[k] != null)
-                .map((k) => '$k ${(((probs[k] as num?)?.toDouble() ?? 0) * 100).round()}%')
+                .map(
+                  (k) =>
+                      '$k ${(((probs[k] as num?)?.toDouble() ?? 0) * 100).round()}%',
+                )
                 .join(' · '),
             style: TextStyle(
               color: AppColors.textFaint,
@@ -341,12 +313,11 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     final confidence = (decision['confidence'] as num?)?.toDouble();
     final verdict = decision['verdict'] as String?;
     final verdictReason = decision['verdict_reason'] as String?;
-    final source = (result['source'] as String?) ?? (decision['source'] as String?);
+    final source =
+        (result['source'] as String?) ?? (decision['source'] as String?);
     final factors = (result['factors'] as List?)?.cast<String>() ?? const [];
-    final probs =
-        (result['probabilities'] as Map?)?.cast<String, dynamic>();
-    final qualityProbs =
-        (probs?['quality'] as Map?)?.cast<String, dynamic>();
+    final probs = (result['probabilities'] as Map?)?.cast<String, dynamic>();
+    final qualityProbs = (probs?['quality'] as Map?)?.cast<String, dynamic>();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,14 +325,13 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         Row(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.10),
-                borderRadius: AppRadius.smAll,
-                border: Border.all(color: color.withValues(alpha: 0.40)),
+                borderRadius: AppRadius.pillAll,
               ),
               child: Text(
-                (quality ?? '—').toString().toUpperCase(),
+                _cap(quality ?? '—'),
                 style: TextStyle(
                   color: color,
                   fontSize: 12,
@@ -372,18 +342,17 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                borderRadius: AppRadius.smAll,
-                border: Border.all(color: AppColors.border),
+                borderRadius: AppRadius.pillAll,
+                color: AppColors.overlay,
               ),
               child: Text(
-                source == 'rules' ? 'RULES' : 'JEV',
+                source == 'rules' ? 'Rules' : 'JEV',
                 style: TextStyle(
                   color: AppColors.textMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'Satoshi',
                 ),
               ),
@@ -408,17 +377,16 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         ),
         DetailRow(
           label: 'Category',
-          value: (result['service_category'] ?? '—').toString().toUpperCase(),
+          value: _cap((result['service_category'] ?? '—').toString()),
         ),
         if (factors.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            'WHY',
+            'Why',
             style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 10,
+              color: AppColors.textMuted,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
               fontFamily: 'Satoshi',
             ),
           ),
@@ -445,10 +413,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
                 child: GhostButton(
                   height: 40,
                   onPressed: _busy ? null : () => _review('agree'),
-                  child: const Text(
-                    'AGREE',
-                    style: TextStyle(fontSize: 12, letterSpacing: 0.5),
-                  ),
+                  child: const Text('Agree'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -456,10 +421,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
                 child: GhostButton(
                   height: 40,
                   onPressed: _busy ? null : _reviewDisagree,
-                  child: const Text(
-                    'DISAGREE',
-                    style: TextStyle(fontSize: 12, letterSpacing: 0.5),
-                  ),
+                  child: const Text('Disagree'),
                 ),
               ),
             ],
@@ -488,69 +450,63 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     );
   }
 
-  Widget _followUpStatusChip(String status) {
-    final (label, color) = switch (status) {
-      'completed' => ('COMPLETED', AppColors.emerald),
-      'rescheduled' => ('RESCHEDULED', AppColors.sky),
-      'skipped' => ('SKIPPED', AppColors.textFaint),
-      _ => ('PENDING', AppColors.amber),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: AppRadius.smAll,
-        border: Border.all(color: color.withValues(alpha: 0.40)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-          fontFamily: 'Satoshi',
+  static String _cap(String v) => v.isEmpty
+      ? v
+      : '${v[0].toUpperCase()}${v.substring(1).replaceAll('_', ' ')}';
+
+  Widget _followUpAction(String label, IconData icon, VoidCallback onTap) {
+    return SizedBox(
+      height: 36,
+      child: OutlinedButton.icon(
+        onPressed: _busy ? null : onTap,
+        icon: Icon(icon, size: 15),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          textStyle: const TextStyle(
+            fontFamily: 'Satoshi',
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
   }
 
-  Widget _followUpAction(String label, IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: _busy ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
-          borderRadius: AppRadius.smAll,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: AppColors.textMuted),
-            const SizedBox(width: 5),
-            Text(
-              label.toUpperCase(),
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _edit() async {
+    final updated = await Navigator.of(
+      context,
+    ).push<Map<String, dynamic>>(AppMotion.page(LeadFormScreen(lead: _lead)));
+    if (updated != null && mounted) {
+      setState(() => _lead = {..._lead, ...updated});
+      _changed = true;
+    }
   }
+
+  void _openStatusSheet() => showStatusSheet(
+    context,
+    title: 'Move lead',
+    metaMap: Status.leads,
+    transitions: StatusFlow.leads,
+    current: _lead['status'] as String?,
+    onSelect: _changeStatus,
+    more: [
+      if (_lead['status'] != 'completed')
+        MenuAction('Convert to client', LucideIcons.building, _convert),
+      MenuAction('Delete lead', LucideIcons.trash, _delete, destructive: true),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    final name = _lead['name'] ?? '—';
+    final name = '${_lead['name'] ?? '—'}';
     final score = _lead['ai_score'];
-    final summary = _lead['ai_summary'];
+    final summary = '${_lead['ai_summary'] ?? ''}';
     final notes = '${_lead['notes'] ?? ''}';
+    final email = '${_lead['email'] ?? ''}'.trim();
+    final phone = '${_lead['phone'] ?? ''}'.trim();
+    final tel = phone.replaceAll(RegExp(r'[^\d+]'), '');
     final followUp = '${_lead['follow_up_at'] ?? ''}';
     final followUpTime = '${_lead['follow_up_time'] ?? ''}';
     final followUpNote = '${_lead['follow_up_note'] ?? ''}';
@@ -567,6 +523,31 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         : followUpTime.isEmpty
         ? Fmt.date(followUp)
         : '${Fmt.date(followUp)} · ${_formatTime(followUpTime)}';
+    final status = _lead['status'] is String ? _lead['status'] as String : null;
+    final next = StatusFlow.nextStep(StatusFlow.leads, status);
+    final source = _lead['source'] == null
+        ? null
+        : 'via ${Status.get(Status.leadSources, _lead['source']).label}';
+    final headerSub = [
+      if ('${_lead['company'] ?? ''}'.isNotEmpty) '${_lead['company']}',
+      ?source,
+      Fmt.timeAgo(_lead['created_at'] as String?),
+    ].where((e) => e.isNotEmpty).join(' · ');
+    final (fuLabel, fuColor) = switch (followUpStatus) {
+      'completed' => ('Done', AppColors.emerald),
+      'rescheduled' => ('Rescheduled', AppColors.sky),
+      'skipped' => ('Skipped', AppColors.textMuted),
+      _ =>
+        followUpOverdue
+            ? ('Overdue', AppColors.red)
+            : ('Pending', AppColors.amber),
+    };
+    final budget = _lead['budget'] is num
+        ? Fmt.moneyWithCurrency(
+            _lead['budget'] as num,
+            _lead['currency'] as String?,
+          )
+        : null;
 
     return PopScope(
       canPop: false,
@@ -574,152 +555,148 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_changed);
       },
-      child: AppScaffold(
-        title: name,
+      child: Scaffold(
+        appBar: AppBar(
+          actions: [
+            BarIcon(
+              icon: LucideIcons.pencil,
+              tooltip: 'Edit lead',
+              onPressed: _busy ? null : _edit,
+            ),
+            BarIcon(
+              icon: LucideIcons.ellipsis_vertical,
+              tooltip: 'More',
+              onPressed: _busy ? null : _openStatusSheet,
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        bottomNavigationBar: next == null
+            ? null
+            : ActionBar(
+                children: [
+                  AccentButton(
+                    height: 50,
+                    onPressed: _busy ? null : () => _changeStatus(next),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Move to ${Status.get(Status.leads, next).label}'),
+                        const SizedBox(width: 8),
+                        Icon(
+                          LucideIcons.arrow_right,
+                          size: 18,
+                          color: AppColors.onAccent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
             Row(
               children: [
-                StatusBadge(meta: Status.get(Status.leads, _lead['status'])),
-                const SizedBox(width: 8),
-                StatusBadge(
-                  meta: Status.get(Status.leadSources, _lead['source']),
-                ),
-                const Spacer(),
-                Text(
-                  'Created ${Fmt.date(_lead['created_at'] as String?)}',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 10,
-                    fontFamily: 'Satoshi',
+                Avatar(name, size: 56),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: AppText.display(
+                          TextStyle(
+                            color: AppColors.text,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          tabular: false,
+                        ),
+                      ),
+                      if (headerSub.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          headerSub,
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12.5,
+                            fontFamily: 'Satoshi',
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          StatusBadge(meta: Status.get(Status.leads, status)),
+                          ScoreTag(
+                            category: _lead['ai_category'] as String?,
+                            score: score is num ? score : null,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            SectionCard(
-              title: 'Details',
-              child: Column(
-                children: [
-                  DetailRow(label: 'Email', value: _lead['email'] ?? '—'),
-                  DetailRow(label: 'Phone', value: _lead['phone'] ?? '—'),
-                  ContactQuickActions(phone: '${_lead['phone'] ?? ''}'),
-                  DetailRow(label: 'Company', value: _lead['company'] ?? '—'),
-                  DetailRow(label: 'Services', value: _lead['services'] ?? '—'),
-                  if (_lead['details'] != null &&
-                      '${_lead['details']}'.isNotEmpty)
-                    DetailRow(label: 'Details', value: '${_lead['details']}'),
-                  if (notes.isNotEmpty) DetailRow(label: 'Notes', value: notes),
-                  if (followUpLabel.isNotEmpty)
-                    DetailRow(
-                      label: 'Follow-up',
-                      value: followUpLabel,
-                      valueColor: followUpOverdue ? AppColors.red : null,
-                    ),
-                  if (followUpNote.isNotEmpty)
-                    DetailRow(label: 'Follow-up note', value: followUpNote),
-                  if (followUp.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _followUpStatusChip(followUpStatus),
-                        if (followUpOverdue) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            'OVERDUE',
-                            style: TextStyle(
-                              color: AppColors.red,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: followUpActive
-                          ? [
-                              _followUpAction(
-                                'Done',
-                                Icons.check_rounded,
-                                () => _setFollowUp('completed'),
-                              ),
-                              _followUpAction(
-                                'Skip',
-                                Icons.close_rounded,
-                                () => _setFollowUp('skipped'),
-                              ),
-                              _followUpAction(
-                                'Reschedule',
-                                Icons.event_outlined,
-                                _reschedule,
-                              ),
-                            ]
-                          : [
-                              _followUpAction(
-                                'Reopen',
-                                Icons.event_outlined,
-                                () => _setFollowUp('pending'),
-                              ),
-                            ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (!_decisionLoading && _decision != null) ...[
+            if (tel.isNotEmpty || email.isNotEmpty) ...[
               const SizedBox(height: 16),
-              SectionCard(title: 'AI Decision', child: _buildDecision()),
+              ContactButtons(phone: phone, email: email),
             ],
-            if (score != null) ...[
-              const SizedBox(height: 16),
-              SectionCard(
-                title: 'AI Score',
+            const SizedBox(height: 14),
+            PipelineProgress(
+              flowKey: 'leads',
+              metaMap: Status.leads,
+              current: status,
+            ),
+            if (score != null || summary.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.tint,
+                  borderRadius: AppRadius.xlAll,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
-                          score.toStringAsFixed(0),
-                          style: TextStyle(
-                            color: switch (_lead['ai_category']) {
-                              'hot' => AppColors.emerald,
-                              'warm' => AppColors.amber,
-                              'cold' => AppColors.sky,
-                              _ => AppColors.text,
-                            },
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Satoshi',
-                          ),
+                        Icon(
+                          LucideIcons.sparkles,
+                          size: 16,
+                          color: AppColors.accent,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Text(
-                          (_lead['ai_category'] ?? '').toString().toUpperCase(),
+                          [
+                            if (score is num)
+                              'AI score ${score.toStringAsFixed(0)}',
+                            if (_lead['ai_category'] != null)
+                              _cap('${_lead['ai_category']}'),
+                          ].join(' · '),
                           style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                            letterSpacing: 1,
+                            color: AppColors.text,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
                             fontFamily: 'Satoshi',
                           ),
                         ),
                       ],
                     ),
-                    if (summary != null && '$summary'.isNotEmpty) ...[
-                      const SizedBox(height: 10),
+                    if (summary.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       Text(
-                        '$summary',
+                        summary,
                         style: TextStyle(
                           color: AppColors.textMuted,
-                          fontSize: 12,
-                          height: 1.5,
+                          fontSize: 13,
+                          height: 1.45,
                           fontFamily: 'Satoshi',
                         ),
                       ),
@@ -728,62 +705,77 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            StatusFlowSection(
-              metaMap: Status.leads,
-              transitions: StatusFlow.leads,
-              current: _lead['status'] is String
-                  ? _lead['status'] as String
-                  : null,
-              busy: _busy,
-              flowKey: 'leads',
-              onSelect: _changeStatus,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: GhostButton(
-                    onPressed: _busy ? null : _convert,
-                    child: const Text('CONVERT TO CLIENT'),
+            if (followUp.isNotEmpty) ...[
+              const SectionHead('Follow-up'),
+              ListGroup(
+                children: [
+                  ListRow(
+                    leading: IconTile(
+                      LucideIcons.alarm_clock,
+                      color: followUpOverdue ? AppColors.red : AppColors.amber,
+                    ),
+                    title: followUpLabel,
+                    subtitle: followUpNote.isEmpty ? null : '“$followUpNote”',
+                    titleMaxLines: 2,
+                    subtitleMaxLines: 2,
+                    trailing: StatusBadge(meta: StatusMeta(fuLabel, fuColor)),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: followUpActive
+                          ? [
+                              _followUpAction(
+                                'Done',
+                                LucideIcons.check,
+                                () => _setFollowUp('completed'),
+                              ),
+                              _followUpAction(
+                                'Skip',
+                                LucideIcons.x,
+                                () => _setFollowUp('skipped'),
+                              ),
+                              _followUpAction(
+                                'Reschedule',
+                                LucideIcons.calendar,
+                                _reschedule,
+                              ),
+                            ]
+                          : [
+                              _followUpAction(
+                                'Reopen',
+                                LucideIcons.rotate_ccw,
+                                () => _setFollowUp('pending'),
+                              ),
+                            ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SectionHead('Details'),
+            KvCard(
+              rows: [
+                ('Email', email),
+                ('Phone', phone),
+                ('Company', '${_lead['company'] ?? ''}'),
+                ('Services', '${_lead['services'] ?? ''}'),
+                ('Budget', budget),
+                ('Created', Fmt.date(_lead['created_at'] as String?)),
+                ('Details', '${_lead['details'] ?? ''}'),
+                ('Notes', notes),
               ],
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: GhostButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            final updated = await Navigator.of(context)
-                                .push<Map<String, dynamic>>(
-                                  MaterialPageRoute(
-                                    builder: (_) => LeadFormScreen(lead: _lead),
-                                  ),
-                                );
-                            if (updated != null && mounted) {
-                              setState(() => _lead = {..._lead, ...updated});
-                              _changed = true;
-                            }
-                          },
-                    child: const Text('EDIT'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GhostButton(
-                    borderColor: AppColors.red.withValues(alpha: 0.4),
-                    textColor: AppColors.red,
-                    onPressed: _busy ? null : _delete,
-                    child: const Text('DELETE'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+            if (!_decisionLoading && _decision != null) ...[
+              const SectionHead('AI decision'),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: AppElevation.card,
+                child: _buildDecision(),
+              ),
+            ],
           ],
         ),
       ),

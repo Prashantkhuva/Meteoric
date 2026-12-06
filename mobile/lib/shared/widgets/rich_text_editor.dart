@@ -21,6 +21,7 @@ class InlineRichEditor extends StatefulWidget {
     this.placeholder = 'Write something...',
     this.minHeight = 160,
     this.autoGrow = false,
+    this.toolbarAtBottom = false,
   });
 
   final dynamic initialContent;
@@ -34,6 +35,10 @@ class InlineRichEditor extends StatefulWidget {
   /// When true the editor grows with its content and relies on an ancestor
   /// scrollable (e.g. a form [ListView]) for scrolling.
   final bool autoGrow;
+
+  /// Full-screen layout: editor fills the space and the toolbar sits at the
+  /// bottom, so it rides above the keyboard.
+  final bool toolbarAtBottom;
 
   @override
   State<InlineRichEditor> createState() => _InlineRichEditorState();
@@ -100,73 +105,102 @@ class _InlineRichEditorState extends State<InlineRichEditor> {
     return true;
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _toolbar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
+        border: widget.toolbarAtBottom
+            ? Border(top: BorderSide(color: AppColors.border))
+            : Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          iconTheme: IconThemeData(color: AppColors.textMuted, size: 17),
+        ),
+        child: QuillSimpleToolbar(
+          controller: _controller,
+          config: QuillSimpleToolbarConfig(
+            multiRowsDisplay: false,
+            showDividers: true,
+            dialogTheme: editorDialogTheme(context),
+            showFontFamily: false,
+            showFontSize: false,
+            showBoldButton: true,
+            showItalicButton: true,
+            showSmallButton: false,
+            showUnderLineButton: true,
+            showStrikeThrough: true,
+            showInlineCode: false,
+            showColorButton: false,
+            showBackgroundColorButton: false,
+            showClearFormat: false,
+            showAlignmentButtons: false,
+            showHeaderStyle: false,
+            showListNumbers: true,
+            showListBullets: true,
+            showListCheck: false,
+            showCodeBlock: false,
+            showQuote: false,
+            showIndent: false,
+            showLink: true,
+            showUndo: widget.toolbarAtBottom,
+            showRedo: false,
+            showDirection: false,
+            showSearchButton: false,
+            showSubscript: false,
+            showSuperscript: false,
+            buttonOptions: QuillSimpleToolbarButtonOptions(
+              base: QuillToolbarBaseButtonOptions(iconSize: 16),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.toolbarAtBottom) {
+      return Column(
+        children: [
+          Expanded(
+            child: QuillEditor.basic(
+              controller: _controller,
+              focusNode: _focusNode,
+              scrollController: _scrollController,
+              config: QuillEditorConfig(
+                placeholder: widget.placeholder,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              ),
+            ),
+          ),
+          SafeArea(top: false, child: _toolbar(context)),
+        ],
+      );
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: AppRadius.inputAll,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border(bottom: BorderSide(color: AppColors.border)),
-            ),
-            child: Theme(
-              data: Theme.of(context).copyWith(
-                iconTheme: IconThemeData(color: AppColors.textMuted, size: 17),
-              ),
-              child: QuillSimpleToolbar(
-                controller: _controller,
-                config: QuillSimpleToolbarConfig(
-                  multiRowsDisplay: false,
-                  showDividers: true,
-                  dialogTheme: editorDialogTheme(context),
-                  showFontFamily: false,
-                  showFontSize: false,
-                  showBoldButton: true,
-                  showItalicButton: true,
-                  showSmallButton: false,
-                  showUnderLineButton: true,
-                  showStrikeThrough: true,
-                  showInlineCode: false,
-                  showColorButton: false,
-                  showBackgroundColorButton: false,
-                  showClearFormat: false,
-                  showAlignmentButtons: false,
-                  showHeaderStyle: false,
-                  showListNumbers: true,
-                  showListBullets: true,
-                  showListCheck: false,
-                  showCodeBlock: false,
-                  showQuote: false,
-                  showIndent: false,
-                  showLink: true,
-                  showUndo: false,
-                  showRedo: false,
-                  showDirection: false,
-                  showSearchButton: false,
-                  showSubscript: false,
-                  showSuperscript: false,
-                  buttonOptions: QuillSimpleToolbarButtonOptions(
-                    base: QuillToolbarBaseButtonOptions(iconSize: 16),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _toolbar(context),
           if (widget.autoGrow)
-            QuillEditor.basic(
-              controller: _controller,
-              focusNode: _focusNode,
-              scrollController: _scrollController,
-              config: QuillEditorConfig(
-                scrollable: false,
-                placeholder: widget.placeholder,
-                padding: const EdgeInsets.all(14),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: widget.minHeight),
+              child: QuillEditor.basic(
+                controller: _controller,
+                focusNode: _focusNode,
+                scrollController: _scrollController,
+                config: QuillEditorConfig(
+                  scrollable: false,
+                  placeholder: widget.placeholder,
+                  padding: const EdgeInsets.all(14),
+                ),
               ),
             )
           else

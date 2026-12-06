@@ -42,6 +42,9 @@ class Fmt {
     'AED': 'AED',
   };
 
+  /// Symbol for a currency code (₹ for INR); the code itself if unknown.
+  static String symbol(String code) => _currencySymbols[code] ?? code;
+
   static String date(String? iso) {
     if (iso == null || iso.isEmpty) return '—';
     try {
@@ -86,6 +89,31 @@ class Fmt {
     if (code.isEmpty || code == 'USD') return _currency.format(value);
     final symbol = _currencySymbols[code] ?? '$code ';
     return '$symbol${_formatAmount(value)}';
+  }
+
+  /// Short money for tight tiles: ₹86K, ₹2.5L, ₹1.2Cr (INR) or $86K, $2.5M.
+  static String compactMoney(num? value, {String? currency}) {
+    if (value == null) return '—';
+    final code = currency?.trim().toUpperCase() ?? 'USD';
+    final symbol = code == 'INR'
+        ? '₹'
+        : (code.isEmpty || code == 'USD')
+        ? r'$'
+        : (_currencySymbols[code] ?? '$code ');
+    final v = value.abs();
+    String n(num x) => x >= 100
+        ? x.toStringAsFixed(0)
+        : x.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+    final sign = value < 0 ? '-' : '';
+    if (code == 'INR') {
+      if (v >= 1e7) return '$sign$symbol${n(v / 1e7)}Cr';
+      if (v >= 1e5) return '$sign$symbol${n(v / 1e5)}L';
+    } else {
+      if (v >= 1e9) return '$sign$symbol${n(v / 1e9)}B';
+      if (v >= 1e6) return '$sign$symbol${n(v / 1e6)}M';
+    }
+    if (v >= 1e3) return '$sign$symbol${n(v / 1e3)}K';
+    return '$sign$symbol${v.toStringAsFixed(0)}';
   }
 
   static String moneyWithCurrency(num? value, String? currency) {

@@ -3,11 +3,13 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/data_cache.dart';
 import '../../core/formatters.dart';
+import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/bulk_actions_bar.dart';
@@ -16,6 +18,8 @@ import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/csv_export.dart';
 import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/list_kit.dart';
+import '../lead_search/lead_search_screen.dart';
 import 'lead_detail_screen.dart';
 import 'lead_form_screen.dart';
 
@@ -44,6 +48,9 @@ class _LeadsScreenState extends State<LeadsScreen> {
   List<Map<String, dynamic>> _leads = [];
   Map<int, Map<String, dynamic>> _decisions = {};
   int _total = 0;
+
+  /// Leads per status for the chips; null until the API sends it.
+  Map<String, int>? _statusCounts;
   int _page = 1;
   String _status = 'all';
   String _source = 'all';
@@ -56,12 +63,28 @@ class _LeadsScreenState extends State<LeadsScreen> {
   final Set<int> _selected = {};
   bool _busy = false;
 
-  bool get _selecting => _selected.isNotEmpty;
+  bool _selectMode = false;
+  bool _canSearchLeads = false;
+
+  bool get _selecting => _selectMode || _selected.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadRole();
+  }
+
+  Future<void> _loadRole() async {
+    final role = await AuthService.myRole;
+    if (mounted) {
+      setState(
+        () => _canSearchLeads = const {
+          'admin',
+          'superadmin',
+        }.contains(role?['role']),
+      );
+    }
   }
 
   @override
@@ -88,6 +111,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
         'score': _score,
         'source': _source,
         'sort': _sort,
+        'withCounts': true,
       };
       final cacheKey =
           'leads_${_page}_${_status}_${_score}_${_source}_${_sort}_${_search.text.trim()}';
@@ -104,6 +128,17 @@ class _LeadsScreenState extends State<LeadsScreen> {
               .map((e) => (e as Map).cast<String, dynamic>())
               .toList();
           _total = (cached?['total'] as num?)?.toInt() ?? 0;
+          final counts = cached?['statusCounts'];
+          if (counts is Map) {
+            _statusCounts = {
+              for (final e in counts.entries)
+                '${e.key}': (e.value as num).toInt(),
+            };
+            _statusCounts!['all'] = _statusCounts!.values.fold(
+              0,
+              (a, b) => a + b,
+            );
+          }
           _selected.clear();
           _loading = false;
         });
@@ -176,9 +211,12 @@ class _LeadsScreenState extends State<LeadsScreen> {
     setState(() => _busy = true);
     final ids = _selected.toList();
     final results = await Future.wait(
-      ids.map((id) => ApiClient.instance.leadDelete(id)
-          .then((_) => true)
-          .catchError((_) => false)),
+      ids.map(
+        (id) => ApiClient.instance
+            .leadDelete(id)
+            .then((_) => true)
+            .catchError((_) => false),
+      ),
       eagerError: false,
     );
     final failed = results.where((r) => !r).length;
@@ -200,9 +238,12 @@ class _LeadsScreenState extends State<LeadsScreen> {
     setState(() => _busy = true);
     final ids = _selected.toList();
     final results = await Future.wait(
-      ids.map((id) => ApiClient.instance.leadStatus(id, status)
-          .then((_) => true)
-          .catchError((_) => false)),
+      ids.map(
+        (id) => ApiClient.instance
+            .leadStatus(id, status)
+            .then((_) => true)
+            .catchError((_) => false),
+      ),
       eagerError: false,
     );
     final failed = results.where((r) => !r).length;
@@ -328,26 +369,22 @@ class _LeadsScreenState extends State<LeadsScreen> {
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: 64,
+          titleSpacing: _selecting ? 0 : 16,
           title: _selecting
               ? Text('${_selected.length} selected')
-              : const Text('Leads'),
+              : ScreenTitle('Leads', count: _loading ? null : _total),
           automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
-                  icon: Icon(Icons.close, size: 20, color: AppColors.textMuted),
-                  onPressed: () => setState(_selected.clear),
+                  tooltip: 'Cancel selection',
+                  icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
+                  onPressed: _exitSelect,
                 )
               : null,
           actions: _selecting
               ? [
-                  IconButton(
-                    icon: Icon(
-                      _selected.length == _leads.length
-                          ? Icons.check_box_outlined
-                          : Icons.check_box_outline_blank,
-                      size: 19,
-                      color: AppColors.accent,
-                    ),
+                  TextButton(
                     onPressed: () => setState(() {
                       if (_selected.length == _leads.length) {
                         _selected.clear();
@@ -357,73 +394,56 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ..addAll(_leads.map(_id));
                       }
                     }),
-                    tooltip: 'Select all',
+                    child: Text(
+                      _selected.length == _leads.length && _leads.isNotEmpty
+                          ? 'Clear all'
+                          : 'Select all',
+                    ),
                   ),
+                  const SizedBox(width: 8),
                 ]
               : [
-                  IconButton(
-                    icon: Icon(
-                      Icons.upload_file_outlined,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _importCsv,
-                    tooltip: 'Import CSV',
+                  MoreMenu(
+                    actions: [
+                      MenuAction(
+                        'Select',
+                        LucideIcons.list_checks,
+                        () => setState(() => _selectMode = true),
+                      ),
+                      MenuAction('Import CSV', LucideIcons.file_up, _importCsv),
+                      MenuAction(
+                        'Export CSV',
+                        LucideIcons.file_down,
+                        _exportCsv,
+                      ),
+                      if (_canSearchLeads)
+                        MenuAction(
+                          'Find new leads',
+                          LucideIcons.scan_search,
+                          () => Navigator.of(context)
+                              .push(AppMotion.page(const LeadSearchScreen())),
+                          dividerBefore: true,
+                        ),
+                    ],
                   ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.download_outlined,
-                      size: 19,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _exportCsv,
-                    tooltip: 'Export CSV',
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.add, size: 20, color: AppColors.accent),
-                    onPressed: _openForm,
-                    tooltip: 'Add lead',
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _reload,
-                    tooltip: 'Refresh',
-                  ),
+                  const SizedBox(width: 4),
                 ],
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SearchField(
                 controller: _search,
                 focusNode: _searchFocus,
+                hint: 'Search name, email, company',
                 onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search name, email, company...',
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textFaint,
-                  ),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: _clearSearch,
-                        )
-                      : null,
-                ),
+                onClear: _clearSearch,
               ),
             ),
             FilterBar(
+              title: 'Filter leads',
+              counts: _statusCounts,
               groups: [
                 FilterGroup(
                   key: 'status',
@@ -480,20 +500,19 @@ class _LeadsScreenState extends State<LeadsScreen> {
                 _load();
               },
             ),
-            const SizedBox(height: 4),
             Expanded(child: _buildList()),
           ],
         ),
-        bottomNavigationBar: _selecting
+        bottomNavigationBar: _selected.isNotEmpty
             ? BulkActionBar(
                 count: _selected.length,
                 busy: _busy,
-                onClear: () => setState(_selected.clear),
+                onClear: _exitSelect,
                 onDelete: _bulkDelete,
                 statusOptions: _statusOptions,
                 onStatus: _bulkStatus,
               )
-            : (_total > _pageSize
+            : (_total > _pageSize && !_selecting
                   ? PaginationBar(
                       page: _page,
                       total: _total,
@@ -506,54 +525,102 @@ class _LeadsScreenState extends State<LeadsScreen> {
                   : null),
         floatingActionButton: _selecting
             ? null
-            : AppFab(onPressed: _openForm, tooltip: 'New lead'),
+            : AppFab(onPressed: _openForm, label: 'New lead'),
       ),
     );
   }
+
+  bool get _hasFilters =>
+      _status != 'all' ||
+      _score != 'all' ||
+      _source != 'all' ||
+      _search.text.trim().isNotEmpty;
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() {
+      _status = 'all';
+      _score = 'all';
+      _source = 'all';
+      _page = 1;
+    });
+    _load();
+  }
+
+  void _exitSelect() => setState(() {
+    _selected.clear();
+    _selectMode = false;
+  });
 
   Widget _buildList() {
     if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_leads.isEmpty) {
-      return const EmptyState(
-        message: 'No leads found. Adjust filters or add a new lead.',
-        icon: Icons.person_search_outlined,
-      );
+      return _hasFilters
+          ? EmptyState(
+              title: 'No leads match',
+              message: 'Nothing matches these filters or this search.',
+              icon: LucideIcons.funnel_x,
+              action: 'Clear filters',
+              onAction: _clearFilters,
+            )
+          : EmptyState(
+              title: 'No leads yet',
+              message:
+                  'Leads from your website, Cal.com and imports show here.',
+              icon: LucideIcons.user_search,
+              action: 'Add a lead',
+              onAction: _openForm,
+              secondaryAction: _canSearchLeads ? 'Find leads by city' : null,
+              onSecondary: () =>
+                  Navigator.of(context)
+                      .push(AppMotion.page(const LeadSearchScreen())),
+            );
     }
 
     return RefreshIndicator(
       onRefresh: _refresh,
       color: AppColors.accent,
       backgroundColor: AppColors.card,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _leads.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          final lead = _leads[i];
-          final id = _id(lead);
-          final isSelected = _selected.contains(id);
-          return EntranceFade(
-            index: i,
-            child: _LeadCard(
-              lead: lead,
-              decision: _decisions[id],
-              selected: isSelected,
-              selecting: _selecting,
-              onTap: () {
-                if (_selecting) {
-                  setState(
-                    () => isSelected ? _selected.remove(id) : _selected.add(id),
-                  );
-                } else {
-                  _openDetail(lead);
-                }
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+            sliver: SliverListGroup(
+              itemCount: _leads.length,
+              itemBuilder: (context, i) {
+                final lead = _leads[i];
+                final id = _id(lead);
+                final isSelected = _selected.contains(id);
+                return EntranceFade(
+                  index: i,
+                  child: _LeadRow(
+                    lead: lead,
+                    decision: _decisions[id],
+                    selected: isSelected,
+                    selecting: _selecting,
+                    onTap: () {
+                      if (_selecting) {
+                        setState(
+                          () => isSelected
+                              ? _selected.remove(id)
+                              : _selected.add(id),
+                        );
+                      } else {
+                        _openDetail(lead);
+                      }
+                    },
+                    onLongPress: () {
+                      Haptic.tap();
+                      setState(() => _selected.add(id));
+                    },
+                  ),
+                );
               },
-              onLongPress: () => setState(() => _selected.add(id)),
-              onEdit: _selecting ? null : () => _openForm(lead: lead),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -566,20 +633,19 @@ class _LeadsScreenState extends State<LeadsScreen> {
   }
 
   Future<void> _openForm({Map<String, dynamic>? lead}) async {
-    final changed = await Navigator.of(context).push<Map<String, dynamic>?>(
-      AppMotion.page(LeadFormScreen(lead: lead)),
-    );
+    final changed = await Navigator.of(
+      context,
+    ).push<Map<String, dynamic>?>(AppMotion.page(LeadFormScreen(lead: lead)));
     if (!mounted) return;
     if (changed != null) _reload(silent: true);
   }
 }
 
-class _LeadCard extends StatelessWidget {
-  const _LeadCard({
+class _LeadRow extends StatelessWidget {
+  const _LeadRow({
     required this.lead,
     required this.onTap,
     required this.onLongPress,
-    required this.onEdit,
     this.decision,
     this.selected = false,
     this.selecting = false,
@@ -589,212 +655,39 @@ class _LeadCard extends StatelessWidget {
   final Map<String, dynamic>? decision;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
-  final VoidCallback? onEdit;
   final bool selected;
   final bool selecting;
 
   @override
   Widget build(BuildContext context) {
-    final name = lead['name'] ?? '—';
-    final company = lead['company'];
-    final email = lead['email'];
+    final name = '${lead['name'] ?? '—'}';
+    final company = '${lead['company'] ?? ''}'.trim();
+    final email = '${lead['email'] ?? ''}'.trim();
+    final source = lead['source'] == null
+        ? null
+        : Status.get(Status.leadSources, lead['source']).label;
+    final quality = decision?['result']?['quality'] as String?;
+    final sub = [
+      company.isNotEmpty ? company : email,
+      ?source,
+      if (quality != null && quality.isNotEmpty) 'AI $quality',
+    ].where((e) => e.isNotEmpty).join(' · ');
+    final status = Status.get(Status.leads, lead['status']);
     final score = lead['ai_score'];
-    final category = lead['ai_category'];
 
-    final Color scoreColor = switch (category) {
-      'hot' => AppColors.emerald,
-      'warm' => AppColors.amber,
-      'cold' => AppColors.sky,
-      _ => AppColors.textFaint,
-    };
-
-    return Semantics(
-      label: 'Lead: $name',
-      button: true,
-      child: Material(
-        color: selected ? AppColors.cardRaised : AppColors.card,
-        borderRadius: AppRadius.mdAll,
-        child: InkWell(
-          borderRadius: AppRadius.mdAll,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.mdAll,
-              border: Border(
-                top: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.highlight,
-                ),
-                left: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.borderSoft,
-                ),
-                right: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
-                bottom: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              name,
-                              style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Clash Display',
-                              ),
-                            ),
-                          ),
-                          StatusBadge(
-                            meta: Status.get(Status.leads, lead['status']),
-                          ),
-                          const SizedBox(width: 8),
-                          if (onEdit != null)
-                            GestureDetector(
-                              onTap: onEdit,
-                              child: Icon(
-                                Icons.edit_outlined,
-                                size: 15,
-                                color: AppColors.textFaint,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        [
-                          if (company != null && '$company'.isNotEmpty)
-                            '$company',
-                          if (email != null && '$email'.isNotEmpty) '$email',
-                        ].join(' • '),
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                          fontFamily: 'Satoshi',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          if (score != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scoreColor.withValues(alpha: 0.08),
-                                borderRadius: AppRadius.smAll,
-                                border: Border.all(
-                                  color: scoreColor.withValues(alpha: 0.35),
-                                ),
-                              ),
-                              child: Text(
-                                '${score.toStringAsFixed(0)} ${category ?? ''}',
-                                style: TextStyle(
-                                  color: scoreColor,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Satoshi',
-                                ),
-                              ),
-                            ),
-                          if (score != null) const SizedBox(width: 8),
-                          if (decision != null) ...[
-                            _AiQualityChip(
-                              quality:
-                                  decision!['result']?['quality'] as String?,
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          StatusBadge(
-                            meta: Status.get(
-                              Status.leadSources,
-                              lead['source'],
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            Fmt.timeAgo(lead['created_at'] as String?),
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 10,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (selecting) ...[
-                  const SizedBox(width: 10),
-                  Icon(
-                    selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    size: 20,
-                    color: selected ? AppColors.accent : AppColors.textFaint,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AiQualityChip extends StatelessWidget {
-  const _AiQualityChip({this.quality});
-
-  final String? quality;
-
-  @override
-  Widget build(BuildContext context) {
-    final q = quality;
-    if (q == null || q.isEmpty) return const SizedBox.shrink();
-    final color = switch (q) {
-      'hot' => AppColors.emerald,
-      'warm' => AppColors.amber,
-      'spam' => AppColors.red,
-      _ => AppColors.sky,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: AppRadius.smAll,
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        'AI $q',
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          fontFamily: 'Satoshi',
+    return ListRow(
+      semanticLabel: 'Lead: $name, ${status.label}',
+      selected: selected,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      leading: selecting ? CheckMark(checked: selected) : Avatar(name),
+      title: name,
+      subtitle: sub.isEmpty ? Fmt.timeAgo(lead['created_at'] as String?) : sub,
+      trailing: RowEnd(
+        top: StatusBadge(meta: status),
+        bottom: ScoreTag(
+          category: lead['ai_category'] as String?,
+          score: score is num ? score : null,
         ),
       ),
     );

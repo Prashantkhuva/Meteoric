@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/native.dart';
 import '../../core/theme.dart';
@@ -70,8 +71,8 @@ class KpiCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: AppRadius.mdAll,
-          border: Border.all(color: AppColors.border),
+          borderRadius: AppRadius.xlAll,
+          border: Border.all(color: AppColors.borderSoft),
           boxShadow: AppShadows.subtle,
         ),
         child: Column(
@@ -81,29 +82,27 @@ class KpiCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    label.toUpperCase(),
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
+                      color: AppColors.textMuted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'Satoshi',
                     ),
                   ),
                 ),
                 if (icon != null)
                   Container(
-                    width: 26,
-                    height: 26,
+                    width: 30,
+                    height: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.07),
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.22),
-                      ),
-                      borderRadius: AppRadius.smAll,
+                      color: accentColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(icon, size: 13, color: accentColor),
+                    child: Icon(icon, size: 15, color: accentColor),
                   ),
               ],
             ),
@@ -116,7 +115,7 @@ class KpiCard extends StatelessWidget {
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.5,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Clash Display',
                   height: 1.1,
                 ),
               ),
@@ -221,8 +220,8 @@ class SectionCard extends StatelessWidget {
                     title!,
                     style: TextStyle(
                       color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'Satoshi',
                     ),
                   ),
@@ -246,6 +245,8 @@ class EmptyState extends StatelessWidget {
     this.icon,
     this.action,
     this.onAction,
+    this.secondaryAction,
+    this.onSecondary,
   });
 
   final String message;
@@ -253,6 +254,10 @@ class EmptyState extends StatelessWidget {
   final IconData? icon;
   final String? action;
   final VoidCallback? onAction;
+
+  /// Optional outlined second action under the primary one.
+  final String? secondaryAction;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -264,16 +269,15 @@ class EmptyState extends StatelessWidget {
           children: [
             if (icon != null) ...[
               Container(
-                width: 64,
-                height: 64,
+                width: 72,
+                height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.15),
-                  ),
+                  color: AppColors.card,
+                  borderRadius: AppRadius.sheetAll,
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppShadows.subtle,
                 ),
-                child: Icon(icon, color: AppColors.textMuted, size: 28),
+                child: Icon(icon, color: AppColors.accent, size: 30),
               ),
               const SizedBox(height: 16),
             ],
@@ -283,19 +287,20 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'Satoshi',
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
             ],
             Text(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textMuted,
-                fontSize: 13,
+                fontSize: 14,
+                height: 1.45,
                 fontFamily: 'Satoshi',
               ),
             ),
@@ -303,8 +308,20 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 20),
               AccentButton(
                 onPressed: onAction,
-                height: 40,
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(action!),
+              ),
+            ],
+            if (secondaryAction != null && onSecondary != null) ...[
+              const SizedBox(height: 10),
+              GhostButton(
+                onPressed: onSecondary,
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(secondaryAction!),
+                ),
               ),
             ],
           ],
@@ -333,40 +350,50 @@ class PaginationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget arrow(IconData icon, String tip, int? to) => IconButton.outlined(
+      tooltip: tip,
+      onPressed: to == null ? null : () => onPageChanged(to),
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.card,
+        side: BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      ),
+      icon: Icon(icon, size: 18, color: AppColors.text),
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          SizedBox(
-            width: 90,
-            child: GhostButton(
-              height: 36,
-              onPressed: page > 1 ? () => onPageChanged(page - 1) : null,
-              child: const Text('PREV'),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            arrow(
+              LucideIcons.chevron_left,
+              'Previous page',
+              page > 1 ? page - 1 : null,
             ),
-          ),
-          Text(
-            '$_pages pages',
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 11,
-              fontFamily: 'Satoshi',
+            Expanded(
+              child: Text(
+                'Page $page of $_pages',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
             ),
-          ),
-          SizedBox(
-            width: 90,
-            child: GhostButton(
-              height: 36,
-              onPressed: page < _pages ? () => onPageChanged(page + 1) : null,
-              child: const Text('NEXT'),
+            arrow(
+              LucideIcons.chevron_right,
+              'Next page',
+              page < _pages ? page + 1 : null,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -390,30 +417,27 @@ class DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label.toUpperCase(),
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1,
-                fontFamily: 'Satoshi',
-              ),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13.5,
+              fontFamily: 'Satoshi',
             ),
           ),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               value,
+              textAlign: TextAlign.right,
               style: TextStyle(
                 color: valueColor ?? AppColors.text,
-                fontSize: strong ? 14 : 13,
-                fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
+                fontSize: strong ? 15 : 13.5,
+                fontWeight: FontWeight.w700,
                 height: 1.4,
                 fontFamily: 'Satoshi',
               ),
@@ -452,13 +476,13 @@ class ContactQuickActions extends StatelessWidget {
         children: [
           if (tel != null)
             _ContactActionChip(
-              icon: Phosphor.phone,
+              icon: LucideIcons.phone,
               label: 'Call',
               onTap: () => Native.openUrl('tel:$tel'),
             ),
           if (wa != null && wa.isNotEmpty)
             _ContactActionChip(
-              icon: Phosphor.whatsappLogo,
+              icon: LucideIcons.message_circle,
               label: 'WhatsApp',
               onTap: () => Native.openUrl('https://wa.me/$wa'),
             ),
@@ -568,26 +592,24 @@ class StatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: AppRadius.pillAll,
-        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
             Container(
-              width: 5,
-              height: 5,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 5),
           ],
           Text(
-            label.toUpperCase(),
+            label,
             style: TextStyle(
               color: color,
-              fontSize: dense ? 9 : 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.4,
+              fontSize: dense ? 10.5 : 11.5,
+              fontWeight: FontWeight.w700,
               fontFamily: 'Satoshi',
             ),
           ),
@@ -625,32 +647,57 @@ class AppFab extends StatelessWidget {
   const AppFab({
     super.key,
     required this.onPressed,
-    this.icon = Icons.add,
+    this.icon = LucideIcons.plus,
     this.tooltip,
+    this.label,
   });
 
   final VoidCallback onPressed;
   final IconData icon;
   final String? tooltip;
 
+  /// Text beside the icon ("New lead"): extended FAB, mockup `.fab`.
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
-    final fab = FloatingActionButton(
-      tooltip: tooltip,
-      elevation: 0,
-      highlightElevation: 0,
-      onPressed: () {
-        Haptic.tap();
-        onPressed();
-      },
-      backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.onAccent,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.lgAll,
-        side: BorderSide(color: AppColors.border),
-      ),
-      child: Icon(icon, size: 24),
+    void tap() {
+      Haptic.tap();
+      onPressed();
+    }
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
     );
+    final fab = label == null
+        ? FloatingActionButton(
+            tooltip: tooltip,
+            elevation: 6,
+            highlightElevation: 2,
+            onPressed: tap,
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.onAccent,
+            shape: shape,
+            child: Icon(icon, size: 22),
+          )
+        : FloatingActionButton.extended(
+            tooltip: tooltip,
+            elevation: 6,
+            highlightElevation: 2,
+            onPressed: tap,
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.onAccent,
+            shape: shape,
+            icon: Icon(icon, size: 20),
+            label: Text(
+              label!,
+              style: const TextStyle(
+                fontFamily: 'Satoshi',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          );
     return fab
         .animate()
         .scale(
@@ -698,7 +745,8 @@ Future<T?> showAppDialog<T>({
   );
 }
 
-/// Bottom sheet: 240ms rise (24px) + fade, no spring. Theme supplies surface.
+/// Bottom sheet: slides up from the bottom edge (300ms ease-out quint), the
+/// scrim fades behind it, drag down to close. Reduced motion: fade only.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -711,7 +759,7 @@ Future<T?> showAppSheet<T>({
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).closeButtonLabel,
     barrierColor: AppColors.overlayScrim,
-    transitionDuration: const Duration(milliseconds: 240),
+    transitionDuration: const Duration(milliseconds: 300),
     pageBuilder: (ctx, _, _) {
       final mq = MediaQuery.of(ctx);
       return Align(
@@ -722,23 +770,20 @@ Future<T?> showAppSheet<T>({
             constraints: BoxConstraints(
               maxHeight: mq.size.height * (isScrollControlled ? 1 : 0.92),
             ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: color ?? AppColors.cardRaised,
-                  borderRadius:
-                      radius ??
-                      BorderRadius.vertical(
-                        top: Radius.circular(AppRadius.xl),
-                      ),
-                  border: Border(
-                    top: BorderSide(color: AppColors.highlight),
-                    left: BorderSide(color: AppColors.borderFaint),
-                    right: BorderSide(color: AppColors.borderFaint),
+            child: _SheetDrag(
+              child: Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: color ?? AppColors.card,
+                    borderRadius:
+                        radius ??
+                        const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.sheet),
+                        ),
                   ),
+                  child: builder(ctx),
                 ),
-                child: builder(ctx),
               ),
             ),
           ),
@@ -748,20 +793,157 @@ Future<T?> showAppSheet<T>({
     transitionBuilder: (ctx, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: AppMotion.enter,
+        curve: AppMotion.emphasized,
         reverseCurve: AppMotion.exit,
       );
-      return AnimatedBuilder(
-        animation: curved,
-        builder: (context, child) => Opacity(
-          opacity: curved.value,
-          child: Transform.translate(
-            offset: Offset(0, 24 * (1 - curved.value)),
-            child: child,
-          ),
-        ),
+      if (AppMotion.reduce(ctx)) {
+        return FadeTransition(opacity: curved, child: child);
+      }
+      return SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(curved),
         child: child,
       );
     },
   );
+}
+
+/// Drag a sheet down to close it: past a quarter of its height or a quick
+/// flick pops it; otherwise it springs back.
+class _SheetDrag extends StatefulWidget {
+  const _SheetDrag({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SheetDrag> createState() => _SheetDragState();
+}
+
+class _SheetDragState extends State<_SheetDrag>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _back = AnimationController(
+    vsync: this,
+    duration: AppMotion.slow,
+  )..addListener(() => setState(() => _dy = _from * (1 - _back.value)));
+  double _dy = 0;
+  double _from = 0;
+
+  void _end(DragEndDetails d) {
+    final h = context.size?.height ?? 1;
+    if (_dy > h * 0.25 || d.velocity.pixelsPerSecond.dy > 700) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _from = _dy;
+    _back.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _back.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onVerticalDragUpdate: (d) {
+      _back.stop();
+      setState(() => _dy = (_dy + d.delta.dy).clamp(0.0, double.infinity));
+    },
+    onVerticalDragEnd: _end,
+    child: Transform.translate(offset: Offset(0, _dy), child: widget.child),
+  );
+}
+
+/// Confirm dialog (mockup "Delete confirm"): icon tile, title, message,
+/// Cancel + confirm buttons. Destructive confirms are red. Returns true
+/// only when confirmed.
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  String confirmLabel = 'Confirm',
+  String cancelLabel = 'Cancel',
+  bool destructive = false,
+  IconData? icon,
+}) async {
+  final color = destructive ? AppColors.red : AppColors.accent;
+  final result = await showAppDialog<bool>(
+    context: context,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon ??
+                    (destructive
+                        ? LucideIcons.trash
+                        : LucideIcons.circle_check),
+                size: 20,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                  height: 1.45,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: GhostButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: Text(cancelLabel),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AccentButton(
+                    backgroundColor: color,
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: Text(
+                      confirmLabel,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return result == true;
 }

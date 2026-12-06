@@ -7,6 +7,7 @@ import {
   deleteInvoice,
   sendInvoice,
   markInvoiceAsPaid,
+  recordInvoicePayment,
   sendPaymentConfirmationAction,
   markInvoiceAsOverdue,
   cancelInvoice,
@@ -61,6 +62,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         return Response.json(await sendInvoice(payload.id));
       case "paid":
         return Response.json(await markInvoiceAsPaid(payload.id, payload.paidAt));
+      case "payment":
+        return Response.json(await recordInvoicePayment(payload));
       case "confirmation":
         return Response.json(await sendPaymentConfirmationAction(payload.id));
       case "overdue":

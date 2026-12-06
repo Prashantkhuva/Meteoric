@@ -2,12 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/constants.dart';
+import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 
 class LinearIssuesScreen extends StatefulWidget {
@@ -17,6 +22,29 @@ class LinearIssuesScreen extends StatefulWidget {
   State<LinearIssuesScreen> createState() => _LinearIssuesScreenState();
 }
 
+const _stateFilters = [
+  ('all', 'All'),
+  ('Backlog', 'Backlog'),
+  ('Todo', 'Todo'),
+  ('In Progress', 'In Progress'),
+  ('Done', 'Done'),
+  ('Canceled', 'Canceled'),
+];
+
+Color _hex(String? hex) {
+  final v = int.tryParse((hex ?? '').replaceFirst('#', ''), radix: 16);
+  return v == null ? AppColors.textMuted : Color(0xFF000000 | v);
+}
+
+/// Linear priority: 1 urgent … 4 low, 0/null none.
+(IconData, Color, String) _priority(int? p) => switch (p) {
+  1 => (LucideIcons.octagon_alert, AppColors.red, 'Urgent'),
+  2 => (LucideIcons.signal_high, AppColors.amber, 'High'),
+  3 => (LucideIcons.signal_medium, AppColors.sky, 'Medium'),
+  4 => (LucideIcons.signal_low, AppColors.textMuted, 'Low'),
+  _ => (LucideIcons.signal_zero, AppColors.textFaint, 'No priority'),
+};
+
 class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
@@ -25,6 +53,7 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
   List<Map<String, dynamic>> _states = [];
   String _status = 'all';
   bool _loading = true;
+  bool _loadingMore = false;
   Object? _error;
   bool _hasMore = false;
   String? _cursor;
@@ -42,9 +71,11 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
     super.dispose();
   }
 
-  Future<void> _load({bool append = false}) async {
+  Future<void> _load({bool append = false, bool silent = false}) async {
     setState(() {
-      if (!append) {
+      if (append) {
+        _loadingMore = true;
+      } else if (!silent) {
         _loading = true;
         _error = null;
       }
@@ -67,13 +98,19 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
           _hasMore = res['hasNextPage'] == true;
           _cursor = res['endCursor'];
           _loading = false;
+          _loadingMore = false;
         });
       }
     } catch (err) {
       if (mounted) {
         setState(() {
-          _error = err;
+          if (append) {
+            Toast.error(context, err.toString());
+          } else {
+            _error = err;
+          }
           _loading = false;
+          _loadingMore = false;
         });
       }
     }
@@ -89,123 +126,69 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
     _load();
   }
 
-  Future<void> _updateIssue(Map<String, dynamic> issue) async {
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => _IssueDetailScreen(issue: issue, states: _states),
-      ),
+  Future<void> _openIssue(Map<String, dynamic> issue) async {
+    final updated = await showAppSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _IssueSheet(issue: issue, states: _states),
     );
-    if (result == true && mounted) _load();
+    if (updated == true && mounted) _load(silent: true);
   }
+
+  void _openLinear() => launchUrl(
+    Uri.parse('https://linear.app/withmeteoric'),
+    mode: LaunchMode.externalApplication,
+  );
 
   @override
   Widget build(BuildContext context) {
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Issues'),
+          toolbarHeight: 64,
+          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
+          title: const ScreenTitle('Issues'),
           actions: [
-            IconButton(
-              icon: Icon(
-                Icons.open_in_new,
-                size: 18,
-                color: AppColors.textMuted,
-              ),
-              onPressed: () => launchUrl(
-                Uri.parse('https://linear.app/withmeteoric'),
-                mode: LaunchMode.externalApplication,
-              ),
-              tooltip: 'Open Linear',
+            MoreMenu(
+              actions: [
+                MenuAction(
+                  'Open Linear',
+                  LucideIcons.external_link,
+                  _openLinear,
+                ),
+                MenuAction('Refresh', LucideIcons.refresh_cw, _load),
+              ],
             ),
-            IconButton(
-              icon: Icon(Icons.refresh, size: 18, color: AppColors.textMuted),
-              onPressed: _load,
-              tooltip: 'Refresh',
-            ),
+            const SizedBox(width: 4),
           ],
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SearchField(
                 controller: _search,
+                hint: 'Search issues',
                 onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search issues...',
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textFaint,
+                onClear: _clearSearch,
+              ),
+            ),
+            ChipRow(
+              children: [
+                for (final (value, label) in _stateFilters)
+                  AppChip(
+                    label: label,
+                    selected: _status == value,
+                    onTap: () {
+                      setState(() => _status = value);
+                      _load();
+                    },
                   ),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: _clearSearch,
-                        )
-                      : null,
-                ),
-              ),
+              ],
             ),
-            // Status filter chips
-            SizedBox(
-              height: 36,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _filterChip('All', 'all'),
-                  _filterChip('Backlog', 'Backlog'),
-                  _filterChip('Todo', 'Todo'),
-                  _filterChip('In Progress', 'In Progress'),
-                  _filterChip('Done', 'Done'),
-                  _filterChip('Canceled', 'Canceled'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Expanded(child: _buildList()),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _filterChip(String label, String value) {
-    final selected = _status == value;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: () {
-          Haptic.tap();
-          setState(() => _status = value);
-          _load();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.accent.withValues(alpha: 0.12)
-                : AppColors.card,
-            border: Border.all(
-              color: selected
-                  ? AppColors.accent.withValues(alpha: 0.3)
-                  : AppColors.border,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? AppColors.accent : AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'Satoshi',
-            ),
-          ),
         ),
       ),
     );
@@ -215,9 +198,13 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
     if (_loading && _issues.isEmpty) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_issues.isEmpty) {
-      return const EmptyState(
-        message: 'No issues found.',
-        icon: Icons.bug_report_outlined,
+      final filtered = _status != 'all' || _search.text.trim().isNotEmpty;
+      return EmptyState(
+        title: filtered ? 'No issues match' : 'No issues',
+        message: filtered
+            ? 'Nothing matches this state or search.'
+            : 'Reported bugs and feedback show up here.',
+        icon: filtered ? LucideIcons.funnel_x : LucideIcons.bug,
       );
     }
 
@@ -225,270 +212,94 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
       onRefresh: _load,
       color: AppColors.accent,
       backgroundColor: AppColors.card,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _issues.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          if (i == _issues.length) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: GestureDetector(
-                  onTap: () => _load(append: true),
-                  child: Text(
-                    'Load more',
-                    style: TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          ListGroup(
+            children: [
+              for (final issue in _issues)
+                _IssueRow(issue: issue, onTap: () => _openIssue(issue)),
+            ],
+          ),
+          if (_hasMore)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: _loadingMore
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : TextButton(
+                        onPressed: () => _load(append: true),
+                        child: const Text('Load more'),
+                      ),
               ),
-            );
-          }
-          return _IssueCard(
-            issue: _issues[i],
-            onTap: () => _updateIssue(_issues[i]),
-          );
-        },
+            ),
+        ],
       ),
     );
   }
 }
 
-// ── Issue Card ────────────────────────────────────────────────────────
-
-class _IssueCard extends StatelessWidget {
-  const _IssueCard({required this.issue, required this.onTap});
+class _IssueRow extends StatelessWidget {
+  const _IssueRow({required this.issue, required this.onTap});
 
   final Map<String, dynamic> issue;
   final VoidCallback onTap;
 
-  Color get _priorityColor {
-    final p = issue['priority'] as int? ?? 0;
-    switch (p) {
-      case 1:
-        return AppColors.red; // Urgent
-      case 2:
-        return AppColors.amber; // High
-      case 3:
-        return AppColors.sky; // Medium
-      case 4:
-        return AppColors.textFaint; // Low
-      default:
-        return AppColors.textFaint; // None
-    }
-  }
-
-  String get _priorityLabel {
-    final p = issue['priority'] as int? ?? 0;
-    switch (p) {
-      case 1:
-        return 'Urgent';
-      case 2:
-        return 'High';
-      case 3:
-        return 'Medium';
-      case 4:
-        return 'Low';
-      default:
-        return '';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final labels = (issue['labels'] as List?)?.cast<String>() ?? [];
-    final stateColor = Color(
-      int.parse(
-        (issue['stateColor'] as String? ?? '#6B7280').replaceFirst('#', '0xFF'),
-      ),
-    );
+    final (icon, color, pLabel) = _priority(issue['priority'] as int?);
+    final state = '${issue['state'] ?? ''}';
+    final meta = [
+      '${issue['identifier'] ?? ''}',
+      if (issue['assignee'] != null) '${issue['assignee']}',
+      if (issue['updatedAt'] != null)
+        Fmt.timeAgo(issue['updatedAt'] as String?),
+    ].where((e) => e.isNotEmpty).join(' · ');
 
-    return Material(
-      borderRadius: AppRadius.mdAll,
-      color: AppColors.card,
-      child: InkWell(
-        borderRadius: AppRadius.mdAll,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.mdAll,
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    issue['identifier'] ?? '',
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: stateColor.withValues(alpha: 0.12),
-                      border: Border.all(
-                        color: stateColor.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Text(
-                      issue['state'] ?? '',
-                      style: TextStyle(
-                        color: stateColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (_priorityLabel.isNotEmpty)
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: _priorityColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _priorityLabel,
-                          style: TextStyle(
-                            color: _priorityColor,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                issue['title'] ?? '',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Satoshi',
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (issue['assignee'] != null) ...[
-                    Icon(
-                      Icons.person_outline,
-                      size: 12,
-                      color: AppColors.textFaint,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      issue['assignee'],
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  if (labels.isNotEmpty) ...[
-                    Icon(
-                      Icons.label_outline,
-                      size: 12,
-                      color: AppColors.textFaint,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        labels.join(', '),
-                        style: TextStyle(
-                          color: AppColors.textFaint,
-                          fontSize: 11,
-                          fontFamily: 'Satoshi',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ] else
-                    const Spacer(),
-                  Text(
-                    _timeAgo(issue['updatedAt'] as String?),
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 10,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return ListRow(
+      semanticLabel: '${issue['title']}, $state, $pLabel',
+      onTap: onTap,
+      leading: SizedBox(
+        width: 36,
+        height: 36,
+        child: Tooltip(
+          message: pLabel,
+          child: Icon(icon, size: 19, color: color),
         ),
       ),
+      title: '${issue['title'] ?? ''}',
+      titleMaxLines: 2,
+      subtitle: meta,
+      trailing: state.isEmpty
+          ? null
+          : StatusBadge(
+              meta: StatusMeta(state, _hex(issue['stateColor'] as String?)),
+            ),
     );
-  }
-
-  String _timeAgo(String? dateStr) {
-    if (dateStr == null) return '';
-    final date = DateTime.tryParse(dateStr);
-    if (date == null) return '';
-    final diff = DateTime.now().difference(date);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 30) return '${diff.inDays}d ago';
-    return '${(diff.inDays / 30).floor()}mo ago';
   }
 }
 
-// ── Issue Detail / Update Screen ──────────────────────────────────────
-
-class _IssueDetailScreen extends StatefulWidget {
-  const _IssueDetailScreen({required this.issue, required this.states});
+/// Change state / priority and leave an optional comment.
+class _IssueSheet extends StatefulWidget {
+  const _IssueSheet({required this.issue, required this.states});
 
   final Map<String, dynamic> issue;
   final List<Map<String, dynamic>> states;
 
   @override
-  State<_IssueDetailScreen> createState() => _IssueDetailScreenState();
+  State<_IssueSheet> createState() => _IssueSheetState();
 }
 
-class _IssueDetailScreenState extends State<_IssueDetailScreen> {
-  late String _selectedState;
-  int? _selectedPriority;
+class _IssueSheetState extends State<_IssueSheet> {
+  late String _selectedState = widget.issue['state'] ?? '';
+  late int? _selectedPriority = widget.issue['priority'] as int?;
   final _commentController = TextEditingController();
   bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedState = widget.issue['state'] ?? '';
-    _selectedPriority = widget.issue['priority'] as int?;
-  }
 
   @override
   void dispose() {
@@ -523,279 +334,137 @@ class _IssueDetailScreenState extends State<_IssueDetailScreen> {
     }
   }
 
+  TextStyle get _label => TextStyle(
+    color: AppColors.textMuted,
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    fontFamily: 'Satoshi',
+  );
+
   @override
   Widget build(BuildContext context) {
     final issue = widget.issue;
+    final labels = (issue['labels'] as List?)?.cast<String>() ?? const [];
+    final url = '${issue['url'] ?? ''}';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(issue['identifier'] ?? ''),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.open_in_new, size: 18, color: AppColors.textMuted),
-            onPressed: () => launchUrl(
-              Uri.parse(issue['url'] ?? ''),
-              mode: LaunchMode.externalApplication,
-            ),
-            tooltip: 'Open in Linear',
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Title
-          Text(
-            issue['title'] ?? '',
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Satoshi',
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // State picker
-          Text(
-            'STATE',
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: DropdownButton<String>(
-              value: _selectedState,
-              isExpanded: true,
-              dropdownColor: AppColors.card,
-              underline: const SizedBox.shrink(),
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontFamily: 'Satoshi',
-              ),
-              items: widget.states
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s['name'] as String,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: Color(
-                                int.parse(
-                                  (s['color'] as String? ?? '#6B7280')
-                                      .replaceFirst('#', '0xFF'),
-                                ),
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(s['name'] as String),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (v) =>
-                  setState(() => _selectedState = v ?? _selectedState),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Priority picker
-          Text(
-            'PRIORITY',
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _priorityButton(1, 'Urgent', AppColors.red),
-              const SizedBox(width: 8),
-              _priorityButton(2, 'High', AppColors.amber),
-              const SizedBox(width: 8),
-              _priorityButton(3, 'Medium', AppColors.sky),
-              const SizedBox(width: 8),
-              _priorityButton(4, 'Low', AppColors.textFaint),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Assignee
-          if (issue['assignee'] != null) ...[
-            Text(
-              'ASSIGNEE',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              issue['assignee'],
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // Labels
-          if ((issue['labels'] as List?)?.isNotEmpty == true) ...[
-            Text(
-              'LABELS',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: (issue['labels'] as List)
-                  .map(
-                    (l) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.textFaint.withValues(alpha: 0.06),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        l.toString(),
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 11,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // Add comment
-          Text(
-            'ADD COMMENT',
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _commentController,
-            maxLines: 4,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: InputDecoration(
-              hintText: 'Optional comment...',
-              hintStyle: TextStyle(
-                color: AppColors.textFaint,
-                fontFamily: 'Satoshi',
-              ),
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(
-                  color: AppColors.accent.withValues(alpha: 0.3),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetGrabber(),
+            Row(
+              children: [
+                Text(
+                  '${issue['identifier'] ?? ''}',
+                  style: TextStyle(
+                    color: AppColors.textFaint,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Satoshi',
+                  ),
                 ),
+                const Spacer(),
+                if (url.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(url),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(LucideIcons.external_link, size: 15),
+                    label: const Text('Open in Linear'),
+                  ),
+              ],
+            ),
+            Text(
+              '${issue['title'] ?? ''}',
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 19,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Clash Display',
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-
-          // Save button
-          AccentButton(
-            height: 44,
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'SAVING...' : 'UPDATE ISSUE'),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _priorityButton(int value, String label, Color color) {
-    final selected = _selectedPriority == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          Haptic.tap();
-          setState(() => _selectedPriority = selected ? null : value);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.12) : AppColors.card,
-            border: Border.all(
-              color: selected ? color.withValues(alpha: 0.3) : AppColors.border,
-            ),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(height: 4),
+            if (issue['assignee'] != null || labels.isNotEmpty) ...[
+              const SizedBox(height: 8),
               Text(
-                label,
+                [
+                  if (issue['assignee'] != null) '${issue['assignee']}',
+                  ...labels,
+                ].join(' · '),
                 style: TextStyle(
-                  color: selected ? color : AppColors.textMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
                   fontFamily: 'Satoshi',
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 20),
+            Text('State', style: _label),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in widget.states)
+                  SizedBox(
+                    height: 34,
+                    child: AppChip(
+                      label: '${s['name']}',
+                      selected: _selectedState == s['name'],
+                      onTap: () =>
+                          setState(() => _selectedState = '${s['name']}'),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('Priority', style: _label),
+            const SizedBox(height: 8),
+            SegmentedPicker(
+              options: const [
+                MapEntry('0', 'None'),
+                MapEntry('1', 'Urgent'),
+                MapEntry('2', 'High'),
+                MapEntry('3', 'Medium'),
+                MapEntry('4', 'Low'),
+              ],
+              value: '${_selectedPriority ?? 0}',
+              onChanged: (v) => setState(() {
+                final p = int.parse(v);
+                _selectedPriority = p == 0 ? null : p;
+              }),
+            ),
+            const SizedBox(height: 18),
+            Text('Comment', style: _label),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _commentController,
+              minLines: 2,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Optional. Posted to the issue in Linear.',
+              ),
+            ),
+            const SizedBox(height: 20),
+            AccentButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.onAccent,
+                      ),
+                    )
+                  : const Text('Update issue'),
+            ),
+          ],
         ),
       ),
     );

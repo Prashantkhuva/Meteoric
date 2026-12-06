@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/app_version.dart';
 import '../../core/biometric_service.dart';
@@ -10,6 +11,10 @@ import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../core/update_state.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/pin_pad.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,33 +23,25 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+String _roleLabel(String role) =>
+    role.isEmpty ? '' : role[0].toUpperCase() + role.substring(1);
+
+String _cleanAuthError(Object err) {
+  final msg = err.toString().replaceFirst('AuthException: ', '');
+  return msg.length > 120 ? '${msg.substring(0, 120)}…' : msg;
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   String _role = '';
-  bool _editingProfile = false;
-  bool _editingPassword = false;
   int? _runtimePatch; // null until the Shorebird engine answers
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
   bool _pinEnabled = false;
 
-  late final TextEditingController _name;
-  late final TextEditingController _email;
-  final _password = TextEditingController();
-  final _confirmPassword = TextEditingController();
-  bool _showPassword = false;
-  String _originalEmail = '';
-
   @override
   void initState() {
     super.initState();
-    final user = AuthService.user;
-    _name = TextEditingController(
-      text:
-          user?.userMetadata?['full_name'] ?? user?.userMetadata?['name'] ?? '',
-    );
-    _email = TextEditingController(text: user?.email ?? '');
-    _originalEmail = user?.email ?? '';
     _loadRole();
     _loadBiometric();
     _loadPin();
@@ -60,10 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     UpdateState.instance.removeListener(_onUpdateState);
-    _name.dispose();
-    _email.dispose();
-    _password.dispose();
-    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -110,49 +103,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     Haptic.tap();
-    final ok = await _confirmClearPin();
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Turn off PIN lock?',
+      message: 'The app opens without a PIN or biometrics again.',
+      confirmLabel: 'Turn off',
+      destructive: true,
+      icon: LucideIcons.lock_keyhole_open,
+    );
     if (ok && mounted) {
       await PinLockService.clear();
       setState(() => _pinEnabled = false);
-      _snack('PIN lock disabled');
+      _snack('PIN lock turned off');
     }
   }
 
-  /// 2-step modal: enter new PIN, then confirm. Returns true on success.
+  /// 2-step sheet: enter new PIN, then confirm. Returns true on success.
   Future<bool> _showPinSetup() async {
     Haptic.tap();
     final result = await showAppSheet<bool>(
       context: context,
       isScrollControlled: true,
-      color: AppColors.card,
-      radius: const BorderRadius.vertical(top: Radius.circular(20)),
       builder: (_) => const _PinSetupSheet(),
     );
     return result ?? false;
-  }
-
-  Future<bool> _confirmClearPin() async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Disable PIN lock?'),
-        content: Text(
-          'Your app can be opened without a PIN or biometrics again.',
-          style: TextStyle(color: AppColors.textMuted, fontFamily: 'Satoshi'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('CANCEL'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('DISABLE'),
-          ),
-        ],
-      ),
-    );
-    return ok ?? false;
   }
 
   Future<void> _toggleBiometric(bool value) async {
@@ -165,8 +139,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (result != value) {
           _snack(
             value
-                ? 'Biometric authentication failed — try again'
-                : 'Could not disable biometric lock',
+                ? 'Biometric check failed. Try again.'
+                : 'Could not turn off biometric lock',
             error: true,
           );
         }
@@ -182,109 +156,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _snack(String msg, {bool error = false}) =>
       error ? Toast.error(context, msg) : Toast.success(context, msg);
 
-  Future<void> _saveProfile() async {
-    final name = _name.text.trim();
-    final email = _email.text.trim();
-    if (name.isEmpty) return _snack('Name cannot be empty', error: true);
-    if (email.isEmpty || !email.contains('@')) {
-      return _snack('Enter a valid email', error: true);
-    }
-
-    setState(() => _busy = true);
-    try {
-      await AuthService.instance.auth.updateUser(
-        UserAttributes(
-          data: {'full_name': name},
-          email: email == _originalEmail ? null : email,
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _editingProfile = false);
-      _snack(
-        email == _originalEmail
-            ? 'Profile updated'
-            : 'Profile updated — check your inbox to confirm the new email',
-      );
-    } catch (err) {
-      if (mounted) _snack(_clean(err), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _changePassword() async {
-    if (_password.text.length < 6) {
-      return _snack('Password must be at least 6 characters', error: true);
-    }
-    if (_password.text != _confirmPassword.text) {
-      return _snack('Passwords do not match', error: true);
-    }
-
-    setState(() => _busy = true);
-    try {
-      await AuthService.instance.auth.updateUser(
-        UserAttributes(password: _password.text),
-      );
-      if (!mounted) return;
-      _password.clear();
-      _confirmPassword.clear();
-      setState(() => _editingPassword = false);
-      _snack('Password updated');
-    } catch (err) {
-      if (mounted) _snack(_clean(err), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  String _clean(Object err) {
-    final msg = err.toString().replaceFirst('AuthException: ', '');
-    return msg.length > 120 ? '${msg.substring(0, 120)}…' : msg;
-  }
-
-  Color get _roleColor {
-    switch (_role) {
-      case 'superadmin':
-        return AppColors.accent;
-      case 'admin':
-        return AppColors.emerald;
-      case 'speaker':
-        return AppColors.textMuted;
-      default:
-        return AppColors.textFaint;
-    }
-  }
-
-  Future<void> _checkForUpdate() async {
-    await UpdateState.instance.checkForUpdate();
-    if (!mounted) return;
+  Future<void> _checkUpdates() async {
     final state = UpdateState.instance;
-    if (state.update == null && state.error == null) {
+    await state.checkAll();
+    await _loadRuntimePatch();
+    if (!mounted) return;
+    final found =
+        state.update != null ||
+        state.shorebirdUpdateAvailable ||
+        state.shorebirdRestartReady;
+    if (!found && state.error == null && state.shorebirdError == null) {
       Toast.info(context, "You're on the latest version");
     }
   }
 
-  Future<void> _signOut() async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sign out'),
-        content: const Text('Sign out of Meteoric Admin?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('SIGN OUT'),
-          ),
-        ],
-      ),
+  Future<void> _openPage(Widget page) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => page),
     );
-    if (ok != true) return;
+    if (changed == true && mounted) setState(() {});
+  }
+
+  Future<void> _signOut() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Sign out?',
+      message: 'You will need your email and password to sign in again.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+      icon: LucideIcons.log_out,
+    );
+    if (!ok) return;
 
     setState(() => _busy = true);
     try {
@@ -302,393 +204,608 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        AuthService.user?.userMetadata?['full_name'] ??
-        AuthService.user?.userMetadata?['name'] ??
-        _originalEmail.split('@').first;
+    final user = AuthService.user;
+    final email = user?.email ?? '';
+    final String displayName =
+        user?.userMetadata?['full_name'] ??
+        user?.userMetadata?['name'] ??
+        email.split('@').first;
 
-    return UnfocusOnTap(
-      child: AppScaffold(
-        title: 'Settings',
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            // ── Profile header ──────────────────────────────────────
-            _buildProfileHeader(displayName),
-            const SizedBox(height: 24),
-
-            // ── Account section ─────────────────────────────────────
-            _sectionLabel('ACCOUNT'),
-            const SizedBox(height: 8),
-            _buildAccountCard(displayName),
-
-            // ── Edit profile (expanded) ────────────────────────────
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: _editingProfile
-                  ? _buildProfileForm()
-                  : const SizedBox.shrink(),
+    return AppScaffold(
+      title: 'Settings',
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          _profileCard(displayName, email),
+          const SectionHead('Security'),
+          ListGroup(
+            children: [
+              if (_biometricAvailable)
+                _toggle(
+                  icon: LucideIcons.fingerprint_pattern,
+                  title: 'Biometric lock',
+                  subtitle: 'Fingerprint or face to open the app',
+                  value: _biometricEnabled,
+                  onChanged: _busy ? null : _toggleBiometric,
+                ),
+              _toggle(
+                icon: LucideIcons.lock_keyhole,
+                title: 'PIN lock',
+                subtitle: '4-digit PIN to open the app',
+                value: _pinEnabled,
+                onChanged: _busy ? null : _togglePin,
+              ),
+              ListRow(
+                title: 'Change password',
+                leading: const IconTile(LucideIcons.key_round),
+                chevron: true,
+                onTap: () => _openPage(const _ChangePasswordPage()),
+              ),
+            ],
+          ),
+          const SectionHead('App'),
+          _updatesGroup(),
+          const SizedBox(height: 28),
+          SizedBox(
+            height: 50,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _signOut,
+              icon: const Icon(LucideIcons.log_out, size: 18),
+              label: const Text('Sign out'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.red,
+                side: BorderSide(color: AppColors.red.withValues(alpha: 0.3)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
 
-            const SizedBox(height: 24),
-
-            // ── Security section ────────────────────────────────────
-            _sectionLabel('SECURITY'),
-            const SizedBox(height: 8),
-            _buildSecurityCard(),
-
-            const SizedBox(height: 24),
-
-            // ── App section ─────────────────────────────────────────
-            _sectionLabel('APP'),
-            const SizedBox(height: 8),
-            _buildAppCard(),
-            const SizedBox(height: 12),
-            _buildUpdateChecker(),
-
-            const SizedBox(height: 24),
-
-            // ── Sign out ──────────────────────────────────────────
-            _buildSignOutButton(),
-            const SizedBox(height: 8),
+  Widget _profileCard(String name, String email) {
+    return Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+        child: Row(
+          children: [
+            Avatar(name, size: 52),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Clash Display',
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _role.isNotEmpty ? _roleLabel(_role) : email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => _openPage(_EditProfilePage(role: _role)),
+              child: const Text('Edit'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ── Profile header ──────────────────────────────────────────────
-
-  Widget _buildProfileHeader(String displayName) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.border),
+  Widget _toggle({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    return ListRow(
+      title: title,
+      subtitle: subtitle,
+      leading: IconTile(icon),
+      semanticLabel: '$title, ${value ? 'on' : 'off'}',
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      trailing: Switch.adaptive(
+        value: value,
+        onChanged: onChanged,
+        activeTrackColor: AppColors.accent,
       ),
-      child: Row(
-        children: [
-          // Avatar
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _roleColor.withValues(alpha: 0.1),
-              borderRadius: AppRadius.lgAll,
-              border: Border.all(
-                color: _roleColor.withValues(alpha: 0.25),
-                width: 1.5,
-              ),
+    );
+  }
+
+  Widget _updatesGroup() {
+    final state = UpdateState.instance;
+    final checking = state.checking || state.shorebirdChecking;
+    final update = state.update;
+    final forced = state.forceUpgrade;
+    final patchReady =
+        state.shorebirdUpdateAvailable || state.shorebirdRestartReady;
+    final failed = state.shorebirdError != null || state.error != null;
+
+    final String status;
+    Color? statusColor;
+    if (checking) {
+      status = 'Checking…';
+    } else if (update != null) {
+      status = forced
+          ? 'Update required: v${update.version}'
+          : 'v${update.version} is ready';
+      statusColor = forced ? AppColors.red : AppColors.accent;
+    } else if (patchReady) {
+      status = 'A patch is ready';
+      statusColor = AppColors.accent;
+    } else if (failed) {
+      status = 'Check failed. Tap to retry.';
+      statusColor = AppColors.red;
+    } else {
+      status = 'Up to date';
+    }
+
+    final version = _runtimePatch != null && _runtimePatch! > 0
+        ? 'v${_prettyVersion(AppVersion.version)} · patch $_runtimePatch'
+        : 'v${_prettyVersion(AppVersion.version)}';
+
+    return ListGroup(
+      children: [
+        ListRow(
+          title: 'Updates',
+          subtitleWidget: Text(
+            status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: statusColor ?? AppColors.textMuted,
+              fontSize: 13,
+              fontFamily: 'Satoshi',
             ),
+          ),
+          leading: IconTile(
+            forced ? LucideIcons.triangle_alert : LucideIcons.download,
+            color: forced ? AppColors.red : null,
+          ),
+          onTap: checking || state.downloading ? null : _checkUpdates,
+          trailing: checking
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.accent,
+                  ),
+                )
+              : Text(
+                  version,
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+        ),
+        if (update != null && !state.downloading)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (update.notes != null && update.notes!.isNotEmpty) ...[
+                  Text(
+                    update.notes!,
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                      height: 1.4,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                FilledButton(
+                  onPressed: state.downloadAndInstall,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: forced ? AppColors.red : AppColors.accent,
+                    foregroundColor: forced ? Colors.white : AppColors.onAccent,
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(forced ? 'Update now' : 'Download and install'),
+                ),
+              ],
+            ),
+          ),
+        if (state.downloading)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Downloading update…',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 13,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${((state.progress ?? 0) * 100).toInt()}%',
+                      style: TextStyle(
+                        color: AppColors.accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Satoshi',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: AppRadius.pillAll,
+                  child: LinearProgressIndicator(
+                    value: (state.progress ?? 0).clamp(0.0, 1.0),
+                    minHeight: 4,
+                    backgroundColor: AppColors.border,
+                    valueColor: AlwaysStoppedAnimation(AppColors.accent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (state.error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: Text(
-              displayName[0].toUpperCase(),
+              state.error!,
               style: TextStyle(
-                color: _roleColor,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
+                color: AppColors.red,
+                fontSize: 12.5,
+                height: 1.4,
                 fontFamily: 'Satoshi',
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          // Name + email
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ListRow(
+          title: 'Last updated',
+          leading: const IconTile(LucideIcons.rotate_ccw_clock),
+          trailing: _value(AppVersion.updatedAt),
+        ),
+        if (DeviceInfo.model != 'unknown')
+          ListRow(
+            title: 'Device',
+            leading: const IconTile(LucideIcons.smartphone),
+            trailing: _value(DeviceInfo.model),
+          ),
+      ],
+    );
+  }
+
+  Widget _value(String text) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 170),
+    child: Text(
+      text,
+      textAlign: TextAlign.end,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 13,
+        fontFamily: 'Satoshi',
+      ),
+    ),
+  );
+}
+
+// ── Edit profile ──────────────────────────────────────────────────
+
+class _EditProfilePage extends StatefulWidget {
+  const _EditProfilePage({required this.role});
+
+  final String role;
+
+  @override
+  State<_EditProfilePage> createState() => _EditProfilePageState();
+}
+
+class _EditProfilePageState extends State<_EditProfilePage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _email;
+  late final TextEditingController _roleCtrl;
+  late final String _originalName;
+  late final String _originalEmail;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = AuthService.user;
+    _originalName =
+        user?.userMetadata?['full_name'] ?? user?.userMetadata?['name'] ?? '';
+    _originalEmail = user?.email ?? '';
+    _name = TextEditingController(text: _originalName);
+    _email = TextEditingController(text: _originalEmail);
+    _roleCtrl = TextEditingController(text: _roleLabel(widget.role));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _roleCtrl.dispose();
+    super.dispose();
+  }
+
+  bool get _dirty =>
+      _name.text.trim() != _originalName ||
+      _email.text.trim() != _originalEmail;
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final name = _name.text.trim();
+    final email = _email.text.trim();
+    setState(() => _saving = true);
+    try {
+      await AuthService.instance.auth.updateUser(
+        UserAttributes(
+          data: {'full_name': name},
+          email: email == _originalEmail ? null : email,
+        ),
+      );
+      if (!mounted) return;
+      Toast.success(
+        context,
+        email == _originalEmail
+            ? 'Profile updated'
+            : 'Profile updated. Check your inbox to confirm the new email.',
+      );
+      Navigator.of(context).pop(true);
+    } catch (err) {
+      if (mounted) Toast.error(context, _cleanAuthError(err));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final emailChanged = _email.text.trim() != _originalEmail;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (!_dirty || await confirmDiscard(context)) {
+          if (context.mounted) Navigator.of(context).pop();
+        }
+      },
+      child: UnfocusOnTap(
+        child: Scaffold(
+          appBar: AppBar(
+            titleSpacing: 0,
+            leading: IconButton(
+              tooltip: 'Close',
+              icon: const Icon(LucideIcons.x),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: const Text('Profile'),
+          ),
+          bottomNavigationBar: SaveBar(
+            label: 'Save profile',
+            saving: _saving,
+            onPressed: _save,
+          ),
+          body: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                Text(
-                  displayName,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Satoshi',
-                  ),
+                Center(child: Avatar(_name.text, size: 72)),
+                const SizedBox(height: 20),
+                LabeledTextField(
+                  controller: _name,
+                  label: 'Full name',
+                  required: true,
+                  enabled: !_saving,
+                  onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  _originalEmail,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                    fontFamily: 'Satoshi',
-                  ),
+                LabeledTextField(
+                  controller: _email,
+                  label: 'Email',
+                  required: true,
+                  keyboard: TextInputType.emailAddress,
+                  enabled: !_saving,
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return 'Email is required';
+                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
+                      return 'Enter a valid email';
+                    }
+                    return null;
+                  },
                 ),
-                if (_role.isNotEmpty) ...[
+                if (emailChanged)
+                  _Hint(
+                    icon: LucideIcons.mail,
+                    text: 'We send a confirmation link to the new address.',
+                    color: AppColors.amber,
+                  ),
+                if (widget.role.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _roleColor.withValues(alpha: 0.1),
-                      borderRadius: AppRadius.smAll,
-                    ),
-                    child: Text(
-                      _role.toUpperCase(),
-                      style: TextStyle(
-                        color: _roleColor,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Satoshi',
-                        letterSpacing: 1,
-                      ),
-                    ),
+                  LabeledTextField(
+                    controller: _roleCtrl,
+                    label: 'Role',
+                    readOnly: true,
+                    enabled: false,
+                  ),
+                  _Hint(
+                    icon: LucideIcons.info,
+                    text: 'Only a superadmin can change roles.',
+                    color: AppColors.textFaint,
                   ),
                 ],
               ],
             ),
           ),
-          // Edit chevron
-          GestureDetector(
-            onTap: () {
-              Haptic.tap();
-              setState(() {
-                _editingProfile = !_editingProfile;
-                if (_editingProfile) {
-                  _editingPassword = false;
-                  _password.clear();
-                  _confirmPassword.clear();
-                }
-              });
-            },
-            child: Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.textFaint.withValues(alpha: 0.06),
-                borderRadius: AppRadius.smAll,
-              ),
-              child: Icon(
-                _editingProfile
-                    ? Icons.close_rounded
-                    : Icons.chevron_right_rounded,
-                size: 18,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
 
-  // ── Account card ────────────────────────────────────────────────
+// ── Change password ───────────────────────────────────────────────
 
-  Widget _buildAccountCard(String displayName) {
-    return _CardContainer(
-      child: Column(
-        children: [
-          _infoRow('Name', displayName, icon: Icons.person_outline_rounded),
-          _rowDivider(),
-          _infoRow('Email', _originalEmail, icon: Icons.mail_outline_rounded),
-          _rowDivider(),
-          _infoRow(
-            'Role',
-            _role.toUpperCase(),
-            valueColor: _roleColor,
-            icon: Icons.badge_outlined,
-          ),
-        ],
-      ),
-    );
+class _ChangePasswordPage extends StatefulWidget {
+  const _ChangePasswordPage();
+
+  @override
+  State<_ChangePasswordPage> createState() => _ChangePasswordPageState();
+}
+
+class _ChangePasswordPageState extends State<_ChangePasswordPage> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _show = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
   }
 
-  // ── Security card ───────────────────────────────────────────────
+  bool get _longEnough => _password.text.length >= 6;
+  bool get _matches => _password.text == _confirm.text;
 
-  Widget _buildSecurityCard() {
-    return _CardContainer(
-      child: Column(
-        children: [
-          _expandableRow(
-            icon: Icons.lock_outline_rounded,
-            label: 'Password',
-            subtitle: 'Update your password',
-            expanded: _editingPassword,
-            onTap: () {
-              setState(() {
-                _editingPassword = !_editingPassword;
-                if (_editingPassword) {
-                  _editingProfile = false;
-                }
-              });
-            },
-            child: _editingPassword ? _buildPasswordForm() : null,
-          ),
-          if (_biometricAvailable) ...[
-            _rowDivider(),
-            _toggleRow(
-              icon: Icons.fingerprint_rounded,
-              label: 'Biometric Lock',
-              subtitle: 'Fingerprint / face to open app',
-              value: _biometricEnabled,
-              onChanged: _toggleBiometric,
-            ),
-          ],
-          _rowDivider(),
-          _toggleRow(
-            icon: Icons.pin_outlined,
-            label: 'PIN Lock',
-            subtitle: '4-digit PIN to open app',
-            value: _pinEnabled,
-            onChanged: _togglePin,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── App card ────────────────────────────────────────────────────
-
-  Widget _buildAppCard() {
-    return _CardContainer(
-      child: Column(
-        children: [
-          _infoRow(
-            'Version',
-            // Live engine value only — build-time const can disagree.
-            _runtimePatch != null && _runtimePatch! > 0
-                ? '${AppVersion.version} (patch $_runtimePatch)'
-                : AppVersion.version,
-            icon: Icons.tag_outlined,
-          ),
-          _rowDivider(),
-          _infoRow('Updated', AppVersion.updatedAt, icon: Icons.history),
-          if (DeviceInfo.model != 'unknown') ...[
-            _rowDivider(),
-            _infoRow('Device', DeviceInfo.model, icon: Icons.phone_iphone),
-          ],
-          _rowDivider(),
-          _buildUpdateCheckRow(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildUpdateCheckRow() {
-    final state = UpdateState.instance;
-    final checking = state.checking || state.shorebirdChecking;
-    final updateAvailable =
-        state.shorebirdUpdateAvailable ||
-        state.shorebirdRestartReady ||
-        state.hasUpdate;
-    final failed = state.shorebirdError != null || state.error != null;
-
-    final Color statusColor;
-    final String status;
-    if (checking) {
-      status = 'Checking…';
-      statusColor = AppColors.textFaint;
-    } else if (updateAvailable) {
-      status = 'Update available';
-      statusColor = AppColors.accent;
-    } else if (failed) {
-      status = 'Check failed';
-      statusColor = AppColors.red;
-    } else {
-      status = 'Up to date';
-      statusColor = AppColors.textFaint;
+  Future<void> _save() async {
+    if (!_longEnough) {
+      return Toast.error(context, 'Password must be at least 6 characters');
     }
+    if (!_matches) return Toast.error(context, 'Passwords do not match');
+    setState(() => _saving = true);
+    try {
+      await AuthService.instance.auth.updateUser(
+        UserAttributes(password: _password.text),
+      );
+      if (!mounted) return;
+      Toast.success(context, 'Password updated');
+      Navigator.of(context).pop(true);
+    } catch (err) {
+      if (mounted) Toast.error(context, _cleanAuthError(err));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
-    return InkWell(
-      onTap: checking
-          ? null
-          : () async {
-              await UpdateState.instance.checkAll();
-              await _loadRuntimePatch();
-            },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.textFaint.withValues(alpha: 0.06),
-                borderRadius: AppRadius.smAll,
-                border: Border.all(
-                  color: AppColors.textFaint.withValues(alpha: 0.12),
-                ),
-              ),
-              child: checking
-                  ? SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.5,
-                        color: AppColors.accent,
-                      ),
-                    )
-                  : Icon(
-                      Icons.sync_outlined,
-                      size: 16,
-                      color: AppColors.textMuted,
-                    ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                'Check for updates',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-            Text(
-              status,
-              style: TextStyle(
-                color: statusColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    String? error,
+    TextInputAction action = TextInputAction.next,
+  }) {
+    return LabeledField(
+      label: label,
+      child: TextField(
+        controller: c,
+        obscureText: !_show,
+        enabled: !_saving,
+        textInputAction: action,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: action == TextInputAction.done ? (_) => _save() : null,
+        decoration: InputDecoration(
+          errorText: error,
+          prefixIcon: const Icon(LucideIcons.lock, size: 18),
+          suffixIcon: IconButton(
+            tooltip: _show ? 'Hide password' : 'Show password',
+            icon: Icon(_show ? LucideIcons.eye_off : LucideIcons.eye, size: 18),
+            onPressed: () => setState(() => _show = !_show),
+          ),
         ),
       ),
     );
   }
 
-  // ── Sign out button ─────────────────────────────────────────────
-
-  Widget _buildSignOutButton() {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _busy ? null : _signOut,
-        borderRadius: AppRadius.lgAll,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.errorTint,
-            borderRadius: AppRadius.lgAll,
-            border: Border.all(color: AppColors.red.withValues(alpha: 0.2)),
+  @override
+  Widget build(BuildContext context) {
+    final mismatch = _confirm.text.isNotEmpty && !_matches;
+    final dirty = _password.text.isNotEmpty || _confirm.text.isNotEmpty;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (!dirty || await confirmDiscard(context)) {
+          if (context.mounted) Navigator.of(context).pop();
+        }
+      },
+      child: UnfocusOnTap(
+        child: Scaffold(
+          appBar: AppBar(
+            titleSpacing: 0,
+            leading: IconButton(
+              tooltip: 'Close',
+              icon: const Icon(LucideIcons.x),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: const Text('Change password'),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          bottomNavigationBar: SaveBar(
+            label: 'Update password',
+            saving: _saving,
+            onPressed: _save,
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Icon(Icons.logout_rounded, size: 16, color: AppColors.red),
-              const SizedBox(width: 8),
-              Text(
-                'SIGN OUT',
-                style: TextStyle(
-                  color: AppColors.red,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  fontFamily: 'Satoshi',
-                ),
+              _field(_password, 'New password'),
+              _field(
+                _confirm,
+                'Confirm password',
+                error: mismatch ? 'Passwords do not match' : null,
+                action: TextInputAction.done,
+              ),
+              _Hint(
+                icon: _longEnough
+                    ? LucideIcons.circle_check
+                    : LucideIcons.circle,
+                text: 'At least 6 characters',
+                color: _longEnough ? AppColors.emerald : AppColors.textFaint,
               ),
             ],
           ),
@@ -696,617 +813,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
-
-  // ── Update checker ──────────────────────────────────────────────
-
-  Widget _buildUpdateChecker() {
-    final state = UpdateState.instance;
-    final checking = state.checking;
-    final downloading = state.downloading;
-    final update = state.update;
-    final error = state.error;
-    final forced = state.forceUpgrade;
-
-    return _CardContainer(
-      child: Column(
-        children: [
-          InkWell(
-            onTap: checking || downloading ? null : _checkForUpdate,
-            borderRadius: AppRadius.lgAll,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: (forced ? AppColors.red : AppColors.accent)
-                          .withValues(alpha: 0.06),
-                      borderRadius: AppRadius.smAll,
-                      border: Border.all(
-                        color: (forced ? AppColors.red : AppColors.accent)
-                            .withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: checking
-                        ? SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.accent,
-                            ),
-                          )
-                        : Icon(
-                            forced
-                                ? Icons.warning_rounded
-                                : Icons.system_update_rounded,
-                            size: 16,
-                            color: forced ? AppColors.red : AppColors.accent,
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          checking
-                              ? 'Checking\u2026'
-                              : update != null
-                              ? (forced
-                                    ? 'Update Required'
-                                    : 'Update Available')
-                              : 'Check for Updates',
-                          style: TextStyle(
-                            color: forced ? AppColors.red : AppColors.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          checking
-                              ? 'Looking for the latest version\u2026'
-                              : update != null
-                              ? 'Version ${update.version} is ready'
-                              : 'Tap to check for a newer version',
-                          style: TextStyle(
-                            color: update != null
-                                ? (forced ? AppColors.red : AppColors.accent)
-                                : AppColors.textFaint,
-                            fontSize: 11,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!checking && !downloading && update == null)
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: AppColors.textFaint,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (update != null && !downloading) ...[
-            _rowDivider(),
-            if (update.notes != null && update.notes!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    update.notes!,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                      fontFamily: 'Satoshi',
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: state.downloadAndInstall,
-                  style: TextButton.styleFrom(
-                    backgroundColor: forced ? AppColors.red : AppColors.accent,
-                    foregroundColor: forced ? Colors.white : AppColors.onAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppRadius.smAll,
-                    ),
-                  ),
-                  child: Text(
-                    forced ? 'UPDATE NOW' : 'DOWNLOAD & INSTALL',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (downloading) ...[
-            _rowDivider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Downloading update\u2026',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 13,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${((state.progress ?? 0) * 100).toInt()}%',
-                        style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: AppRadius.xxsAll,
-                    child: LinearProgressIndicator(
-                      value: (state.progress ?? 0).clamp(0.0, 1.0),
-                      minHeight: 3,
-                      backgroundColor: AppColors.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.accent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (error != null) ...[
-            _rowDivider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Text(
-                error,
-                style: TextStyle(
-                  color: AppColors.red,
-                  fontSize: 12,
-                  fontFamily: 'Satoshi',
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // ── Helper widgets ──────────────────────────────────────────────
-
-  Widget _sectionLabel(String text) => Text(
-    text,
-    style: TextStyle(
-      color: AppColors.textFaint,
-      fontSize: 10,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 1.4,
-      fontFamily: 'Satoshi',
-    ),
-  );
-
-  Widget _infoRow(
-    String label,
-    String value, {
-    Color? valueColor,
-    IconData? icon,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.textFaint.withValues(alpha: 0.06),
-                borderRadius: AppRadius.smAll,
-                border: Border.all(
-                  color: AppColors.textFaint.withValues(alpha: 0.12),
-                ),
-              ),
-              child: Icon(icon, size: 16, color: AppColors.textMuted),
-            ),
-            const SizedBox(width: 14),
-          ],
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 13,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: valueColor ?? AppColors.text,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _rowDivider() => Padding(
-    padding: EdgeInsets.symmetric(horizontal: 16),
-    child: Divider(height: 1, color: AppColors.border),
-  );
-
-  Widget _toggleRow({
-    required IconData icon,
-    required String label,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Semantics(
-      toggled: value,
-      label: '$label: ${value ? "on" : "off"}',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: (value ? AppColors.accent : AppColors.textFaint)
-                    .withValues(alpha: 0.06),
-                borderRadius: AppRadius.smAll,
-                border: Border.all(
-                  color: (value ? AppColors.accent : AppColors.textFaint)
-                      .withValues(alpha: 0.12),
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: 16,
-                color: value ? AppColors.accent : AppColors.textMuted,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: AppColors.textFaint,
-                      fontSize: 11,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: AppColors.onAccent,
-              activeTrackColor: AppColors.accent,
-              inactiveTrackColor: AppColors.border,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _expandableRow({
-    required IconData icon,
-    required String label,
-    required String subtitle,
-    required bool expanded,
-    required VoidCallback onTap,
-    Widget? child,
-  }) {
-    return Column(
-      children: [
-        InkWell(
-          onTap: () {
-            Haptic.tap();
-            onTap();
-          },
-          borderRadius: AppRadius.lgAll,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.textFaint.withValues(alpha: 0.06),
-                    borderRadius: AppRadius.smAll,
-                    border: Border.all(
-                      color: AppColors.textFaint.withValues(alpha: 0.12),
-                    ),
-                  ),
-                  child: Icon(icon, size: 16, color: AppColors.textMuted),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: AppColors.textFaint,
-                          fontSize: 11,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: AppColors.textFaint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOut,
-          alignment: Alignment.topCenter,
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfileForm() {
-    final emailChanged = _email.text.trim() != _originalEmail;
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _inputLabel('FULL NAME'),
-          TextField(
-            controller: _name,
-            enabled: !_busy,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: _input(),
-          ),
-          const SizedBox(height: 14),
-          _inputLabel('EMAIL'),
-          TextField(
-            controller: _email,
-            enabled: !_busy,
-            keyboardType: TextInputType.emailAddress,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: _input(),
-          ),
-          if (emailChanged) ...[
-            const SizedBox(height: 8),
-            Text(
-              'A confirmation link will be sent to the new email address.',
-              style: TextStyle(
-                color: AppColors.amber,
-                fontSize: 11,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          AccentButton(
-            height: 40,
-            onPressed: _busy ? null : _saveProfile,
-            child: const Text('SAVE PROFILE'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPasswordForm() {
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _inputLabel('NEW PASSWORD'),
-          TextField(
-            controller: _password,
-            enabled: !_busy,
-            obscureText: !_showPassword,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: _input(
-              suffix: TextButton(
-                onPressed: () => setState(() => _showPassword = !_showPassword),
-                child: Text(
-                  _showPassword ? 'Hide' : 'Show',
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 11,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          _inputLabel('CONFIRM PASSWORD'),
-          TextField(
-            controller: _confirmPassword,
-            enabled: !_busy,
-            obscureText: !_showPassword,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: _input(),
-          ),
-          if (_password.text.isNotEmpty &&
-              _confirmPassword.text.isNotEmpty &&
-              _password.text != _confirmPassword.text) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Passwords do not match',
-              style: TextStyle(
-                color: AppColors.red,
-                fontSize: 11,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          AccentButton(
-            height: 40,
-            onPressed: _busy ? null : _changePassword,
-            child: const Text('UPDATE PASSWORD'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _inputLabel(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      text,
-      style: TextStyle(
-        color: AppColors.textFaint,
-        fontSize: 10,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
-        fontFamily: 'Satoshi',
-      ),
-    ),
-  );
-
-  InputDecoration _input({Widget? suffix}) => InputDecoration(
-    isDense: true,
-    suffixIcon: suffix,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    border: OutlineInputBorder(
-      borderRadius: AppRadius.smAll,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: AppRadius.smAll,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: AppRadius.smAll,
-      borderSide: BorderSide(color: AppColors.accent.withValues(alpha: 0.3)),
-    ),
-    disabledBorder: OutlineInputBorder(
-      borderRadius: AppRadius.smAll,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-  );
 }
 
-/// Reusable rounded card container for grouped sections.
-class _CardContainer extends StatelessWidget {
-  const _CardContainer({required this.child});
+class _Hint extends StatelessWidget {
+  const _Hint({required this.icon, required this.text, required this.color});
 
-  final Widget child;
+  final IconData icon;
+  final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.border),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+          ),
+        ],
       ),
-      child: child,
     );
   }
 }
@@ -1318,7 +853,7 @@ class _SignedOut extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Center(
+      body: const Center(
         child: SizedBox(
           width: 22,
           height: 22,
@@ -1350,11 +885,9 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
     Haptic.tap();
     setState(() {
       if (!_stepConfirm) {
-        _first += d;
-        if (_first.length > 4) _first = _first.substring(0, 4);
+        if (_first.length < 4) _first += d;
       } else {
-        _second += d;
-        if (_second.length > 4) _second = _second.substring(0, 4);
+        if (_second.length < 4) _second += d;
       }
     });
     if (_stepConfirm && _second.length == 4) {
@@ -1370,7 +903,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
           _second = '';
         });
         if (mounted) Haptic.medium();
-        Future.delayed(const Duration(milliseconds: 400), () {
+        Future.delayed(const Duration(milliseconds: 700), () {
           if (mounted) setState(() => _error = false);
         });
       }
@@ -1385,10 +918,12 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
     setState(() {
       if (!_stepConfirm) {
         if (_first.isNotEmpty) _first = _first.substring(0, _first.length - 1);
+      } else if (_second.isNotEmpty) {
+        _second = _second.substring(0, _second.length - 1);
       } else {
-        if (_second.isNotEmpty) {
-          _second = _second.substring(0, _second.length - 1);
-        }
+        // Back past the first confirm digit returns to step 1.
+        _stepConfirm = false;
+        _first = '';
       }
     });
   }
@@ -1397,88 +932,47 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        10,
+        20,
+        16 + MediaQuery.of(context).padding.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SheetGrabber(),
           Text(
-            'Meteoric Admin',
-            style: TextStyle(
-              color: AppColors.textFaint,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.8,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _stepConfirm ? 'Confirm your PIN' : 'Set 4-digit PIN',
+            _stepConfirm ? 'Confirm your PIN' : 'Set a 4-digit PIN',
             style: TextStyle(
               color: AppColors.text,
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.w600,
+              fontFamily: 'Clash Display',
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _error
+                ? 'PINs do not match. Try again.'
+                : 'Step ${_stepConfirm ? 2 : 1} of 2',
+            style: TextStyle(
+              color: _error ? AppColors.red : AppColors.textMuted,
+              fontSize: 13,
+              fontWeight: _error ? FontWeight.w600 : FontWeight.w400,
               fontFamily: 'Satoshi',
             ),
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              4,
-              (i) => AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: 14,
-                height: 14,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i < _current.length
-                      ? AppColors.accent
-                      : Colors.transparent,
-                  border: Border.all(
-                    color: i < _current.length
-                        ? AppColors.accent
-                        : AppColors.borderSoft,
-                    width: 1.4,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_error)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                'PINs do not match — try again',
-                style: TextStyle(
-                  color: AppColors.red,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            )
-          else
-            const SizedBox(height: 24),
+          PinDots(filled: _current.length, error: _error),
+          const SizedBox(height: 24),
           if (_busy)
             Padding(
-              padding: EdgeInsets.all(12),
+              padding: const EdgeInsets.all(40),
               child: SizedBox(
-                width: 20,
-                height: 20,
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: AppColors.accent,
@@ -1486,76 +980,15 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
               ),
             )
           else
-            _keypad(),
-          const SizedBox(height: 12),
+            PinKeypad(onDigit: _onDigit, onBack: _backspace),
         ],
       ),
     );
   }
+}
 
-  Widget _keypad() {
-    const rows = [
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['', '0', 'back'],
-    ];
-    return Column(
-      children: [
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [for (final label in row) _key(label)],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _key(String label) {
-    return SizedBox(
-      width: 76,
-      height: 56,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            if (label == 'back') {
-              _backspace();
-            } else if (label.isNotEmpty) {
-              _onDigit(label);
-            }
-          },
-          borderRadius: AppRadius.mdAll,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: BoxDecoration(
-              color: AppColors.cardRaised.withValues(alpha: 0.6),
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Center(
-              child: label == 'back'
-                  ? Icon(
-                      Icons.backspace_outlined,
-                      size: 22,
-                      color: AppColors.textMuted,
-                    )
-                  : Text(
-                      label,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+/// "0.23.1+33" -> "0.23.1 (33)".
+String _prettyVersion(String v) {
+  final i = v.indexOf('+');
+  return i < 0 ? v : '${v.substring(0, i)} (${v.substring(i + 1)})';
 }

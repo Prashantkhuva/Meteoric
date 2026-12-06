@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/rich_text_editor_screen.dart';
 import '../../shared/widgets/skeleton.dart';
 
@@ -158,37 +161,53 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
   void _addPricingRow() {
-    setState(() => _pricing.add({'description': '', 'quantity': 1, 'rate': 0}));
+    setState(() {
+      _pricing.add({'description': '', 'quantity': 1, 'rate': 0});
+      _dirty = true;
+    });
   }
 
   void _removePricingRow(int i) {
-    setState(() => _pricing.removeAt(i));
+    setState(() {
+      _pricing.removeAt(i);
+      _dirty = true;
+    });
+  }
+
+  Map<String, dynamic>? get _selectedLead {
+    for (final l in _leads) {
+      if ('${l['id']}' == _leadId) return l;
+    }
+    return null;
+  }
+
+  Future<void> _pickLead() async {
+    final picked = await showPickerSheet(
+      context,
+      hint: 'Search leads',
+      selectedId: _leadId,
+      noneLabel: 'No lead linked',
+      noneIcon: LucideIcons.user_x,
+      options: [
+        for (final l in _leads)
+          PickerOption(
+            id: '${l['id']}',
+            title: '${l['name'] ?? '—'}',
+            subtitle: '${l['company'] ?? l['email'] ?? ''}',
+            leading: Avatar('${l['name'] ?? '?'}'),
+          ),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _leadId = picked.isEmpty ? null : picked;
+      _dirty = true;
+    });
   }
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    return discard == true;
+    return confirmDiscard(context);
   }
 
   @override
@@ -203,86 +222,78 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
       child: UnfocusOnTap(
         child: AppScaffold(
           title: _isEdit ? 'Edit proposal' : 'New proposal',
+          bottomBar: SaveBar(
+            label: _isEdit ? 'Save changes' : 'Create proposal',
+            saving: _saving,
+            onPressed: _save,
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                TextFormField(
+                LabeledField(label: 'Lead', child: _leadField()),
+                LabeledTextField(
                   controller: _title,
-                  textInputAction: TextInputAction.next,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Title is required'
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Title'),
+                  label: 'Title',
+                  hint: 'e.g. Website redesign',
+                  required: true,
                 ),
-                const SizedBox(height: 12),
-                _leadField(),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: GhostButton(
-                        onPressed: _generating ? null : _generate,
-                        child: _generating
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('AI GENERATE'),
-                      ),
-                    ),
-                  ],
+                _labelRow(
+                  'Pricing',
+                  TextButton.icon(
+                    onPressed: _addPricingRow,
+                    icon: const Icon(LucideIcons.plus, size: 15),
+                    label: const Text('Add line'),
+                  ),
                 ),
-                const SizedBox(height: 20),
-                _contentSection(),
-                const SizedBox(height: 20),
                 _pricingSection(),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: _currency,
-                  decoration: const InputDecoration(labelText: 'Currency'),
-                  items: const [
-                    DropdownMenuItem(value: 'USD', child: Text('USD')),
-                    DropdownMenuItem(value: 'EUR', child: Text('EUR')),
-                    DropdownMenuItem(value: 'GBP', child: Text('GBP')),
-                    DropdownMenuItem(value: 'INR', child: Text('INR')),
-                    DropdownMenuItem(value: 'AED', child: Text('AED')),
-                  ],
-                  onChanged: (v) => setState(() => _currency = v ?? 'USD'),
+                const SizedBox(height: 14),
+                LabeledField(
+                  label: 'Currency',
+                  child: ChoiceChips(
+                    options: const [
+                      MapEntry('INR', 'INR ₹'),
+                      MapEntry('USD', 'USD \$'),
+                      MapEntry('EUR', 'EUR €'),
+                      MapEntry('GBP', 'GBP £'),
+                      MapEntry('AED', 'AED'),
+                    ],
+                    value: _currency,
+                    onChanged: (v) => setState(() {
+                      _currency = v;
+                      _dirty = true;
+                    }),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                _labelRow(
+                  'Proposal content',
+                  TextButton.icon(
+                    onPressed: _generating ? null : _generate,
+                    icon: _generating
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.sparkles, size: 15),
+                    label: Text(_generating ? 'Generating…' : 'AI generate'),
+                  ),
+                ),
+                _contentSection(),
+                const SizedBox(height: 14),
+                LabeledTextField(
                   controller: _timeline,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Timeline'),
+                  label: 'Timeline',
+                  hint: 'e.g. 5 weeks',
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _terms,
+                  label: 'Terms',
+                  hint: 'e.g. 50% upfront, rest on launch',
                   maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Terms'),
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(height: 24),
-                AccentButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccent,
-                          ),
-                        )
-                      : Text(_isEdit ? 'SAVE CHANGES' : 'CREATE PROPOSAL'),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -290,6 +301,27 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
       ),
     );
   }
+
+  /// Field label with an action link on the right (mockup "+ Add line").
+  Widget _labelRow(String label, Widget action) => Padding(
+    padding: const EdgeInsets.only(left: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ),
+        action,
+      ],
+    ),
+  );
 
   Widget _leadField() {
     if (_leadsError != null) {
@@ -325,62 +357,78 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
       );
     }
 
-    final validValues = <String?>{'', ..._leads.map((l) => '${l['id']}')};
-    final safeLeadId = validValues.contains(_leadId) ? _leadId : null;
-
-    return DropdownButtonFormField<String>(
-      initialValue: safeLeadId,
-      decoration: const InputDecoration(labelText: 'Lead'),
-      items: [
-        const DropdownMenuItem(value: '', child: Text('No lead linked')),
-        for (final lead in _leads)
-          DropdownMenuItem(
-            value: '${lead['id']}',
-            child: Text(
-              '${lead['name']}${lead['company'] != null ? ' (${lead['company']})' : ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+    final lead = _selectedLead;
+    final name = '${lead?['name'] ?? ''}'.trim();
+    return ListGroup(
+      children: [
+        ListRow(
+          leading: lead == null
+              ? const IconTile(LucideIcons.user_plus)
+              : Avatar(name.isEmpty ? '?' : name),
+          title: lead == null ? 'Choose a lead' : name,
+          subtitle: lead == null
+              ? 'Optional · needed for AI generate'
+              : '${lead['company'] ?? lead['email'] ?? ''}',
+          chevron: true,
+          onTap: _pickLead,
+        ),
       ],
-      onChanged: (v) => setState(() => _leadId = v == '' ? null : v),
     );
   }
 
   Widget _contentSection() {
     final hasContent = _content != null;
-    return SectionCard(
-      title: 'Proposal content',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasContent)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                _contentPreview(),
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                  fontFamily: 'Satoshi',
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          AccentButton(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            onPressed: _openEditor,
-            child: Text(hasContent ? 'EDIT CONTENT' : 'ADD CONTENT'),
+    return Material(
+      color: AppColors.card,
+      borderRadius: AppRadius.inputAll,
+      child: InkWell(
+        borderRadius: AppRadius.inputAll,
+        onTap: _openEditor,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 96),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.inputAll,
+            border: Border.all(color: AppColors.border),
           ),
-        ],
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  hasContent
+                      ? _contentPreview()
+                      : 'Tap to write, or use AI generate',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: hasContent ? AppColors.text : AppColors.textFaint,
+                    fontSize: 14,
+                    height: 1.45,
+                    fontFamily: 'Satoshi',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                LucideIcons.maximize_2,
+                size: 17,
+                color: AppColors.textMuted,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   String _contentPreview() {
-    if (_content is String) return _content as String;
+    if (_content is String) {
+      return (_content as String)
+          .replaceAll(RegExp(r'<[^>]*>'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+    }
     if (_content is Map && (_content as Map)['content'] is List) {
       final parts = <String>[];
       for (final node in ((_content as Map)['content'] as List).cast<Map>()) {
@@ -401,107 +449,21 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
         builder: (_) => RichTextEditorScreen(
           initialContent: _content,
           title: 'Proposal content',
-          onSave: (content) => setState(() => _content = content),
+          onSave: (content) => setState(() {
+            _content = content;
+            _dirty = true;
+          }),
         ),
       ),
     );
   }
 
-  Widget _pricingSection() {
-    return SectionCard(
-      title: 'Pricing',
-      child: Column(
-        children: [
-          if (_pricing.isEmpty)
-            Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Text(
-                'No line items yet.',
-                style: TextStyle(
-                  color: AppColors.textFaint,
-                  fontSize: 12,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-          for (var i = 0; i < _pricing.length; i++)
-            Padding(
-              key: ValueKey('pricing_$i'),
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _pricingRow(i),
-            ),
-          GhostButton(
-            height: 40,
-            onPressed: _addPricingRow,
-            child: const Text('ADD LINE ITEM'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pricingRow(int i) {
-    final item = _pricing[i];
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        color: AppColors.card,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: item['description']?.toString() ?? '',
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['description'] = v,
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.close, size: 16, color: AppColors.textFaint),
-                onPressed: () => _removePricingRow(i),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: '${item['quantity'] ?? 1}',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Qty',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['quantity'] = num.tryParse(v) ?? 1,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  initialValue: '${item['rate'] ?? 0}',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Rate',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['rate'] = num.tryParse(v) ?? 0,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _pricingSection() => LineItemsCard(
+    items: _pricing,
+    currency: _currency,
+    keyPrefix: 'pricing',
+    emptyText: 'No line items yet. Add one to price this proposal.',
+    onChanged: () => setState(() => _dirty = true),
+    onRemove: _removePricingRow,
+  );
 }

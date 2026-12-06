@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 
 class InvoiceFormScreen extends StatefulWidget {
@@ -28,8 +33,11 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   String? _clientId;
   String? _proposalId;
   String? _bankAccountId;
-  String _currency = 'USD';
-  String _tax = '0';
+  String? _projectId;
+  String _currency = 'INR';
+  late final _taxCtrl = TextEditingController(
+    text: _fmtNum(widget.invoice?['tax']),
+  );
   String? _dueDate;
   List<Map<String, dynamic>> _items = [];
   bool _saving = false;
@@ -40,6 +48,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   String? _clientsError;
 
   List<Map<String, dynamic>> _proposals = [];
+  List<Map<String, dynamic>> _projects = [];
 
   List<Map<String, dynamic>> _banks = [];
 
@@ -51,23 +60,24 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     _clientId = widget.invoice?['client_id']?.toString();
     _proposalId = widget.invoice?['proposal_id']?.toString();
     _bankAccountId = widget.invoice?['bank_account_id']?.toString();
-    _currency = widget.invoice?['currency']?.toString() ?? 'USD';
-    _tax = '${widget.invoice?['tax'] ?? 0}';
+    _projectId = widget.invoice?['project_id']?.toString();
+    _currency = widget.invoice?['currency']?.toString() ?? 'INR';
     _dueDate = widget.invoice?['due_date']?.toString();
     final items = widget.invoice?['items'];
     _items = List.of(parseJsonList(items));
     _loadRefs();
     for (final c in [_notes, _terms]) {
-      c.addListener(() {
-        if (!_dirty) setState(() => _dirty = true);
-      });
+      c.addListener(_markDirty);
     }
+    // Tax feeds the live total, so rebuild on every change.
+    _taxCtrl.addListener(() => setState(() => _dirty = true));
   }
 
   @override
   void dispose() {
     _notes.dispose();
     _terms.dispose();
+    _taxCtrl.dispose();
     super.dispose();
   }
 
@@ -82,6 +92,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         'page': 1,
         'pageSize': 100,
       });
+      final projects = await ApiClient.instance.projectsList({
+        'page': 1,
+        'pageSize': 100,
+      });
       if (mounted) {
         setState(() {
           _clients = ((clients['data'] as List?) ?? const [])
@@ -91,6 +105,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               .map((e) => (e as Map).cast<String, dynamic>())
               .toList();
           _proposals = ((proposals['data'] as List?) ?? const [])
+              .map((e) => (e as Map).cast<String, dynamic>())
+              .toList();
+          _projects = ((projects['data'] as List?) ?? const [])
               .map((e) => (e as Map).cast<String, dynamic>())
               .toList();
           _clientsLoaded = true;
@@ -117,8 +134,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       'bank_account_id': _bankAccountId != null
           ? int.tryParse(_bankAccountId!)
           : null,
+      'project_id': _projectId != null ? int.tryParse(_projectId!) : null,
       'items': _items,
-      'tax': num.tryParse(_tax) ?? 0,
+      'tax': _taxValue,
       'currency': _currency,
       'notes': _notes.text.trim(),
       'terms': _terms.text.trim(),
@@ -141,6 +159,22 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     }
   }
 
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
+
+  static String _fmtNum(Object? v) {
+    final n = v is num ? v : num.tryParse('${v ?? ''}');
+    if (n == null || n == 0) return '';
+    return n == n.roundToDouble() ? '${n.toInt()}' : '$n';
+  }
+
+  num get _taxValue => num.tryParse(_taxCtrl.text.trim()) ?? 0;
+
+  double get _subtotal => lineItemsTotal(_items);
+
+  double get _total => _subtotal + _taxValue.toDouble();
+
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
@@ -151,44 +185,76 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       initialDate: _dueDate != null ? DateTime.tryParse(_dueDate!) ?? now : now,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now.add(const Duration(days: 3650)),
+      helpText: 'Due date',
     );
     if (picked != null && mounted) {
-      setState(() => _dueDate = picked.toIso8601String().split('T').first);
+      setState(() {
+        _dueDate = picked.toIso8601String().split('T').first;
+        _dirty = true;
+      });
     }
   }
 
   void _addItem() {
-    setState(() => _items.add({'description': '', 'quantity': 1, 'rate': 0}));
+    setState(() {
+      _items.add({'description': '', 'quantity': 1, 'rate': 0});
+      _dirty = true;
+    });
   }
 
   void _removeItem(int i) {
-    setState(() => _items.removeAt(i));
+    setState(() {
+      _items.removeAt(i);
+      _dirty = true;
+    });
+  }
+
+  Map<String, dynamic>? _find(List<Map<String, dynamic>> rows, String? id) {
+    if (id == null) return null;
+    for (final r in rows) {
+      if ('${r['id']}' == id) return r;
+    }
+    return null;
+  }
+
+  /// Opens a searchable picker; '' clears the link.
+  Future<void> _pick({
+    required String hint,
+    required List<PickerOption> options,
+    required String? selected,
+    required String noneLabel,
+    required void Function(String?) apply,
+  }) async {
+    final picked = await showPickerSheet(
+      context,
+      hint: hint,
+      options: options,
+      selectedId: selected,
+      noneLabel: noneLabel,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      apply(picked.isEmpty ? null : picked);
+      _dirty = true;
+    });
+  }
+
+  static String _bankName(Map<String, dynamic> b) =>
+      '${b['label'] ?? b['bank_name'] ?? 'Account #${b['id']}'}';
+
+  static String? _bankSub(Map<String, dynamic> b) {
+    final n = '${b['account_number'] ?? ''}';
+    final tail = n.length > 4 ? '•••• ${n.substring(n.length - 4)}' : n;
+    final parts = [
+      if (tail.isNotEmpty) tail,
+      if (b['is_default'] == true) 'Default',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   Future<bool> _onWillPop() async {
     if (!_dirty) return true;
-    final discard = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardRaised,
-        title: const Text('Discard changes?'),
-        content: const Text('You have unsaved changes that will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Discard',
-              style: TextStyle(color: AppColors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-    return discard == true;
+    return confirmDiscard(context);
   }
 
   @override
@@ -203,148 +269,80 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       child: UnfocusOnTap(
         child: AppScaffold(
           title: _isEdit ? 'Edit invoice' : 'New invoice',
+          bottomBar: _totalBar(),
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
+                const FormSection('Bill', first: true),
                 _refsField(),
-                const SizedBox(height: 16),
-                SectionCard(
-                  title: 'Line items',
-                  child: Column(
-                    children: [
-                      if (_items.isEmpty)
-                        Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            'No line items yet.',
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 12,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ),
-                      for (var i = 0; i < _items.length; i++)
-                        Padding(
-                          key: ValueKey('item_$i'),
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _itemRow(i),
-                        ),
-                      GhostButton(
-                        height: 40,
-                        onPressed: _addItem,
-                        child: const Text('ADD LINE ITEM'),
-                      ),
+                const SizedBox(height: 18),
+                _labelRow(
+                  'Line items',
+                  TextButton.icon(
+                    onPressed: _addItem,
+                    icon: const Icon(LucideIcons.plus, size: 15),
+                    label: const Text('Add item'),
+                  ),
+                ),
+                LineItemsCard(
+                  items: _items,
+                  currency: _currency,
+                  keyPrefix: 'item',
+                  emptyText: 'No line items yet. Add what you are billing for.',
+                  onChanged: () => setState(() => _dirty = true),
+                  onRemove: _removeItem,
+                  extra: [
+                    if (_taxValue != 0) ...[
+                      ('Subtotal', _subtotal),
+                      ('Tax', _taxValue.toDouble()),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: _tax,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(labelText: 'Tax'),
-                        onChanged: (v) => _tax = v,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _currency,
-                        decoration: const InputDecoration(
-                          labelText: 'Currency',
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'USD', child: Text('USD')),
-                          DropdownMenuItem(value: 'EUR', child: Text('EUR')),
-                          DropdownMenuItem(value: 'GBP', child: Text('GBP')),
-                          DropdownMenuItem(value: 'INR', child: Text('INR')),
-                          DropdownMenuItem(value: 'AED', child: Text('AED')),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _currency = v ?? 'USD'),
-                      ),
-                    ),
                   ],
+                  total: _total,
                 ),
-                const SizedBox(height: 12),
-                GestureDetector(
-                  onTap: _pickDueDate,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.border),
-                      color: AppColors.card,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 15,
-                          color: AppColors.textFaint,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          _dueDate == null ? 'Set due date' : 'Due: $_dueDate',
-                          style: TextStyle(
-                            color: _dueDate == null
-                                ? AppColors.textFaint
-                                : AppColors.text,
-                            fontSize: 13,
-                            fontFamily: 'Satoshi',
-                          ),
-                        ),
-                        const Spacer(),
-                        if (_dueDate != null)
-                          GestureDetector(
-                            onTap: () => setState(() => _dueDate = null),
-                            child: Icon(
-                              Icons.close,
-                              size: 15,
-                              color: AppColors.textFaint,
-                            ),
-                          ),
-                      ],
-                    ),
+                const SizedBox(height: 16),
+                LabeledField(
+                  label: 'Currency',
+                  child: SegmentedPicker(
+                    options: const [
+                      MapEntry('INR', '₹ INR'),
+                      MapEntry('USD', '\$ USD'),
+                      MapEntry('EUR', '€ EUR'),
+                      MapEntry('GBP', '£ GBP'),
+                      MapEntry('AED', 'AED'),
+                    ],
+                    value: _currency,
+                    onChanged: (v) => setState(() {
+                      _currency = v;
+                      _dirty = true;
+                    }),
                   ),
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                _dueField(),
+                LabeledTextField(
+                  controller: _taxCtrl,
+                  label: 'Tax amount',
+                  hint: '0',
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                ),
+                const FormSection('Notes'),
+                LabeledTextField(
                   controller: _notes,
+                  label: 'Notes',
+                  hint: 'Shown on the invoice',
                   maxLines: 3,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
+                LabeledTextField(
                   controller: _terms,
+                  label: 'Terms',
+                  hint: 'e.g. Pay within 15 days',
                   maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Terms'),
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(height: 24),
-                AccentButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.onAccent,
-                          ),
-                        )
-                      : Text(_isEdit ? 'SAVE CHANGES' : 'CREATE INVOICE'),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -353,16 +351,125 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     );
   }
 
+  /// Sticky bar: live total on the left, save on the right.
+  Widget _totalBar() {
+    return ActionBar(
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _taxValue != 0 ? 'Total incl. tax' : 'Total',
+              style: TextStyle(
+                color: AppColors.textFaint,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                Fmt.money(_total, currency: _currency),
+                style: AppText.display(
+                  TextStyle(
+                    color: AppColors.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  tabular: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+        AccentButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.onAccent,
+                  ),
+                )
+              : Text(_isEdit ? 'Save changes' : 'Create invoice'),
+        ),
+      ],
+    );
+  }
+
+  Widget _dueField() {
+    final due = _dueDate == null ? null : DateTime.tryParse(_dueDate!);
+    return LabeledField(
+      label: 'Due date',
+      child: InkWell(
+        onTap: _pickDueDate,
+        borderRadius: AppRadius.inputAll,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            prefixIcon: Icon(LucideIcons.calendar, size: 17),
+            suffixIcon: _dueDate == null
+                ? null
+                : IconButton(
+                    tooltip: 'Clear due date',
+                    icon: Icon(LucideIcons.x, size: 16),
+                    onPressed: () => setState(() {
+                      _dueDate = null;
+                      _dirty = true;
+                    }),
+                  ),
+          ),
+          child: Text(
+            due == null
+                ? (_dueDate ?? 'Not set')
+                : DateFormat('EEE, d MMM yyyy').format(due),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _dueDate == null ? AppColors.textFaint : AppColors.text,
+              fontSize: 14,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _labelRow(String label, Widget action) => Padding(
+    padding: const EdgeInsets.only(left: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ),
+        action,
+      ],
+    ),
+  );
+
   Widget _refsField() {
     if (_clientsError != null) {
       return Row(
         children: [
           Expanded(
             child: Text(
-              'Could not load references: $_clientsError',
+              'Could not load clients and accounts: $_clientsError',
               style: TextStyle(
                 color: AppColors.red,
-                fontSize: 11,
+                fontSize: 12,
                 fontFamily: 'Satoshi',
               ),
             ),
@@ -372,163 +479,130 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       );
     }
     if (!_clientsLoaded) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: SkeletonLoader(
-          child: Container(
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.inputFillDark,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
-            ),
+      return SkeletonLoader(
+        child: Container(
+          height: 180,
+          decoration: BoxDecoration(
+            color: AppColors.inputFillDark,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: AppColors.border),
           ),
         ),
       );
     }
 
-    final validClientValues = <String?>{
-      '',
-      ..._clients.map((c) => '${c['id']}'),
-    };
-    final validProposalValues = <String?>{
-      '',
-      ..._proposals.map((p) => '${p['id']}'),
-    };
-    final validBankValues = <String?>{'', ..._banks.map((b) => '${b['id']}')};
+    final client = _find(_clients, _clientId);
+    final proposal = _find(_proposals, _proposalId);
+    final bank = _find(_banks, _bankAccountId);
+    final project = _find(_projects, _projectId);
+    // Only this client's projects; changing client clears a stale pick.
+    final clientProjects = [
+      for (final p in _projects)
+        if (_clientId == null || '${p['client_id']}' == _clientId) p,
+    ];
+    final chevron = Icon(
+      LucideIcons.chevron_right,
+      size: 17,
+      color: AppColors.textFaint,
+    );
 
-    return Column(
+    return ListGroup(
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: validClientValues.contains(_clientId)
-              ? _clientId
-              : null,
-          decoration: const InputDecoration(labelText: 'Client'),
-          items: [
-            const DropdownMenuItem(value: '', child: Text('No client linked')),
-            for (final client in _clients)
-              DropdownMenuItem(
-                value: '${client['id']}',
-                child: Text(
-                  '${client['name']}${client['company'] != null ? ' (${client['company']})' : ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        ListRow(
+          leading: client == null
+              ? IconTile(LucideIcons.building)
+              : Avatar('${client['name'] ?? '?'}'),
+          title: client == null ? 'Choose a client' : '${client['name']}',
+          subtitle: client == null
+              ? 'Who this invoice is for'
+              : '${client['company'] ?? client['email'] ?? 'Client'}',
+          trailing: chevron,
+          onTap: () => _pick(
+            hint: 'Search clients',
+            selected: _clientId,
+            noneLabel: 'No client linked',
+            apply: (v) => _clientId = v,
+            options: [
+              for (final c in _clients)
+                PickerOption(
+                  id: '${c['id']}',
+                  title: '${c['name'] ?? '—'}',
+                  subtitle: '${c['company'] ?? c['email'] ?? ''}',
+                  leading: Avatar('${c['name'] ?? '?'}'),
                 ),
-              ),
-          ],
-          onChanged: (v) => setState(() => _clientId = v == '' ? null : v),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: validProposalValues.contains(_proposalId)
-              ? _proposalId
-              : null,
-          decoration: const InputDecoration(labelText: 'Proposal (optional)'),
-          items: [
-            const DropdownMenuItem(
-              value: '',
-              child: Text('No proposal linked'),
-            ),
-            for (final p in _proposals)
-              DropdownMenuItem(
-                value: '${p['id']}',
-                child: Text(
-                  p['title'] ?? 'Proposal #${p['id']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-          onChanged: (v) => setState(() => _proposalId = v == '' ? null : v),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: validBankValues.contains(_bankAccountId)
-              ? _bankAccountId
-              : null,
-          decoration: const InputDecoration(
-            labelText: 'Bank account (optional)',
+            ],
           ),
-          items: [
-            const DropdownMenuItem(value: '', child: Text('No bank account')),
-            for (final b in _banks)
-              DropdownMenuItem(
-                value: '${b['id']}',
-                child: Text(
-                  b['label'] ?? 'Account #${b['id']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        ),
+        ListRow(
+          leading: IconTile(LucideIcons.file_text),
+          title: proposal == null
+              ? 'Link a proposal'
+              : '${proposal['title'] ?? 'Proposal #${proposal['id']}'}',
+          subtitle: proposal == null ? 'Optional' : 'Proposal',
+          trailing: chevron,
+          onTap: () => _pick(
+            hint: 'Search proposals',
+            selected: _proposalId,
+            noneLabel: 'No proposal linked',
+            apply: (v) => _proposalId = v,
+            options: [
+              for (final p in _proposals)
+                PickerOption(
+                  id: '${p['id']}',
+                  title: '${p['title'] ?? 'Proposal #${p['id']}'}',
+                  subtitle: '${p['status'] ?? ''}',
+                  leading: IconTile(LucideIcons.file_text),
                 ),
-              ),
-          ],
-          onChanged: (v) => setState(() => _bankAccountId = v == '' ? null : v),
+            ],
+          ),
+        ),
+        ListRow(
+          leading: IconTile(LucideIcons.folder_kanban),
+          title: project == null
+              ? 'Link a project'
+              : '${project['name'] ?? 'Project #${project['id']}'}',
+          subtitle: project == null
+              ? 'Payments here complete the project'
+              : 'Project · ${project['status'] ?? ''}',
+          trailing: chevron,
+          onTap: () => _pick(
+            hint: 'Search projects',
+            selected: _projectId,
+            noneLabel: 'No project linked',
+            apply: (v) => _projectId = v,
+            options: [
+              for (final p in clientProjects)
+                PickerOption(
+                  id: '${p['id']}',
+                  title: '${p['name'] ?? 'Project #${p['id']}'}',
+                  subtitle: '${p['status'] ?? ''}',
+                  leading: IconTile(LucideIcons.folder_kanban),
+                ),
+            ],
+          ),
+        ),
+        ListRow(
+          leading: IconTile(LucideIcons.landmark),
+          title: bank == null ? 'Pay into' : _bankName(bank),
+          subtitle: bank == null ? 'Choose a bank account' : _bankSub(bank),
+          trailing: chevron,
+          onTap: () => _pick(
+            hint: 'Search accounts',
+            selected: _bankAccountId,
+            noneLabel: 'No bank account',
+            apply: (v) => _bankAccountId = v,
+            options: [
+              for (final b in _banks)
+                PickerOption(
+                  id: '${b['id']}',
+                  title: _bankName(b),
+                  subtitle: _bankSub(b),
+                  leading: IconTile(LucideIcons.landmark),
+                ),
+            ],
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _itemRow(int i) {
-    final item = _items[i];
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        color: AppColors.card,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: item['description']?.toString() ?? '',
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['description'] = v,
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.close, size: 16, color: AppColors.textFaint),
-                onPressed: () => _removeItem(i),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: '${item['quantity'] ?? 1}',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Qty',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['quantity'] = num.tryParse(v) ?? 1,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  initialValue: '${item['rate'] ?? 0}',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Rate',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => item['rate'] = num.tryParse(v) ?? 0,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

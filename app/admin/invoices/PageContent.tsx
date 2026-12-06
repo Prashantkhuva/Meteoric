@@ -4,8 +4,9 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   createInvoice, updateInvoice, deleteInvoice, sendInvoice,
-  markInvoiceAsPaid, markInvoiceAsOverdue, cancelInvoice, updateInvoiceStatus, getClients, getInvoicesPaginated, ensureShareToken,
+  markInvoiceAsPaid, recordInvoicePayment, markInvoiceAsOverdue, cancelInvoice, updateInvoiceStatus, getClients, getInvoicesPaginated, ensureShareToken,
   checkOverdueInvoices, getProposalPricing, sendPaymentConfirmationAction, getBankAccounts, getInvoiceById,
+  getProjectsPaginated,
 } from "../actions";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
@@ -45,6 +46,7 @@ const PAGE_SIZE = 15;
 const statusList = [
   { value: "draft", label: "Draft" },
   { value: "sent", label: "Sent" },
+  { value: "partial", label: "Partly paid" },
   { value: "paid", label: "Paid" },
   { value: "overdue", label: "Overdue" },
   { value: "cancelled", label: "Cancelled" },
@@ -54,6 +56,7 @@ function statusColor(status: string | null | undefined) {
   const map: Record<string, string> = {
     draft: "text-white/30 bg-white/[0.04] border-white/[0.06]",
     sent: "text-blue-300/80 bg-blue-500/[0.06] border-blue-400/15",
+    partial: "text-amber-300/80 bg-amber-500/[0.06] border-amber-400/15",
     paid: "text-emerald-300/80 bg-emerald-500/[0.06] border-emerald-400/15",
     overdue: "text-red-300/80 bg-red-500/[0.06] border-red-400/15",
     cancelled: "text-white/25 bg-white/[0.02] border-white/[0.04]",
@@ -107,6 +110,13 @@ interface ClientRow {
   email?: string | null;
   company?: string | null;
   phone?: string | null;
+}
+
+interface ProjectOption {
+  id: number;
+  name: string;
+  client_id: number | null;
+  status: string;
 }
 
 interface BankAccountRow {
@@ -167,6 +177,7 @@ export default function InvoicesPage() {
   const [exporting, setExporting] = useState(false);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccountRow[]>([]);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
   const addToast = useToast();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const fetchIdRef = useRef(0);
@@ -189,11 +200,12 @@ export default function InvoicesPage() {
     const fetchId = ++fetchIdRef.current;
     setLoading(true);
 
-    const [result, clientsRes, bankRes] = (await Promise.all([
+    const [result, clientsRes, bankRes, projectsRes] = (await Promise.all([
       getInvoicesPaginated({ page, pageSize: PAGE_SIZE, search, status: statusFilter, col, dir, sort }),
       getClients().catch(() => []),
       getBankAccounts().then((r) => (r as { data?: BankAccountRow[] }).data || []).catch(() => []),
-    ])) as unknown as [{ error?: string; data: InvoiceRow[]; total: number }, ClientRow[], BankAccountRow[]];
+      getProjectsPaginated({ page: 1, pageSize: 200 }).then((r) => (r as { data?: ProjectOption[] }).data || []).catch(() => []),
+    ])) as unknown as [{ error?: string; data: InvoiceRow[]; total: number }, ClientRow[], BankAccountRow[], ProjectOption[]];
 
     if (fetchId !== fetchIdRef.current) return;
 
@@ -203,6 +215,7 @@ export default function InvoicesPage() {
     setTotal(result.total);
     setClients(clientsRes);
     setBankAccounts(bankRes);
+    setProjects(projectsRes);
     setHasLoaded(true);
     setLoading(false);
 
@@ -406,6 +419,38 @@ export default function InvoicesPage() {
     addToast("Invoice deleted", "success");
     setDeleteTarget(null);
     setIsDeleting(false);
+  }
+
+  /** One installment. The server completes the invoice when the balance hits zero. */
+  async function handleRecordPayment(id: number, total: number) {
+    const raw = window.prompt(`Amount received (invoice total ${total.toFixed(2)})`, "");
+    if (raw === null) return;
+    const amount = Number(raw.replace(/,/g, "").trim());
+    if (!Number.isFinite(amount) || amount <= 0) {
+      addToast("Enter a valid amount", "error");
+      return;
+    }
+    setActionLoading("payment");
+    const result = (await recordInvoicePayment({ invoiceId: id, amount })) as {
+      error?: string;
+      status?: string;
+      balance?: number;
+    };
+    setActionLoading(null);
+    if (result?.error) {
+      addToast(result.error, "error");
+      return;
+    }
+    const status = result?.status || "paid";
+    setInvoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
+    setViewInvoice((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
+    addToast(
+      status === "paid"
+        ? "Paid in full · project completed"
+        : `Payment recorded · balance ${(result?.balance ?? 0).toFixed(2)}`,
+      "success"
+    );
+    fetchData();
   }
 
   async function handleMarkAsPaid(id: number) {
@@ -639,6 +684,7 @@ export default function InvoicesPage() {
         onSubmit={handleCreate}
         clients={clients}
         bankAccounts={bankAccounts}
+        projects={projects}
         proposalId={searchParams.get("proposalId")}
         title="New Invoice"
       />
@@ -650,6 +696,7 @@ export default function InvoicesPage() {
           onSubmit={handleUpdate}
           clients={clients}
           bankAccounts={bankAccounts}
+          projects={projects}
           invoice={editingInvoice}
           title="Edit Invoice"
         />
@@ -661,6 +708,7 @@ export default function InvoicesPage() {
         onEdit={setEditingInvoice}
         onSend={handleSend}
         onMarkAsPaid={handleMarkAsPaid}
+        onRecordPayment={handleRecordPayment}
         onSendConfirmation={handleSendConfirmation}
         onMarkAsOverdue={handleMarkAsOverdue}
         onDelete={setDeleteTarget}
@@ -950,12 +998,13 @@ interface InvoiceFormModalProps {
   onSubmit: (formData: FormData) => void | Promise<void>;
   clients: ClientRow[];
   bankAccounts: BankAccountRow[];
+  projects: ProjectOption[];
   invoice?: InvoiceRow | null;
   title: string;
   proposalId?: string | null;
 }
 
-function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, invoice, title, proposalId }: InvoiceFormModalProps) {
+function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, projects, invoice, title, proposalId }: InvoiceFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [items, setItems] = useState<InvoiceLineItem[]>(
     invoice?.items?.length ? invoice.items : [{ description: "", quantity: 1, rate: 0 }]
@@ -970,6 +1019,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, invo
   const [currency, setCurrency] = useState(invoice?.currency || "USD");
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [bankAccountId, setBankAccountId] = useState(invoice?.bank_account_id || "");
+  const [projectId, setProjectId] = useState(String((invoice as { project_id?: number | null } | null)?.project_id ?? ""));
   const [clientId, setClientId] = useState<string | number>(invoice?.client_id || "");
   const trapRef = useFocusTrap(open);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -1044,6 +1094,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, invo
     fd.set("tax", String(taxAmount.toFixed(2)));
     fd.set("currency", currency);
     fd.set("bank_account_id", String(bankAccountId));
+    fd.set("project_id", projectId ? String(projectId) : "");
     if (invoice) fd.set("id", String(invoice.id));
     if (proposalId) fd.set("proposal_id", proposalId);
     await onSubmit(fd);
@@ -1229,6 +1280,25 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, invo
                 />
               </div>
               <div>
+                <label htmlFor="field-project" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                  Project
+                </label>
+                <select
+                  id="field-project"
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  style={{ colorScheme: "dark" }}
+                >
+                  <option value="">No project linked</option>
+                  {(projects || [])
+                    .filter((p) => !clientId || String(p.client_id) === String(clientId))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                </select>
+              </div>
+              <div>
                 <label htmlFor="field-bank_account" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
                   Bank Account
                 </label>
@@ -1306,6 +1376,7 @@ interface InvoiceDetailDrawerProps {
   onEdit: (inv: InvoiceRow) => void;
   onSend: (id: number) => void;
   onMarkAsPaid: (id: number) => void;
+  onRecordPayment: (id: number, total: number) => void;
   onSendConfirmation: (id: number) => void;
   onMarkAsOverdue: (id: number) => void;
   onDelete: (id: number) => void;
@@ -1314,7 +1385,7 @@ interface InvoiceDetailDrawerProps {
   actionLoading?: string | null;
 }
 
-function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, onSendConfirmation, onMarkAsOverdue, onDelete, onCancel, sending, actionLoading }: InvoiceDetailDrawerProps) {
+function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, onRecordPayment, onSendConfirmation, onMarkAsOverdue, onDelete, onCancel, sending, actionLoading }: InvoiceDetailDrawerProps) {
   const trapRef = useFocusTrap(!!invoice);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -1534,7 +1605,16 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                     {sending === invoice.id ? "Sending..." : "Send to Client"}
                   </button>
                 )}
-                {(invoice.status === "sent" || invoice.status === "overdue") && (
+                {(invoice.status === "sent" || invoice.status === "overdue" || invoice.status === "partial") && (
+                  <button
+                    onClick={() => onRecordPayment(invoice.id, Number(invoice.total))}
+                    disabled={!!actionLoading}
+                    className="inline-flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] px-4 py-2.5 text-xs font-semibold text-white/70 transition-all hover:bg-white/[0.08] active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    {actionLoading === "payment" ? "Saving..." : "Record payment"}
+                  </button>
+                )}
+                {(invoice.status === "sent" || invoice.status === "overdue" || invoice.status === "partial") && (
                   <button
                     onClick={() => onMarkAsPaid(invoice.id)}
                     disabled={!!actionLoading}

@@ -22,7 +22,10 @@ class RazorpayService {
   VoidCallback? _onSuccess;
   void Function(String)? _onError;
 
-  void init({required VoidCallback onSuccess, required void Function(String) onError}) {
+  void init({
+    required VoidCallback onSuccess,
+    required void Function(String) onError,
+  }) {
     _onSuccess = onSuccess;
     _onError = onError;
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleSuccess);
@@ -73,9 +76,7 @@ class RazorpayService {
         'email': customerEmail ?? '',
         'name': customerName,
       },
-      'theme': {
-        'color': '#EAEFFF',
-      },
+      'theme': {'color': '#EAEFFF'},
     };
 
     try {

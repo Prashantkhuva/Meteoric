@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/biometric_service.dart';
 import '../../core/pin_lock_service.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/pin_pad.dart';
 
 /// Full-screen premium app lock. Covers the shell when the user must
 /// authenticate: PIN keypad, biometric fallback, or both.
@@ -182,83 +184,62 @@ class _AppLockViewState extends State<AppLockView>
 
   @override
   Widget build(BuildContext context) {
+    final String message;
+    final Color messageColor;
+    if (_isLockedOut) {
+      message = 'Too many attempts. Try again in $_lockoutRemaining s.';
+      messageColor = AppColors.red;
+    } else if (_error) {
+      message = 'Incorrect PIN';
+      messageColor = AppColors.red;
+    } else {
+      message = 'Enter your 4-digit PIN';
+      messageColor = AppColors.textMuted;
+    }
+
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.background, AppColors.card, AppColors.overlay],
-            stops: const [0, 0.55, 1],
-          ),
-        ),
-        child: SafeArea(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _isLockedOut ? null : () => FocusScope.of(context).unfocus(),
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 24),
-                    _buildLogoArea(),
-                    const SizedBox(height: 36),
-                    AnimatedBuilder(
-                      animation: _shakeCtl,
-                      builder: (context, child) => Transform.translate(
-                        offset: Offset(_shakeOffset.value, 0),
-                        child: child,
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 48, 24, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 64),
+              child: Column(
+                children: [
+                  _buildLogoArea(),
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      message,
+                      key: ValueKey(message),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: messageColor,
+                        fontSize: 14,
+                        fontWeight: messageColor == AppColors.red
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        fontFamily: 'Satoshi',
                       ),
-                      child: _buildDots(),
                     ),
-                    const SizedBox(height: 22),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      transitionBuilder: (child, anim) =>
-                          FadeTransition(opacity: anim, child: child),
-                      child: _isLockedOut
-                          ? Text(
-                              'Too many attempts — retry in $_lockoutRemaining s',
-                              key: const ValueKey('lockout'),
-                              style: TextStyle(
-                                color: AppColors.red,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                fontFamily: 'Satoshi',
-                              ),
-                            )
-                          : _error
-                          ? Text(
-                              'Incorrect PIN',
-                              key: ValueKey('error'),
-                              style: TextStyle(
-                                color: AppColors.red,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                fontFamily: 'Satoshi',
-                              ),
-                            )
-                          : Text(
-                              'Enter 4-digit PIN',
-                              key: ValueKey('hint'),
-                              style: TextStyle(
-                                color: AppColors.textFaint,
-                                fontSize: 13,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
+                  ),
+                  const SizedBox(height: 24),
+                  AnimatedBuilder(
+                    animation: _shakeCtl,
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(_shakeOffset.value, 0),
+                      child: child,
                     ),
-                    const SizedBox(height: 24),
-                    _buildKeypad(),
-                    const SizedBox(height: 18),
-                    _buildBiometricButton(),
-                    const SizedBox(height: 8),
-                  ],
-                ),
+                    child: _buildDots(),
+                  ),
+                  const SizedBox(height: 32),
+                  _buildKeypad(),
+                  const SizedBox(height: 24),
+                  _buildBiometricButton(),
+                ],
               ),
             ),
           ),
@@ -268,174 +249,69 @@ class _AppLockViewState extends State<AppLockView>
   }
 
   Widget _buildLogoArea() {
-    final lock = Icon(
-      _isLockedOut ? Icons.lock_clock_outlined : Icons.lock_outline_rounded,
-      size: 40,
-      color: AppColors.accent,
-    );
-    return Column(
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.cardRaised, AppColors.card],
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accent.withValues(alpha: 0.06),
-                    blurRadius: 40,
-                    spreadRadius: 8,
-                  ),
-                ],
-              ),
-              child: Center(child: lock),
-            ).animate().scale(
-              duration: 400.ms,
-              curve: Curves.easeOutBack,
-              begin: Offset(0.6, 0.6),
-              end: const Offset(1, 1),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Meteoric Admin',
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'App Locked',
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 13,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ],
-        )
-        .animate()
-        .fadeIn(duration: 300.ms)
-        .slideY(begin: -8, end: 0, duration: 400.ms, curve: Curves.easeOut);
-  }
-
-  Widget _buildDots() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        4,
-        (i) => AnimatedScale(
-          scale: i < _pin.length ? 1.2 : 1,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 14,
-            height: 14,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i < _pin.length ? AppColors.accent : Colors.transparent,
-              border: Border.all(
-                color: i < _pin.length
-                    ? AppColors.accent
-                    : AppColors.borderSoft,
-                width: 1.4,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKeypad() {
-    const rows = [
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['', '0', 'back'],
-    ];
     return Column(
       children: [
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [for (final label in row) _buildKey(label)],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildKey(String label) {
-    final child = label == 'back'
-        ? Icon(Icons.backspace_outlined, size: 22, color: AppColors.textMuted)
-        : Text(
-            label,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 22,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'Satoshi',
-            ),
-          );
-    return SizedBox(
-      width: 74,
-      height: 60,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _isLockedOut
-              ? null
-              : () {
-                  if (label == 'back') {
-                    _backspace();
-                  } else if (label.isNotEmpty) {
-                    _onDigit(label);
-                  }
-                },
-          borderRadius: AppRadius.mdAll,
+        Semantics(
+          label: 'Meteoric logo',
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 6),
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
-              color: AppColors.cardRaised.withValues(alpha: 0.6),
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: AppShadows.soft,
             ),
-            child: Center(child: child),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset('assets/m.png', fit: BoxFit.cover),
+          ),
+        ).animate().scale(
+          duration: 400.ms,
+          curve: Curves.easeOutBack,
+          begin: const Offset(0.7, 0.7),
+          end: const Offset(1, 1),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Unlock Meteoric Admin',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Clash Display',
           ),
         ),
-      ),
-    );
+      ],
+    ).animate().fadeIn(duration: 300.ms);
   }
+
+  Widget _buildDots() => PinDots(filled: _pin.length, error: _error);
+
+  Widget _buildKeypad() =>
+      PinKeypad(enabled: !_isLockedOut, onDigit: _onDigit, onBack: _backspace);
 
   Widget _buildBiometricButton() {
     if (!_biometricAvailable || !_biometricEnabled) {
       return const SizedBox.shrink();
     }
-    return TextButton.icon(
-      onPressed: _busy || _isLockedOut ? null : _tryBiometric,
-      icon: Icon(Icons.fingerprint_rounded, size: 20, color: AppColors.accent),
-      label: Text(
-        'USE BIOMETRICS',
-        style: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
-          fontFamily: 'Satoshi',
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: FilledButton.tonalIcon(
+        onPressed: _busy || _isLockedOut ? null : _tryBiometric,
+        icon: const Icon(LucideIcons.fingerprint_pattern, size: 20),
+        label: const Text('Use biometrics'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.tint,
+          foregroundColor: AppColors.accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'Satoshi',
+          ),
         ),
       ),
     ).animate().fadeIn(duration: 400.ms, delay: 200.ms);

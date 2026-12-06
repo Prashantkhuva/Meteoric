@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
-import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/rich_text_editor.dart';
+import 'sent_emails_screen.dart' show FileCard;
 
 class ComposeEmailScreen extends StatefulWidget {
   const ComposeEmailScreen({super.key});
@@ -32,6 +35,7 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
   String _from = 'contact';
   final _subject = TextEditingController();
   final _search = TextEditingController();
+  final _toFocus = FocusNode();
   String _body = '';
 
   final List<String> _to = [];
@@ -48,12 +52,20 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
   void initState() {
     super.initState();
     _loadRecipients();
+    _toFocus.addListener(() => setState(() {}));
   }
+
+  bool get _dirty =>
+      _to.isNotEmpty ||
+      _subject.text.trim().isNotEmpty ||
+      _body.isNotEmpty ||
+      _files.isNotEmpty;
 
   @override
   void dispose() {
     _subject.dispose();
     _search.dispose();
+    _toFocus.dispose();
     super.dispose();
   }
 
@@ -189,303 +201,452 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
+  Future<void> _pickSender() async {
+    final id = await showPickerSheet(
+      context,
+      hint: 'Send from',
+      selectedId: _from,
+      options: [
+        for (final (value, label, email) in _senders)
+          PickerOption(
+            id: value,
+            title: label,
+            subtitle: email,
+            leading: const IconTile(LucideIcons.at_sign),
+          ),
+      ],
+    );
+    if (id != null && id.isNotEmpty && mounted) setState(() => _from = id);
+  }
+
+  Future<bool> _confirmLeave() async {
+    if (!_dirty || _sending) return !_sending;
+    return confirmDiscard(context);
+  }
+
+  bool get _busy => _sending || _uploadingAttachments;
+
   @override
   Widget build(BuildContext context) {
-    return UnfocusOnTap(
-      child: AppScaffold(
-        title: 'Compose email',
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: _from,
-              decoration: const InputDecoration(labelText: 'From'),
-              items: [
-                for (final (value, label, email) in _senders)
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text('$label ($email)'),
+    final sender = _senders.firstWhere((s) => s.$1 == _from);
+    final showSuggest = _toFocus.hasFocus || _search.text.trim().isNotEmpty;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmLeave() && context.mounted) Navigator.pop(context);
+      },
+      child: UnfocusOnTap(
+        child: Scaffold(
+          appBar: AppBar(
+            titleSpacing: 0,
+            title: const Text('New email'),
+            actions: [
+              BarIcon(
+                icon: LucideIcons.paperclip,
+                tooltip: _files.length >= _maxFiles
+                    ? 'Max $_maxFiles files'
+                    : 'Attach files',
+                onPressed: _busy || _files.length >= _maxFiles
+                    ? null
+                    : _pickFiles,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, right: 12),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.onAccent,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: const StadiumBorder(),
                   ),
-              ],
-              onChanged: (v) => setState(() => _from = v ?? 'contact'),
-            ),
-            const SizedBox(height: 12),
-            if (_recipientsError != null)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Could not load recipients: $_recipientsError',
-                      style: TextStyle(
-                        color: AppColors.red,
-                        fontSize: 11,
-                        fontFamily: 'Satoshi',
+                  onPressed: _busy ? null : _send,
+                  icon: _busy
+                      ? SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.onAccent,
+                          ),
+                        )
+                      : const Icon(LucideIcons.send, size: 15),
+                  label: Text(
+                    _uploadingAttachments
+                        ? 'Uploading'
+                        : (_sending ? 'Sending' : 'Send'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              _line(
+                label: 'From',
+                onTap: _pickSender,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${sender.$2}  ',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(
+                              text: sender.$3,
+                              style: TextStyle(color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _lineText,
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: _loadRecipients,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              )
-            else if (!_recipientsLoaded)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                    Icon(
+                      LucideIcons.chevron_down,
+                      size: 16,
+                      color: AppColors.textFaint,
+                    ),
+                  ],
                 ),
-              )
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_to.isNotEmpty)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final email in _to)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
+              ),
+              _line(
+                label: 'To',
+                onTap: _toFocus.requestFocus,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final email in _to)
+                      _RecipientChip(
+                        email: email,
+                        onRemove: () => setState(() => _to.remove(email)),
+                      ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 140),
+                      child: IntrinsicWidth(
+                        child: TextField(
+                          controller: _search,
+                          focusNode: _toFocus,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) => setState(() {}),
+                          onSubmitted: (_) {
+                            _addCustomEmail();
+                            _toFocus.requestFocus();
+                          },
+                          style: _lineText,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
                               vertical: 6,
                             ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: AppColors.accent.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  email,
-                                  style: TextStyle(
-                                    color: AppColors.accent,
-                                    fontSize: 11,
-                                    fontFamily: 'Satoshi',
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _to.remove(email)),
-                                  child: Icon(
-                                    Icons.close,
-                                    size: 12,
-                                    color: AppColors.accent,
-                                  ),
-                                ),
-                              ],
+                            hintText: _to.isEmpty
+                                ? 'Name or email'
+                                : 'Add another',
+                            hintStyle: _lineText.copyWith(
+                              color: AppColors.textFaint,
                             ),
                           ),
-                      ],
-                    ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: _searchFilter,
-                    decoration: const InputDecoration(
-                      labelText: 'Recipient type',
-                      isDense: true,
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('All')),
-                      DropdownMenuItem(value: 'client', child: Text('Clients')),
-                      DropdownMenuItem(value: 'lead', child: Text('Leads')),
-                      DropdownMenuItem(
-                        value: 'prospect',
-                        child: Text('Prospects'),
+                        ),
                       ),
-                    ],
-                    onChanged: (v) =>
-                        setState(() => _searchFilter = v ?? 'all'),
+                    ),
+                  ],
+                ),
+              ),
+              if (showSuggest) _suggestions(),
+              _line(
+                label: 'Subject',
+                child: TextField(
+                  controller: _subject,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: _lineText.copyWith(fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                    hintText: 'What is this about?',
+                    hintStyle: _lineText.copyWith(color: AppColors.textFaint),
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _search,
-                    onSubmitted: (_) => _addCustomEmail(),
-                    decoration: InputDecoration(
-                      labelText: 'Search or type email, press enter to add',
-                      isDense: true,
-                      prefixIcon: Icon(
-                        Icons.search,
-                        size: 16,
-                        color: AppColors.textFaint,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: InlineRichEditor(
+                  initialContent: _body,
+                  onChanged: (value) => _body = value,
+                  outputFormat: 'html',
+                  placeholder: 'Write your email...',
+                  minHeight: 260,
+                  autoGrow: true,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SectionHead(
+                        _files.isEmpty
+                            ? 'Attachments'
+                            : 'Attachments · ${_files.length}/$_maxFiles',
                       ),
                     ),
-                  ),
-                  if (_filteredRecipients.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
-                        color: AppColors.card,
+                    TextButton.icon(
+                      onPressed: _busy || _files.length >= _maxFiles
+                          ? null
+                          : _pickFiles,
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: Text(
+                        _files.length >= _maxFiles
+                            ? 'Limit reached'
+                            : 'Add file',
                       ),
-                      child: Column(
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: _files.isEmpty
+                    ? Text(
+                        'Up to $_maxFiles files, 10 MB each.',
+                        style: TextStyle(
+                          color: AppColors.textFaint,
+                          fontSize: 12.5,
+                          fontFamily: 'Satoshi',
+                        ),
+                      )
+                    : Column(
                         children: [
-                          for (final r in _filteredRecipients.take(8))
-                            InkWell(
-                              onTap: () =>
-                                  _addRecipient((r['email'] ?? '') as String),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(color: AppColors.border),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        r['name'] ?? (r['email'] ?? ''),
-                                        style: TextStyle(
-                                          color: AppColors.text,
-                                          fontSize: 13,
-                                          fontFamily: 'Satoshi',
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      '${r['email']}',
-                                      style: TextStyle(
-                                        color: AppColors.textFaint,
-                                        fontSize: 11,
-                                        fontFamily: 'Satoshi',
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          for (final f in _files)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: FileCard(
+                                name: f.name,
+                                size: f.size,
+                                onRemove: _busy
+                                    ? null
+                                    : () => setState(() => _files.remove(f)),
                               ),
                             ),
                         ],
                       ),
-                    ),
-                ],
               ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _subject,
-              decoration: const InputDecoration(labelText: 'Subject'),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: EdgeInsets.only(bottom: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  TextStyle get _lineText =>
+      TextStyle(color: AppColors.text, fontSize: 14.5, fontFamily: 'Satoshi');
+
+  /// One mail-header line: fixed-width label, content, hairline below.
+  Widget _line({
+    required String label,
+    required Widget child,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 64,
               child: Text(
-                'BODY',
+                label,
                 style: TextStyle(
                   color: AppColors.textFaint,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
+                  fontSize: 13.5,
                   fontFamily: 'Satoshi',
                 ),
               ),
             ),
-            InlineRichEditor(
-              initialContent: _body,
-              onChanged: (value) => _body = value,
-              outputFormat: 'html',
-              placeholder: 'Write your email...',
-              autoGrow: true,
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text(
-                'ATTACHMENTS',
-                style: TextStyle(
-                  color: AppColors.textFaint,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-            if (_files.isNotEmpty)
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final f in _files)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
-                        color: AppColors.card,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.attach_file,
-                            size: 12,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${f.name} (${(f.size / 1024).toStringAsFixed(0)} KB)',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 11,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: () => setState(() => _files.remove(f)),
-                            child: Icon(
-                              Icons.close,
-                              size: 12,
-                              color: AppColors.red,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            const SizedBox(height: 8),
-            GhostButton(
-              onPressed:
-                  (_sending ||
-                      _uploadingAttachments ||
-                      _files.length >= _maxFiles)
-                  ? null
-                  : _pickFiles,
-              child: Text(
-                _files.length >= _maxFiles
-                    ? 'MAX $_maxFiles FILES'
-                    : 'ADD ATTACHMENTS (UP TO 10MB)',
-              ),
-            ),
-            const SizedBox(height: 24),
-            AccentButton(
-              onPressed: _sending ? null : _send,
-              child: _sending
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.onAccent,
-                      ),
-                    )
-                  : const Text('SEND EMAIL'),
-            ),
-            const SizedBox(height: 16),
+            Expanded(child: child),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Recipient type filter + matching contacts, under the To line.
+  Widget _suggestions() {
+    if (_recipientsError != null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(LucideIcons.circle_alert, size: 16, color: AppColors.red),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Could not load contacts. You can still type an email.',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12.5,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ),
+            TextButton(onPressed: _loadRecipients, child: const Text('Retry')),
+          ],
+        ),
+      );
+    }
+    if (!_recipientsLoaded) {
+      return const Padding(
+        padding: EdgeInsets.all(14),
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final matches = _filteredRecipients.take(8).toList();
+    final typed = _search.text.trim();
+    return Container(
+      color: AppColors.cardRaised,
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ChipRow(
+            children: [
+              for (final (value, label) in const [
+                ('all', 'All'),
+                ('client', 'Clients'),
+                ('lead', 'Leads'),
+                ('prospect', 'Prospects'),
+              ])
+                AppChip(
+                  label: label,
+                  selected: _searchFilter == value,
+                  onTap: () => setState(() => _searchFilter = value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (typed.contains('@') && !_to.contains(typed))
+            ListRow(
+              leading: const IconTile(LucideIcons.plus),
+              title: 'Add "$typed"',
+              onTap: _addCustomEmail,
+            ),
+          for (final r in matches)
+            ListRow(
+              leading: Avatar('${r['name'] ?? r['email'] ?? '?'}', size: 34),
+              title: '${r['name'] ?? r['email'] ?? ''}',
+              subtitle: [
+                '${r['email'] ?? ''}',
+                if (r['type'] != null) _typeLabel('${r['type']}'),
+              ].where((e) => e.isNotEmpty).join(' · '),
+              onTap: () => _addRecipient('${r['email'] ?? ''}'),
+            ),
+          if (matches.isEmpty && !typed.contains('@'))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              child: Text(
+                typed.isEmpty
+                    ? 'No contacts in this group.'
+                    : 'No contacts match. Type a full email to add it.',
+                style: TextStyle(
+                  color: AppColors.textFaint,
+                  fontSize: 12.5,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _typeLabel(String t) => switch (t) {
+    'client' => 'Client',
+    'lead' => 'Lead',
+    'prospect' => 'Prospect',
+    _ => t,
+  };
+}
+
+class _RecipientChip extends StatelessWidget {
+  const _RecipientChip({required this.email, required this.onRemove});
+
+  final String email;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(4, 3, 2, 3),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Avatar(email, size: 22),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 200),
+            child: Text(
+              email,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Remove $email',
+            child: InkResponse(
+              onTap: onRemove,
+              radius: 16,
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Icon(
+                  LucideIcons.x,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

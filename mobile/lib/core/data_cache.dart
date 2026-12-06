@@ -93,7 +93,10 @@ class DataCache {
   }
 
   void _set(String key, Map<String, dynamic> data, Duration ttl) {
-    _memCache[key] = _CacheEntry(data: data, expiresAt: DateTime.now().add(ttl));
+    _memCache[key] = _CacheEntry(
+      data: data,
+      expiresAt: DateTime.now().add(ttl),
+    );
     _saveDisk(key, data);
   }
 

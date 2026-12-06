@@ -306,15 +306,12 @@ class ApiClient {
     int id,
     String verdict, {
     String? verdictReason,
-  }) => _post(
-    '/api/admin/decisions',
-    {
-      'action': 'review',
-      'id': id,
-      'verdict': verdict,
-      'verdict_reason': ?verdictReason,
-    },
-  );
+  }) => _post('/api/admin/decisions', {
+    'action': 'review',
+    'id': id,
+    'verdict': verdict,
+    'verdict_reason': ?verdictReason,
+  });
 
   // ── Clients ─────────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> clientsList(Map<String, dynamic> params) =>
@@ -333,6 +330,10 @@ class ApiClient {
     '/api/admin/clients',
     {'action': 'status', 'id': id, 'status': status},
   );
+
+  /// This client's invoices and projects, newest first.
+  Future<Map<String, dynamic>> clientSummary(int id) =>
+      _post('/api/admin/clients', {'action': 'summary', 'id': id});
 
   Future<Map<String, dynamic>> clientDelete(int id) =>
       _post('/api/admin/clients', {'action': 'delete', 'id': id});
@@ -393,6 +394,21 @@ class ApiClient {
     '/api/admin/invoices',
     {'action': 'paid', 'id': id, 'paidAt': paidAt},
   );
+
+  /// One installment. The server completes the invoice and its project once
+  /// the balance reaches zero.
+  Future<Map<String, dynamic>> invoiceRecordPayment(
+    int invoiceId,
+    double amount, {
+    String? method,
+    String? note,
+  }) => _post('/api/admin/invoices', {
+    'action': 'payment',
+    'invoiceId': invoiceId,
+    'amount': amount,
+    'method': method,
+    'note': note,
+  });
 
   Future<Map<String, dynamic>> invoiceConfirmation(int id) =>
       _post('/api/admin/invoices', {'action': 'confirmation', 'id': id});

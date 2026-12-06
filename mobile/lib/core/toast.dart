@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import 'theme.dart';
 
-/// Premium monochrome toast — tinted surface, colored left rail, status
-/// icon tile, countdown progress bar. Slides in from below (180ms),
-/// exits with fade + rise. Replaces raw SnackBars app-wide.
+/// One dark toast style (mockup `.toast`): status icon, message, optional
+/// action link (Retry / Undo), countdown bar. Slides in from below, sits
+/// above the bottom nav. Replaces raw SnackBars app-wide.
 class Toast {
   Toast._();
 
@@ -14,16 +15,34 @@ class Toast {
   static Timer? _timer;
   static final GlobalKey<_ToastHostState> _key = GlobalKey<_ToastHostState>();
 
-  static void success(BuildContext context, String message) =>
-      _show(context, message, ToastType.success);
+  static void success(
+    BuildContext context,
+    String message, {
+    String? action,
+    VoidCallback? onAction,
+  }) => _show(context, message, ToastType.success, action, onAction);
 
-  static void error(BuildContext context, String message) =>
-      _show(context, message, ToastType.error);
+  static void error(
+    BuildContext context,
+    String message, {
+    String? action,
+    VoidCallback? onAction,
+  }) => _show(context, message, ToastType.error, action, onAction);
 
-  static void info(BuildContext context, String message) =>
-      _show(context, message, ToastType.info);
+  static void info(
+    BuildContext context,
+    String message, {
+    String? action,
+    VoidCallback? onAction,
+  }) => _show(context, message, ToastType.info, action, onAction);
 
-  static void _show(BuildContext context, String message, ToastType type) {
+  static void _show(
+    BuildContext context,
+    String message,
+    ToastType type, [
+    String? action,
+    VoidCallback? onAction,
+  ]) {
     final overlay = Overlay.of(context, rootOverlay: true);
 
     _timer?.cancel();
@@ -35,7 +54,9 @@ class Toast {
         Scaffold.maybeOf(context)?.widget.bottomNavigationBar != null;
     final bottom = mediaPadding.bottom + (hasNavBar ? 84 : 16);
 
-    final duration = Duration(seconds: type == ToastType.error ? 4 : 2);
+    final duration = Duration(
+      seconds: action != null ? 5 : (type == ToastType.error ? 4 : 2),
+    );
     final entry = OverlayEntry(
       builder: (_) => _ToastHost(
         key: _key,
@@ -43,6 +64,14 @@ class Toast {
         type: type,
         bottomOffset: bottom,
         duration: duration,
+        action: action,
+        onAction: onAction == null
+            ? null
+            : () {
+                _timer?.cancel();
+                _removeNow();
+                onAction();
+              },
       ),
     );
     _entry = entry;
@@ -72,19 +101,22 @@ class _ToastHost extends StatefulWidget {
     required this.type,
     required this.bottomOffset,
     required this.duration,
+    this.action,
+    this.onAction,
   });
 
   final String message;
   final ToastType type;
   final double bottomOffset;
   final Duration duration;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   State<_ToastHost> createState() => _ToastHostState();
 }
 
-class _ToastHostState extends State<_ToastHost>
-    with SingleTickerProviderStateMixin {
+class _ToastHostState extends State<_ToastHost> with TickerProviderStateMixin {
   late final AnimationController _enter = AnimationController(
     vsync: this,
     duration: AppMotion.slow,
@@ -116,16 +148,17 @@ class _ToastHostState extends State<_ToastHost>
     } catch (_) {}
   }
 
+  // Fixed dark surface in both themes, so the toast reads the same anywhere.
   Color get _tone => switch (widget.type) {
-    ToastType.success => AppColors.emerald,
-    ToastType.error => AppColors.red,
-    ToastType.info => AppColors.accent,
+    ToastType.success => const Color(0xFF6EE7B7),
+    ToastType.error => const Color(0xFFFCA5A5),
+    ToastType.info => const Color(0xFFAFC0FF),
   };
 
   IconData get _icon => switch (widget.type) {
-    ToastType.success => Icons.check_rounded,
-    ToastType.error => Icons.close_rounded,
-    ToastType.info => Icons.info_outline_rounded,
+    ToastType.success => LucideIcons.circle_check,
+    ToastType.error => LucideIcons.circle_alert,
+    ToastType.info => LucideIcons.info,
   };
 
   @override
@@ -152,6 +185,11 @@ class _ToastHostState extends State<_ToastHost>
               tone: _tone,
               icon: _icon,
               progress: progress,
+              background: widget.type == ToastType.error
+                  ? const Color(0xFF3B1212)
+                  : const Color(0xFF101423),
+              action: widget.action,
+              onAction: widget.onAction,
             ),
           ),
         ),
@@ -166,75 +204,83 @@ class _ToastCard extends StatelessWidget {
     required this.tone,
     required this.icon,
     required this.progress,
+    required this.background,
+    this.action,
+    this.onAction,
   });
 
   final String message;
   final Color tone;
   final IconData icon;
   final Animation<double> progress;
+  final Color background;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardRaised,
-        borderRadius: AppRadius.lgAll,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-            spreadRadius: 0,
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 16, 13),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 18, color: tone),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    message,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Satoshi',
-                      height: 1.3,
-                      letterSpacing: -0.1,
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        elevation: 8,
+        shadowColor: Colors.black.withValues(alpha: 0.4),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(14, 12, action != null ? 6 : 16, 13),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: tone),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Satoshi',
+                        height: 1.3,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 2,
-            child: AnimatedBuilder(
-              animation: progress,
-              builder: (context, _) => FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: progress.value.clamp(0.0, 1.0),
-                child: Container(color: tone.withValues(alpha: 0.45)),
+                  if (action != null)
+                    TextButton(
+                      onPressed: onAction,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFAFC0FF),
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                      child: Text(action!),
+                    ),
+                ],
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 2,
+              child: AnimatedBuilder(
+                animation: progress,
+                builder: (context, _) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress.value.clamp(0.0, 1.0),
+                  child: Container(color: tone.withValues(alpha: 0.5)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

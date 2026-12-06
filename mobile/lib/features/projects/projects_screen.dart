@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
@@ -14,6 +15,8 @@ import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/csv_export.dart';
 import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/status_flow.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
 
@@ -49,8 +52,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   final Set<int> _selected = {};
   bool _busy = false;
+  bool _selectMode = false;
 
-  bool get _selecting => _selected.isNotEmpty;
+  bool get _selecting => _selectMode || _selected.isNotEmpty;
 
   @override
   void initState() {
@@ -80,7 +84,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         'status': _status,
         'sort': _sort,
       };
-      final cacheKey = 'projects_${_page}_${_status}_${_sort}_${_search.text.trim()}';
+      final cacheKey =
+          'projects_${_page}_${_status}_${_sort}_${_search.text.trim()}';
 
       final (cached, isStale) = await DataCache.instance.getOrFetch(
         key: cacheKey,
@@ -212,26 +217,22 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     return UnfocusOnTap(
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: 64,
+          titleSpacing: _selecting ? 0 : 16,
           title: _selecting
               ? Text('${_selected.length} selected')
-              : const Text('Projects'),
+              : ScreenTitle('Projects', count: _loading ? null : _total),
           automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
-                  icon: Icon(Icons.close, size: 20, color: AppColors.textMuted),
-                  onPressed: () => setState(_selected.clear),
+                  tooltip: 'Cancel selection',
+                  icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
+                  onPressed: _exitSelect,
                 )
               : null,
           actions: _selecting
               ? [
-                  IconButton(
-                    icon: Icon(
-                      _selected.length == _projects.length
-                          ? Icons.check_box_outlined
-                          : Icons.check_box_outline_blank,
-                      size: 19,
-                      color: AppColors.accent,
-                    ),
+                  TextButton(
                     onPressed: () => setState(() {
                       if (_selected.length == _projects.length) {
                         _selected.clear();
@@ -241,63 +242,47 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           ..addAll(_projects.map(_id));
                       }
                     }),
-                    tooltip: 'Select all',
+                    child: Text(
+                      _selected.length == _projects.length &&
+                              _projects.isNotEmpty
+                          ? 'Clear all'
+                          : 'Select all',
+                    ),
                   ),
+                  const SizedBox(width: 8),
                 ]
               : [
-                  IconButton(
-                    icon: Icon(
-                      Icons.download_outlined,
-                      size: 19,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _exportCsv,
-                    tooltip: 'Export CSV',
+                  MoreMenu(
+                    actions: [
+                      MenuAction(
+                        'Select',
+                        LucideIcons.list_checks,
+                        () => setState(() => _selectMode = true),
+                      ),
+                      MenuAction(
+                        'Export CSV',
+                        LucideIcons.file_down,
+                        _exportCsv,
+                      ),
+                      MenuAction('Refresh', LucideIcons.refresh_cw, _load),
+                    ],
                   ),
-                  IconButton(
-                    icon: Icon(Icons.add, size: 20, color: AppColors.accent),
-                    onPressed: _openForm,
-                    tooltip: 'New project',
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                    onPressed: _load,
-                    tooltip: 'Refresh',
-                  ),
+                  const SizedBox(width: 4),
                 ],
         ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SearchField(
                 controller: _search,
+                hint: 'Search projects or clients',
                 onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search projects...',
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textFaint,
-                  ),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
-                          ),
-                          onPressed: _clearSearch,
-                        )
-                      : null,
-                ),
+                onClear: _clearSearch,
               ),
             ),
             FilterBar(
+              title: 'Filter projects',
               groups: [
                 FilterGroup(
                   key: 'status',
@@ -326,21 +311,20 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 _load();
               },
             ),
-            const SizedBox(height: 4),
             Expanded(child: _buildList()),
           ],
         ),
-        bottomNavigationBar: _selecting
+        bottomNavigationBar: _selected.isNotEmpty
             ? BulkActionBar(
                 count: _selected.length,
                 busy: _busy,
-                onClear: () => setState(_selected.clear),
+                onClear: _exitSelect,
                 onDelete: _bulkDelete,
                 statusOptions: _statusOptions,
                 onStatus: (s) =>
                     _runBulk((id) => ApiClient.instance.projectStatus(id, s)),
               )
-            : (_total > _pageSize
+            : (_total > _pageSize && !_selecting
                   ? PaginationBar(
                       page: _page,
                       total: _total,
@@ -353,80 +337,130 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   : null),
         floatingActionButton: _selecting
             ? null
-            : AppFab(onPressed: _openForm, tooltip: 'New project'),
+            : AppFab(onPressed: _openForm, label: 'New project'),
       ),
     );
   }
+
+  bool get _hasFilters => _status != 'all' || _search.text.trim().isNotEmpty;
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() {
+      _status = 'all';
+      _page = 1;
+    });
+    _load();
+  }
+
+  void _exitSelect() => setState(() {
+    _selected.clear();
+    _selectMode = false;
+  });
 
   Widget _buildList() {
     if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_projects.isEmpty) {
-      return const EmptyState(
-        message: 'No projects found.',
-        icon: Icons.folder_outlined,
-      );
+      return _hasFilters
+          ? EmptyState(
+              title: 'No projects match',
+              message: 'Nothing matches these filters or this search.',
+              icon: LucideIcons.funnel_x,
+              action: 'Clear filters',
+              onAction: _clearFilters,
+            )
+          : EmptyState(
+              title: 'No projects yet',
+              message: 'Start a project for a client to track its stages.',
+              icon: LucideIcons.folder_kanban,
+              action: 'New project',
+              onAction: _openForm,
+            );
     }
 
     return RefreshIndicator(
       onRefresh: _load,
       color: AppColors.accent,
       backgroundColor: AppColors.card,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _projects.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          final project = _projects[i];
-          final id = _id(project);
-          final isSelected = _selected.contains(id);
-          return EntranceFade(
-            index: i,
-            child: _ProjectCard(
-              project: project,
-              selected: isSelected,
-              selecting: _selecting,
-              onTap: () {
-                if (_selecting) {
-                  setState(
-                    () => isSelected ? _selected.remove(id) : _selected.add(id),
-                  );
-                } else {
-                  _openDetail(project);
-                }
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+            sliver: SliverListGroup(
+              itemCount: _projects.length,
+              itemBuilder: (context, i) {
+                final project = _projects[i];
+                final id = _id(project);
+                final isSelected = _selected.contains(id);
+                return EntranceFade(
+                  index: i,
+                  child: ProjectRow(
+                    project: project,
+                    selected: isSelected,
+                    selecting: _selecting,
+                    onTap: () {
+                      if (_selecting) {
+                        setState(
+                          () => isSelected
+                              ? _selected.remove(id)
+                              : _selected.add(id),
+                        );
+                      } else {
+                        _openDetail(project);
+                      }
+                    },
+                    onLongPress: () => setState(() => _selected.add(id)),
+                  ),
+                );
               },
-              onLongPress: () => setState(() => _selected.add(id)),
-              onEdit: _selecting ? null : () => _openForm(project: project),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 
   Future<void> _openDetail(Map<String, dynamic> project) async {
-    await Navigator.of(context).push(
-      AppMotion.page(ProjectDetailScreen(project: project)),
-    );
+    await Navigator.of(context)
+        .push<bool>(AppMotion.page(ProjectDetailScreen(project: project)));
     if (!mounted) return;
     _load(silent: true);
   }
 
   Future<void> _openForm({Map<String, dynamic>? project}) async {
-    final changed = await Navigator.of(context).push<bool>(
-      AppMotion.page(ProjectFormScreen(project: project)),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(ProjectFormScreen(project: project)));
     if (!mounted) return;
     if (changed == true) _load(silent: true);
   }
 }
 
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({
+/// Deadline as a countdown: "5 days left", "Due today", "3 days late".
+/// Returns null when there is no deadline or the project is closed.
+(String, bool late)? projectDueLabel(Map<String, dynamic> p) {
+  final status = '${p['status'] ?? ''}';
+  if (status == 'completed' || status == 'cancelled') return null;
+  final d = DateTime.tryParse('${p['deadline'] ?? ''}');
+  if (d == null) return null;
+  final now = DateTime.now();
+  final days = DateTime(
+    d.year,
+    d.month,
+    d.day,
+  ).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days < 0) return ('${-days} day${days == -1 ? '' : 's'} late', true);
+  if (days == 0) return ('Due today', true);
+  return ('$days day${days == 1 ? '' : 's'} left', false);
+}
+
+class ProjectRow extends StatelessWidget {
+  const ProjectRow({
+    super.key,
     required this.project,
     required this.onTap,
     required this.onLongPress,
-    required this.onEdit,
     this.selected = false,
     this.selecting = false,
   });
@@ -434,154 +468,107 @@ class _ProjectCard extends StatelessWidget {
   final Map<String, dynamic> project;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
-  final VoidCallback? onEdit;
   final bool selected;
   final bool selecting;
 
   @override
   Widget build(BuildContext context) {
-    final client = project['client'];
-    final clientName = client is Map ? (client['name'] ?? '—') : '—';
+    final name = '${project['name'] ?? '—'}';
+    final client = project['client'] is Map
+        ? '${(project['client'] as Map)['name'] ?? ''}'
+        : '';
+    final status = Status.get(Status.projects, project['status']);
+    final due = projectDueLabel(project);
     final budget = (project['budget'] as num?)?.toDouble();
-    final currency = (project['currency'] as String?) ?? 'INR';
+    final small = TextStyle(
+      color: AppColors.textMuted,
+      fontSize: 12.5,
+      fontFamily: 'Satoshi',
+    );
 
-    final projectName = project['name'] ?? 'Untitled project';
-    return Semantics(
-      label: 'Project: $projectName',
-      button: true,
-      child: Material(
-        borderRadius: AppRadius.mdAll,
-        color: selected ? AppColors.cardRaised : AppColors.card,
-        child: InkWell(
-          borderRadius: AppRadius.mdAll,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.mdAll,
-              border: Border(
-                top: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.highlight,
+    return ListRow(
+      semanticLabel: 'Project: $name, ${status.label}',
+      selected: selected,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      leading: selecting
+          ? CheckMark(checked: selected)
+          : IconTile(LucideIcons.folder_kanban),
+      title: name,
+      titleMaxLines: 2,
+      subtitleWidget: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (client.isNotEmpty)
+            Text(
+              client,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: small,
+            ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Expanded(child: _StageBar(status: '${project['status'] ?? ''}')),
+              if (due != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  due.$1,
+                  style: small.copyWith(
+                    fontSize: 12,
+                    color: due.$2 ? AppColors.red : AppColors.textMuted,
+                    fontWeight: due.$2 ? FontWeight.w700 : null,
+                  ),
                 ),
-                left: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.borderSoft,
-                ),
-                right: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
-                bottom: BorderSide(
-                  color: selected
-                      ? AppColors.accent.withValues(alpha: 0.5)
-                      : AppColors.border,
-                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+      trailing: RowEnd(
+        top: StatusBadge(meta: status),
+        caption: budget != null && budget > 0
+            ? Fmt.compactMoney(
+                budget,
+                currency: '${project['currency'] ?? 'INR'}',
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// Four short segments for Planning → In Progress → Review → Completed,
+/// filled up to the current stage. On hold / cancelled show muted.
+class _StageBar extends StatelessWidget {
+  const _StageBar({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = StatusFlow.order['projects']!;
+    final at = order.indexOf(status);
+    final paused = at < 0;
+    return Row(
+      children: [
+        for (var i = 0; i < order.length; i++) ...[
+          if (i > 0) const SizedBox(width: 3),
+          Expanded(
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(
+                color: !paused && i <= at
+                    ? (status == 'completed'
+                          ? AppColors.emerald
+                          : AppColors.accent)
+                    : AppColors.overlay,
+                borderRadius: AppRadius.pillAll,
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              project['name'] ?? 'Untitled project',
-                              style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Clash Display',
-                              ),
-                            ),
-                          ),
-                          StatusBadge(
-                            meta: Status.get(
-                              Status.projects,
-                              project['status'],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (onEdit != null)
-                            GestureDetector(
-                              onTap: onEdit,
-                              child: Icon(
-                                Icons.edit_outlined,
-                                size: 15,
-                                color: AppColors.textFaint,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        clientName,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                          fontFamily: 'Satoshi',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          if (budget != null && budget > 0)
-                            Text(
-                              Fmt.money(budget, currency: currency),
-                              style: TextStyle(
-                                color: AppColors.accent,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Clash Display',
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            )
-                          else
-                            Text(
-                              'No budget set',
-                              style: TextStyle(
-                                color: AppColors.textFaint,
-                                fontSize: 10,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                          const Spacer(),
-                          Text(
-                            Fmt.timeAgo(project['created_at'] as String?),
-                            style: TextStyle(
-                              color: AppColors.textFaint,
-                              fontSize: 10,
-                              fontFamily: 'Satoshi',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (selecting) ...[
-                  const SizedBox(width: 10),
-                  Icon(
-                    selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    size: 20,
-                    color: selected ? AppColors.accent : AppColors.textFaint,
-                  ),
-                ],
-              ],
-            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }

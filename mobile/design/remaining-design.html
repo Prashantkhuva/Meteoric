@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Meteoric Admin — remaining design changes</title>
+    <style>
+      @font-face { font-family: Satoshi; src: url(../assets/fonts/Satoshi-Medium.ttf); font-weight: 400 500; }
+      @font-face { font-family: Satoshi; src: url(../assets/fonts/Satoshi-Bold.ttf); font-weight: 700; }
+      @font-face { font-family: "Clash Display"; src: url(../assets/fonts/ClashDisplay-Medium.ttf); font-weight: 500; }
+      @font-face { font-family: "Clash Display"; src: url(../assets/fonts/ClashDisplay-SemiBold.ttf); font-weight: 600; }
+      :root {
+        --background: #f4f5f7; --card: #fff; --text: #101423; --textMuted: #5d6372; --textFaint: #9ba1ad;
+        --accent: #37477c; --navyDeep: #232e52; --tint: #eef1f8; --inputFill: #f1f2f5;
+        --emerald: #0f9f6e; --red: #d63b3b; --violet: #6e56cf; --sky: #2f6fdb; --amber: #c27803;
+        --successTint: rgba(15,159,110,.1); --violetTint: rgba(110,86,207,.1); --skyTint: rgba(47,111,219,.1);
+        --borderSoft: rgba(16,24,40,.05); --border: rgba(16,24,40,.08);
+        --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 18px rgba(16,24,40,.06);
+      }
+      * { box-sizing: border-box; margin: 0; }
+      body { font-family: Satoshi, sans-serif; background: #e9ebef; color: var(--text); padding: 40px; }
+      h1 { font-family: "Clash Display"; font-weight: 600; font-size: 34px; }
+      .lede { color: var(--textMuted); margin: 6px 0 36px; font-size: 15px; }
+      section { background: #fff; border-radius: 28px; padding: 28px; margin-bottom: 32px; display: grid;
+        grid-template-columns: 360px 360px 1fr; gap: 28px; align-items: start; }
+      .num { font-family: "Clash Display"; font-weight: 600; font-size: 13px; color: var(--accent);
+        background: var(--tint); border-radius: 99px; padding: 3px 10px; display: inline-block; }
+      .notes h2 { font-family: "Clash Display"; font-weight: 600; font-size: 24px; margin: 10px 0 8px; }
+      .notes p { color: var(--textMuted); font-size: 14.5px; line-height: 1.5; }
+      .notes ul { margin: 14px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.6; }
+      .notes .data { margin-top: 14px; font-size: 13px; color: var(--textMuted); background: var(--inputFill);
+        border-radius: 12px; padding: 10px 12px; }
+      .label { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--textFaint); margin-bottom: 8px; }
+      .label.after { color: var(--emerald); }
+      .shot { width: 360px; border-radius: 24px; border: 1px solid var(--border); display: block; }
+      .crop { width: 360px; height: 420px; overflow: hidden; border-radius: 24px; border: 1px solid var(--border); }
+      .crop img { width: 360px; display: block; }
+      /* phone mock */
+      .phone { width: 360px; background: var(--background); border-radius: 24px; border: 1px solid var(--border);
+        padding: 18px 14px; overflow: hidden; }
+      .h1 { font-family: "Clash Display"; font-weight: 600; font-size: 27px; }
+      .h1 small { font-family: Satoshi; font-size: 14px; color: var(--textMuted); font-weight: 500; margin-left: 4px; }
+      .search { background: #fff; border-radius: 14px; padding: 12px 14px; color: var(--textFaint); font-size: 14px;
+        margin: 14px 0 12px; box-shadow: var(--shadow); }
+      .chips { display: flex; gap: 7px; white-space: nowrap; overflow: hidden; }
+      .chip { background: #fff; border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+        border: 1px solid var(--border); display: inline-flex; gap: 6px; align-items: center; }
+      .chip.on { background: var(--text); color: #fff; border-color: var(--text); }
+      .chip .c { font-size: 11.5px; color: var(--textFaint); }
+      .chip.on .c { color: rgba(255,255,255,.65); }
+      .hl { outline: 2px dashed var(--emerald); outline-offset: 3px; border-radius: 14px; }
+      .group { background: #fff; border-radius: 18px; box-shadow: var(--shadow); margin-top: 12px; overflow: hidden; }
+      .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--borderSoft); }
+      .row:first-child { border-top: 0; }
+      .av { width: 38px; height: 38px; border-radius: 50%; background: var(--tint); color: var(--accent);
+        display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+      .ico { width: 38px; height: 38px; border-radius: 12px; background: var(--tint); flex: none; }
+      .t { font-weight: 700; font-size: 14.5px; }
+      .s { font-size: 12.5px; color: var(--textMuted); margin-top: 1px; }
+      .grow { flex: 1; min-width: 0; }
+      .badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+      .b-blue { background: var(--skyTint); color: var(--sky); }
+      .b-green { background: var(--successTint); color: var(--emerald); }
+      .b-violet { background: var(--violetTint); color: var(--violet); }
+      .money { font-family: "Clash Display"; font-weight: 600; }
+      .sec { font-weight: 700; font-size: 15px; margin: 18px 2px 0; display: flex; justify-content: space-between; }
+      .sec span { color: var(--accent); font-size: 13px; }
+      .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+      .tile { background: #fff; border-radius: 16px; padding: 11px 12px; box-shadow: var(--shadow); }
+      .tile .k { font-size: 11.5px; color: var(--textMuted); }
+      .tile .v { font-family: "Clash Display"; font-weight: 600; font-size: 18px; margin-top: 3px; }
+      .head { display: flex; gap: 12px; align-items: center; }
+      .head .av { width: 52px; height: 52px; font-size: 17px; }
+      .btns { display: flex; gap: 8px; margin-top: 14px; }
+      .btn { flex: 1; background: var(--inputFill); border-radius: 14px; padding: 11px 0; text-align: center;
+        font-weight: 700; font-size: 13.5px; color: var(--navyDeep); }
+      .flow { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 14px; margin-top: 14px; }
+      .bars { display: flex; gap: 6px; margin-top: 10px; }
+      .bars i { flex: 1; height: 6px; border-radius: 9px; background: var(--inputFill); }
+      .bars i.on { background: var(--accent); }
+      .activity { display: flex; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borderSoft);
+        font-size: 12.5px; color: var(--textMuted); }
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+      .hero { border-radius: 22px; padding: 18px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--navyDeep)); }
+      .hero .v { font-family: "Clash Display"; font-weight: 600; font-size: 38px; margin-top: 6px; }
+      .hero .k { font-size: 12.5px; color: rgba(255,255,255,.62); }
+      .gap { letter-spacing: 0; }
+      .gap .one { display: inline-block; width: .62em; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <h1>Remaining design changes</h1>
+    <p class="lede">Four changes. Left: the app today (emulator, your data). Middle: proposed. Green dashes mark what is new.</p>
+
+    <!-- 1. Lead chips with counts -->
+    <section>
+      <div><div class="label">NOW</div><div class="crop" style="height:240px"><img src="../../.tmp/redesign/shots/emu_leads_s.png" /></div></div>
+      <div>
+        <div class="label after">PROPOSED</div>
+        <div class="phone">
+          <div class="h1">Leads<small>14</small></div>
+          <div class="search">Search name, email, company</div>
+          <div class="chips hl">
+            <span class="chip">Filters</span>
+            <span class="chip on">All <span class="c">14</span></span>
+            <span class="chip">Inquiry <span class="c">9</span></span>
+            <span class="chip">Discovery <span class="c">2</span></span>
+            <span class="chip">Proposal <span class="c">1</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span class="num">1</span>
+        <h2>Lead status chips show counts</h2>
+        <p>Today you can't see how many leads sit in each stage without tapping every chip.</p>
+        <ul>
+          <li>Each status chip gets a small count: Inquiry 9, Discovery 2…</li>
+          <li>Counts ignore the search box, so they always show the whole pipeline.</li>
+          <li>The chip already supports a count; only the data is missing.</li>
+        </ul>
+        <div class="data">Data: leads API "list" returns <code>statusCounts</code> (one small extra query).</div>
+      </div>
+    </section>
+
+    <!-- 2. Client detail -->
+    <section>
+      <div><div class="label">NOW</div><img class="shot" src="../../.tmp/redesign/shots/emu_cdet_s.png" /></div>
+      <div>
+        <div class="label after">PROPOSED</div>
+        <div class="phone">
+          <div class="head"><div class="av">HL</div><div><div class="h1" style="font-size:22px">Hotel Lee Platinum</div>
+            <span class="badge b-blue">● Onboarding</span></div></div>
+          <div class="btns"><div class="btn">Call</div><div class="btn">Email</div><div class="btn">WhatsApp</div></div>
+          <div class="tiles hl">
+            <div class="tile"><div class="k">Billed</div><div class="v">₹2,000</div></div>
+            <div class="tile"><div class="k">Paid</div><div class="v">₹2,000</div></div>
+            <div class="tile"><div class="k">Outstanding</div><div class="v">₹0</div></div>
+          </div>
+          <div class="hl" style="margin-top:4px">
+            <div class="sec">Projects</div>
+            <div class="group"><div class="row"><div class="ico"></div><div class="grow"><div class="t">Hotel Lee Platinum</div>
+              <div class="s" style="color:var(--red)">35 days late</div></div><span class="badge b-violet">● Review</span></div></div>
+            <div class="sec">Invoices</div>
+            <div class="group"><div class="row"><div class="ico"></div><div class="grow"><div class="t">INV-0001-MVX9QSYE</div>
+              <div class="s">Paid Nov 23</div></div><div style="text-align:right"><div class="money">₹2,000</div>
+              <span class="badge b-green">● Paid</span></div></div></div>
+          </div>
+          <div class="sec">Details</div>
+          <div class="group"><div class="row"><div class="grow s">Email</div><div class="t" style="font-size:13px">info.hotelleeplatinum@gmail.com</div></div></div>
+        </div>
+      </div>
+      <div class="notes">
+        <span class="num">2</span>
+        <h2>Client page shows money and work</h2>
+        <p>Today the client page is only contact details. You have to go to Invoices and Projects and search to see what this client owes or what's running.</p>
+        <ul>
+          <li>Three tiles: Billed, Paid, Outstanding (₹).</li>
+          <li>Projects and Invoices for this client, newest first, up to 5 each. Tap opens the item.</li>
+          <li>Sections hide when empty. Details move below.</li>
+        </ul>
+        <div class="data">Data: new clients API action <code>summary</code> → this client's invoices + projects (by <code>client_id</code>).</div>
+      </div>
+    </section>
+
+    <!-- 3. Proposal activity -->
+    <section>
+      <div><div class="label">NOW</div><div class="crop" style="height:250px"><img src="../../.tmp/redesign/shots/proposal_detail.png" style="width:360px" /></div></div>
+      <div>
+        <div class="label after">PROPOSED</div>
+        <div class="phone">
+          <div class="s">Bloom Studio • Aarav Mehta</div>
+          <div class="h1" style="font-size:24px;margin-top:4px">Website + booking flow</div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span class="money" style="font-size:20px">₹1,20,000</span>
+            <span class="badge b-blue">● Sent</span></div>
+          <div class="flow">
+            <div style="display:flex;justify-content:space-between"><b>Sent</b><span class="s">2 of 4 • Draft → Accepted</span></div>
+            <div class="bars"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+            <div class="activity hl">
+              <span><span class="dot" style="background:var(--accent)"></span>Sent Dec 3</span>
+              <span><span class="dot" style="background:var(--textFaint)"></span>Not opened yet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span class="num">3</span>
+        <h2>Proposal shows when it was sent and opened</h2>
+        <p>Today you only see the created date. You can't tell if the client opened it.</p>
+        <ul>
+          <li>One line under the progress bar: "Sent Dec 3 · Viewed Dec 4", or "Not opened yet".</li>
+          <li>Draft shows nothing extra.</li>
+          <li>Same line on invoices (they have the same dates).</li>
+        </ul>
+        <div class="data">Data: <code>sent_at</code> and <code>viewed_at</code> already come with the proposal / invoice. No API change.</div>
+      </div>
+    </section>
+
+    <!-- 4. Hero number gap -->
+    <section>
+      <div><div class="label">NOW</div><div class="crop" style="height:250px"><img src="../../.tmp/redesign/shots/dash_year.png" style="width:360px;margin-top:-70px" /></div></div>
+      <div>
+        <div class="label after">PROPOSED</div>
+        <div class="phone"><div class="hero"><div class="k">Collected this year</div><div class="v">₹31,20,000</div></div>
+        </div>
+      </div>
+      <div class="notes">
+        <span class="num">4</span>
+        <h2>No gap around "1" in big amounts</h2>
+        <p>Each digit sits in a box as wide as "0" so the rolling animation doesn't jump. The thin "1" then floats with space on both sides: "₹3 1,20,000".</p>
+        <ul>
+          <li>Digits use their natural width when still; fixed width only while rolling.</li>
+          <li>Applies to every rolling amount (Home hero, KPI tiles).</li>
+        </ul>
+      </div>
+    </section>
+
+    <p class="lede">Not designed (need a network call per tap or per screen, low value): "Show 12 results" on the filter button, live counts on More tiles, proposal view count (only first view date is stored).</p>
+  </body>

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
+import '../../core/notification_state.dart';
 import '../../core/theme.dart';
+import '../../core/toast.dart';
 import '../../features/bookings/bookings_screen.dart';
 import '../../features/invoices/invoice_detail_screen.dart';
 import '../../features/home/home_tab.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/error_views.dart';
 
@@ -18,68 +22,52 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  List<Map<String, dynamic>> _items = [];
-  bool _loading = true;
-  Object? _error;
+  final _state = NotificationState.instance;
   bool _markingAll = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _state.addListener(_onChange);
+    // Show the cached list at once and refresh behind it.
+    _state.refresh(alert: false);
   }
 
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) {
-      setState(() {
-        _loading = true;
-        _error = null;
-      });
-    }
-    try {
-      final res = await ApiClient.instance.notificationsList();
-      if (mounted) {
-        setState(() {
-          _items = ((res['data'] as List?) ?? const [])
-              .map((e) => (e as Map).cast<String, dynamic>())
-              .toList();
-          _loading = false;
-        });
-      }
-    } catch (err) {
-      if (mounted) {
-        setState(() {
-          _error = err;
-          _loading = false;
-        });
-      }
-    }
+  @override
+  void dispose() {
+    _state.removeListener(_onChange);
+    super.dispose();
   }
+
+  void _onChange() {
+    if (mounted) setState(() {});
+  }
+
+  List<Map<String, dynamic>> get _items => _state.items;
 
   Future<void> _markAllRead() async {
     if (_markingAll) return;
     setState(() => _markingAll = true);
     try {
-      await ApiClient.instance.notificationsMarkAllRead();
-      await _load(silent: true);
+      await _state.markAllRead();
+    } catch (_) {
+      if (mounted) {
+        Toast.error(context, "Couldn't mark all as read. Try again.");
+      }
     } finally {
       if (mounted) setState(() => _markingAll = false);
     }
   }
 
   void _open(Map<String, dynamic> item) {
-    final id = item['id'] is num ? (item['id'] as num).toInt() : null;
     final entityId = item['entity_id'] is num
         ? (item['entity_id'] as num).toInt()
         : null;
     final type = '${item['type'] ?? ''}';
 
-    if (id != null && item['is_read'] == false) {
-      ApiClient.instance
-          .notificationsMarkRead([id])
-          .catchError((_) => <String, dynamic>{});
-      setState(() => item['is_read'] = true);
-    }
+    _state.markRead(item).catchError((_) {
+      if (mounted) Toast.error(context, "Couldn't mark as read.");
+    });
 
     switch (type) {
       case 'new_lead':
@@ -106,21 +94,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         );
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) Toast.error(context, "Couldn't open the invoice.");
+    }
   }
 
   // ── Grouping ─────────────────────────────────────────────────────────────
 
   static String _groupOf(String? iso) {
     final d = DateTime.tryParse(iso ?? '')?.toLocal();
-    if (d == null) return 'EARLIER';
+    if (d == null) return 'Earlier';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(d.year, d.month, d.day);
     final diff = today.difference(day).inDays;
-    if (diff <= 0) return 'TODAY';
-    if (diff == 1) return 'YESTERDAY';
-    return 'EARLIER';
+    if (diff <= 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    return 'Earlier';
   }
 
   Map<String, List<Map<String, dynamic>>> get _grouped {
@@ -131,37 +121,38 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return map;
   }
 
+  int get _unread => _state.unread;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
-        automaticallyImplyLeading: false,
+        toolbarHeight: 64,
+        titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
+        title: ScreenTitle(
+          'Notifications',
+          count: !_state.loaded || _unread == 0 ? null : _unread,
+        ),
         actions: [
-          IconButton(
-            icon: Icon(Icons.done_all, size: 18, color: AppColors.textMuted),
-            onPressed: () {
-              Haptic.tap();
-              _markAllRead();
-            },
-            tooltip: 'Mark all read',
-          ),
-          IconButton(
-            icon: Icon(Icons.refresh, size: 18, color: AppColors.textMuted),
-            onPressed: () {
-              Haptic.tap();
-              _load();
-            },
-            tooltip: 'Refresh',
-          ),
+          if (_unread > 0)
+            TextButton(
+              onPressed: _markingAll
+                  ? null
+                  : () {
+                      Haptic.tap();
+                      _markAllRead();
+                    },
+              child: Text(_markingAll ? 'Marking…' : 'Mark all read'),
+            ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: _loading
+      body: _state.error != null
+          ? ErrorStateView(error: _state.error, onRetry: _state.refresh)
+          : !_state.loaded
           ? const SkeletonList()
-          : _error != null
-          ? ErrorStateView(error: _error, onRetry: _load)
           : RefreshIndicator(
-              onRefresh: () => _load(silent: true),
+              onRefresh: () => _state.refresh(alert: false),
               color: AppColors.accent,
               backgroundColor: AppColors.card,
               child: _buildList(),
@@ -172,56 +163,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildList() {
     if (_items.isEmpty) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: const [
-          SizedBox(height: 120),
+          SizedBox(height: 80),
           EmptyState(
-            message: 'No notifications yet.',
-            icon: Icons.notifications_none,
+            title: 'You are all caught up',
+            message: 'New leads, bookings and payments show up here.',
+            icon: LucideIcons.bell,
           ),
         ],
       );
     }
 
     final groups = _grouped;
-    final order = ['TODAY', 'YESTERDAY', 'EARLIER'];
     final rows = <Widget>[];
-    for (final g in order) {
+    for (final g in const ['Today', 'Yesterday', 'Earlier']) {
       final items = groups[g];
       if (items == null || items.isEmpty) continue;
-      rows.add(_Eyebrow(g));
-      for (final item in items) {
-        rows.add(_NotificationRow(item: item, onTap: () => _open(item)));
-      }
+      rows
+        ..add(SectionHead(g))
+        ..add(
+          ListGroup(
+            children: [
+              for (final item in items)
+                _NotificationRow(item: item, onTap: () => _open(item)),
+            ],
+          ),
+        );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: rows,
-    );
-  }
-}
-
-// ── Pieces ────────────────────────────────────────────────────────────────
-
-class _Eyebrow extends StatelessWidget {
-  const _Eyebrow(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: AppColors.textFaint,
-          fontSize: 9.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-          fontFamily: 'Satoshi',
-        ),
-      ),
     );
   }
 }
@@ -232,113 +206,101 @@ class _NotificationRow extends StatelessWidget {
   final Map<String, dynamic> item;
   final VoidCallback onTap;
 
-  IconData get _icon {
-    switch ('${item['type']}') {
-      case 'new_lead':
-        return Icons.person_add_alt_outlined;
-      case 'new_booking':
-        return Icons.event_outlined;
-      case 'payment_received':
-        return Icons.payments_outlined;
-      default:
-        return Icons.schedule_outlined;
-    }
-  }
+  (IconData, Color) get _kind => switch ('${item['type']}') {
+    'new_lead' => (LucideIcons.user_plus, AppColors.sky),
+    'new_booking' => (LucideIcons.calendar, AppColors.violet),
+    'payment_received' => (LucideIcons.banknote, AppColors.emerald),
+    'invoice_overdue' => (LucideIcons.clock_alert, AppColors.red),
+    _ => (LucideIcons.bell, AppColors.textMuted),
+  };
 
   @override
   Widget build(BuildContext context) {
     final unread = item['is_read'] == false;
+    final (icon, color) = _kind;
+    final body = '${item['body'] ?? ''}';
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          Haptic.tap();
-          onTap();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.cardRaised,
-                  border: Border.all(color: AppColors.borderSoft),
+    return Semantics(
+      button: true,
+      label: '${unread ? 'Unread: ' : ''}${item['title'] ?? ''}',
+      child: Material(
+        color: unread ? AppColors.tint : Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Haptic.tap();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 18, color: color),
                 ),
-                child: Icon(_icon, size: 16, color: AppColors.textMuted),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (unread) ...[
-                          Container(
-                            width: 5,
-                            height: 5,
-                            margin: const EdgeInsets.only(right: 6),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ],
-                        Expanded(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${item['title'] ?? '—'}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 14,
+                          fontWeight: unread
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          fontFamily: 'Satoshi',
+                        ),
+                      ),
+                      if (body.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            '${item['title'] ?? '—'}',
-                            maxLines: 1,
+                            body,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: unread
-                                  ? AppColors.text
-                                  : AppColors.textMuted,
-                              fontSize: 13.5,
-                              fontWeight: unread
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
+                              color: AppColors.textMuted,
+                              fontSize: 12.5,
                               fontFamily: 'Satoshi',
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    if ('${item['body'] ?? ''}'.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          '${item['body']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                            fontFamily: 'Satoshi',
-                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        Fmt.timeAgo('${item['created_at']}'),
+                        style: TextStyle(
+                          color: AppColors.textFaint,
+                          fontSize: 11.5,
+                          fontFamily: 'Satoshi',
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                Fmt.timeAgo('${item['created_at']}'),
-                style: TextStyle(
-                  color: AppColors.textFaint,
-                  fontSize: 10.5,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ],
+                if (unread)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(left: 8, top: 6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.accent,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

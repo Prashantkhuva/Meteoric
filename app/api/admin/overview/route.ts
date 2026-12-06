@@ -1,10 +1,11 @@
 import { authGuard, denyUnless, fail } from "../_lib/helpers";
 import { createClient } from "@/lib/supabase/server";
-import { backfillMissingRates } from "@/lib/exchange-rate";
+import { backfillMissingRates, getExchangeRate } from "@/lib/exchange-rate";
 import type { NextRequest } from "next/server";
 
 interface InvoiceRevenueRow {
   total: number | string;
+  currency: string | null;
   exchange_rate_to_usd: number | string | null;
   status: string;
   paid_at: string | null;
@@ -113,26 +114,78 @@ async function getStats() {
     if (projectBuckets[key] !== undefined) projectBuckets[key]++;
   });
 
+  // INR view for the mobile dashboard: INR invoices count at face value, others
+  // go through USD at today's rate. getExchangeRate returns 1 when the FX API fails.
+  // shortcut: "INR:latest" stays in rateCache for the life of a warm instance; fine for a dashboard total, key by date if it must track daily moves.
+  const usdPerInr = await getExchangeRate("INR", "latest");
+  const inrPerUsd = usdPerInr !== 1 ? 1 / usdPerInr : null;
+  let inrAvailable = true;
+
   let totalOutstanding = 0;
   let overdueCount = 0;
   let totalRevenue = 0;
-  const revenueMonthBuckets: Record<string, { paid: number; outstanding: number }> = {};
+  let totalOutstandingInr = 0;
+  let totalRevenueInr = 0;
+  let overdueTotalInr = 0;
+  const revenueMonthBuckets: Record<
+    string,
+    { paid: number; outstanding: number; paidInr: number; outstandingInr: number }
+  > = {};
+  // Hero Week / Month / Year switch: paid totals for the current and previous period.
+  // week = last 7 days, month and year = calendar periods so far.
+  const DAY = 86_400_000;
+  const periodStart = {
+    week: now.getTime() - 7 * DAY,
+    month: new Date(now.getFullYear(), now.getMonth(), 1).getTime(),
+    year: new Date(now.getFullYear(), 0, 1).getTime(),
+  };
+  const prevStart = {
+    week: now.getTime() - 14 * DAY,
+    month: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(),
+    year: new Date(now.getFullYear() - 1, 0, 1).getTime(),
+  };
+  type Period = keyof typeof periodStart;
+  const periods = Object.keys(periodStart) as Period[];
+  const periodTotals = Object.fromEntries(
+    periods.map((p) => [p, { paid: 0, prev: 0, paidInr: 0, prevInr: 0 }]),
+  ) as Record<Period, { paid: number; prev: number; paidInr: number; prevInr: number }>;
   (invoiceData || []).forEach((inv: InvoiceRevenueRow) => {
     const amt = (Number(inv.total) || 0) * (Number(inv.exchange_rate_to_usd) || 1);
+    let amtInr = 0;
+    if ((inv.currency || "USD").toUpperCase() === "INR") amtInr = Number(inv.total) || 0;
+    else if (inrPerUsd !== null) amtInr = amt * inrPerUsd;
+    else inrAvailable = false;
     const date = inv.status === "paid" ? (inv.paid_at || inv.created_at) : (inv.created_at || new Date().toISOString());
     const d = new Date(date as string);
     const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`;
-    if (!revenueMonthBuckets[key]) revenueMonthBuckets[key] = { paid: 0, outstanding: 0 };
+    if (!revenueMonthBuckets[key]) {
+      revenueMonthBuckets[key] = { paid: 0, outstanding: 0, paidInr: 0, outstandingInr: 0 };
+    }
     if (inv.status === "sent" || inv.status === "overdue") {
       totalOutstanding += amt;
+      totalOutstandingInr += amtInr;
       revenueMonthBuckets[key].outstanding += amt;
+      revenueMonthBuckets[key].outstandingInr += amtInr;
     }
     if (inv.status === "paid") {
       totalRevenue += amt;
+      totalRevenueInr += amtInr;
       revenueMonthBuckets[key].paid += amt;
+      revenueMonthBuckets[key].paidInr += amtInr;
+      const t = d.getTime();
+      for (const p of periods) {
+        if (t >= periodStart[p]) {
+          periodTotals[p].paid += amt;
+          periodTotals[p].paidInr += amtInr;
+        } else if (t >= prevStart[p]) {
+          periodTotals[p].prev += amt;
+          periodTotals[p].prevInr += amtInr;
+        }
+      }
     }
     if (inv.status === "overdue") {
       overdueCount++;
+      overdueTotalInr += amtInr;
     }
   });
 
@@ -144,6 +197,8 @@ async function getStats() {
       month: d.toLocaleDateString("en-US", { month: "short" }),
       paid: b?.paid || 0,
       outstanding: b?.outstanding || 0,
+      paidInr: inrAvailable ? b?.paidInr || 0 : null,
+      outstandingInr: inrAvailable ? b?.outstandingInr || 0 : null,
     };
   });
 
@@ -181,6 +236,21 @@ async function getStats() {
     clientsMom,
     totalOutstanding,
     totalRevenue,
+    // null when a non-INR invoice exists and today's FX rate could not be fetched
+    totalOutstandingInr: inrAvailable ? totalOutstandingInr : null,
+    totalRevenueInr: inrAvailable ? totalRevenueInr : null,
+    overdueTotalInr: inrAvailable ? overdueTotalInr : null,
+    revenuePeriods: Object.fromEntries(
+      periods.map((p) => [
+        p,
+        {
+          paid: periodTotals[p].paid,
+          prev: periodTotals[p].prev,
+          paidInr: inrAvailable ? periodTotals[p].paidInr : null,
+          prevInr: inrAvailable ? periodTotals[p].prevInr : null,
+        },
+      ]),
+    ),
     overdueCount,
     overdueInvoices: overdueInvoicesResult?.data || [],
     recentInvoices: recentInvoicesResult?.data || [],

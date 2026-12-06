@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/error_views.dart';
 import 'bank_account_form_screen.dart';
@@ -19,7 +21,6 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
   List<Map<String, dynamic>> _accounts = [];
   bool _loading = true;
   Object? _error;
-  String _searchQuery = '';
   final _searchCtrl = TextEditingController();
 
   @override
@@ -35,8 +36,8 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
   }
 
   List<Map<String, dynamic>> get _filtered {
-    if (_searchQuery.isEmpty) return _accounts;
-    final q = _searchQuery.toLowerCase();
+    final q = _searchCtrl.text.trim().toLowerCase();
+    if (q.isEmpty) return _accounts;
     return _accounts.where((a) {
       final label = (a['label'] ?? '').toString().toLowerCase();
       final bank = (a['bank_name'] ?? '').toString().toLowerCase();
@@ -45,11 +46,13 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
     }).toList();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final res = await ApiClient.instance.bankAccountsList();
       if (mounted) {
@@ -71,27 +74,15 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
   }
 
   Future<void> _delete(Map<String, dynamic> account) async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete bank account'),
-        content: Text('Delete "${account['label']}"? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          AccentButton(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            backgroundColor: AppColors.red,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('DELETE'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete this account?',
+      message:
+          '"${_title(account)}" is removed from invoices. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
 
     try {
       await ApiClient.instance.bankAccountDelete(
@@ -99,7 +90,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
       );
       if (!mounted) return;
       _snack('Bank account deleted');
-      _load();
+      _load(silent: true);
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
     }
@@ -111,36 +102,37 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
   Future<void> _openForm({Map<String, dynamic>? account}) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        fullscreenDialog: true,
         builder: (_) => BankAccountFormScreen(account: account),
       ),
     );
     if (!mounted) return;
-    if (changed == true) _load();
+    if (changed == true) _load(silent: true);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Bank Accounts'),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, size: 20, color: AppColors.accent),
-            onPressed: _openForm,
-            tooltip: 'Add bank account',
+    return UnfocusOnTap(
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 64,
+          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
+          title: ScreenTitle(
+            'Bank accounts',
+            count: _loading ? null : _accounts.length,
           ),
-          IconButton(
-            icon: Icon(Icons.refresh, size: 18, color: AppColors.textMuted),
-            onPressed: _load,
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: _buildBody(),
-      floatingActionButton: AppFab(
-        onPressed: _openForm,
-        tooltip: 'New bank account',
+          actions: [
+            MoreMenu(
+              actions: [MenuAction('Refresh', LucideIcons.refresh_cw, _load)],
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: _buildBody(),
+        floatingActionButton: AppFab(
+          onPressed: _openForm,
+          label: 'Add account',
+        ),
       ),
     );
   }
@@ -149,181 +141,281 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
     if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_accounts.isEmpty) {
-      return const EmptyState(
-        message: 'No bank accounts yet. Add one to appear on invoices.',
-        icon: Icons.account_balance_outlined,
+      return EmptyState(
+        title: 'No bank accounts yet',
+        message: 'Add the account clients pay into. It shows on invoices.',
+        icon: LucideIcons.landmark,
+        action: 'Add an account',
+        onAction: _openForm,
       );
     }
 
+    final rows = _filtered;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: (v) => setState(() => _searchQuery = v),
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 13,
-              fontFamily: 'Satoshi',
-            ),
-            decoration: InputDecoration(
-              hintText: 'Search accounts...',
-              hintStyle: TextStyle(
-                color: AppColors.text.withValues(alpha: 0.4),
-                fontFamily: 'Satoshi',
-              ),
-              prefixIcon: const Icon(Icons.search, size: 18),
-              prefixIconColor: AppColors.textMuted,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.accent),
-              ),
-              filled: true,
-              fillColor: AppColors.card,
+        if (_accounts.length > 3)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: SearchField(
+              controller: _searchCtrl,
+              hint: 'Search label, bank, holder',
+              onChanged: (_) => setState(() {}),
+              onClear: () => setState(_searchCtrl.clear),
             ),
           ),
-        ),
         Expanded(
-          child: _filtered.isEmpty
+          child: rows.isEmpty
               ? const EmptyState(
-                  message: 'No matching accounts.',
-                  icon: Icons.search_off,
+                  title: 'No accounts match',
+                  message: 'Try a different label, bank or holder name.',
+                  icon: LucideIcons.search_x,
                 )
               : RefreshIndicator(
                   onRefresh: _load,
                   color: AppColors.accent,
                   backgroundColor: AppColors.card,
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) {
-                      final account = _filtered[i];
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadius.mdAll,
-                          border: Border.all(color: AppColors.border),
-                          color: AppColors.card,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    account['label'] ?? 'Bank account',
-                                    style: TextStyle(
-                                      color: AppColors.text,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      fontFamily: 'Clash Display',
-                                    ),
-                                  ),
-                                ),
-                                if (account['is_default'] == true)
-                                  Container(
-                                    margin: const EdgeInsets.only(right: 10),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accent.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      border: Border.all(
-                                        color: AppColors.accent.withValues(
-                                          alpha: 0.4,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'DEFAULT',
-                                      style: TextStyle(
-                                        color: AppColors.accent,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 1,
-                                        fontFamily: 'Satoshi',
-                                      ),
-                                    ),
-                                  ),
-                                GestureDetector(
-                                  onTap: () => _openForm(account: account),
-                                  child: Icon(
-                                    Icons.edit_outlined,
-                                    size: 15,
-                                    color: AppColors.textFaint,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                GestureDetector(
-                                  onTap: () => _delete(account),
-                                  child: Icon(
-                                    Icons.delete_outline,
-                                    size: 15,
-                                    color: AppColors.textFaint,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              [account['bank_name'], account['account_holder']]
-                                  .where((v) => v != null && '$v'.isNotEmpty)
-                                  .join(' • '),
-                              style: TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              [
-                                    if (account['currency'] != null &&
-                                        '${account['currency']}'.isNotEmpty)
-                                      '${account['currency']}',
-                                    account['account_number'],
-                                    account['iban'],
-                                    account['swift'],
-                                    account['routing_number'],
-                                    if (account['upi_id'] != null &&
-                                        '${account['upi_id']}'.isNotEmpty)
-                                      'UPI ${account['upi_id']}',
-                                  ]
-                                  .where((v) => v != null && '$v'.isNotEmpty)
-                                  .join(' • '),
-                              style: TextStyle(
-                                color: AppColors.textFaint,
-                                fontSize: 11,
-                                fontFamily: 'Satoshi',
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, i) => EntranceFade(
+                      index: i,
+                      child: _AccountCard(
+                        account: rows[i],
+                        onEdit: () => _openForm(account: rows[i]),
+                        onDelete: () => _delete(rows[i]),
+                      ),
+                    ),
                   ),
                 ),
         ),
       ],
+    );
+  }
+}
+
+String _title(Map<String, dynamic> a) {
+  final label = '${a['label'] ?? ''}'.trim();
+  if (label.isNotEmpty) return label;
+  final bank = '${a['bank_name'] ?? ''}'.trim();
+  return bank.isNotEmpty ? bank : 'Bank account';
+}
+
+String _str(dynamic v) => v == null ? '' : '$v'.trim();
+
+String _masked(String number) {
+  final digits = number.replaceAll(RegExp(r'\s'), '');
+  if (digits.length <= 4) return digits;
+  return '••••  ${digits.substring(digits.length - 4)}';
+}
+
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.account,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final Map<String, dynamic> account;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDefault = account['is_default'] == true;
+    final bank = _str(account['bank_name']);
+    final holder = _str(account['account_holder']);
+    final number = _str(account['account_number']);
+    final iban = _str(account['iban']);
+    final currency = _str(account['currency']);
+    final details = <(String, String)>[
+      if (_str(account['swift']).isNotEmpty) ('SWIFT', _str(account['swift'])),
+      if (_str(account['routing_number']).isNotEmpty)
+        ('Routing', _str(account['routing_number'])),
+      if (_str(account['upi_id']).isNotEmpty) ('UPI', _str(account['upi_id'])),
+    ];
+    final shown = number.isNotEmpty ? number : iban;
+
+    return Semantics(
+      button: true,
+      label:
+          '${_title(account)}${isDefault ? ', default' : ''}, ending ${shown.length >= 4 ? shown.substring(shown.length - 4) : shown}',
+      child: Material(
+        color: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: isDefault
+                ? AppColors.accent.withValues(alpha: 0.35)
+                : AppColors.border,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onEdit,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 6, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const IconTile(LucideIcons.landmark),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _title(account),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Satoshi',
+                            ),
+                          ),
+                          if (bank.isNotEmpty || holder.isNotEmpty)
+                            Text(
+                              [
+                                bank,
+                                holder,
+                              ].where((e) => e.isNotEmpty).toSet().join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12.5,
+                                fontFamily: 'Satoshi',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (isDefault) const _DefaultBadge(),
+                    MoreMenu(
+                      actions: [
+                        MenuAction('Edit account', LucideIcons.pencil, onEdit),
+                        MenuAction(
+                          'Delete account',
+                          LucideIcons.trash,
+                          onDelete,
+                          destructive: true,
+                          dividerBefore: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          shown.isEmpty ? 'No account number' : _masked(shown),
+                          style: TextStyle(
+                            color: shown.isEmpty
+                                ? AppColors.textFaint
+                                : AppColors.text,
+                            fontSize: shown.isEmpty ? 13 : 20,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
+                            fontFamily: 'Clash Display',
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      if (currency.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.overlay,
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                          child: Text(
+                            currency,
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Satoshi',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 4,
+                    children: [
+                      for (final (k, v) in details)
+                        Text.rich(
+                          TextSpan(
+                            text: '$k ',
+                            style: TextStyle(color: AppColors.textFaint),
+                            children: [
+                              TextSpan(
+                                text: v,
+                                style: TextStyle(color: AppColors.textMuted),
+                              ),
+                            ],
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontFamily: 'Satoshi',
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DefaultBadge extends StatelessWidget {
+  const _DefaultBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.star, size: 11, color: AppColors.accent),
+          const SizedBox(width: 4),
+          Text(
+            'Default',
+            style: TextStyle(
+              color: AppColors.accent,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

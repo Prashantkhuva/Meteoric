@@ -57,10 +57,10 @@ class Updater {
   static Future<AppUpdate?> checkForUpdate() async {
     for (var attempt = 0; attempt <= _maxRetries; attempt++) {
       try {
-        final uri = Uri.parse('$_manifestUrl?t=${DateTime.now().millisecondsSinceEpoch}');
-        final res = await http
-            .get(uri)
-            .timeout(const Duration(seconds: 10));
+        final uri = Uri.parse(
+          '$_manifestUrl?t=${DateTime.now().millisecondsSinceEpoch}',
+        );
+        final res = await http.get(uri).timeout(const Duration(seconds: 10));
         if (res.statusCode != 200) {
           if (attempt < _maxRetries) continue;
           return null;

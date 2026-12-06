@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteoric_admin/core/theme.dart';
 import 'package:meteoric_admin/features/search/global_search_screen.dart';
@@ -28,7 +29,7 @@ void main() {
       find.text('Type at least 2 characters to search everything.'),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byIcon(LucideIcons.x), findsOneWidget);
   });
 
   testWidgets('two characters schedule search without crashing', (

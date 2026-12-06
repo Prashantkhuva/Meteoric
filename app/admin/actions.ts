@@ -1284,6 +1284,7 @@ export async function createInvoice(formData: FormData) {
       client_id: data.client_id,
       proposal_id: data.proposal_id,
       bank_account_id: data.bank_account_id,
+      project_id: data.project_id,
       invoice_number: invoiceNumber,
       status: "draft",
       items: data.items,
@@ -1325,6 +1326,7 @@ export async function updateInvoice(formData: FormData) {
         client_id: data.client_id,
         proposal_id: data.proposal_id,
         bank_account_id: data.bank_account_id,
+        project_id: data.project_id,
         status: data.status || "draft",
         items: data.items,
         subtotal,
@@ -1463,6 +1465,89 @@ export async function sendInvoice(id: number | string) {
   }
 }
 
+/** Sum of recorded payments for one invoice. */
+async function paidSum(supabase: Awaited<ReturnType<typeof getSupabase>>, invoiceId: number) {
+  const { data, error } = await supabase
+    .from("invoice_payments")
+    .select("amount")
+    .eq("invoice_id", invoiceId);
+  if (error) throw new Error(error.message);
+  return (data || []).reduce((sum, r) => sum + Number(r.amount), 0);
+}
+
+/** Full payment completes the linked project: payment and delivery stay in step. */
+async function completeLinkedProject(supabase: Awaited<ReturnType<typeof getSupabase>>, invoiceId: number) {
+  const { data: inv } = await supabase
+    .from("invoices")
+    .select("project_id")
+    .eq("id", invoiceId)
+    .single();
+  const projectId = (inv as { project_id?: number | null } | null)?.project_id;
+  if (!projectId) return;
+  await supabase
+    .from("projects")
+    .update({ status: "completed" })
+    .eq("id", projectId)
+    .neq("status", "cancelled");
+}
+
+/** Record one installment. Full payment marks the invoice paid and completes its project. */
+export async function recordInvoicePayment(input: unknown) {
+  try {
+    const denied = await assertCan("write");
+    if (denied) return denied;
+    const supabase = await getSupabase();
+    const data = z
+      .object({
+        invoiceId: z.coerce.number().int().positive(),
+        amount: z.coerce.number().positive(),
+        paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional(),
+        method: z.string().max(40).optional(),
+        note: z.string().max(500).optional(),
+      })
+      .parse(input);
+
+    const { data: inv, error: invErr } = await supabase
+      .from("invoices")
+      .select("id, total, status")
+      .eq("id", data.invoiceId)
+      .single();
+    if (invErr || !inv) return { error: "Invoice not found" };
+    if (inv.status === "cancelled") return { error: "Invoice is cancelled" };
+
+    const total = Number(inv.total);
+    const before = await paidSum(supabase, data.invoiceId);
+    const balance = Math.max(0, total - before);
+    if (balance <= 0) return { error: "Invoice is already fully paid" };
+    if (data.amount > balance + 0.005) {
+      return { error: `Amount is more than the balance (${balance.toFixed(2)})` };
+    }
+
+    const { error: insErr } = await supabase.from("invoice_payments").insert({
+      invoice_id: data.invoiceId,
+      amount: Math.min(data.amount, balance),
+      paid_at: data.paidAt ? new Date(data.paidAt).toISOString() : new Date().toISOString(),
+      method: data.method || null,
+      note: data.note || null,
+    });
+    if (insErr) return { error: insErr.message };
+
+    const after = before + Math.min(data.amount, balance);
+    if (after >= total - 0.005) {
+      return markInvoiceAsPaid(data.invoiceId, data.paidAt);
+    }
+    const { error: stErr } = await supabase
+      .from("invoices")
+      .update({ status: "partial" })
+      .eq("id", data.invoiceId);
+    if (stErr) return { error: stErr.message };
+    revalidateAdmin("/admin/invoices");
+    return { success: true, status: "partial", balance: total - after };
+  } catch (err) {
+    return { error: (err as Error).message || "Failed to record payment" };
+  }
+}
+
 export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
   try {
     const denied = await assertCan("write");
@@ -1476,12 +1561,29 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
       .transform((v) => v || new Date().toISOString())
       .parse(paidAt);
 
+    // Whatever is still owed becomes a payment, so the ledger always adds up.
+    const { data: base } = await supabase
+      .from("invoices")
+      .select("total")
+      .eq("id", safeId)
+      .single();
+    const owed = Number(base?.total ?? 0) - (await paidSum(supabase, Number(safeId)));
+    if (owed > 0.005) {
+      const { error: payErr } = await supabase.from("invoice_payments").insert({
+        invoice_id: Number(safeId),
+        amount: Number(owed.toFixed(2)),
+        paid_at: safeDate,
+      });
+      if (payErr) return { error: payErr.message };
+    }
+
     const { error } = await supabase
       .from("invoices")
       .update({ status: "paid", paid_at: safeDate })
       .eq("id", safeId);
 
     if (error) return { error: error.message };
+    await completeLinkedProject(supabase, Number(safeId));
 
     const { data: paidInvoiceRow } = await supabase
       .from("invoices")
@@ -1829,6 +1931,56 @@ export async function getLeadsPaginated(params: unknown) {
     return { data: [], total: 0, error: error.message };
   }
   return { data: data || [], total: count || 0 };
+}
+
+/** Lead count per status, for the mobile status chips. Ignores search and filters. */
+export async function getLeadStatusCounts() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  // shortcut: counts in JS from one status column read; fine below ~10k leads, use a grouped RPC beyond that.
+  const { data, error } = await supabase.from("leads").select("status");
+  if (error) return { error: error.message };
+  const counts: Record<string, number> = {};
+  for (const r of data || []) counts[r.status] = (counts[r.status] || 0) + 1;
+  return { counts, total: (data || []).length };
+}
+
+/** One client's invoices and projects, newest first, for the mobile client page. */
+export async function getClientSummary(id: number | string) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const safeId = idSchema.parse(id);
+  const supabase = await getSupabase();
+  const [invoices, projects] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)")
+      .eq("client_id", safeId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("projects")
+      .select("*")
+      .eq("client_id", safeId)
+      .order("created_at", { ascending: false }),
+  ]);
+  if (invoices.error || projects.error) {
+    return { error: (invoices.error || projects.error)!.message };
+  }
+  const invoiceIds = (invoices.data || []).map((i) => i.id);
+  const { data: payments, error: payErr } = invoiceIds.length
+    ? await supabase
+        .from("invoice_payments")
+        .select("id, invoice_id, amount, paid_at, method, note")
+        .in("invoice_id", invoiceIds)
+        .order("paid_at", { ascending: false })
+    : { data: [], error: null };
+  if (payErr) return { error: payErr.message };
+  return {
+    invoices: invoices.data || [],
+    projects: projects.data || [],
+    payments: payments || [],
+  };
 }
 
 export async function getClientsPaginated(params: unknown) {

@@ -1,6 +1,7 @@
 import { authGuard, denyUnless, jsonToFormData, fail } from "../_lib/helpers";
 import {
   getClientsPaginated,
+  getClientSummary,
   getClients,
   addClient,
   updateClient,
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const ACTION_PERMS: Record<string, string> = {
     list: "view",
     simple: "view",
+    summary: "view",
     add: "write",
     update: "write",
     status: "write",
@@ -39,6 +41,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         return Response.json(await getClientsPaginated(payload));
       case "simple":
         return Response.json({ data: await getClients() });
+      case "summary":
+        return Response.json(await getClientSummary(payload.id));
       case "add":
         return Response.json(await addClient(jsonToFormData(payload)));
       case "update":

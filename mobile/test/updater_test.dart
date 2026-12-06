@@ -36,9 +36,7 @@ void main() {
     });
 
     test('handles numeric build as double', () {
-      final update = AppUpdate.fromJson({
-        'build': 42.0,
-      });
+      final update = AppUpdate.fromJson({'build': 42.0});
       expect(update.build, 42);
     });
 
