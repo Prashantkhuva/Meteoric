@@ -3,13 +3,33 @@ import { auditRecent } from "./audit.js";
 import { dashboardOverview } from "./dashboard.js";
 import { leadsList, leadGet } from "./leads.js";
 import {
+  leadCreate,
+  leadUpdate,
+  leadChangeStage,
+  leadAddNote,
+} from "./leads-change.js";
+import { clientCreate, clientUpdate } from "./clients.js";
+import { projectCreate, projectUpdateStatus } from "./projects.js";
+import { reviewSetStatus } from "./reviews.js";
+import { linearCreateIssue, linearUpdateStatus } from "./linear.js";
+import {
   leadSearchUsage,
   leadSearchJobs,
   leadSearchJobGet,
   prospectsList,
 } from "./lead-search.js";
-import { proposalsList, proposalGet } from "./proposals.js";
-import { invoicesList, invoiceGet } from "./invoices.js";
+import {
+  proposalsList,
+  proposalGet,
+  proposalCreateDraft,
+  proposalUpdateDraft,
+} from "./proposals.js";
+import {
+  invoicesList,
+  invoiceGet,
+  invoiceCreateDraft,
+  invoiceUpdateDraft,
+} from "./invoices.js";
 
 export const tools = [
   auditRecent,
@@ -24,6 +44,21 @@ export const tools = [
   proposalGet,
   invoicesList,
   invoiceGet,
+  leadCreate,
+  leadUpdate,
+  leadChangeStage,
+  leadAddNote,
+  clientCreate,
+  clientUpdate,
+  projectCreate,
+  projectUpdateStatus,
+  proposalCreateDraft,
+  proposalUpdateDraft,
+  invoiceCreateDraft,
+  invoiceUpdateDraft,
+  reviewSetStatus,
+  linearCreateIssue,
+  linearUpdateStatus,
 ];
 
 export function buildRegistry(list) {
