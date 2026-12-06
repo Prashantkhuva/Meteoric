@@ -4,6 +4,7 @@
 // thrown messages (which may hold DB internals) never leak.
 // ctx = { userId, clientId, env, deps }, deps = { confirmStore, auditStore, now, rateLimiter }.
 import { issueConfirm, consumeConfirm } from "./confirm.js";
+import { stripShareTokens } from "./scrub.js";
 import { writeAudit } from "./audit.js";
 
 const TIERS = ["read", "change", "confirm"];
@@ -78,7 +79,8 @@ export async function runTool(tool, args, ctx) {
       },
       deps.auditStore,
     );
-    return result;
+    // Last line of defence: no output carries a share_token, whatever the tool returned.
+    return stripShareTokens(result);
   };
 
   if (args !== undefined && !isPlainObject(args)) {
