@@ -110,6 +110,9 @@ export async function runTool(tool, args, ctx) {
     };
     if (token === undefined) {
       const preview = await tool.preview(clean, ctx);
+      // A preview that reports an error (missing record, blocked) issues no token.
+      if (preview && typeof preview === "object" && "error" in preview)
+        return finish("error", preview);
       const { token: newToken, expiresAt } = await issueConfirm({
         ...confirmArgs,
         now: deps.now(),
