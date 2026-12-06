@@ -14,6 +14,7 @@ const READ_NAMES = [
   "getProposal",
   "getInvoice",
   "leadSearchUsage",
+  "knownEmails",
 ];
 const WRITE_NAMES = [
   "sendProposal",
@@ -259,7 +260,7 @@ const SPECS = [
       to: ["a@x.test", "evil@x.test"],
       lead_id: 5,
     },
-    read: {},
+    read: { knownEmails: ["a@x.test", "b@x.test"] },
     action: "sendCustomEmail",
     expected: [
       {
@@ -276,6 +277,7 @@ const SPECS = [
       "b@x.test",
       "billing",
       "immediately",
+      "<p>Hi</p>",
       "an email will be sent to a@x.test, b@x.test",
     ],
   },
@@ -545,7 +547,7 @@ test("email_send schema: recipients, sender and lengths are validated", () => {
 });
 
 test("email_send defaults the sender to contact and omits unset ids", async () => {
-  const { ctx, calls } = makeCtx();
+  const { ctx, calls } = makeCtx({ read: { knownEmails: ["a@x.test"] } });
   const args = { subject: "Hi", body: "<p>x</p>", to: ["a@x.test"] };
   const first = await runTool(getTool("email_send"), args, ctx);
   assert.ok(text(first.preview).includes("contact"));
@@ -697,4 +699,73 @@ test("lead_search_run does not use requestLeadSearch", async () => {
     "utf8",
   );
   assert.equal(src.includes("requestLeadSearch"), false);
+});
+
+// ---- email_send recipient allowlist and full preview ----
+
+const EMAIL = { subject: "Quarterly update", body: "<p>Hi</p>", to: ["a@x.test"] };
+
+test("email_send: unknown recipient -> rejected, no preview, no token, handler not called", async () => {
+  const { ctx, calls } = makeCtx({ read: { knownEmails: [] } });
+  const r = await runTool(getTool("email_send"), EMAIL, ctx);
+  assert.equal(typeof r.error, "string");
+  assert.equal("preview" in r, false);
+  assert.equal("confirm_token" in r, false);
+  assert.equal(ctx.deps.confirmStore.rows.size, 0);
+  assert.deepEqual(writeCalls(calls), []);
+});
+
+test("email_send: mix of known and unknown addresses is rejected as a whole", async () => {
+  const { ctx, calls } = makeCtx({ read: { knownEmails: ["a@x.test"] } });
+  const r = await runTool(
+    getTool("email_send"),
+    { ...EMAIL, to: ["a@x.test", "stranger@evil.test"] },
+    ctx,
+  );
+  assert.equal(typeof r.error, "string");
+  assert.ok(r.error.includes("stranger@evil.test"));
+  assert.equal("confirm_token" in r, false);
+  assert.deepEqual(writeCalls(calls), []);
+});
+
+test("email_send: allowlist match is case-insensitive; lookup failure rejects", async () => {
+  const ok = makeCtx({ read: { knownEmails: ["a@x.test"] } });
+  const r = await runTool(
+    getTool("email_send"),
+    { ...EMAIL, to: ["A@X.test"] },
+    ok.ctx,
+  );
+  assert.equal(typeof r.confirm_token, "string");
+  for (const knownEmails of [null, { error: "db" }]) {
+    const bad = makeCtx({ read: { knownEmails } });
+    const b = await runTool(getTool("email_send"), EMAIL, bad.ctx);
+    assert.equal(typeof b.error, "string");
+    assert.equal("confirm_token" in b, false);
+  }
+});
+
+test("email_send: preview shows full address, subject and a 3000-char body untruncated", async () => {
+  const body = "<p>" + "0123456789".repeat(300) + "</p>";
+  const subject = "S".repeat(190);
+  const { ctx } = makeCtx({ read: { knownEmails: ["long.address@x.test"] } });
+  const r = await runTool(
+    getTool("email_send"),
+    { subject, body, to: ["long.address@x.test"] },
+    ctx,
+  );
+  const t = text(r.preview);
+  assert.ok(t.includes("long.address@x.test"));
+  assert.ok(t.includes(subject));
+  assert.ok(t.includes(body));
+});
+
+test("email_send: known address, confirm with same args -> handler called once", async () => {
+  const { ctx, calls } = makeCtx({ read: { knownEmails: ["a@x.test"] } });
+  const first = await runTool(getTool("email_send"), EMAIL, ctx);
+  await runTool(
+    getTool("email_send"),
+    { ...EMAIL, confirm_token: first.confirm_token },
+    ctx,
+  );
+  assert.equal(writeCalls(calls).length, 1);
 });
