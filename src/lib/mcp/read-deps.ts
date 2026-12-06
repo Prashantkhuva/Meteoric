@@ -4,6 +4,7 @@
 import { bearerSupabase, leadsMobileToken } from "@/lib/admin-permissions";
 import { getStats } from "@/lib/dashboard-stats";
 import {
+  getClientById,
   getInvoiceById,
   getInvoicesPaginated,
   getLeadById,
@@ -25,6 +26,7 @@ export function createReadDeps(token: string) {
     dashboardStats: () => asCaller(async () => getStats(client())),
     listLeads: (params: unknown) => asCaller(() => getLeadsPaginated(params)),
     getLead: (id: number) => asCaller(() => getLeadById(id)),
+    getClient: (id: number) => asCaller(() => getClientById(id)),
     leadSearchUsage: () => asCaller(async () => getUsage(client())),
     leadSearchJobs: () => asCaller(async () => listJobs(client())),
     leadSearchJob: (id: number) => asCaller(async () => getJob(client(), id)),

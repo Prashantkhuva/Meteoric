@@ -1,24 +1,9 @@
 import { authGuard, denyUnless, fail } from "../_lib/helpers";
 import type { NextRequest } from "next/server";
+import { getIssueStates, linearQuery, updateIssue } from "@/lib/linear";
 
 const LINEAR_API_KEY = process.env.LINEAR_API_KEY;
 const LINEAR_TEAM_ID = process.env.LINEAR_TEAM_ID;
-
-async function linearQuery(query: string, variables: unknown) {
-  const res = await fetch("https://api.linear.app/graphql", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: LINEAR_API_KEY!,
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-  const json = await res.json();
-  if (json.errors) {
-    throw new Error(json.errors[0]?.message || "Linear API error");
-  }
-  return json.data;
-}
 
 interface LinearIssueNode {
   id: string;
@@ -42,7 +27,13 @@ interface ListIssuesParams {
   after?: string | null;
 }
 
-async function listIssues({ status, assignee, search, limit = 50, after }: ListIssuesParams) {
+async function listIssues({
+  status,
+  assignee,
+  search,
+  limit = 50,
+  after,
+}: ListIssuesParams) {
   const filters: unknown[] = [{ team: { id: { eq: LINEAR_TEAM_ID } } }];
   if (status && status !== "all") {
     filters.push({ state: { name: { eq: status } } });
@@ -103,64 +94,6 @@ async function listIssues({ status, assignee, search, limit = 50, after }: ListI
     hasNextPage: data.issues.pageInfo.hasNextPage,
     endCursor: data.issues.pageInfo.endCursor,
   };
-}
-
-interface UpdateIssueParams {
-  issueId: string;
-  title?: string;
-  stateId?: string;
-  assigneeId?: string | null;
-  priority?: number;
-  comment?: string;
-}
-
-async function updateIssue({ issueId, title, stateId, assigneeId, priority, comment }: UpdateIssueParams) {
-  const updates: Record<string, unknown> = {};
-  if (title) updates.title = title;
-  if (stateId) updates.stateId = stateId;
-  if (assigneeId !== undefined) updates.assigneeId = assigneeId || null;
-  if (priority !== undefined) updates.priority = priority;
-
-  const mutation = `
-    mutation IssueUpdate($id: String!, $input: IssueUpdateInput!) {
-      issueUpdate(id: $id, input: $input) {
-        success
-        issue { id identifier title url state { name color } assignee { displayName } }
-      }
-    }
-  `;
-
-  const data = await linearQuery(mutation, {
-    id: issueId,
-    input: updates,
-  });
-
-  const issue = data.issueUpdate?.issue;
-
-  if (comment?.trim() && issue) {
-    const commentMutation = `
-      mutation CommentCreate($input: CommentCreateInput!) {
-        commentCreate(input: $input) { success comment { id } }
-      }
-    `;
-    await linearQuery(commentMutation, {
-      input: { body: comment, issueId },
-    });
-  }
-
-  return issue;
-}
-
-async function getIssueStates() {
-  const query = `
-    query TeamStates($teamId: ID!) {
-      workflowStates(filter: { team: { id: { eq: $teamId } }, type: { eq: "unstarted" } }) {
-        nodes { id name color }
-      }
-    }
-  `;
-  const data = await linearQuery(query, { teamId: LINEAR_TEAM_ID });
-  return data.workflowStates.nodes;
 }
 
 export async function GET(request: NextRequest): Promise<Response> {

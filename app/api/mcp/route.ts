@@ -6,6 +6,7 @@ import { createSupabaseAuditStore } from "@/lib/mcp/audit";
 import { createRateLimiter, runTool } from "@/lib/mcp/runner";
 import { tools } from "@/lib/mcp/tools/index";
 import { createReadDeps } from "@/lib/mcp/read-deps";
+import { createWriteDeps } from "@/lib/mcp/write-deps";
 import { gateMcpRequest, registerMcpTools } from "@/lib/mcp/http";
 
 // Auth decodes JWTs with Buffer, so this must run on Node.
@@ -48,6 +49,7 @@ async function handle(request: Request): Promise<Response> {
       now: () => new Date(),
       rateLimiter,
       read: createReadDeps(token),
+      write: createWriteDeps(token),
     },
   };
   const handler = createMcpHandler(

@@ -72,3 +72,21 @@ export const proposalView = (row) =>
   wrapJoined(stripShareTokens(row), "lead", "proposals.lead");
 
 export const failed = (r) => !r || (typeof r === "object" && "error" in r);
+
+// Change-tier results. Admin actions return { success, id? } or { error }; the error text can hold DB
+// internals, so callers pass a fixed message instead.
+export const writeResult = (r, errorMessage) =>
+  failed(r)
+    ? { error: errorMessage }
+    : { ok: true, ...(r.id != null && { id: r.id }) };
+
+// Full-replace updates: take `keys` from the current record, let supplied values win, drop nulls.
+// "" is kept (it clears a field); undefined means "not supplied".
+export function mergeOver(current, supplied, keys) {
+  const out = {};
+  for (const k of keys) {
+    const v = supplied[k] !== undefined ? supplied[k] : current[k];
+    if (v !== undefined && v !== null) out[k] = v;
+  }
+  return out;
+}
