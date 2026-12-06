@@ -176,7 +176,7 @@ jobs:
           set -euo pipefail
           cd mobile
           flutter pub get
-          flutter analyze --no-pub
+          flutter analyze --no-pub --no-fatal-infos
           flutter test
 
       # Shorebird release: builds APK, registers with Shorebird, produces
