@@ -28,7 +28,9 @@ test("migration guards the function with the same superadmin check as set_user_r
     sql,
     /create or replace function public\.list_users_with_roles\(\)/i,
   );
-  assert.match(sql, /auth\.uid\(\)\s+and\s+role\s*=\s*'superadmin'/i);
+  // Columns must be qualified: user_id and role are also OUT parameters, so bare names are ambiguous in plpgsql.
+  assert.match(sql, /where ur\.user_id = auth\.uid\(\) and ur\.role = 'superadmin'/i);
+  assert.equal(/where user_id = auth\.uid\(\)/i.test(sql), false);
   assert.match(sql, /raise exception/i);
   assert.match(sql, /security definer/i);
   assert.match(sql, /begin;[\s\S]*commit;/i);

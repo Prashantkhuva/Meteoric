@@ -24,9 +24,10 @@ security definer
 set search_path to 'public'
 as $function$
 begin
+  -- Qualified on purpose: user_id and role are OUT parameters here, bare names are ambiguous.
   if not exists (
-    select 1 from public.user_roles
-    where user_id = auth.uid() and role = 'superadmin'
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid() and ur.role = 'superadmin'
   ) then
     raise exception 'Only superadmin can list users' using errcode = '42501';
   end if;
