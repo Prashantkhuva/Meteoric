@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { getSiteUrl } from "@/config/site-url";
 import { sendMail } from "@/lib/email/resend";
+import { pushToAllDevices } from "@/lib/notifications";
 import { generateProjectDocPdf } from "@/lib/pdf/generate";
 import {
   CODE_MAX_SENDS,
@@ -374,6 +375,16 @@ export async function signContract(
   if (!updated?.length)
     return { ok: false, error: "This link can no longer be signed" };
   await logEvent(service, contract.id, `signed by ${name}`, visitor);
+  // Push to the admin's phones, if FCM is configured. Never blocks or fails the signing.
+  await pushToAllDevices({
+    title: "Contract signed",
+    body: `${name} signed ${contract.title}. Countersign it to finish.`,
+    data: {
+      type: "contract",
+      contract_id: String(contract.id),
+      project_id: String(contract.project_id),
+    },
+  }).catch(() => undefined);
 
   const attachments = [
     {

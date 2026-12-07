@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/document_share.dart';
+import '../../shared/widgets/slide_to_confirm.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
 import 'project_form_screen.dart';
@@ -31,11 +32,108 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   void initState() {
     super.initState();
     _project = widget.project;
+    _loadContracts();
   }
 
   Map<String, dynamic>? get _client {
     final client = _project['client'];
     return client is Map ? client.cast<String, dynamic>() : null;
+  }
+
+  List<Map<String, dynamic>> _contracts = const [];
+
+  Future<void> _loadContracts() async {
+    try {
+      final list = await ApiClient.instance.contractsList(
+        (_project['id'] as num).toInt(),
+      );
+      if (mounted) setState(() => _contracts = list);
+    } catch (_) {
+      // Contracts are optional on this screen; the rest of the project still shows.
+    }
+  }
+
+  static String _contractLabel(Map<String, dynamic> c) =>
+      switch ('${c['status']}') {
+        'sent' => 'Waiting for client',
+        'viewed' => 'Opened by client',
+        'signed' => 'Signed, to countersign',
+        'completed' => 'Completed',
+        'declined' => 'Declined',
+        _ => 'Cancelled',
+      };
+
+  static IconData _contractIcon(String status) => switch (status) {
+    'completed' => LucideIcons.badge_check,
+    'signed' => LucideIcons.pen_line,
+    'viewed' => LucideIcons.eye,
+    _ => LucideIcons.clock,
+  };
+
+  static bool _contractActionable(Map<String, dynamic> c) =>
+      const {'sent', 'viewed', 'signed'}.contains('${c['status']}');
+
+  Future<void> _contractAction(Map<String, dynamic> c) async {
+    final id = (c['id'] as num).toInt();
+    if (c['status'] == 'signed') {
+      // Countersigning sends the completed copy, so it needs a deliberate drag.
+      final ok = await showSlideConfirm(
+        context,
+        title: 'Countersign version ${c['version']}?',
+        message: 'Adds Meteoric\'s signature and emails the completed copy to both sides.',
+        label: 'Slide to countersign',
+      );
+      if (!ok || !mounted) return;
+      await _runContract(
+        () => ApiClient.instance.contractCountersign(id),
+        'Countersigned. Both copies emailed.',
+      );
+      return;
+    }
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Cancel version ${c['version']}?',
+      message: 'The client\'s link stops working.',
+      confirmLabel: 'Cancel contract',
+      destructive: true,
+      icon: LucideIcons.ban,
+    );
+    if (!ok || !mounted) return;
+    await _runContract(
+      () => ApiClient.instance.contractVoid(id),
+      'Contract cancelled',
+    );
+  }
+
+  Future<void> _sendContract() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Send for signature?',
+      message: 'The agreement is emailed to the client on this project. A link valid for 14 days.',
+      confirmLabel: 'Send',
+      icon: LucideIcons.send,
+    );
+    if (!ok || !mounted) return;
+    await _runContract(
+      () => ApiClient.instance.contractSend((_project['id'] as num).toInt()),
+      'Sent for signature',
+    );
+  }
+
+  Future<void> _runContract(
+    Future<Map<String, dynamic>> Function() action,
+    String done,
+  ) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      _snack(done);
+      await _loadContracts();
+    } catch (err) {
+      if (mounted) _snack(err.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _changeStatus(String status) async {
@@ -287,6 +385,36 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ],
               ),
             ],
+            const SectionHead('E-signature'),
+            ListGroup(
+              children: [
+                for (final c in _contracts)
+                  ListRow(
+                    leading: Icon(
+                      _contractIcon('${c['status']}'),
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
+                    title: 'Version ${c['version']} · ${_contractLabel(c)}',
+                    subtitle: '${c['signer_email'] ?? ''}',
+                    chevron: _contractActionable(c),
+                    onTap: _contractActionable(c)
+                        ? () => _contractAction(c)
+                        : null,
+                  ),
+                ListRow(
+                  leading: Icon(
+                    LucideIcons.send,
+                    size: 18,
+                    color: AppColors.accent,
+                  ),
+                  title: 'Send for signature',
+                  subtitle: 'Emails the agreement to the client',
+                  chevron: true,
+                  onTap: _busy ? null : _sendContract,
+                ),
+              ],
+            ),
             if (description.isNotEmpty ||
                 services.isNotEmpty ||
                 notes.isNotEmpty) ...[
