@@ -60,3 +60,4 @@ Files, applied in this order:
 - **Preview of `meteoric` project** still has live Razorpay and Resend keys. Do not test forms or payments there.
 - **Notion endpoint** is not yet on production. It needs the production key and a flag, separately approved.
 - **Share links** (`share_token`) never expire, and each one returns full invoice or proposal data, including unmasked bank details. Known; not changed in the MCP hardening pass.
+- The migration `supabase/migrations/20260916000001_create_fcm_tokens.sql` contains the policy "Service role can manage all FCM tokens" with `using (true)`; verified NOT present on production. The migration file is not changed.
