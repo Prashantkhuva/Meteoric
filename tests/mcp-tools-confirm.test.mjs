@@ -8,6 +8,7 @@ import { getTool, tools } from "../src/lib/mcp/tools/index.js";
 
 const READ_NAMES = [
   "getLead",
+  "getLeadDeleteImpact",
   "getClient",
   "getProject",
   "getReview",
@@ -116,6 +117,7 @@ const INVOICE = {
   bank_account: { account_number: "1234567890123456" },
 };
 const LEAD = { id: 5, name: "Bob Lead", status: "inquiry" };
+const LEAD_IMPACT = { activities: 3, sentEmails: 2, proposals: 1 };
 const CLIENT = { id: 6, name: "Carol Client", status: "active" };
 const PROJECT = { id: 7, name: "Hotel site", status: "in_progress" };
 const REVIEW = { id: 8, name: "Dave Reviewer", status: "approved" };
@@ -204,7 +206,7 @@ const SPECS = [
     tool: "lead_delete",
     args: { id: 5 },
     changed: { id: 6 },
-    read: { getLead: LEAD },
+    read: { getLead: LEAD, getLeadDeleteImpact: LEAD_IMPACT },
     missing: { getLead: null },
     action: "deleteLead",
     expected: [5],
@@ -772,4 +774,50 @@ test("email_send: known address, confirm with same args -> handler called once",
     ctx,
   );
   assert.equal(writeCalls(calls).length, 1);
+});
+
+test("lead_delete preview shows the lead and what the delete removes or unlinks", async () => {
+  const { ctx, calls } = makeCtx({
+    read: { getLead: LEAD, getLeadDeleteImpact: LEAD_IMPACT },
+  });
+  const r = await runTool(getTool("lead_delete"), { id: 5 }, ctx);
+  const p = r.preview;
+  assert.equal(p.record.id, 5);
+  assert.ok(text(p).includes("Bob Lead"));
+  assert.deepEqual(p.record.links, {
+    activities_deleted: 3,
+    sent_emails_unlinked: 2,
+    proposals_unlinked: 1,
+  });
+  assert.match(p.summary, /3 activities/);
+  assert.match(p.summary, /2 sent emails/);
+  assert.match(p.summary, /1 proposal \(they are kept/);
+  assert.match(p.summary, IRREVERSIBLE);
+  assert.deepEqual(calls.find(([n]) => n === "getLeadDeleteImpact"), [
+    "getLeadDeleteImpact",
+    5,
+  ]);
+});
+
+test("lead_delete preview errors when the impact cannot be read, issuing no token", async () => {
+  const { ctx } = makeCtx({
+    read: { getLead: LEAD, getLeadDeleteImpact: { error: "x" } },
+  });
+  const r = await runTool(getTool("lead_delete"), { id: 5 }, ctx);
+  assert.equal(typeof r.error, "string");
+  assert.equal("confirm_token" in r, false);
+});
+
+test("lead_delete handler calls deleteLead once with the id", async () => {
+  const { ctx, calls } = makeCtx({
+    read: { getLead: LEAD, getLeadDeleteImpact: LEAD_IMPACT },
+  });
+  const first = await runTool(getTool("lead_delete"), { id: 5 }, ctx);
+  const r = await runTool(
+    getTool("lead_delete"),
+    { id: 5, confirm_token: first.confirm_token },
+    ctx,
+  );
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(writeCalls(calls), [["deleteLead", 5]]);
 });

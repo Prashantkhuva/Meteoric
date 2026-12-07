@@ -83,6 +83,19 @@ export async function runTool(tool, args, ctx) {
     return stripShareTokens(result);
   };
 
+  // A write handler that returns { error } (fail(), writeResult) failed: audit it as an error, not a success.
+  // Read tools keep "ok": an { error } there is an answer (e.g. "Lead not found"), not a failed action.
+  const finishHandled = (outcome, result) =>
+    finish(
+      tool.tier !== "read" &&
+        result &&
+        typeof result === "object" &&
+        "error" in result
+        ? "error"
+        : outcome,
+      result,
+    );
+
   if (args !== undefined && !isPlainObject(args)) {
     auditArgs = undefined;
     return finish("rejected", fail("Invalid arguments", "invalid_args"));
@@ -100,7 +113,7 @@ export async function runTool(tool, args, ctx) {
 
   try {
     if (tool.tier !== "confirm")
-      return finish("ok", await tool.handler(clean, ctx));
+      return finishHandled("ok", await tool.handler(clean, ctx));
 
     const confirmArgs = {
       userId,
@@ -134,7 +147,7 @@ export async function runTool(tool, args, ctx) {
         "rejected",
         fail("Confirmation failed", "confirm_failed", { reason: check.reason }),
       );
-    return finish("confirm_used", await tool.handler(clean, ctx));
+    return finishHandled("confirm_used", await tool.handler(clean, ctx));
   } catch {
     return finish("error", fail("Tool failed", "tool_failed"));
   }
