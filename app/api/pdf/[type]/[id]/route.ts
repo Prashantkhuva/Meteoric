@@ -53,7 +53,7 @@ export async function GET(
     }
     const invoice = typeof data === "string" ? JSON.parse(data) : data;
 
-    const pdfBuffer = await generateInvoicePdf(invoice, invoice.client, invoice.currency || "USD", `${request.nextUrl.origin}/preview/invoice/${id}?token=${token}`);
+    const pdfBuffer = await generateInvoicePdf(invoice, invoice.client, invoice.currency || "USD");
     const filename = `Invoice-${invoice.invoice_number}.pdf`;
 
     return new Response(pdfBuffer as BodyInit, {

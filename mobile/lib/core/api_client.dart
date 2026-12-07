@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show Uint8List, visibleForTesting;
 
 import 'package:http/http.dart' as http;
 
@@ -397,6 +397,30 @@ class ApiClient {
 
   /// One installment. The server completes the invoice and its project once
   /// the balance reaches zero.
+  /// Server-rendered document PDF: `invoice` or `receipt` (invoice id,
+  /// latest payment unless [payment] is given), or `agreement`, `welcome`,
+  /// `acceptance` (project id).
+  Future<Uint8List> documentPdf(String type, int id, {int? payment}) async {
+    final path =
+        '/api/documents/$type/$id${payment != null ? '?payment=$payment' : ''}';
+    _lastEndpoint = 'GET $path';
+    AppLogs.log('api', '→ GET $path');
+    final res = await _send(
+      () => http
+          .get(
+            Uri.parse('$_base$path'),
+            headers: {..._headers(), 'Accept': 'application/pdf'},
+          )
+          .timeout(const Duration(seconds: 45)),
+    );
+    AppLogs.log('api', '← ${res.statusCode} GET $path');
+    final isPdf =
+        res.headers['content-type']?.contains('application/pdf') ?? false;
+    if (res.statusCode == 200 && isPdf) return res.bodyBytes;
+    _decode(res); // throws ApiException with the server's message
+    throw ApiException('Could not load document', status: res.statusCode);
+  }
+
   Future<Map<String, dynamic>> invoiceRecordPayment(
     int invoiceId,
     double amount, {

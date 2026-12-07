@@ -7,6 +7,7 @@ import '../../core/native.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/pdf_export.dart';
 
 // ── Light preview colors (shared with proposal preview) ───────────────────
@@ -372,14 +373,18 @@ class InvoicePreviewScreen extends StatelessWidget {
   }
 
   Future<void> _exportPdf(BuildContext context) async {
+    final id = (invoice['id'] as num?)?.toInt();
+    final name =
+        'meteoric-invoice-${invoice['invoice_number'] ?? invoice['id']}';
+    if (id != null) {
+      // Server PDF: same design the client receives by email.
+      return shareDocument(context, type: 'invoice', id: id, fileName: name);
+    }
     Toast.info(context, 'Generating PDF...');
     try {
-      final doc = PdfExport.invoice(invoice);
-      final bytes = await doc.save();
+      final bytes = await PdfExport.invoice(invoice).save();
       await Native.shareFileBytes(
-        name:
-            'meteoric-invoice-${invoice['invoice_number'] ?? invoice['id']}.pdf'
-                .replaceAll(RegExp(r'[^\w.\-]'), '_'),
+        name: '$name.pdf'.replaceAll(RegExp(r'[^\w.\-]'), '_'),
         mime: 'application/pdf',
         bytes: bytes,
       );

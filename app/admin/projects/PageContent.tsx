@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Plus, Trash2, Calendar, Pencil, FolderKanban,
   DollarSign, Clock, Target, CheckCircle, Download,
-  ChevronUp, ChevronDown, Play, Pause, XCircle,
+  ChevronUp, ChevronDown, Play, Pause, XCircle, FileText,
 } from "lucide-react";
 import { formatDate } from "@/lib/supabase/admin";
 import { useToast } from "../components/ToastContext";
@@ -951,6 +951,26 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
               <div className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(project.created_at)}
+              </div>
+
+              <div className="border-t border-white/[0.06] pt-4">
+                <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-2">Documents</p>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ["welcome", "Welcome"],
+                    ["agreement", "Agreement"],
+                    ["acceptance", "Thank you / NOC"],
+                  ] as const).map(([type, label]) => (
+                    <button
+                      key={type}
+                      onClick={() => window.open(`/api/documents/${type}/${project.id}`, "_blank")}
+                      className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                    >
+                      <FileText size={13} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-2 border-t border-white/[0.06] pt-4">

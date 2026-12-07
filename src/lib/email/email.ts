@@ -17,8 +17,7 @@ import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
 
 import { isRazorpayConfigured } from "@/lib/razorpay";
 
-const FROM =
-  process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
+const FROM = process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
 const ADMIN = process.env.ADMIN_EMAIL;
 const ADMIN_FROM = `Meteoric <${process.env.ADMIN_CONTACT_EMAIL || "admin@mail.withmeteoric.com"}>`;
 const BILLING_FROM = `Meteoric <${process.env.BILLING_EMAIL || "billing@mail.withmeteoric.com"}>`;
@@ -33,7 +32,10 @@ const SENDER_MAP: Record<string, string> = {
 
 function sanitizeFilename(name?: string | null) {
   if (!name) return "attachment";
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_{2,}/g, "_").slice(0, 100);
+  return name
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/_{2,}/g, "_")
+    .slice(0, 100);
 }
 
 function isTestMode() {
@@ -43,7 +45,7 @@ function isTestMode() {
 function testModeWarning(recipient?: string | null) {
   console.warn(
     `[resend] Test mode: can only send to ${ADMIN}, not ${recipient}. ` +
-      `Verify a domain at https://resend.com/domains and update FROM_EMAIL.`
+      `Verify a domain at https://resend.com/domains and update FROM_EMAIL.`,
   );
 }
 
@@ -54,7 +56,8 @@ export async function sendNewLeadNotification(lead: Lead) {
     subject: `New lead from ${lead.name || lead.email}`,
     react: NewLeadEmail({ ...lead }),
   });
-  if (result?.error) console.error("[resend] admin notification failed:", result.error);
+  if (result?.error)
+    console.error("[resend] admin notification failed:", result.error);
   return result;
 }
 
@@ -62,7 +65,7 @@ export async function sendHotLeadAlert(
   lead: Lead,
   score: number | string | null,
   category?: string | null,
-  summary?: string | null
+  summary?: string | null,
 ) {
   if (!ADMIN) return;
   const result = await sendMail({
@@ -76,7 +79,8 @@ export async function sendHotLeadAlert(
       summary,
     }),
   });
-  if (result?.error) console.error("[resend] hot lead alert failed:", result.error);
+  if (result?.error)
+    console.error("[resend] hot lead alert failed:", result.error);
   return result;
 }
 
@@ -85,7 +89,10 @@ export async function sendLeadAutoReply(lead: Lead) {
 
   if (isTestMode() && lead.email !== ADMIN) {
     testModeWarning(lead.email);
-    return { success: false, message: "Cannot send in test mode — verify a domain first" };
+    return {
+      success: false,
+      message: "Cannot send in test mode — verify a domain first",
+    };
   }
 
   const result = await sendMail({
@@ -98,12 +105,18 @@ export async function sendLeadAutoReply(lead: Lead) {
   return result;
 }
 
-export async function sendProposalEmail(proposal: Proposal, lead: Lead | null, previewUrl?: string) {
+export async function sendProposalEmail(
+  proposal: Proposal,
+  lead: Lead | null,
+  previewUrl?: string,
+) {
   if (!lead?.email) throw new Error("Lead has no email address");
 
   if (isTestMode() && lead.email !== ADMIN) {
     testModeWarning(lead.email);
-    throw new Error("Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)");
+    throw new Error(
+      "Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)",
+    );
   }
 
   const pdfBuffer = await generateProposalPdf(proposal, lead);
@@ -130,9 +143,13 @@ export async function sendProposalEmail(proposal: Proposal, lead: Lead | null, p
     });
   } catch (raw) {
     console.error("[resend] proposal email threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send proposal email", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message || "Failed to send proposal email",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send proposal email");
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send proposal email");
   return result;
 }
 
@@ -150,16 +167,23 @@ export async function sendClientWelcome(client: Client) {
     subject: "Welcome to Meteoric — Let's Build Something Great",
     react: ClientWelcome({ name: client.name }),
   });
-  if (result?.error) console.error("[resend] client welcome failed:", result.error);
+  if (result?.error)
+    console.error("[resend] client welcome failed:", result.error);
   return result;
 }
 
-export async function sendInvoiceEmail(invoice: Invoice, client: Client | null, previewUrl?: string) {
+export async function sendInvoiceEmail(
+  invoice: Invoice,
+  client: Client | null,
+  previewUrl?: string,
+) {
   if (!client?.email) throw new Error("Client has no email address");
 
   if (isTestMode() && client.email !== ADMIN) {
     testModeWarning(client.email);
-    throw new Error("Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)");
+    throw new Error(
+      "Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)",
+    );
   }
 
   const dueDate = invoice.due_date
@@ -170,10 +194,16 @@ export async function sendInvoiceEmail(invoice: Invoice, client: Client | null, 
       })
     : null;
 
-  const pdfBuffer = await generateInvoicePdf(invoice, client, invoice.currency || "USD", previewUrl);
+  const pdfBuffer = await generateInvoicePdf(
+    invoice,
+    client,
+    invoice.currency || "USD",
+  );
 
   const showUPI =
-    invoice.currency === "INR" && invoice.bank_account?.upi_id && isRazorpayConfigured();
+    invoice.currency === "INR" &&
+    invoice.bank_account?.upi_id &&
+    isRazorpayConfigured();
 
   let result: CreateEmailResponse;
   try {
@@ -200,13 +230,21 @@ export async function sendInvoiceEmail(invoice: Invoice, client: Client | null, 
     });
   } catch (raw) {
     console.error("[resend] invoice email threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send invoice email", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message || "Failed to send invoice email",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send invoice email");
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send invoice email");
   return result;
 }
 
-export async function sendOverdueReminder(invoice: Invoice, client: Client | null, previewUrl?: string) {
+export async function sendOverdueReminder(
+  invoice: Invoice,
+  client: Client | null,
+  previewUrl?: string,
+) {
   if (!client?.email) throw new Error("Client has no email address");
 
   const dueDate = invoice.due_date
@@ -239,9 +277,14 @@ export async function sendOverdueReminder(invoice: Invoice, client: Client | nul
     });
   } catch (raw) {
     console.error("[resend] overdue reminder threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send overdue reminder", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message ||
+        "Failed to send overdue reminder",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send overdue reminder");
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send overdue reminder");
   return result;
 }
 
@@ -249,7 +292,7 @@ export async function sendFollowUpReminder(
   lead: { name?: string | null; company?: string | null },
   when: string,
   minutes: number,
-  note?: string | null
+  note?: string | null,
 ) {
   if (!ADMIN) throw new Error("ADMIN_EMAIL is not set");
   const result = await sendMail({
@@ -265,7 +308,9 @@ export async function sendFollowUpReminder(
     }),
   });
   if (result?.error) {
-    const err = new Error(result.error.message || "Failed to send follow-up reminder");
+    const err = new Error(
+      result.error.message || "Failed to send follow-up reminder",
+    );
     err.name = result.error.name || "send_failed";
     throw err;
   }
@@ -283,7 +328,10 @@ export async function sendCustomEmail({
   to: Array<string | undefined>;
   subject: string;
   html: string;
-  attachments?: Array<{ filename?: string | null; content?: string | Buffer | null }> | null;
+  attachments?: Array<{
+    filename?: string | null;
+    content?: string | Buffer | null;
+  }> | null;
 }) {
   const fromAddress = SENDER_MAP[from] || SENDER_MAP.contact;
 
@@ -291,13 +339,15 @@ export async function sendCustomEmail({
     const nonAdmin = to.find((e) => e !== ADMIN);
     if (nonAdmin) {
       testModeWarning(nonAdmin);
-      throw new Error("Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)");
+      throw new Error(
+        "Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)",
+      );
     }
   }
 
   const safeAttachments = (attachments || [])
     .filter((a): a is { filename: string; content: string | Buffer } =>
-      Boolean(a && a.filename && a.content)
+      Boolean(a && a.filename && a.content),
     )
     .map((a) => ({
       filename: sanitizeFilename(a.filename),
@@ -317,9 +367,13 @@ export async function sendCustomEmail({
     result = await sendMail(payload);
   } catch (raw) {
     console.error("[resend] custom email threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send custom email", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message || "Failed to send custom email",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send custom email");
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send custom email");
   return result;
 }
 
@@ -340,7 +394,9 @@ export async function sendInvitationEmail({
 
   if (isTestMode() && email !== ADMIN) {
     testModeWarning(email);
-    throw new Error("Cannot send — verify a domain in Resend first (test mode only delivers to admin)");
+    throw new Error(
+      "Cannot send — verify a domain in Resend first (test mode only delivers to admin)",
+    );
   }
 
   let result: CreateEmailResponse;
@@ -353,21 +409,35 @@ export async function sendInvitationEmail({
     });
   } catch (raw) {
     console.error("[resend] invitation email threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send invitation email", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message ||
+        "Failed to send invitation email",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send invitation email");
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send invitation email");
   return result;
 }
 
-export async function sendPaymentConfirmation(invoice: Invoice, client: Client | null) {
+export async function sendPaymentConfirmation(
+  invoice: Invoice,
+  client: Client | null,
+) {
   if (!client?.email) throw new Error("Client has no email address");
 
   if (isTestMode() && client.email !== ADMIN) {
     testModeWarning(client.email);
-    throw new Error("Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)");
+    throw new Error(
+      "Cannot send — verify a custom domain in Resend first (test mode only delivers to admin)",
+    );
   }
 
-  const pdfBuffer = await generateInvoicePdf(invoice, client, invoice.currency || "USD");
+  const pdfBuffer = await generateInvoicePdf(
+    invoice,
+    client,
+    invoice.currency || "USD",
+  );
 
   let result: CreateEmailResponse;
   try {
@@ -384,20 +454,32 @@ export async function sendPaymentConfirmation(invoice: Invoice, client: Client |
       }),
       attachments: [
         {
-          filename: sanitizeFilename(`Invoice-${invoice.invoice_number}-PAID.pdf`),
+          filename: sanitizeFilename(
+            `Invoice-${invoice.invoice_number}-PAID.pdf`,
+          ),
           content: pdfBuffer,
         },
       ],
     });
   } catch (raw) {
     console.error("[resend] payment confirmation threw:", raw);
-    throw new Error((raw as { message?: string })?.message || "Failed to send payment confirmation", { cause: raw });
+    throw new Error(
+      (raw as { message?: string })?.message ||
+        "Failed to send payment confirmation",
+      { cause: raw },
+    );
   }
-  if (result?.error) throw new Error(result.error.message || "Failed to send payment confirmation");
+  if (result?.error)
+    throw new Error(
+      result.error.message || "Failed to send payment confirmation",
+    );
   return result;
 }
 
-export async function sendReviewThankYou(email?: string | null, name?: string | null) {
+export async function sendReviewThankYou(
+  email?: string | null,
+  name?: string | null,
+) {
   if (!email) return;
 
   if (isTestMode() && email !== ADMIN) {
@@ -411,6 +493,7 @@ export async function sendReviewThankYou(email?: string | null, name?: string | 
     subject: "Thank you for your review — Meteoric",
     react: ReviewThankYou({ name }),
   });
-  if (result?.error) console.error("[resend] review thank-you failed:", result.error);
+  if (result?.error)
+    console.error("[resend] review thank-you failed:", result.error);
   return result;
 }

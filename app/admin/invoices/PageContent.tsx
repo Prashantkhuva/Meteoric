@@ -1570,6 +1570,22 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <Printer size={13} />
                   Print / PDF
                 </button>
+                <button
+                  onClick={() => window.open(`/api/documents/invoice/${invoice.id}`, "_blank")}
+                  className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                >
+                  <FileText size={13} />
+                  PDF
+                </button>
+                {(invoice.status === "partial" || invoice.status === "paid") && (
+                  <button
+                    onClick={() => window.open(`/api/documents/receipt/${invoice.id}`, "_blank")}
+                    className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  >
+                    <Receipt size={13} />
+                    Receipt
+                  </button>
+                )}
                 {invoice.client?.phone && (
                   <button
                     onClick={async () => {

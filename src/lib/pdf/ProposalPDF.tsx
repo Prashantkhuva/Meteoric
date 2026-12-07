@@ -1,384 +1,158 @@
-import {
-  Document,
-  Page,
-  View,
-  Text,
-  Image,
-  Link,
-  StyleSheet,
-} from "@react-pdf/renderer";
+import { Document, View, Text, Link, StyleSheet } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { colors, fonts, fontSizes, spacing } from "./theme";
-import { getCurrencySymbol } from "@/lib/utils";
-import type { ContentNode, Lead, PricingRow, Proposal, ProposalContent } from "@/lib/types";
+import {
+  Body,
+  Col,
+  Cols3,
+  DocPage,
+  Label,
+  Section,
+  clientLines,
+  dmy,
+  doc,
+  filled,
+  money,
+} from "./doc-kit";
+import type {
+  ContentNode,
+  Lead,
+  PricingRow,
+  Proposal,
+  ProposalContent,
+} from "@/lib/types";
 
-const styles = StyleSheet.create({
-  page: {
-    backgroundColor: colors.background,
-    padding: spacing.page,
-    paddingTop: 0,
-    fontFamily: fonts.body,
-    fontSize: fontSizes.body,
-    color: colors.text,
-    lineHeight: 1.5,
+const BLUE = doc.blue;
+
+const s = StyleSheet.create({
+  content: { marginTop: 22 },
+  paragraph: { fontSize: 9.5, lineHeight: 1.55, marginBottom: 8 },
+  h1: {
+    fontFamily: "Doc-Bold",
+    fontSize: 13,
+    marginTop: 12,
+    marginBottom: 6,
   },
-  topBar: {
-    height: 4,
-    backgroundColor: colors.accent,
-    marginBottom: 40,
+  h2: {
+    fontFamily: "Doc-Bold",
+    fontSize: 9.5,
+    textTransform: "uppercase",
+    marginTop: 12,
+    marginBottom: 4,
   },
-  header: {
+  listItem: { flexDirection: "row", marginBottom: 3 },
+  bullet: { width: 14, fontSize: 9.5 },
+  link: { color: BLUE, textDecoration: "underline" },
+  table: { marginTop: 6 },
+  headRow: {
+    flexDirection: "row",
+    paddingHorizontal: 4,
+    paddingBottom: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: doc.blueRule,
+  },
+  row: {
+    flexDirection: "row",
+    paddingHorizontal: 4,
+    paddingTop: 9,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: doc.blueRule,
+  },
+  th: { fontFamily: "Doc-Bold", fontSize: 9, textTransform: "uppercase" },
+  td: { fontSize: 9, lineHeight: 1.5 },
+  cDesc: { flex: 1, paddingRight: 12 },
+  cQty: { width: 40, textAlign: "center" },
+  cRate: { width: 80, textAlign: "right" },
+  cAmt: { width: 80, textAlign: "right" },
+  total: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: spacing.block,
-  },
-  logoCol: {
-    flex: 1,
-  },
-  logo: {
-    width: 100,
-    height: 26,
-  },
-  metaCol: {
-    alignItems: "flex-end",
-    maxWidth: "60%",
-  },
-  title: {
-    fontSize: fontSizes.h1,
-    fontFamily: fonts.bold,
-    color: colors.accent,
-    letterSpacing: -0.5,
-  },
-  statusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 3,
-    marginTop: spacing.tight,
-    alignSelf: "flex-end",
-  },
-  statusText: {
-    fontSize: fontSizes.small,
-    fontFamily: fonts.bold,
+    marginTop: 10,
+    marginLeft: "auto",
+    marginRight: 4,
+    width: "46%",
+    fontFamily: "Doc-Bold",
+    fontSize: 10.5,
     textTransform: "uppercase",
-    letterSpacing: 1.5,
-  },
-  statusDraft: {
-    backgroundColor: colors.accentMuted,
-    color: colors.textMuted,
-  },
-  statusSent: {
-    backgroundColor: colors.accentMuted,
-    color: colors.accent,
-  },
-  dateRow: {
-    fontSize: fontSizes.small,
-    color: colors.textMuted,
-    marginTop: spacing.tight,
-    lineHeight: 1.6,
-    textAlign: "right",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.block,
-  },
-  preparedSection: {
-    marginBottom: spacing.section,
-  },
-  preparedLabel: {
-    fontSize: fontSizes.label,
-    fontFamily: fonts.bold,
-    textTransform: "uppercase",
-    color: colors.textMuted,
-    marginBottom: spacing.tight,
-    letterSpacing: 2,
-  },
-  preparedAccent: {
-    width: 24,
-    height: 2,
-    backgroundColor: colors.accent,
-    marginBottom: spacing.element,
-  },
-  toName: {
-    fontSize: fontSizes.h3,
-    fontFamily: fonts.bold,
-    color: colors.text,
-    marginBottom: 3,
-  },
-  toContact: {
-    fontSize: fontSizes.body,
-    color: colors.textSecondary,
-    lineHeight: 1.5,
-  },
-  contentBlock: {
-    marginBottom: spacing.section,
-  },
-  paragraph: {
-    fontSize: fontSizes.body,
-    color: colors.textSecondary,
-    lineHeight: 1.7,
-    marginBottom: spacing.element,
-  },
-  heading1: {
-    fontSize: fontSizes.h2,
-    fontFamily: fonts.bold,
-    color: colors.accent,
-    marginTop: spacing.block,
-    marginBottom: spacing.element,
-    letterSpacing: -0.2,
-  },
-  heading2: {
-    fontSize: fontSizes.h3,
-    fontFamily: fonts.bold,
-    color: colors.text,
-    marginTop: spacing.block,
-    marginBottom: spacing.element,
-  },
-  listItem: {
-    flexDirection: "row",
-    marginBottom: 4,
-    fontSize: fontSizes.body,
-    color: colors.textSecondary,
-    lineHeight: 1.6,
-  },
-  bullet: {
-    width: 14,
-    fontSize: fontSizes.body,
-    color: colors.accent,
-  },
-  link: {
-    color: colors.accent,
-    textDecoration: "underline",
-  },
-  footerSection: {
-    marginTop: spacing.section,
-    paddingTop: spacing.block,
-    borderTop: `1px solid ${colors.border}`,
-  },
-  footerLabel: {
-    fontSize: fontSizes.label,
-    fontFamily: fonts.bold,
-    textTransform: "uppercase",
-    color: colors.textMuted,
-    marginBottom: spacing.tight,
-    letterSpacing: 2,
-  },
-  footerAccent: {
-    width: 24,
-    height: 2,
-    backgroundColor: colors.accent,
-    marginBottom: spacing.element,
-  },
-  footerText: {
-    fontSize: fontSizes.body,
-    color: colors.textSecondary,
-    marginBottom: spacing.element,
-    lineHeight: 1.6,
-  },
-  priceHeadRow: {
-    borderBottom: `1px solid ${colors.border}`,
-    paddingBottom: 6,
-    marginBottom: 2,
-  },
-  priceRow: {
-    flexDirection: "row",
-    paddingVertical: 5,
-  },
-  priceHead: {
-    fontSize: fontSizes.label,
-    fontFamily: fonts.bold,
-    textTransform: "uppercase",
-    color: colors.textMuted,
-    letterSpacing: 1,
-  },
-  priceDesc: {
-    flex: 1,
-    fontSize: fontSizes.small,
-    color: colors.textSecondary,
-    paddingRight: 6,
-  },
-  priceQty: {
-    width: 40,
-    fontSize: fontSizes.small,
-    color: colors.textSecondary,
-    textAlign: "right",
-    paddingRight: 6,
-  },
-  priceRate: {
-    width: 84,
-    fontSize: fontSizes.small,
-    color: colors.textSecondary,
-    textAlign: "right",
-    paddingRight: 6,
-  },
-  priceAmount: {
-    width: 92,
-    fontSize: fontSizes.small,
-    fontFamily: fonts.bold,
-    color: colors.text,
-    textAlign: "right",
-  },
-  priceTotalRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 16,
-    marginTop: 6,
-    paddingTop: 8,
-    borderTop: `2px solid ${colors.accent}`,
-  },
-  priceTotalLabel: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.bold,
-    color: colors.textSecondary,
-  },
-  priceTotalValue: {
-    fontSize: fontSizes.h3,
-    fontFamily: fonts.bold,
-    color: colors.accent,
-    width: 110,
-    textAlign: "right",
-  },
-  contactBar: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 28,
-    marginTop: spacing.section,
-    paddingTop: spacing.block,
-    borderTop: `1px solid ${colors.border}`,
-  },
-  contactItem: {
-    fontSize: fontSizes.small,
-    color: colors.textMuted,
-    lineHeight: 1.5,
   },
 });
 
-function esc(text: unknown): string {
-  if (typeof text !== "string") return String(text || "");
-  return text;
-}
-
 function ProposalContentNode({ node }: { node: ContentNode }) {
   if (!node) return null;
-
   switch (node.type) {
     case "paragraph":
       return (
-        <Text style={styles.paragraph}>
+        <Text style={s.paragraph}>
           <InlineContent content={node.content} />
         </Text>
       );
-
-    case "heading": {
-      const level = node.attrs?.level || 2;
+    case "heading":
       return (
-        <Text style={level === 1 ? styles.heading1 : styles.heading2}>
+        <Text style={(node.attrs?.level || 2) === 1 ? s.h1 : s.h2}>
           <InlineContent content={node.content} />
         </Text>
       );
-    }
-
     case "bulletList":
-      return (node.content || []).map((item, i) => (
-        <View key={i} style={styles.listItem}>
-          <Text style={styles.bullet}>{"\u25E6"}</Text>
-          <Text style={{ flex: 1 }}>
-            <InlineContent content={item.content} />
-          </Text>
-        </View>
-      ));
-
     case "orderedList":
       return (node.content || []).map((item, i) => (
-        <View key={i} style={styles.listItem}>
-          <Text style={styles.bullet}>{i + 1}.</Text>
-          <Text style={{ flex: 1 }}>
+        <View key={i} style={s.listItem}>
+          <Text style={s.bullet}>
+            {node.type === "orderedList" ? `${i + 1}.` : "•"}
+          </Text>
+          <Text style={[s.paragraph, { flex: 1, marginBottom: 0 }]}>
             <InlineContent content={item.content} />
           </Text>
         </View>
       ));
-
     default:
-      if (node.content && Array.isArray(node.content)) {
-        return node.content.map((child, i) => (
-          <ProposalContentNode key={i} node={child} />
-        ));
-      }
-      return null;
+      return Array.isArray(node.content)
+        ? node.content.map((child, i) => (
+            <ProposalContentNode key={i} node={child} />
+          ))
+        : null;
   }
 }
 
 function InlineContent({ content }: { content?: ContentNode[] }) {
-  if (!content || !Array.isArray(content)) return null;
+  if (!Array.isArray(content)) return null;
   return content.map((node, i) => {
     if (node.type === "hardBreak") return "\n";
-    if (node.type === "text") {
-      let text: ReactNode = esc(node.text);
-      if (node.marks) {
-        for (const mark of node.marks) {
-          if (mark.type === "bold")
-            text = (
-              <Text
-                key={i}
-                style={{ fontFamily: fonts.bold, color: colors.text }}
-              >
-                {text}
-              </Text>
-            );
-          else if (mark.type === "italic")
-            text = (
-              <Text key={i} style={{ fontFamily: fonts.oblique }}>
-                {text}
-              </Text>
-            );
-          else if (mark.type === "underline")
-            text = (
-              <Text key={i} style={{ textDecoration: "underline" }}>
-                {text}
-              </Text>
-            );
-          else if (mark.type === "link") {
-            const href = mark.attrs?.href || "";
-            const safe =
-              href.startsWith("http://") ||
-              href.startsWith("https://") ||
-              href.startsWith("mailto:")
-                ? href
-                : "";
-            text = (
-              <Link key={i} src={safe} style={styles.link}>
-                {text}
-              </Link>
-            );
-          }
-        }
+    // List items wrap their text in a paragraph node; render its inline children.
+    if (node.type === "paragraph")
+      return <InlineContent key={i} content={node.content} />;
+    if (node.type !== "text") return null;
+    let text: ReactNode = typeof node.text === "string" ? node.text : "";
+    for (const mark of node.marks || []) {
+      if (mark.type === "bold")
+        text = (
+          <Text key={i} style={{ fontFamily: "Doc-Bold" }}>
+            {text}
+          </Text>
+        );
+      else if (mark.type === "italic")
+        text = (
+          <Text key={i} style={{ fontFamily: "Inter-Italic" }}>
+            {text}
+          </Text>
+        );
+      else if (mark.type === "underline")
+        text = (
+          <Text key={i} style={{ textDecoration: "underline" }}>
+            {text}
+          </Text>
+        );
+      else if (mark.type === "link") {
+        const href = mark.attrs?.href || "";
+        const safe = /^(https?:|mailto:)/.test(href) ? href : "";
+        text = (
+          <Link key={i} src={safe} style={s.link}>
+            {text}
+          </Link>
+        );
       }
-      return <Text key={i}>{text}</Text>;
     }
-    return null;
+    return <Text key={i}>{text}</Text>;
   });
-}
-
-function formatDate(d: string | null | undefined): string {
-  if (!d) return "";
-  return new Date(d).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-function StatusBadge({ status }: { status?: string | null }) {
-  const style = status === "sent" ? styles.statusSent : styles.statusDraft;
-  const label =
-    status === "sent" ? "Sent" : status === "draft" ? "Draft" : status;
-  return (
-    <View style={[styles.statusPill, style]}>
-      <Text style={[styles.statusText, { color: style.color }]}>{label}</Text>
-    </View>
-  );
 }
 
 interface ProposalPDFProps {
@@ -387,8 +161,13 @@ interface ProposalPDFProps {
   logo?: string | null;
 }
 
-export default function ProposalPDF({ proposal, lead, logo }: ProposalPDFProps) {
-  const content: ProposalContent | string | null | undefined = proposal.content;
+export default function ProposalPDF({
+  proposal,
+  lead,
+  logo,
+}: ProposalPDFProps) {
+  const content: ProposalContent | string | null | undefined =
+    proposal.content;
 
   let pricingRows: string | PricingRow[] | null | undefined = proposal.pricing;
   if (typeof pricingRows === "string") {
@@ -403,59 +182,37 @@ export default function ProposalPDF({ proposal, lead, logo }: ProposalPDFProps) 
         (r) => r && (r.description || Number(r.rate || r.amount) > 0),
       )
     : [];
-  const sym = getCurrencySymbol(proposal.currency);
-  const fmtMoney = (n: number | string) =>
-    Number(n || 0).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  const subtotal = pricing.reduce(
-    (s, r) =>
-      s + (Number(r.quantity) || 1) * (Number(r.rate || r.amount) || 0),
-    0,
-  );
+  const curr = proposal.currency || "USD";
+  const rowQty = (r: PricingRow) => Number(r.quantity) || 1;
+  const rowRate = (r: PricingRow) => Number(r.rate || r.amount) || 0;
+  const subtotal = pricing.reduce((sum, r) => sum + rowQty(r) * rowRate(r), 0);
+  const timeline = filled(proposal.timeline);
+  const terms = filled(proposal.terms);
 
   return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.topBar} fixed />
+    <Document title={`Proposal: ${proposal.title}`} author="Meteoric">
+      <DocPage tone="blue" logo={logo} display="Proposal">
+        <Cols3>
+          <Col
+            label="Prepared by"
+            lines={[
+              "Meteoric",
+              "Email: contact@withmeteoric.com",
+              "Web: withmeteoric.com",
+            ]}
+          />
+          <Col label="Prepared for" lines={clientLines(lead)} />
+          <Col
+            label="Proposal"
+            lines={[
+              proposal.title,
+              (proposal.sent_at || proposal.created_at) &&
+                `Date: ${dmy(proposal.sent_at || proposal.created_at)}`,
+            ]}
+          />
+        </Cols3>
 
-        <View style={styles.header}>
-          <View style={styles.logoCol}>
-            {logo && <Image style={styles.logo} src={logo} />}
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.title}>{esc(proposal.title)}</Text>
-            <StatusBadge status={proposal.status} />
-            {proposal.created_at && (
-              <Text style={styles.dateRow}>
-                Created: {formatDate(proposal.created_at)}
-              </Text>
-            )}
-            {proposal.sent_at && (
-              <Text style={styles.dateRow}>
-                Sent: {formatDate(proposal.sent_at)}
-              </Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.preparedSection}>
-          <Text style={styles.preparedLabel}>Prepared for</Text>
-          <View style={styles.preparedAccent} />
-          {lead && (
-            <>
-              <Text style={styles.toName}>{esc(lead.name)}</Text>
-              {lead.email && (
-                <Text style={styles.toContact}>{esc(lead.email)}</Text>
-              )}
-            </>
-          )}
-        </View>
-
-        <View style={styles.contentBlock}>
+        <View style={s.content}>
           {content &&
           typeof content === "object" &&
           content.type === "doc" &&
@@ -463,75 +220,52 @@ export default function ProposalPDF({ proposal, lead, logo }: ProposalPDFProps) 
             ? content.content.map((node, i) => (
                 <ProposalContentNode key={i} node={node} />
               ))
-            : typeof content === "string" && (
-                <Text style={styles.paragraph}>{esc(content)}</Text>
-              )}
+            : typeof content === "string" && filled(content) ? (
+                <Text style={s.paragraph}>{content}</Text>
+              ) : null}
         </View>
 
         {pricing.length > 0 && (
-          <View style={styles.footerSection}>
-            <Text style={styles.footerLabel}>Pricing</Text>
-            <View style={styles.footerAccent} />
-            <View style={[styles.priceRow, styles.priceHeadRow]}>
-              <Text style={[styles.priceDesc, styles.priceHead]}>
-                Description
-              </Text>
-              <Text style={[styles.priceQty, styles.priceHead]}>Qty</Text>
-              <Text style={[styles.priceRate, styles.priceHead]}>Rate</Text>
-              <Text style={[styles.priceAmount, styles.priceHead]}>
-                Amount
-              </Text>
-            </View>
-            {pricing.map((row, i) => {
-              const qty = Number(row.quantity) || 1;
-              const rate = Number(row.rate || row.amount) || 0;
-              return (
-                <View key={i} style={styles.priceRow}>
-                  <Text style={styles.priceDesc}>{esc(row.description)}</Text>
-                  <Text style={styles.priceQty}>{qty}</Text>
-                  <Text style={styles.priceRate}>
-                    {sym}
-                    {fmtMoney(rate)}
+          <View style={{ marginTop: 16 }}>
+            <Label>Pricing</Label>
+            <View style={s.table}>
+              <View style={s.headRow} fixed>
+                <Text style={[s.th, s.cDesc]}>Description</Text>
+                <Text style={[s.th, s.cQty]}>Qty</Text>
+                <Text style={[s.th, s.cRate]}>Rate</Text>
+                <Text style={[s.th, s.cAmt]}>Amount</Text>
+              </View>
+              {pricing.map((row, i) => (
+                <View key={i} style={s.row} wrap={false}>
+                  <Text style={[s.td, s.cDesc]}>{row.description || ""}</Text>
+                  <Text style={[s.td, s.cQty]}>{rowQty(row)}</Text>
+                  <Text style={[s.td, s.cRate]}>
+                    {money(rowRate(row), curr)}
                   </Text>
-                  <Text style={styles.priceAmount}>
-                    {sym}
-                    {fmtMoney(qty * rate)}
+                  <Text style={[s.td, s.cAmt]}>
+                    {money(rowQty(row) * rowRate(row), curr)}
                   </Text>
                 </View>
-              );
-            })}
-            <View style={styles.priceTotalRow}>
-              <Text style={styles.priceTotalLabel}>Total</Text>
-              <Text style={styles.priceTotalValue}>
-                {sym}
-                {fmtMoney(subtotal)}
-              </Text>
+              ))}
+            </View>
+            <View style={s.total} wrap={false}>
+              <Text>Total:</Text>
+              <Text>{money(subtotal, curr)}</Text>
             </View>
           </View>
         )}
 
-        {proposal.timeline && (
-          <View style={styles.footerSection}>
-            <Text style={styles.footerLabel}>Timeline</Text>
-            <View style={styles.footerAccent} />
-            <Text style={styles.footerText}>{esc(proposal.timeline)}</Text>
-          </View>
-        )}
-
-        {proposal.terms && (
-          <View style={styles.footerSection}>
-            <Text style={styles.footerLabel}>Terms & Conditions</Text>
-            <View style={styles.footerAccent} />
-            <Text style={styles.footerText}>{esc(proposal.terms)}</Text>
-          </View>
-        )}
-
-        <View style={styles.contactBar}>
-          <Text style={styles.contactItem}>Meteoric</Text>
-          <Text style={styles.contactItem}>contact@withmeteoric.com</Text>
-          <Text style={styles.contactItem}>withmeteoric.com</Text>
-        </View>
-      </Page>
+        {timeline ? (
+          <Section label="Timeline">
+            <Body>{timeline}</Body>
+          </Section>
+        ) : null}
+        {terms ? (
+          <Section label="Terms & conditions">
+            <Body>{terms}</Body>
+          </Section>
+        ) : null}
+      </DocPage>
     </Document>
   );
 }

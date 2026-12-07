@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { filled } from "@/lib/pdf/doc-utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrencySymbol } from "@/lib/utils";
 import { cookies } from "next/headers";
@@ -88,12 +89,19 @@ export async function GET(
   let logoSrc = "";
   try {
     const logoBuf = fs.readFileSync(
-      path.join(process.cwd(), "public", "new-meteoric-lg-black.svg"),
+      path.join(process.cwd(), "public", "pdf", "meteoric-mark-blue-sm.png"),
     );
-    logoSrc = `data:image/svg+xml;base64,${logoBuf.toString("base64")}`;
+    logoSrc = `data:image/png;base64,${logoBuf.toString("base64")}`;
   } catch {
     /* logo file not found, fall back to text */
   }
+
+  const timeline = filled(proposal.timeline);
+  const terms = filled(proposal.terms);
+  // Real PDF (same design as the email attachment) instead of the browser print dialog.
+  const pdfHref = token
+    ? `/api/pdf/proposal/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`
+    : `/api/documents/proposal/${encodeURIComponent(id)}`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -109,38 +117,39 @@ export async function GET(
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap');
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #1a1a1a; }
+body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #2b59ff; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; max-width: 800px; margin-left: auto; margin-right: auto; }
-.toolbar a { color: #6b7280; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
-.toolbar a:hover { color: #111827; }
-.print-btn { background: #111827; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
-.print-btn:hover { background: #374151; }
-.proposal { max-width: 800px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; padding: 48px 56px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid #e5e7eb; }
+.toolbar a.back { color: #2b59ff; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+.toolbar a.back:hover { color: #2b59ff; }
+.print-btn { background: #2b59ff; text-decoration: none; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
+.print-btn:hover { background: #1f45d6; }
+.proposal { max-width: 800px; margin: 0 auto; background: #e3e0d9; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #2b59ff; container-type: inline-size; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
 .brand { display: flex; align-items: center; }
-.brand-logo { height: 32px; width: auto; }
+.brand-logo { height: 36px; width: auto; }
 .meta { text-align: right; }
-.meta .title { font-size: 22px; font-weight: 700; color: #111827; }
-.meta .status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; color: #9ca3af; }
+.meta .title { font-size: 22px; font-weight: 700; color: #2b59ff; }
+.meta .status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; color: #2b59ff; }
 .meta .status.sent { color: #16a34a; }
-.meta .date { font-size: 12px; color: #9ca3af; margin-top: 8px; }
+.meta .date { font-size: 12px; color: #2b59ff; margin-top: 8px; }
 .to { margin-bottom: 48px; }
-.to h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin-bottom: 8px; }
-.to p { font-size: 13px; line-height: 1.5; color: #6b7280; }
-.to .name { font-weight: 600; color: #111827; }
-.content { line-height: 1.7; color: #4b5563; font-size: 14px; }
-.content h2 { font-size: 18px; font-weight: 700; color: #111827; margin-top: 32px; margin-bottom: 12px; }
-.content h3 { font-size: 16px; font-weight: 600; color: #111827; margin-top: 24px; margin-bottom: 8px; }
+.to h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2b59ff; margin-bottom: 8px; }
+.to p { font-size: 13px; line-height: 1.5; color: #2b59ff; }
+.to .name { font-weight: 600; color: #2b59ff; }
+.content { line-height: 1.7; color: #2b59ff; font-size: 14px; }
+.content h2 { font-size: 18px; font-weight: 700; color: #2b59ff; margin-top: 32px; margin-bottom: 12px; }
+.content h3 { font-size: 16px; font-weight: 600; color: #2b59ff; margin-top: 24px; margin-bottom: 8px; }
 .content p { margin-bottom: 16px; }
 .content ul, .content ol { margin-bottom: 16px; padding-left: 24px; }
 .content li { margin-bottom: 4px; }
-.content strong { color: #111827; }
-.content a { color: #4f46e5; text-decoration: underline; }
-.footer { margin-top: 48px; padding-top: 32px; border-top: 1px solid #e5e7eb; }
-.footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin-bottom: 4px; }
-.footer p { font-size: 13px; color: #6b7280; white-space: pre-wrap; margin-bottom: 16px; }
+.content strong { color: #2b59ff; }
+.content a { color: #2b59ff; text-decoration: underline; }
+.footer { margin-top: 28px; }
+.display { margin-top: 56px; font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; color: #2b59ff; font-size: calc(100cqw / 4.45); line-height: .78; }
+.footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2b59ff; margin-bottom: 4px; }
+.footer p { font-size: 13px; color: #2b59ff; white-space: pre-wrap; margin-bottom: 16px; }
 @media (max-width: 639px) {
   body { padding: 16px 10px; }
   .toolbar { gap: 8px; }
@@ -166,17 +175,17 @@ body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-sys
 </head>
 <body>
 <div class="toolbar">
-  <a href="/admin/proposals">&larr; Back to Proposals</a>
-  <button class="print-btn" onclick="window.print()">
+  ${token ? "<span></span>" : '<a class="back" href="/admin/proposals">&larr; Back to Proposals</a>'}
+  <a class="print-btn" href="${pdfHref}" target="_blank" rel="noopener">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
     Download PDF
-  </button>
+  </a>
 </div>
 
 <div class="proposal">
   <div class="header">
     <div class="brand">
-      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#111827"><span style="font-family:\'Playfair Display\',serif;font-style:normal">meteor</span><span style="font-family:Inter,system-ui,sans-serif">ic</span></span>'}
+      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#2b59ff"><span style="font-family:\'Playfair Display\',serif;font-style:normal">meteor</span><span style="font-family:Inter,system-ui,sans-serif">ic</span></span>'}
     </div>
     <div class="meta">
       <p class="title">${esc(proposal.title)}</p>
@@ -215,22 +224,22 @@ body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-sys
           return `
   <div class="footer">
     <h4>Pricing</h4>
-    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:#4b5563">
+    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:#2b59ff">
       <thead>
-        <tr style="border-bottom:1px solid #e5e7eb">
-          <th style="text-align:left;padding:6px 0;font-weight:600;color:#111827">Description</th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#111827">Qty</th>
-          <th style="text-align:right;padding:6px 8px;font-weight:600;color:#111827">Rate</th>
-          <th style="text-align:right;padding:6px 0;font-weight:600;color:#111827">Amount</th>
+        <tr style="border-bottom:1px solid #99aae8">
+          <th style="text-align:left;padding:6px 0;font-weight:600;color:#2b59ff">Description</th>
+          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#2b59ff">Qty</th>
+          <th style="text-align:right;padding:6px 8px;font-weight:600;color:#2b59ff">Rate</th>
+          <th style="text-align:right;padding:6px 0;font-weight:600;color:#2b59ff">Amount</th>
         </tr>
       </thead>
       <tbody>
         ${rows}
       </tbody>
       <tfoot>
-        <tr style="border-top:2px solid #111827">
-          <td colspan="3" style="text-align:right;padding:8px 0;font-weight:700;color:#111827">Total</td>
-          <td style="text-align:right;padding:8px 0;font-weight:700;color:#111827;font-size:15px">${sym}${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
+        <tr style="border-top:2px solid #2b59ff">
+          <td colspan="3" style="text-align:right;padding:8px 0;font-weight:700;color:#2b59ff">Total</td>
+          <td style="text-align:right;padding:8px 0;font-weight:700;color:#2b59ff;font-size:15px">${sym}${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
         </tr>
       </tfoot>
     </table>
@@ -241,26 +250,27 @@ body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-sys
   }
 
   ${
-    proposal.timeline
+    timeline
       ? `
   <div class="footer">
     <h4>Timeline</h4>
-    <p>${esc(proposal.timeline)}</p>
+    <p>${esc(timeline)}</p>
   </div>
   `
       : ""
   }
 
   ${
-    proposal.terms
+    terms
       ? `
   <div class="footer">
     <h4>Terms & Conditions</h4>
-    <p>${esc(proposal.terms)}</p>
+    <p>${esc(terms)}</p>
   </div>
   `
       : ""
   }
+  <div class="display">Proposal</div>
 </div>
 </body>
 </html>`;
