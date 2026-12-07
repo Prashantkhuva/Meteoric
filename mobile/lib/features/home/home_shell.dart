@@ -245,10 +245,20 @@ class _HomeShellState extends State<HomeShell>
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                      child: Row(
+                      child: Stack(
                         children: [
-                          for (final tab in _navOrder) _navSlot(index, tab),
-                          _navTab(index, 4, LucideIcons.layout_grid, 'More'),
+                          _navPill(index),
+                          Row(
+                            children: [
+                              for (final tab in _navOrder) _navSlot(index, tab),
+                              _navTab(
+                                index,
+                                4,
+                                LucideIcons.layout_grid,
+                                'More',
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -266,6 +276,32 @@ class _HomeShellState extends State<HomeShell>
     _ => _navTab(current, 3, LucideIcons.receipt, 'Invoices'),
   };
 
+  /// The single active indicator. It slides with a spring to the selected slot.
+  Widget _navPill(int current) {
+    final slots = [..._navOrder, 4];
+    final at = slots.indexOf(current).clamp(0, slots.length - 1);
+    return AnimatedAlign(
+      duration: AppMotion.reduce(context)
+          ? Duration.zero
+          : AppMotion.springDuration,
+      curve: AppMotion.spring,
+      alignment: Alignment(-1 + 2 * at / (slots.length - 1), -1),
+      child: FractionallySizedBox(
+        widthFactor: 1 / slots.length,
+        child: Center(
+          child: Container(
+            width: 54,
+            height: 30,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: AppRadius.pillAll,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// One bottom-nav slot: vertical cell (indicator pill + icon, label under).
   /// Active state = navy pill behind icon only; label color/weight shifts.
   Widget _navTab(int current, int i, IconData icon, String label) {
@@ -282,16 +318,9 @@ class _HomeShellState extends State<HomeShell>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: AppMotion.base,
-                curve: AppMotion.ease,
+              SizedBox(
                 width: 54,
                 height: 30,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.accent : Colors.transparent,
-                  borderRadius: AppRadius.pillAll,
-                ),
                 child: Icon(
                   icon,
                   size: 21,
