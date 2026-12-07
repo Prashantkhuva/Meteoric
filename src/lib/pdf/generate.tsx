@@ -17,7 +17,6 @@ import {
 import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
 
 let logoDataUri: string | null = null;
-let upiLogoDataUri: string | null = null;
 
 function getLogo(): string | null {
   if (!logoDataUri) {
@@ -34,19 +33,6 @@ function getLogo(): string | null {
     }
   }
   return logoDataUri;
-}
-
-function getUpiLogo(): string | null {
-  if (!upiLogoDataUri) {
-    try {
-      const p = path.join(process.cwd(), "public", "new-upi-lg.svg");
-      const b = fs.readFileSync(p);
-      upiLogoDataUri = `data:image/svg+xml;base64,${b.toString("base64")}`;
-    } catch {
-      upiLogoDataUri = null;
-    }
-  }
-  return upiLogoDataUri;
 }
 
 const markCache: Record<string, string | null> = {};
@@ -84,16 +70,13 @@ export async function generateInvoicePdf(
   invoice: Invoice,
   client: Client,
   wiseCurrency: string,
-  previewUrl?: string,
 ): Promise<Buffer> {
   return renderToBuffer(
     <InvoicePDF
       invoice={invoice}
       client={client}
       logo={getMark()}
-      upiLogo={getUpiLogo()}
       wiseCurrency={wiseCurrency}
-      previewUrl={previewUrl}
     />,
   );
 }

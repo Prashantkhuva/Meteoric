@@ -87,14 +87,10 @@ export async function GET(
       if (error || !invoice) return fail("Not found", 404);
 
       if (type === "invoice") {
-        const previewUrl = invoice.share_token
-          ? `${request.nextUrl.origin}/preview/invoice/${id}?token=${invoice.share_token}`
-          : undefined;
         const buf = await generateInvoicePdf(
           invoice,
           invoice.client,
           invoice.currency || "USD",
-          previewUrl,
         );
         return pdf(buf, `Invoice-${invoice.invoice_number}.pdf`);
       }
