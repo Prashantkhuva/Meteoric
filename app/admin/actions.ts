@@ -887,13 +887,43 @@ export async function deleteLead(id: number | string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
 
-    const { error } = await supabase.from("leads").delete().eq("id", safeId);
+    // Deletes the lead's activities and unlinks sent emails and proposals first (FKs block a plain delete).
+    const { data, error } = await supabase.rpc("delete_lead_with_links", {
+      p_lead_id: safeId,
+    });
 
     if (error) return { error: error.message };
+    if (!data) return { error: "Lead not found" };
     revalidateAdmin("/admin/leads");
     return { success: true };
   } catch (err) {
     return leadFailure(err, "Failed to delete lead");
+  }
+}
+
+// What deleteLead will remove or unlink. Read-only; used by the MCP delete preview.
+export async function getLeadDeleteImpact(id: number | string) {
+  try {
+    const denied = await assertCan("view");
+    if (denied) return denied;
+    const supabase = await getSupabase();
+    const safeId = idSchema.parse(id);
+    const count = async (table: string) => {
+      const { count, error } = await supabase
+        .from(table)
+        .select("id", { count: "exact", head: true })
+        .eq("lead_id", safeId);
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    };
+    const [activities, sentEmails, proposals] = await Promise.all([
+      count("lead_activities"),
+      count("sent_emails"),
+      count("proposals"),
+    ]);
+    return { activities, sentEmails, proposals };
+  } catch (err) {
+    return leadFailure(err, "Failed to check lead links");
   }
 }
 

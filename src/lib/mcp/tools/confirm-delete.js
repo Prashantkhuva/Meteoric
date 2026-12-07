@@ -5,8 +5,9 @@ import { defineTool } from "../runner.js";
 import { deleteSummary, failed, writeResult } from "../shape.js";
 import { untrusted } from "../untrusted.js";
 
-// read: ctx.deps.read getter. write: ctx.deps.write delete. describe(row) -> { what, record }.
-function deleteTool({ name, label, read, write, describe }) {
+// read: ctx.deps.read getter. write: ctx.deps.write delete. describe(row, extra) -> { what, record }.
+// extra: optional ctx.deps.read getter (same id) for related data the preview must show; a failed read blocks the preview.
+function deleteTool({ name, label, read, extra, write, describe }) {
   return defineTool({
     name,
     tier: "confirm",
@@ -15,7 +16,10 @@ function deleteTool({ name, label, read, write, describe }) {
     async preview(args, ctx) {
       const row = await ctx.deps.read[read](args.id);
       if (failed(row)) return { error: `The ${label} was not found.` };
-      const { what, record } = describe(row);
+      const more = extra ? await ctx.deps.read[extra](args.id) : undefined;
+      if (extra && failed(more))
+        return { error: `Could not check what the ${label} is linked to.` };
+      const { what, record } = describe(row, more);
       return {
         summary: deleteSummary(what),
         record: { type: label, id: row.id, ...record },
@@ -62,10 +66,18 @@ export const leadDelete = deleteTool({
   name: "lead_delete",
   label: "lead",
   read: "getLead",
+  extra: "getLeadDeleteImpact",
   write: "deleteLead",
-  describe: (l) => ({
-    what: `lead #${l.id}`,
-    record: { name: untrusted(l.name, "leads") },
+  describe: (l, i) => ({
+    what: `lead #${l.id}. Also deletes ${i.activities} activities, unlinks ${i.sentEmails} sent emails and ${i.proposals} proposal${i.proposals === 1 ? "" : "s"} (they are kept)`,
+    record: {
+      name: untrusted(l.name, "leads"),
+      links: {
+        activities_deleted: i.activities,
+        sent_emails_unlinked: i.sentEmails,
+        proposals_unlinked: i.proposals,
+      },
+    },
   }),
 });
 
