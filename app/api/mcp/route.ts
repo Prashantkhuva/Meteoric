@@ -8,6 +8,7 @@ import { tools } from "@/lib/mcp/tools/index";
 import { createReadDeps } from "@/lib/mcp/read-deps";
 import { createWriteDeps } from "@/lib/mcp/write-deps";
 import { gateMcpRequest, registerMcpTools } from "@/lib/mcp/http";
+import { toolEnv } from "@/lib/mcp/tool-env";
 
 // Auth decodes JWTs with Buffer, so this must run on Node.
 export const runtime = "nodejs";
@@ -42,7 +43,7 @@ async function handle(request: Request): Promise<Response> {
     userId: gate.userId,
     clientId: gate.clientId,
     // The runner reads only this flag; never hand tools the whole process.env.
-    env: { MCP_WRITES_ENABLED: env.MCP_WRITES_ENABLED },
+    env: toolEnv(env),
     deps: {
       confirmStore: createSupabaseConfirmStore(supabase),
       auditStore: createSupabaseAuditStore(supabase),
