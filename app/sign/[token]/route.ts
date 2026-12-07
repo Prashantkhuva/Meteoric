@@ -1,6 +1,11 @@
 // The signing page. Plain HTML from a route handler on purpose: no root layout, so no analytics or third-party
 // script ever sees the link token.
-import { CONSENT_TEXT, isSignable, maskEmail } from "@/lib/contracts/core";
+import {
+  CONSENT_TEXT,
+  isSignable,
+  maskEmail,
+  SIGNATURE_HELP,
+} from "@/lib/contracts/core";
 import { loadContract, PRIVATE_HEADERS } from "@/lib/contracts/http";
 
 const esc = (s: string) =>
@@ -82,6 +87,7 @@ export async function GET(
 <input type="text" id="name" autocomplete="name" aria-label="Your full name" value="${esc(contract.signer_name || "")}">
 
 <h2 id="pad-label">3. Draw your signature</h2>
+<p style="margin-bottom:8px;font-size:14px">${esc(SIGNATURE_HELP)}</p>
 <canvas id="pad" aria-labelledby="pad-label"></canvas>
 <div class="row"><button class="small" type="button" id="clear">Clear</button></div>
 

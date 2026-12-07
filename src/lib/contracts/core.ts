@@ -67,3 +67,59 @@ export function maskEmail(email: string): string {
   const [user, domain] = email.split("@");
   return domain ? `${user.slice(0, 1)}***@${domain}` : "***";
 }
+
+export const SIGNATURE_HELP =
+  "Sign the way you sign on paper and use most of the box. A dot, tick or straight line is not accepted.";
+
+/**
+ * Rejects marks that are not a signature: nearly empty, too small, a solid blot, or one straight line.
+ * `alpha` is the drawing's alpha channel, one byte per pixel. It cannot tell whose signature it is.
+ */
+export function signatureProblem(
+  alpha: Uint8Array,
+  width: number,
+  height: number,
+): string | null {
+  let n = 0,
+    sx = 0,
+    sy = 0,
+    sxx = 0,
+    syy = 0,
+    sxy = 0;
+  let minX = width,
+    minY = height,
+    maxX = 0,
+    maxY = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alpha[y * width + x] <= 40) continue;
+      n++;
+      sx += x;
+      sy += y;
+      sxx += x * x;
+      syy += y * y;
+      sxy += x * y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (n < 200) return "Your signature is too small. " + SIGNATURE_HELP;
+  const w = maxX - minX + 1;
+  const h = maxY - minY + 1;
+  if (w < width * 0.2 || h < height * 0.12)
+    return "Your signature is too small. " + SIGNATURE_HELP;
+  if (n / (w * h) > 0.45)
+    return "That looks like a filled shape. " + SIGNATURE_HELP;
+  // Spread of the ink across its main direction against along it: close to zero for a straight line.
+  const vx = sxx / n - (sx / n) ** 2;
+  const vy = syy / n - (sy / n) ** 2;
+  const cov = sxy / n - (sx / n) * (sy / n);
+  const mid = (vx + vy) / 2;
+  const diff = Math.hypot((vx - vy) / 2, cov);
+  if (Math.sqrt(Math.max(0, mid - diff) / (mid + diff)) < 0.06) {
+    return "That looks like a straight line. " + SIGNATURE_HELP;
+  }
+  return null;
+}

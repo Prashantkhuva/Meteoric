@@ -19,6 +19,7 @@ import {
   newCode,
   newToken,
   sha256,
+  signatureProblem,
 } from "./core";
 import { stampSignature } from "./stamp";
 
@@ -279,6 +280,15 @@ export async function signContract(
   // Re-encode before the code is spent, so a bad image does not cost the signer their code.
   let signature: Buffer;
   try {
+    const { data: alpha, info } = await sharp(raw, {
+      limitInputPixels: 4_000_000,
+    })
+      .ensureAlpha()
+      .extractChannel("alpha")
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const problem = signatureProblem(alpha, info.width, info.height);
+    if (problem) return { ok: false, error: problem };
     signature = await sharp(raw, { limitInputPixels: 4_000_000 })
       .trim()
       .resize({

@@ -13,6 +13,7 @@ import {
   newCode,
   newToken,
   sha256,
+  signatureProblem,
 } from "../src/lib/contracts/core.ts";
 import { stampSignature } from "../src/lib/contracts/stamp.ts";
 
@@ -84,4 +85,71 @@ test("certificate is appended as one new page and survives non-Latin names", asy
     ],
   });
   assert.equal((await PDFDocument.load(signed)).getPageCount(), 2);
+});
+
+// Draws round dots along a path, like the page's pen, on a 600x360 transparent canvas.
+function drawing(points, thickness = 4) {
+  const width = 600,
+    height = 360;
+  const alpha = new Uint8Array(width * height);
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1;
+    for (let s = 0; s <= steps; s++) {
+      const cx = Math.round(x0 + ((x1 - x0) * s) / steps);
+      const cy = Math.round(y0 + ((y1 - y0) * s) / steps);
+      for (let dy = -thickness; dy <= thickness; dy++)
+        for (let dx = -thickness; dx <= thickness; dx++)
+          alpha[(cy + dy) * width + cx + dx] = 255;
+    }
+  }
+  return [alpha, width, height];
+}
+
+test("only something that looks like a signature is accepted", () => {
+  const signature = [
+    [60, 220],
+    [130, 100],
+    [200, 260],
+    [260, 140],
+    [330, 240],
+    [420, 130],
+    [520, 200],
+  ];
+  assert.equal(signatureProblem(...drawing(signature)), null);
+  assert.match(
+    signatureProblem(
+      ...drawing([
+        [300, 180],
+        [302, 181],
+      ]),
+    ),
+    /too small/,
+  );
+  assert.match(
+    signatureProblem(
+      ...drawing([
+        [100, 180],
+        [500, 182],
+      ]),
+    ),
+    /too small|straight line/,
+  );
+  assert.match(
+    signatureProblem(
+      ...drawing([
+        [60, 60],
+        [540, 300],
+      ]),
+    ),
+    /straight line/,
+  );
+  const blot = [];
+  for (let y = 80; y <= 280; y += 6) blot.push([150, y], [450, y]);
+  assert.match(signatureProblem(...drawing(blot)), /filled shape/);
+  assert.match(
+    signatureProblem(new Uint8Array(600 * 360), 600, 360),
+    /too small/,
+  );
 });
