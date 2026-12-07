@@ -1,8 +1,55 @@
-// Change-tier Linear tools: wrappers over createLinearIssue / updateIssue from src/lib/linear.ts
-// (ctx.deps.write). Output is trimmed to id, identifier, url (and state name).
+// Linear tools: wrappers over listIssues (read), createLinearIssue and updateIssue (change) from
+// src/lib/linear.ts. Change output is trimmed to id, identifier, url (and state name).
 import { z } from "zod";
 import { defineTool } from "../runner.js";
-import { failed } from "../shape.js";
+import { failed, splitUntrusted } from "../shape.js";
+
+const ISSUE_PLAIN = [
+  "id",
+  "identifier",
+  "url",
+  "priority",
+  "estimate",
+  "state",
+  "createdAt",
+  "updatedAt",
+];
+
+export const linearListIssues = defineTool({
+  name: "linear_list_issues",
+  tier: "read",
+  description:
+    "List issues in the team's Linear workspace, newest first. Filter by state name, assignee display name (or unassigned) and title text. Paged with the returned endCursor as after.",
+  inputSchema: z.object({
+    status: z.string().max(100).optional(),
+    assignee: z.string().max(100).optional(),
+    search: z.string().max(200).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    after: z.string().max(200).optional(),
+  }),
+  async handler(args, ctx) {
+    const r = await ctx.deps.read.listLinearIssues({
+      status: args.status ?? "all",
+      assignee: args.assignee ?? "all",
+      search: args.search ?? "",
+      limit: args.limit ?? 25,
+      after: args.after,
+    });
+    if (failed(r)) return { error: "Could not load Linear issues." };
+    return {
+      issues: r.issues.map(
+        // Display-only fields (avatar url, state color) are dropped.
+        // eslint-disable-next-line no-unused-vars
+        ({ assigneeAvatar, stateColor, ...i }) =>
+          splitUntrusted(i, ISSUE_PLAIN, "submitted", "linear.issue"),
+      ),
+      hasNextPage: r.hasNextPage,
+      endCursor: r.endCursor,
+    };
+  },
+});
+
+// Change tier below.
 
 export const linearCreateIssue = defineTool({
   name: "linear_create_issue",
