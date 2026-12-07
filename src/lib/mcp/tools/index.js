@@ -10,8 +10,16 @@ import {
 } from "./leads-change.js";
 import { clientCreate, clientUpdate } from "./clients.js";
 import { projectCreate, projectUpdateStatus } from "./projects.js";
-import { reviewSetStatus } from "./reviews.js";
-import { linearCreateIssue, linearUpdateStatus } from "./linear.js";
+import { reviewsList, reviewSetStatus } from "./reviews.js";
+import {
+  linearListIssues,
+  linearCreateIssue,
+  linearUpdateStatus,
+} from "./linear.js";
+import { bookingsListUpcoming } from "./bookings.js";
+import { emailSentList } from "./sent-emails.js";
+import { teamList } from "./team.js";
+import { bankAccountsList } from "./bank-accounts.js";
 import {
   leadSearchUsage,
   leadSearchJobs,
@@ -59,6 +67,12 @@ export const tools = [
   proposalGet,
   invoicesList,
   invoiceGet,
+  reviewsList,
+  bookingsListUpcoming,
+  emailSentList,
+  linearListIssues,
+  teamList,
+  bankAccountsList,
   leadCreate,
   leadUpdate,
   leadChangeStage,
