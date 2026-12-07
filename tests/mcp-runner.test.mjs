@@ -448,3 +448,36 @@ test("buildRegistry finds tools and rejects duplicate names", () => {
   assert.equal(reg.get("list_leads"), a);
   assert.throws(() => buildRegistry([a, readTool()]), /duplicate/i);
 });
+
+test("confirm handler returning { error } is audited as error, once, and returned unchanged", async () => {
+  const result = { error: "Could not delete the lead." };
+  const tool = confirmTool(spy(result));
+  const { ctx, deps } = makeCtx();
+  const first = await runTool(tool, { id: 7 }, ctx);
+  const second = await runTool(
+    tool,
+    { id: 7, confirm_token: first.confirm_token },
+    ctx,
+  );
+  assert.deepEqual(second, result);
+  assert.deepEqual(
+    deps.auditStore.rows.map((r) => r.outcome),
+    ["confirm_issued", "error"],
+  );
+});
+
+test("change-tier handler returning { error } is audited as error", async () => {
+  const result = { error: "nope" };
+  const tool = defineTool({
+    name: "change_fail",
+    tier: "change",
+    inputSchema: {},
+    handler: spy(result),
+  });
+  const { ctx, deps } = makeCtx();
+  assert.deepEqual(await runTool(tool, {}, ctx), result);
+  assert.deepEqual(
+    deps.auditStore.rows.map((r) => r.outcome),
+    ["error"],
+  );
+});
