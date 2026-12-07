@@ -9,6 +9,7 @@ import {
   SignLines,
   clientLines,
   dmy,
+  money,
 } from "./doc-kit";
 import type { Client } from "@/lib/types";
 
@@ -19,6 +20,8 @@ export interface DocProject {
   services?: string | null;
   start_date?: string | null;
   deadline?: string | null;
+  budget?: number | string | null;
+  currency?: string | null;
 }
 
 interface ProjectDocProps {
@@ -26,6 +29,8 @@ interface ProjectDocProps {
   project: DocProject;
   client?: Client | null;
   invoiceNumbers?: string[];
+  /** Sent for electronic signature: no ink lines; the certificate page is appended after signing. */
+  esign?: boolean;
 }
 
 const PROVIDER = [
@@ -55,7 +60,13 @@ function timeline(p: DocProject): string | null {
   return null;
 }
 
-export function AgreementPDF({ logo, project, client }: ProjectDocProps) {
+export function AgreementPDF({
+  logo,
+  project,
+  client,
+  esign,
+}: ProjectDocProps) {
+  const fee = Number(project.budget) || 0;
   const services = serviceList(project.services);
   const when = timeline(project);
   const clientName = client?.name || "the Client";
@@ -101,6 +112,9 @@ export function AgreementPDF({ logo, project, client }: ProjectDocProps) {
           </Section>
         ) : null}
         <Section label="Payment terms">
+          {fee > 0 ? (
+            <Body bold>Total fee: {money(fee, project.currency || "INR")}</Body>
+          ) : null}
           <Body>
             Client pays fees per the approved proposal and invoice schedule.
             Provider may pause work if a payment is late. Final deliverables and
@@ -146,11 +160,20 @@ export function AgreementPDF({ logo, project, client }: ProjectDocProps) {
             the courts with jurisdiction over Provider&apos;s place of business.
           </Body>
         </Section>
-        <SignLines
-          tone="blue"
-          left="Provider signature & date"
-          right="Client signature & date"
-        />
+        {esign ? (
+          <Section label="Signature">
+            <Body>
+              Signed electronically. The signature certificate is the last page
+              of the signed copy.
+            </Body>
+          </Section>
+        ) : (
+          <SignLines
+            tone="blue"
+            left="Provider signature & date"
+            right="Client signature & date"
+          />
+        )}
       </DocPage>
     </Document>
   );

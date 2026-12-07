@@ -21,6 +21,7 @@ import { Toolbar, FilterChip, SortDropdown, ClearFiltersButton } from "../compon
 import { BulkActionBar } from "../components/BulkActionBar";
 import { StatusSelect } from "../components/StatusSelect";
 import { IconButton } from "../components/IconButton";
+import { ContractPanel } from "./ContractPanel";
 
 function displayServices(val: any) {
   if (!val) return "";
@@ -972,6 +973,8 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                   ))}
                 </div>
               </div>
+
+              <ContractPanel projectId={project.id} />
 
               <div className="flex flex-wrap gap-2 border-t border-white/[0.06] pt-4">
                 {project.status === "planning" && (

@@ -44,6 +44,7 @@ export async function proxy(request) {
   const skipCaseNormalize =
     pn.startsWith("/share/") ||
     pn.startsWith("/preview/") ||
+    pn.startsWith("/sign/") ||
     pn.startsWith("/_next/") ||
     pn.startsWith("/api/");
   if (!skipCaseNormalize && pn !== pn.toLowerCase()) {
@@ -102,6 +103,7 @@ export async function proxy(request) {
       pn.startsWith("/editor") ||
       pn.startsWith("/preview") ||
       pn.startsWith("/share") ||
+      pn.startsWith("/sign/") ||
       pn === "/favicon.svg" ||
       pn === "/og.jpg" ||
       pn === "/apple-touch-icon.png" ||
