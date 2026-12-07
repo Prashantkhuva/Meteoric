@@ -148,3 +148,96 @@ export async function getIssueStates() {
   const data = await linearQuery(query, { teamId: process.env.LINEAR_TEAM_ID });
   return data.workflowStates.nodes;
 }
+
+interface LinearIssueNode {
+  id: string;
+  identifier: string;
+  title: string;
+  url: string;
+  priority: string;
+  estimate: number | null;
+  state: { name: string; color: string };
+  assignee: { displayName: string; avatarUrl: string | null } | null;
+  labels: { nodes: { name: string }[] };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListIssuesParams {
+  status: string;
+  assignee: string;
+  search: string;
+  limit?: number;
+  after?: string | null;
+}
+
+export async function listIssues({
+  status,
+  assignee,
+  search,
+  limit = 50,
+  after,
+}: ListIssuesParams) {
+  const filters: unknown[] = [
+    { team: { id: { eq: process.env.LINEAR_TEAM_ID } } },
+  ];
+  if (status && status !== "all") {
+    filters.push({ state: { name: { eq: status } } });
+  }
+  if (assignee && assignee !== "all") {
+    if (assignee === "unassigned") {
+      filters.push({ assignee: { is: { eq: null } } });
+    } else {
+      filters.push({ assignee: { displayName: { eq: assignee } } });
+    }
+  }
+  if (search?.trim()) {
+    filters.push({ title: { contains: search.trim() } });
+  }
+
+  const query = `
+    query Issues($filter: IssueFilter, $first: Int, $after: String) {
+      issues(filter: $filter, first: $first, after: $after, orderBy: createdAt) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id identifier title url priority estimate
+          state { name color }
+          assignee { displayName avatarUrl }
+          labels { nodes { name } }
+          createdAt updatedAt
+        }
+      }
+    }
+  `;
+
+  const filter = filters.length === 1 ? filters[0] : { and: filters };
+
+  const data = await linearQuery(query, {
+    filter,
+    first: limit,
+    after: after || null,
+  });
+
+  const nodes: LinearIssueNode[] = data.issues.nodes;
+  const issues = nodes.map((n) => ({
+    id: n.id,
+    identifier: n.identifier,
+    title: n.title,
+    url: n.url,
+    priority: n.priority,
+    estimate: n.estimate,
+    state: n.state.name,
+    stateColor: n.state.color,
+    assignee: n.assignee?.displayName || null,
+    assigneeAvatar: n.assignee?.avatarUrl || null,
+    labels: n.labels.nodes.map((l) => l.name),
+    createdAt: n.createdAt,
+    updatedAt: n.updatedAt,
+  }));
+
+  return {
+    issues,
+    hasNextPage: data.issues.pageInfo.hasNextPage,
+    endCursor: data.issues.pageInfo.endCursor,
+  };
+}

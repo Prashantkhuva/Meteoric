@@ -48,6 +48,9 @@ const LIST_FNS = new Set([
   "listProspects",
   "listProposals",
   "listInvoices",
+  "listReviews",
+  "listSentEmails",
+  "listBankAccounts",
 ]);
 
 function respFor(name) {
@@ -61,6 +64,9 @@ function respFor(name) {
     };
   if (name === "listProspects") return [ROW];
   if (name.startsWith("leadSearch")) return { status: 200, body: ROW };
+  if (name === "listBookings") return { bookings: [ROW] };
+  if (name === "listLinearIssues") return { issues: [ROW] };
+  if (name === "listTeam") return { users: [ROW] };
   if (LIST_FNS.has(name)) return { data: [ROW], total: 1 };
   return ROW;
 }

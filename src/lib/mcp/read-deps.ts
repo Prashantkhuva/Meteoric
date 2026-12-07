@@ -1,9 +1,16 @@
 // Real read dependencies for the MCP read tools: thin adapters over the existing admin functions.
 // Every call runs inside leadsMobileToken so the admin actions query as the verified Bearer user (RLS applies),
 // never as the service role.
-import { bearerSupabase, leadsMobileToken } from "@/lib/admin-permissions";
+import {
+  assertCan,
+  bearerSupabase,
+  leadsMobileToken,
+} from "@/lib/admin-permissions";
+import { fetchCalBookings } from "@/lib/cal-bookings";
+import { listIssues } from "@/lib/linear";
 import { getStats } from "@/lib/dashboard-stats";
 import {
+  getBankAccounts,
   getClientById,
   getInvoiceById,
   getInvoicesPaginated,
@@ -13,6 +20,9 @@ import {
   getProjectById,
   getProposalById,
   getProposalsPaginated,
+  getReviewsPaginated,
+  getSentEmails,
+  getUsersWithRoles,
 } from "../../../app/admin/actions";
 import { getJob, getUsage, listJobs } from "@/lib/lead-hunter/api";
 import { listProspects } from "@/lib/lead-hunter/prospects";
@@ -28,7 +38,8 @@ export function createReadDeps(token: string) {
     dashboardStats: () => asCaller(async () => getStats(client())),
     listLeads: (params: unknown) => asCaller(() => getLeadsPaginated(params)),
     getLead: (id: number) => asCaller(() => getLeadById(id)),
-    getLeadDeleteImpact: (id: number) => asCaller(() => getLeadDeleteImpact(id)),
+    getLeadDeleteImpact: (id: number) =>
+      asCaller(() => getLeadDeleteImpact(id)),
     getClient: (id: number) => asCaller(() => getClientById(id)),
     leadSearchUsage: () => asCaller(async () => getUsage(client())),
     leadSearchJobs: () => asCaller(async () => listJobs(client())),
@@ -72,5 +83,29 @@ export function createReadDeps(token: string) {
     listInvoices: (params: unknown) =>
       asCaller(() => getInvoicesPaginated(params)),
     getInvoice: (id: number) => asCaller(() => getInvoiceById(id)),
+    listReviews: (params: unknown) =>
+      asCaller(() => getReviewsPaginated(params as never)),
+    listSentEmails: (page: number, pageSize: number, search?: string) =>
+      asCaller(() => getSentEmails(page, pageSize, search)),
+    listTeam: () => asCaller(() => getUsersWithRoles()),
+    listBankAccounts: () => asCaller(() => getBankAccounts()),
+    // Cal.com and Linear use the server-side API keys, never the caller's token. The caller still needs "view".
+    listBookings: () =>
+      asCaller(async () => {
+        if (await assertCan("view")) return { error: "Forbidden" };
+        const key = process.env.CALCOM_API_KEY;
+        if (!key) return { error: "CALCOM_API_KEY not set" };
+        const r = await fetchCalBookings(key);
+        return r.ok
+          ? { bookings: r.bookings }
+          : { error: `Cal.com API error: ${r.status}` };
+      }),
+    listLinearIssues: (params: Parameters<typeof listIssues>[0]) =>
+      asCaller(async () => {
+        if (await assertCan("view")) return { error: "Forbidden" };
+        if (!process.env.LINEAR_API_KEY)
+          return { error: "Linear not configured" };
+        return listIssues(params);
+      }),
   };
 }
