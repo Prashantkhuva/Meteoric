@@ -6,6 +6,7 @@ import '../../core/formatters.dart';
 import '../../core/native.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/pdf_export.dart';
 import '../../shared/widgets/tiptap_view.dart';
@@ -322,6 +323,16 @@ class ProposalPreviewScreen extends StatelessWidget {
   }
 
   Future<void> _exportPdf(BuildContext context) async {
+    final id = (proposal['id'] as num?)?.toInt();
+    if (id != null) {
+      // Server PDF: same design the client receives by email.
+      return shareDocument(
+        context,
+        type: 'proposal',
+        id: id,
+        fileName: 'meteoric-proposal-$id',
+      );
+    }
     Toast.info(context, 'Generating PDF...');
     try {
       final doc = PdfExport.proposal(proposal);

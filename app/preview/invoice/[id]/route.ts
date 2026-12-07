@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/seo/config";
 import { getCurrencySymbol } from "@/lib/utils";
+import { filled } from "@/lib/pdf/doc-utils";
 import fs from "fs";
 import path from "path";
 
@@ -73,6 +74,8 @@ export async function GET(
   const tax = Number(invoice.tax) || 0;
   const total = Number(invoice.total) || subtotal + tax;
   const currency = getCurrencySymbol(invoice.currency);
+  const notes = filled(invoice.notes);
+  const terms = filled(invoice.terms);
 
   function fmt(d: string | null | undefined) {
     if (!d) return "";
@@ -109,12 +112,17 @@ export async function GET(
   let logoSrc = "";
   try {
     const logoBuf = fs.readFileSync(
-      path.join(process.cwd(), "public", "new-meteoric-lg-black.svg"),
+      path.join(process.cwd(), "public", "pdf", "meteoric-mark-ink-sm.png"),
     );
-    logoSrc = `data:image/svg+xml;base64,${logoBuf.toString("base64")}`;
+    logoSrc = `data:image/png;base64,${logoBuf.toString("base64")}`;
   } catch {
     /* logo file not found, fall back to text */
   }
+
+  // Real PDF (same design as the email attachment) instead of the browser print dialog.
+  const pdfHref = token
+    ? `/api/pdf/invoice/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`
+    : `/api/documents/invoice/${encodeURIComponent(id)}`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -130,20 +138,20 @@ export async function GET(
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap');
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #1a1a1a; }
+body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #0f0f0f; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; max-width: 800px; margin-left: auto; margin-right: auto; }
-.toolbar a { color: #6b7280; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
-.toolbar a:hover { color: #111827; }
-.print-btn { background: #111827; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
+.toolbar a.back { color: #6b7280; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+.toolbar a.back:hover { color: #0f0f0f; }
+.print-btn { background: #0f0f0f; text-decoration: none; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
 .print-btn:hover { background: #374151; }
-.invoice { max-width: 800px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; padding: 48px 56px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid #e5e7eb; }
+.invoice { max-width: 800px; margin: 0 auto; background: #e3e0d9; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #0f0f0f; container-type: inline-size; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
 .brand { display: flex; align-items: center; }
-.brand-logo { height: 32px; width: auto; }
+.brand-logo { height: 36px; width: auto; }
 .meta { text-align: right; }
-.meta .number { font-size: 22px; font-weight: 700; color: #111827; }
+.meta .number { font-size: 18px; font-weight: 700; color: #0f0f0f; }
 .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 9999px; margin-top: 10px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid; }
 .status-badge .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
 .status-badge.draft { background: #f9fafb; border-color: #e5e7eb; color: #9ca3af; }
@@ -154,26 +162,29 @@ body { background: #f5f5f5; padding: 40px 20px; font-family: 'Inter', -apple-sys
 .status-badge.paid .dot { background: #16a34a; }
 .status-badge.overdue { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
 .status-badge.overdue .dot { background: #dc2626; }
-.meta .dates { font-size: 12px; color: #9ca3af; margin-top: 8px; line-height: 1.6; }
+.meta .dates { font-size: 13px; color: #0f0f0f; margin-top: 8px; line-height: 1.6; }
 .meta .dates .paid { color: #16a34a; font-weight: 600; }
 .parties { display: flex; justify-content: space-between; margin-bottom: 48px; gap: 40px; }
-.from h3, .to h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin-bottom: 8px; }
-.from p, .to p { font-size: 13px; line-height: 1.5; color: #6b7280; }
-.from .name, .to .name { font-weight: 600; color: #111827; }
+.from h3, .to h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #0f0f0f; margin-bottom: 6px; }
+.from p, .to p { font-size: 13px; line-height: 1.55; color: #0f0f0f; }
+.from .name, .to .name { font-weight: 600; color: #0f0f0f; }
 .to { text-align: right; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
-thead th { text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+thead th { text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #0f0f0f; padding-bottom: 10px; border-bottom: 1px solid #999793; }
 thead th:not(:first-child) { text-align: right; }
-tbody td { padding: 12px 0; font-size: 13px; color: #4b5563; border-bottom: 1px solid #f3f4f6; }
+tbody td { padding: 12px 0; font-size: 13px; color: #0f0f0f; border-bottom: 1px solid #999793; }
 tbody td:not(:first-child) { text-align: right; }
-tbody td:first-child { color: #111827; font-weight: 500; }
+tbody td:first-child { color: #0f0f0f; font-weight: 500; }
 .totals { margin-left: auto; width: 280px; }
-.totals .row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; color: #6b7280; }
-.totals .row.total { padding: 12px 0 0; margin-top: 4px; border-top: 1px solid #e5e7eb; font-size: 16px; font-weight: 700; color: #111827; }
-.footer { margin-top: 48px; padding-top: 32px; border-top: 1px solid #e5e7eb; }
-.footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin-bottom: 4px; }
-.footer p { font-size: 13px; color: #6b7280; white-space: pre-wrap; margin-bottom: 16px; }
+.totals .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; color: #0f0f0f; text-transform: uppercase; }
+.totals .row.total { padding: 12px 0 0; margin-top: 4px; font-size: 15px; font-weight: 700; color: #0f0f0f; }
+.footer { margin-top: 36px; }
+.footer h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #0f0f0f; margin-bottom: 4px; }
+.footer p { font-size: 13px; color: #0f0f0f; white-space: pre-wrap; margin-bottom: 16px; }
+.display { margin-top: 56px; display: flex; align-items: flex-end; gap: 10px; font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; color: #0f0f0f; }
+.display .word { font-size: calc((100cqw - 44px) / 3.3); line-height: .78; }
+.display .num { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 30px; line-height: 1; }
 @media (max-width: 639px) {
   body { padding: 16px 10px; }
   .toolbar { gap: 8px; }
@@ -198,11 +209,11 @@ tbody td:first-child { color: #111827; font-weight: 500; }
 </head>
 <body>
 <div class="toolbar">
-  ${token ? "" : '<a href="/admin/invoices">&larr; Back to Invoices</a>'}
-  <button class="print-btn" onclick="window.print()">
+  ${token ? "<span></span>" : '<a class="back" href="/admin/invoices">&larr; Back to Invoices</a>'}
+  <a class="print-btn" href="${pdfHref}" target="_blank" rel="noopener">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
     Download PDF
-  </button>
+  </a>
 </div>
 
 <div class="invoice">
@@ -229,7 +240,7 @@ tbody td:first-child { color: #111827; font-weight: 500; }
     </div>
     <div class="to">
       <h3>To</h3>
-      ${invoice.client ? "<p class='name'>" + esc(invoice.client.name) + "</p>" + (invoice.client.company ? "<p>" + esc(invoice.client.company) + "</p>" : "") + (invoice.client.email ? "<p>" + esc(invoice.client.email) + "</p>" : "") : "<p>&mdash;</p>"}
+      ${invoice.client ? "<p class='name'>" + esc(invoice.client.name) + "</p>" + (invoice.client.company && invoice.client.company !== invoice.client.name ? "<p>" + esc(invoice.client.company) + "</p>" : "") + (invoice.client.email ? "<p>" + esc(invoice.client.email) + "</p>" : "") : "<p>&mdash;</p>"}
     </div>
   </div>
 
@@ -276,15 +287,16 @@ tbody td:first-child { color: #111827; font-weight: 500; }
   </div>
 
   ${
-    invoice.notes || invoice.terms
+    notes || terms
       ? `
   <div class="footer">
-    ${invoice.notes ? "<h4>Notes</h4><p>" + esc(invoice.notes) + "</p>" : ""}
-    ${invoice.terms ? "<h4>Terms & Conditions</h4><p>" + esc(invoice.terms) + "</p>" : ""}
+    ${notes ? "<h4>Notes</h4><p>" + esc(notes) + "</p>" : ""}
+    ${terms ? "<h4>Terms & Conditions</h4><p>" + esc(terms) + "</p>" : ""}
   </div>
   `
       : ""
   }
+  <div class="display"><span class="word">Invoice</span><span class="num">No ${esc(String(invoice.invoice_number).replace(/^[A-Za-z]+-/, ""))}</span></div>
 </div>
 </body>
 </html>`;

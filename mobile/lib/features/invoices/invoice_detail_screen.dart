@@ -10,6 +10,7 @@ import '../../core/razorpay_service.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/share_sheet.dart';
@@ -365,6 +366,26 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     onSelect: _changeStatus,
   );
 
+  int get _invoiceId => (_invoice['id'] as num).toInt();
+
+  String get _docName =>
+      '${_invoice['invoice_number'] ?? 'invoice-$_invoiceId'}';
+
+  void _invoicePdf() => shareDocument(
+    context,
+    type: 'invoice',
+    id: _invoiceId,
+    fileName: 'meteoric-$_docName',
+  );
+
+  // Latest recorded payment; the server picks it when no payment id is given.
+  void _receiptPdf() => shareDocument(
+    context,
+    type: 'receipt',
+    id: _invoiceId,
+    fileName: 'meteoric-receipt-$_docName',
+  );
+
   Widget _barButton(
     String label,
     IconData icon,
@@ -499,6 +520,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               actions: [
                 MenuAction('Edit', LucideIcons.pencil, _edit),
                 MenuAction('Preview', LucideIcons.eye, _preview),
+                MenuAction('Invoice PDF', LucideIcons.file_text, _invoicePdf),
+                if (status == 'partial' || status == 'paid')
+                  MenuAction('Receipt PDF', LucideIcons.receipt, _receiptPdf),
                 if (payable && _currency == 'INR')
                   MenuAction('Pay now link', LucideIcons.credit_card, _payNow),
                 if (status == 'paid')

@@ -7,6 +7,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
 import 'project_form_screen.dart';
@@ -97,7 +98,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     current: _project['status'] as String?,
     onSelect: _changeStatus,
     more: [
-      MenuAction('Edit project', LucideIcons.pencil, _edit),
+      MenuAction(
+        'Welcome PDF',
+        LucideIcons.party_popper,
+        () => _doc('welcome'),
+      ),
+      MenuAction(
+        'Agreement PDF',
+        LucideIcons.handshake,
+        () => _doc('agreement'),
+      ),
+      MenuAction(
+        'Thank you / NOC PDF',
+        LucideIcons.file_check,
+        () => _doc('acceptance'),
+      ),
+      MenuAction(
+        'Edit project',
+        LucideIcons.pencil,
+        _edit,
+        dividerBefore: true,
+      ),
       MenuAction(
         'Delete project',
         LucideIcons.trash,
@@ -105,6 +126,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         destructive: true,
       ),
     ],
+  );
+
+  void _doc(String type) => shareDocument(
+    context,
+    type: type,
+    id: (_project['id'] as num).toInt(),
+    fileName: 'meteoric-$type-${_project['name'] ?? _project['id']}',
   );
 
   void _snack(String msg, {bool isError = false}) =>

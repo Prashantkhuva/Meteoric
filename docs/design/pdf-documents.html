@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meteoric PDF documents: design review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E3E0D9;
+    --ink: #0F0F0F;
+    --rule: rgba(15,15,15,0.35);
+    --blue: #2B59FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #F3F3F1; font-family: Inter, sans-serif; padding: 40px 0; }
+  .wrap { display: flex; flex-direction: column; align-items: center; gap: 48px; }
+  .caption { font: 600 11px Inter, sans-serif; color: #888; margin-bottom: 8px; letter-spacing: .04em; }
+
+  /* A4 at 72dpi: 595 x 842 */
+  .sheet {
+    width: 595px; height: 842px; background: var(--paper); color: var(--ink);
+    padding: 40px 40px 30px; display: flex; flex-direction: column;
+    box-shadow: 0 20px 44px rgba(0,0,0,.14); overflow: hidden;
+  }
+  .sheet.blue { color: var(--blue); --ink: var(--blue); --rule: rgba(43,89,255,0.4); }
+  .sheet.blue .logo { filter: invert(27%) sepia(96%) saturate(4200%) hue-rotate(226deg) brightness(101%) contrast(104%); }
+
+  .logo { height: 30px; width: auto; display: block; align-self: flex-start; }
+
+  .k { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; margin-bottom: 5px; }
+  .t, li { font-size: 9.5px; line-height: 1.55; font-weight: 500; }
+  .t b, li b { font-weight: 600; }
+  .lead { font-weight: 600; }
+  ul { padding-left: 12px; margin-top: 4px; }
+
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 30px; }
+  .cols2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+  .blk { margin-top: 16px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 26px; }
+  th { font-size: 9px; font-weight: 700; text-transform: uppercase; text-align: left; padding: 0 4px 7px; border-bottom: 1px solid var(--rule); }
+  td { font-weight: 500; font-size: 9px; line-height: 1.5; padding: 9px 4px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .r { text-align: right; }
+  .c { text-align: center; }
+
+  .sum { margin: 10px 4px 0 auto; width: 46%; }
+  .sum .row { display: flex; justify-content: space-between; font-size: 9px; padding: 3px 0; }
+  .sum .row.b { font-weight: 700; font-size: 10.5px; margin-top: 10px; }
+  .sum .row.lbl { text-transform: uppercase; }
+
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 22px; }
+  .sign div { border-top: 1px solid var(--rule); padding-top: 6px; font-size: 9px; }
+
+  /* Display word: condensed, fit to width by script, number set vertical beside it */
+  .display { margin-top: auto; padding-top: 16px; display: flex; align-items: flex-end; gap: 8px; }
+  .display .word { font-family: Oswald, sans-serif; font-weight: 700; text-transform: uppercase; line-height: .78; letter-spacing: -.01em; white-space: nowrap; }
+  .display .num { font-family: Oswald, sans-serif; font-weight: 700; font-size: 30px; line-height: 1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; margin-bottom: 2px; }
+  .tight .blk { margin-top: 11px; }
+  .page-no { font-size: 9px; font-weight: 600; text-align: right; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1. INVOICE -->
+<div>
+<p class="caption">1 · Invoice (redesign)</p>
+<section class="sheet">
+  <img class="logo" src="../../public/pdf/meteoric-mark-ink.png" alt="Meteoric">
+  <div class="cols3">
+    <div><p class="k">From</p><p class="t">Meteoric<br>Email: hello@meteoric.in<br>Address: Address line, City, State</p></div>
+    <div><p class="k">Billed to</p><p class="t">Client name<br>Email: client@email.com<br>Address: Client address</p></div>
+    <div><p class="k">Invoice</p><p class="t">Invoice No.: INV-0001<br>Invoice Date: 07/12/2026<br>Due Date: 21/12/2026</p></div>
+  </div>
+  <table>
+    <thead><tr><th style="width:24%">Item / Service</th><th>Description</th><th class="c" style="width:8%">Qty</th><th class="r" style="width:13%">Rate</th><th class="r" style="width:13%">Total</th></tr></thead>
+    <tbody>
+      <tr><td>Website Design</td><td>Custom UI/UX design for responsive website, including layout structure, typography and visual system</td><td class="c">1</td><td class="r">₹50,000</td><td class="r">₹50,000</td></tr>
+      <tr><td>Website Development</td><td>Implementation, responsive optimisation and component setup</td><td class="c">1</td><td class="r">₹50,000</td><td class="r">₹50,000</td></tr>
+    </tbody>
+  </table>
+  <div class="sum">
+    <div class="row lbl"><span>Sub total:</span><span>₹1,00,000</span></div>
+    <div class="row lbl"><span>Paid:</span><span>−₹40,000</span></div>
+    <div class="row b lbl"><span>Balance due:</span><span>₹60,000</span></div>
+  </div>
+  <div class="blk" style="margin-top:22px"><p class="k">Notes</p><p class="t">Thank you for the opportunity to work together on this project. Please include the invoice number in your payment reference, and reach out if you need any support or updates.</p></div>
+  <div class="cols2 blk">
+    <div><p class="k">Terms &amp; conditions</p><p class="t">Payment is due within 14 days of the invoice date unless otherwise agreed in writing. A late fee may apply to overdue balances.</p></div>
+    <div><p class="k">Bank details</p><p class="t">Bank: Example Bank<br>A/C No.: XXXXXXXXXXXX<br>IFSC: XXXX0000000</p></div>
+  </div>
+  <div class="display"><span class="word" data-fit>Invoice</span><span class="num">NO 0001</span></div>
+</section>
+</div>
+
+<!-- 2. RECEIPT -->
+<div>
+<p class="caption">2 · Payment receipt (new) · acknowledges payment against an issued invoice; not a GST receipt voucher</p>
+<section class="sheet">
+  <img class="logo" src="../../public/pdf/meteoric-mark-ink.png" alt="Meteoric">
+  <div class="cols3">
+    <div><p class="k">Received from</p><p class="t">Client name<br>Email: client@email.com</p></div>
+    <div><p class="k">Against</p><p class="t">Invoice No.: INV-0001<br>Project: Website redesign</p></div>
+    <div><p class="k">Receipt</p><p class="t">Receipt No.: RCT-0007<br>Date: 07/12/2026<br>Method: Bank transfer</p></div>
+  </div>
+  <table>
+    <thead><tr><th>Payment</th><th class="r" style="width:20%">Amount</th></tr></thead>
+    <tbody>
+      <tr><td>Stage 1: advance</td><td class="r">₹40,000</td></tr>
+    </tbody>
+  </table>
+  <div class="sum">
+    <div class="row lbl"><span>Invoice total:</span><span>₹1,00,000</span></div>
+    <div class="row lbl"><span>Received to date:</span><span>₹40,000</span></div>
+    <div class="row b lbl"><span>Balance remaining:</span><span>₹60,000</span></div>
+  </div>
+  <div class="blk" style="margin-top:22px"><p class="k">Note</p><p class="t">This receipt confirms the payment above. Final files and ownership transfer after the full balance is received.</p></div>
+  <div class="display"><span class="word" data-fit>Receipt</span><span class="num">NO 0007</span></div>
+</section>
+</div>
+
+<!-- 3. AGREEMENT -->
+<div>
+<p class="caption">3 · Agreement (new)</p>
+<section class="sheet blue tight">
+  <img class="logo" src="../../public/pdf/meteoric-mark-ink.png" alt="Meteoric">
+  <div class="cols3">
+    <div><p class="k">Provider</p><p class="t">Meteoric<br>Email: hello@meteoric.in</p></div>
+    <div><p class="k">Client</p><p class="t">Client name<br>Email: client@email.com</p></div>
+    <div><p class="k">Date signed</p><p class="t">07/12/2026</p></div>
+  </div>
+  <div class="blk" style="margin-top:22px"><p class="k">Client agreement</p><p class="t">This Agreement is entered into between Meteoric ("Provider") and Client name ("Client") as of the project start date. It defines scope, responsibilities, payment terms and conditions for the services.</p></div>
+  <div class="blk"><p class="k">Scope of services</p><p class="t">Provider will deliver the services set out in the signed proposal or SOW. Only deliverables listed there are included. Additional work is billed separately after written approval.</p></div>
+  <div class="blk"><p class="k">Payment terms</p><p class="t">Client pays fees per the invoice schedule. Provider may pause work if a payment is late. Final deliverables and transferable files are released after full payment.</p></div>
+  <div class="blk"><p class="k">Client responsibilities</p><p class="t">Client provides content, assets, access and feedback needed to complete the project. Client delays may move the timeline.</p></div>
+  <div class="blk"><p class="k">Revisions</p><p class="t">Revisions within the agreed scope are included. Extra rounds or changes are charged as change requests.</p></div>
+  <div class="blk"><p class="k">Ownership</p><p class="t">Approved deliverables transfer to Client on receipt of full payment. Provider's pre-existing tools and libraries remain Provider's property.</p></div>
+  <div class="blk"><p class="k">Cancellation and termination</p><p class="t">Either party may end the project with written notice. Client pays for work completed up to that date. Payments for started work are non-refundable.</p></div>
+  <div class="blk"><p class="k">Confidentiality</p><p class="t">Both parties keep each other's business information, credentials and unreleased work confidential, during and after the project.</p></div>
+  <div class="blk"><p class="k">Governing law</p><p class="t">This Agreement is governed by the laws of India. Disputes fall under the courts of [City].</p></div>
+  <div class="sign"><div>Provider signature</div><div>Client signature</div></div>
+  <div class="display"><span class="word" data-fit>Agreement</span></div>
+</section>
+</div>
+
+<!-- 4. WELCOME -->
+<div>
+<p class="caption">4 · Welcome / project brief (new)</p>
+<section class="sheet blue">
+  <img class="logo" src="../../public/pdf/meteoric-mark-ink.png" alt="Meteoric">
+  <div class="blk" style="margin-top:30px"><p class="k">Welcome</p><p class="t">Thank you for choosing to work together. This brief covers the project scope, process, expectations and next steps, so the work runs smoothly from kickoff to handover.</p></div>
+  <div class="blk"><p class="k">Project overview</p><p class="t">Design and development of a website for Client name, based on the approved proposal.</p></div>
+  <div class="blk"><p class="t lead">The primary objectives of this project are to:</p>
+    <ul><li>Create a clean, modern, user-focused design</li><li>Ensure responsiveness across desktop, tablet and mobile</li><li>Deliver a scalable, maintainable structure</li><li>Align the design with your brand and business goals</li><li>Prepare the product for production</li></ul></div>
+  <div class="blk"><p class="k">Project scope</p><p class="t lead">Scope includes only deliverables agreed in the proposal or invoice:</p>
+    <ul><li>Website or product design</li><li>Development and implementation</li><li>Responsive optimisation</li><li>Revisions within the agreed scope</li><li>Final delivery and handover</li></ul>
+    <p class="t lead" style="margin-top:6px">Features outside the defined scope are added separately.</p></div>
+  <div class="blk"><p class="k">Communication</p><p class="t">Through the agreed channel (email, WhatsApp or Slack). Please send feedback as one consolidated list per round.</p></div>
+  <div class="display"><span class="word" data-fit>Welcome</span></div>
+  <p class="page-no">1/1</p>
+</section>
+</div>
+
+<!-- 5. ACCEPTANCE / NOC -->
+<div>
+<p class="caption">5 · Thank you + acceptance / NOC (new)</p>
+<section class="sheet">
+  <img class="logo" src="../../public/pdf/meteoric-mark-ink.png" alt="Meteoric">
+  <div class="blk" style="margin-top:30px"><p class="k">Thank you</p><p class="t">Thank you for the opportunity to work together. The project is complete and all final deliverables are listed below for your review.</p></div>
+  <div class="blk"><p class="k">Project completion</p><p class="t">The agreed scope has been delivered. Future updates, new pages or ongoing support can be provided as separate services.</p></div>
+  <div class="blk"><p class="k">Final deliverables</p>
+    <ul><li>Final design files</li><li>Website or product implementation</li><li>Exported assets and images</li><li>Source files (if in scope)</li></ul></div>
+  <div class="blk"><p class="k">No objection &amp; acceptance</p><p class="t">I have reviewed the deliverables above and accept them. I have no objection to the work delivered under Agreement No. ___ and Invoice No. INV-0001.</p></div>
+  <div class="blk"><p class="k">Ownership and usage</p><p class="t">Full ownership of approved deliverables transfers on completion of payment.</p></div>
+  <div class="sign"><div>Client signature &amp; date</div><div>Name / designation</div></div>
+  <div class="display"><span class="word" data-fit>Thank you</span></div>
+</section>
+</div>
+
+</div>
+<script>
+  // Fit each display word to the sheet's content width (minus the vertical number, if any).
+  document.fonts.ready.then(() => {
+    document.querySelectorAll("[data-fit]").forEach((el) => {
+      const row = el.parentElement;
+      const num = row.querySelector(".num");
+      const avail = row.clientWidth - (num ? num.offsetWidth + 8 : 0);
+      let size = 100;
+      el.style.fontSize = size + "px";
+      size = Math.floor(size * avail / el.scrollWidth);
+      el.style.fontSize = size + "px";
+    });
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body>
+</html>
