@@ -2,9 +2,8 @@ import { authGuard, denyUnless, fail } from "../_lib/helpers";
 import { updateBookingStatus, createLeadFromBooking } from "../../../admin/actions";
 import { jsonToFormData } from "../_lib/helpers";
 import { detectNewBookings } from "@/lib/notifications";
+import { fetchCalBookings } from "@/lib/cal-bookings";
 import type { NextRequest } from "next/server";
-
-const CAL_API = "https://api.cal.com/v2";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await authGuard(request);
@@ -16,20 +15,13 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (!key) return fail("CALCOM_API_KEY not set", 500);
 
   try {
-    const res = await fetch(`${CAL_API}/bookings`, {
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "cal-api-version": "2024-08-13",
-      },
-      next: { revalidate: 60 },
-    });
+    const result = await fetchCalBookings(key);
 
-    if (!res.ok) {
-      return fail(`Cal.com API error: ${res.status}`, res.status);
+    if (!result.ok) {
+      return fail(`Cal.com API error: ${result.status}`, result.status);
     }
 
-    const json = await res.json();
-    const bookings = json.data || [];
+    const bookings = result.bookings;
 
     // Fire-and-forget: record unseen bookings as notifications.
     detectNewBookings(bookings).catch(() => {});

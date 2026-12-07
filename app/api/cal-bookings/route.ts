@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-
-const CAL_API = "https://api.cal.com/v2"
+import { fetchCalBookings } from "@/lib/cal-bookings"
 
 export async function GET(): Promise<Response> {
   const supabase = await createClient()
@@ -19,20 +18,13 @@ export async function GET(): Promise<Response> {
   }
 
   try {
-    const res = await fetch(`${CAL_API}/bookings`, {
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "cal-api-version": "2024-08-13",
-      },
-      next: { revalidate: 60 },
-    })
+    const result = await fetchCalBookings(key)
 
-    if (!res.ok) {
-      return NextResponse.json({ error: `Cal.com API error: ${res.status}` }, { status: res.status })
+    if (!result.ok) {
+      return NextResponse.json({ error: `Cal.com API error: ${result.status}` }, { status: result.status })
     }
 
-    const json = await res.json()
-    return NextResponse.json({ bookings: json.data || [] })
+    return NextResponse.json({ bookings: result.bookings })
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 })
   }
