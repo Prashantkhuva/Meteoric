@@ -120,6 +120,9 @@ export async function GET(
 <p style="margin-bottom:8px;font-size:14px">${esc(SIGNATURE_HELP)}</p>
 <div class="pad" id="padbox"><canvas id="pad" aria-labelledby="pad-label"></canvas><span>Sign here</span></div>
 <div class="row"><button class="small" type="button" id="undo">Undo</button><button class="small" type="button" id="clear">Clear</button></div>
+<p style="margin-top:12px;font-size:14px">Or photograph your signature on white paper:</p>
+<div class="row"><label class="doc small" style="cursor:pointer;min-height:38px;font-size:13px"><input type="file" id="photo" accept="image/*" style="display:none">Choose photo</label></div>
+<p id="photo-note" style="font-size:13px;margin-top:6px"></p>
 </section>
 
 <section id="s4">
@@ -140,7 +143,7 @@ export async function GET(
   canvas.width = canvas.clientWidth * ratio; canvas.height = canvas.clientHeight * ratio;
   ctx.scale(ratio, ratio); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0f0f0f";
   // Strokes are kept so Undo can redraw them. Curves go through midpoints, which smooths finger jitter.
-  let strokes = [], current = null;
+  let strokes = [], current = null, photo = null;
   const opened = { value: ${contract.status === "viewed" ? "true" : "false"} };
   const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -151,6 +154,7 @@ export async function GET(
   }
   function redraw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (photo) ctx.drawImage(photo, 0, 0, canvas.clientWidth, canvas.clientHeight);
     strokes.forEach(paint);
     $("padbox").classList.toggle("inked", strokes.length > 0);
     steps();
@@ -158,8 +162,43 @@ export async function GET(
   canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); current = [point(e)]; strokes.push(current); redraw(); });
   canvas.addEventListener("pointermove", (e) => { if (current) { current.push(point(e)); redraw(); } });
   ["pointerup", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => (current = null)));
-  $("undo").onclick = () => { strokes.pop(); redraw(); };
-  $("clear").onclick = () => { strokes = []; redraw(); };
+  $("undo").onclick = () => { if (photo) { photo = null; $("photo-note").textContent = ""; } else strokes.pop(); redraw(); };
+  $("clear").onclick = () => { strokes = []; photo = null; $("photo-note").textContent = ""; redraw(); };
+
+  // Photo to ink: a pixel is ink when it is dark. Paper, shadows and the table become transparent.
+  // The server still checks the result, so this step only makes the photo readable, it does not decide.
+  $("photo").onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 8_000_000) return ($("photo-note").textContent = "That photo is too large. Use one under 8 MB.");
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(img.naturalWidth, 900), h = Math.round(img.naturalHeight * (w / img.naturalWidth));
+      const work = document.createElement("canvas"); work.width = w; work.height = h;
+      const wc = work.getContext("2d", { willReadFrequently: true });
+      wc.drawImage(img, 0, 0, w, h);
+      const px = wc.getImageData(0, 0, w, h), d = px.data;
+      let ink = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const isInk = lum < 115;
+        d[i] = 15; d[i + 1] = 15; d[i + 2] = 15; d[i + 3] = isInk ? 255 : 0;
+        if (isInk) ink++;
+      }
+      const share = ink / (w * h);
+      if (share < 0.0005 || share > 0.35) {
+        $("photo-note").textContent = share > 0.35 ? "The photo is too dark or busy. Try better light on plain white paper." : "No clear ink found. Sign with a dark pen on white paper.";
+        return;
+      }
+      wc.putImageData(px, 0, 0);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(work, 0, 0);
+      photo = c; strokes = [[[0, 0], [1, 1]]];
+      $("photo-note").textContent = "Photo read. Check the preview above, then sign.";
+      redraw();
+    };
+    img.onerror = () => ($("photo-note").textContent = "That file is not a picture we can read.");
+    img.src = URL.createObjectURL(file);
+  };
 
   function steps() {
     const done = [

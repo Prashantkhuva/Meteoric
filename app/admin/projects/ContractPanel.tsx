@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import {
+  countersign,
+  ourSignatureSaved,
+  saveOurSignature,
   contractPdfUrl,
   listContracts,
   sendForSignature,
@@ -13,7 +16,7 @@ import {
 const LABEL: Record<string, string> = {
   sent: "Waiting",
   viewed: "Opened",
-  signed: "Signed",
+  signed: "Signed, awaiting countersign",
   completed: "Completed",
   declined: "Declined",
   voided: "Cancelled",
@@ -27,6 +30,10 @@ export function ContractPanel({ projectId }: { projectId: number }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [setup, setSetup] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const pad = useRef<HTMLCanvasElement>(null);
+  const strokes = useRef<[number, number][][]>([]);
 
   const load = useCallback(async () => {
     const res = await listContracts(projectId);
@@ -46,6 +53,45 @@ export function ContractPanel({ projectId }: { projectId: number }) {
     setMessage(res.error || done);
     await load();
     setBusy(false);
+  }
+
+  useEffect(() => {
+    void ourSignatureSaved().then((r) => setSaved(r.saved));
+  }, []);
+
+  function draw(e: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = pad.current;
+    if (!canvas || e.buttons !== 1) return;
+    const r = canvas.getBoundingClientRect();
+    const p: [number, number] = [e.clientX - r.left, e.clientY - r.top];
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (e.type === "pointerdown") strokes.current.push([p]);
+    const cur = strokes.current[strokes.current.length - 1];
+    if (!cur) return;
+    cur.push(p);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#0f0f0f";
+    for (const stroke of strokes.current) {
+      ctx.beginPath();
+      stroke.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
+  }
+
+  async function saveSignature() {
+    const canvas = pad.current;
+    if (!canvas) return;
+    setBusy(true);
+    setMessage("");
+    const res = await saveOurSignature(canvas.toDataURL("image/png"));
+    setBusy(false);
+    if (res.error) return setMessage(res.error);
+    setSaved(true);
+    setSetup(false);
+    setMessage("Your signature is saved");
   }
 
   async function open(contractId: number) {
@@ -85,6 +131,55 @@ export function ContractPanel({ projectId }: { projectId: number }) {
           {message}
         </p>
       )}
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-white/45">
+        <span>
+          {saved ? "Countersignature ready" : "No countersignature yet"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setSetup((v) => !v)}
+          className={button}
+        >
+          {saved ? "Change my signature" : "Set my signature"}
+        </button>
+      </div>
+      {setup && (
+        <div className="mt-2 space-y-2">
+          <canvas
+            ref={pad}
+            width={480}
+            height={160}
+            onPointerDown={(e) => {
+              strokes.current = strokes.current.slice();
+              draw(e);
+            }}
+            onPointerMove={draw}
+            className="w-full touch-none border border-white/[0.12] bg-white"
+            aria-label="Draw your countersignature"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                strokes.current = [];
+                const c = pad.current?.getContext("2d");
+                c?.clearRect(0, 0, 480, 160);
+              }}
+              className={button}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={saveSignature}
+              className={button}
+            >
+              Save signature
+            </button>
+          </div>
+        </div>
+      )}
       <ul className="mt-3 space-y-2">
         {rows.map((c) => (
           <li
@@ -97,6 +192,21 @@ export function ContractPanel({ projectId }: { projectId: number }) {
             <button type="button" onClick={() => open(c.id)} className={button}>
               PDF
             </button>
+            {c.status === "signed" && (
+              <button
+                type="button"
+                disabled={busy || !saved}
+                onClick={() =>
+                  run(
+                    () => countersign(c.id),
+                    "Countersigned. Both copies emailed.",
+                  )
+                }
+                className={button}
+              >
+                Countersign
+              </button>
+            )}
             {(c.status === "sent" || c.status === "viewed") && (
               <button
                 type="button"

@@ -2,6 +2,11 @@
 
 import { z } from "zod";
 import { assertCan } from "@/lib/admin-permissions";
+import {
+  countersignContract,
+  hasCountersignature,
+  saveCountersignature,
+} from "@/lib/contracts/service";
 import { createContract } from "@/lib/contracts/service";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -92,4 +97,29 @@ export async function contractPdfUrl(contractId: number) {
     .from("contracts")
     .createSignedUrl(data.signed_pdf_path || data.pdf_path, 60);
   return signed ? { url: signed.signedUrl } : { error: "File not found" };
+}
+
+export async function countersign(contractId: number) {
+  const denied = await assertCan("write");
+  if (denied) return { error: denied.error };
+  const { db, service } = await clients();
+  const { data: who } = await db.auth.getUser();
+  const by = who?.user?.email || "Meteoric";
+  const res = await countersignContract(db, service, id.parse(contractId), by);
+  return res.ok ? { success: true } : { error: res.error };
+}
+
+export async function ourSignatureSaved() {
+  const denied = await assertCan("view");
+  if (denied) return { saved: false };
+  const { service } = await clients();
+  return { saved: await hasCountersignature(service) };
+}
+
+export async function saveOurSignature(dataUrl: string) {
+  const denied = await assertCan("write");
+  if (denied) return { error: denied.error };
+  const { service } = await clients();
+  const res = await saveCountersignature(service, dataUrl);
+  return res.ok ? { success: true } : { error: res.error };
 }

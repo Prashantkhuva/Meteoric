@@ -96,3 +96,47 @@ export async function stampSignature(
 
   return pdf.save();
 }
+
+/** Appends the Meteoric countersignature page to the signed copy. The signed bytes are not changed. */
+export async function countersignPdf(
+  signed: Uint8Array,
+  adminPng: Uint8Array,
+  info: {
+    signerName: string;
+    countersignedAt: Date;
+    signedSha256: string;
+    by: string;
+  },
+): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(signed);
+  const page = pdf.addPage([595, 842]);
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  page.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: PAPER });
+  const write = (text: string, y: number, size = 9.5, font = regular) =>
+    page.drawText(latin(text), { x: 40, y, size, font, color: INK });
+  write("COUNTERSIGNATURE", 790, 22, bold);
+  write(
+    `Agreement signed by ${info.signerName} is countersigned by Meteoric.`,
+    760,
+  );
+  write(`Countersigned at ${utc(info.countersignedAt)} by ${info.by}`, 740);
+  write("Signed copy SHA-256 (the document before this page):", 700);
+  write(info.signedSha256, 684, 8.5);
+  const image = await pdf.embedPng(adminPng);
+  const scale = Math.min(220 / image.width, 90 / image.height, 1);
+  page.drawImage(image, {
+    x: 40,
+    y: 560,
+    width: image.width * scale,
+    height: image.height * scale,
+  });
+  page.drawLine({
+    start: { x: 40, y: 556 },
+    end: { x: 260, y: 556 },
+    thickness: 0.8,
+    color: INK,
+  });
+  write("Meteoric", 540, 9.5, bold);
+  return pdf.save();
+}

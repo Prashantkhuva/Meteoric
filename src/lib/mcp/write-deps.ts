@@ -3,6 +3,8 @@
 // never as the service role. The actions take FormData, so plain objects are converted the same way the
 // mobile routes do (jsonToFormData); no business logic lives here.
 import { bearerSupabase, leadsMobileToken } from "@/lib/admin-permissions";
+import { countersignContract, createContract } from "@/lib/contracts/service";
+import { createServiceClient } from "@/lib/supabase/service";
 import { createJob } from "@/lib/lead-hunter/api";
 import { createLinearIssue, updateIssue } from "@/lib/linear";
 import { jsonToFormData } from "../../../app/api/admin/_lib/helpers";
@@ -38,7 +40,37 @@ type Fields = Record<string, unknown>;
 export function createWriteDeps(token: string) {
   const asCaller = <T>(fn: () => Promise<T>) => leadsMobileToken.run(token, fn);
   const form = (fields: Fields) => jsonToFormData(fields);
+  const client = () => {
+    const supabase = bearerSupabase(token);
+    if (!supabase) throw new Error("Supabase not configured");
+    return supabase;
+  };
+  const service = () => {
+    const s = createServiceClient();
+    if (!s) throw new Error("Service client not configured");
+    return s;
+  };
+  const contractDeps = {
+    sendContract: (projectId: number, email: string | null) =>
+      asCaller(async () =>
+        createContract(client(), service(), projectId, email),
+      ),
+    voidContract: (id: number) =>
+      asCaller(async () =>
+        client()
+          .from("contracts")
+          .update({ status: "voided", updated_at: new Date().toISOString() })
+          .eq("id", id)
+          .in("status", ["sent", "viewed"])
+          .select("id"),
+      ),
+    countersignContract: (id: number) =>
+      asCaller(async () =>
+        countersignContract(client(), service(), id, "Meteoric (MCP)"),
+      ),
+  };
   return {
+    ...contractDeps,
     addLead: (f: Fields) => asCaller(() => addLead(form(f))),
     updateLead: (f: Fields) => asCaller(() => updateLead(form(f))),
     updateLeadStatus: (id: number, status: string) =>

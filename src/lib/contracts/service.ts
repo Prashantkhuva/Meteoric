@@ -21,7 +21,7 @@ import {
   sha256,
   signatureProblem,
 } from "./core";
-import { stampSignature } from "./stamp";
+import { countersignPdf, stampSignature } from "./stamp";
 
 const BUCKET = "contracts";
 const FROM = process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
@@ -37,6 +37,7 @@ export interface Contract {
   pdf_path: string;
   pdf_sha256: string;
   signed_pdf_path: string | null;
+  completed_pdf_path?: string | null;
   expires_at: string;
   signed_at: string | null;
   created_at: string;
@@ -395,4 +396,141 @@ export async function signContract(
       console.error("[contracts] signed copy email failed", contract.id);
   }
   return { ok: true };
+}
+
+const ADMIN_SIGNATURE_PATH = "_countersign/meteoric.png";
+
+/** Stores Meteoric's signature image once. The same checks as the client signature apply. */
+export async function saveCountersignature(
+  service: SupabaseClient,
+  dataUrl: unknown,
+): Promise<Result> {
+  const raw = decodeSignature(dataUrl);
+  if (!raw) return { ok: false, error: "Draw the signature" };
+  let png: Buffer;
+  try {
+    const { data: alpha, info } = await sharp(raw, {
+      limitInputPixels: 4_000_000,
+    })
+      .ensureAlpha()
+      .extractChannel("alpha")
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const problem = signatureProblem(alpha, info.width, info.height);
+    if (problem) return { ok: false, error: problem };
+    png = await sharp(raw)
+      .trim()
+      .resize({
+        width: 800,
+        height: 300,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .png()
+      .toBuffer();
+  } catch {
+    return { ok: false, error: "Draw the signature" };
+  }
+  const { error } = await service.storage
+    .from(BUCKET)
+    .upload(ADMIN_SIGNATURE_PATH, png, {
+      contentType: "image/png",
+      upsert: true,
+    });
+  if (error) return { ok: false, error: "Could not save the signature" };
+  return { ok: true };
+}
+
+export async function hasCountersignature(
+  service: SupabaseClient,
+): Promise<boolean> {
+  const { data } = await service.storage
+    .from(BUCKET)
+    .list("_countersign", { search: "meteoric.png" });
+  return (data || []).some((f) => f.name === "meteoric.png");
+}
+
+/** Staff action. `db` is the caller (RLS applies); the signed bytes are read with the service client. */
+export async function countersignContract(
+  db: SupabaseClient,
+  service: SupabaseClient,
+  contractId: number,
+  by: string,
+): Promise<Result<{ signerEmail: string }>> {
+  const { data: contract } = await db
+    .from("contracts")
+    .select("*")
+    .eq("id", contractId)
+    .single();
+  if (!contract) return { ok: false, error: "Contract not found" };
+  if (contract.status !== "signed")
+    return { ok: false, error: "Only a signed contract can be countersigned" };
+  if (!contract.signed_pdf_path)
+    return { ok: false, error: "Signed copy is missing" };
+
+  const { data: adminFile, error: adminErr } = await service.storage
+    .from(BUCKET)
+    .download(ADMIN_SIGNATURE_PATH);
+  if (adminErr || !adminFile)
+    return {
+      ok: false,
+      error: "Save your signature first (Countersign setup)",
+    };
+
+  const signed = await download(service, contract.signed_pdf_path);
+  if (sha256(signed) !== contract.signed_pdf_sha256) {
+    return { ok: false, error: "Signed copy failed its integrity check" };
+  }
+  const at = new Date();
+  const completed = await countersignPdf(
+    signed,
+    new Uint8Array(await adminFile.arrayBuffer()),
+    {
+      signerName: contract.signer_name || contract.signer_email,
+      countersignedAt: at,
+      signedSha256: contract.signed_pdf_sha256,
+      by,
+    },
+  );
+  const path = contract.signed_pdf_path.replace(/\.pdf$/, "-completed.pdf");
+  await upload(service, path, completed);
+
+  const { data: updated } = await service
+    .from("contracts")
+    .update({
+      status: "completed",
+      completed_pdf_path: path,
+      completed_pdf_sha256: sha256(completed),
+      countersigned_at: at.toISOString(),
+      countersigned_by: by,
+      updated_at: at.toISOString(),
+    })
+    .eq("id", contractId)
+    .eq("status", "signed")
+    .select("id");
+  if (!updated?.length)
+    return {
+      ok: false,
+      error: "This contract changed while it was being countersigned",
+    };
+  await logEvent(service, contractId, `countersigned by ${by}`);
+
+  const attachments = [
+    {
+      filename: "completed-agreement.pdf",
+      content: Buffer.from(completed).toString("base64"),
+    },
+  ];
+  for (const to of [contract.signer_email, process.env.ADMIN_EMAIL].filter(
+    Boolean,
+  ) as string[]) {
+    await sendMail({
+      from: FROM,
+      to: [to],
+      subject: `Completed: ${contract.title}`,
+      html: `<p><b>${escapeHtml(contract.title)}</b> is signed by the client and countersigned by Meteoric. The completed copy is attached.</p>`,
+      attachments,
+    });
+  }
+  return { ok: true, signerEmail: contract.signer_email };
 }
