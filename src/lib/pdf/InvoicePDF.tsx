@@ -37,7 +37,7 @@ const s = StyleSheet.create({
   cQty: { width: 40, textAlign: "center" },
   cRate: { width: 80, textAlign: "right" },
   cAmt: { width: 80, textAlign: "right" },
-  sum: { marginTop: 10, marginLeft: "auto", marginRight: 4, width: "46%" },
+  sum: { marginTop: 16, marginLeft: "auto", marginRight: 4, width: "46%" },
   sumRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -50,7 +50,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     fontFamily: "Doc-Bold",
     fontSize: 10.5,
-    marginTop: 10,
+    marginTop: 14,
     textTransform: "uppercase",
   },
   twoCol: { flexDirection: "row", gap: 28 },
@@ -169,7 +169,7 @@ export default function InvoicePDF({
         ) : null}
 
         {(terms || (!isPaid && bank)) && (
-          <View style={[s.twoCol, { marginTop: 16 }]} wrap={false}>
+          <View style={[s.twoCol, { marginTop: 24 }]} wrap={false}>
             <View style={{ flex: 1.4 }}>
               {terms ? (
                 <>
