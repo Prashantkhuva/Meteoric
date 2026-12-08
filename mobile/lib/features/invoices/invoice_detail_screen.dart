@@ -14,6 +14,7 @@ import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/share_sheet.dart';
+import '../../shared/widgets/slide_to_confirm.dart';
 import '../../shared/widgets/status_flow.dart';
 import '../../shared/widgets/rolling_number.dart';
 import 'invoice_form_screen.dart';
@@ -192,15 +193,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Future<void> _markPaid() async {
     final client = '${_client?['name'] ?? ''}'.trim();
     final number = '${_invoice['invoice_number'] ?? ''}'.trim();
-    final ok = await showConfirmDialog(
+    final ok = await showSlideConfirm(
       context,
       title: 'Mark ${_money(_total)} as paid?',
       message: [
         [client, number].where((e) => e.isNotEmpty).join(' · '),
         'Status moves to Paid.',
       ].where((e) => e.isNotEmpty).join('\n'),
-      confirmLabel: 'Mark paid',
-      icon: LucideIcons.badge_check,
+      label: 'Slide to mark paid',
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);

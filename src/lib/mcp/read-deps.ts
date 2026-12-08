@@ -26,6 +26,7 @@ import {
 } from "../../../app/admin/actions";
 import { getJob, getUsage, listJobs } from "@/lib/lead-hunter/api";
 import { listProspects } from "@/lib/lead-hunter/prospects";
+import { renderDocument, type DocumentType } from "@/lib/documents/render";
 
 export function createReadDeps(token: string) {
   const asCaller = <T>(fn: () => Promise<T>) => leadsMobileToken.run(token, fn);
@@ -93,6 +94,8 @@ export function createReadDeps(token: string) {
           .eq("project_id", projectId)
           .order("version", { ascending: false }),
       ),
+    renderDocument: (type: DocumentType, id: number, payment: number | null) =>
+      asCaller(async () => renderDocument(client(), type, id, payment)),
     listReviews: (params: unknown) =>
       asCaller(() => getReviewsPaginated(params as never)),
     listSentEmails: (page: number, pageSize: number, search?: string) =>

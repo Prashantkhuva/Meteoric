@@ -10,6 +10,7 @@ import {
 } from "./leads-change.js";
 import { clientCreate, clientUpdate } from "./clients.js";
 import { contractCountersign, contractSend, contractVoid, contractsList } from "./contracts.js";
+import { documentPdf } from "./documents.js";
 import { projectCreate, projectUpdateStatus } from "./projects.js";
 import { reviewsList, reviewSetStatus } from "./reviews.js";
 import {
@@ -72,6 +73,7 @@ export const tools = [
   proposalGet,
   invoicesList,
   invoiceGet,
+  documentPdf,
   reviewsList,
   bookingsListUpcoming,
   emailSentList,

@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/biometric_service.dart';
 import '../../core/fcm_service.dart';
+import '../../core/nav_order.dart';
 import '../../core/notification_state.dart';
 import '../../core/pin_lock_service.dart';
 import '../../core/theme.dart';
@@ -45,6 +46,8 @@ class _HomeShellState extends State<HomeShell>
   // Replay counter per tab, bumped when the tab is shown again.
   final _epochs = List.filled(5, 0);
   int _shown = -1;
+  // Bottom-nav slots, most-opened first (applied on launch). More is always last.
+  List<int> _navOrder = NavOrder.defaultOrder;
 
   static const _tabs = [
     DashboardScreen(),
@@ -65,12 +68,22 @@ class _HomeShellState extends State<HomeShell>
     _updater.addListener(_onForceUpgrade);
     _checkBiometricOnResume();
     homeTab.addListener(_onTabChanged);
+    homeTab.addListener(_onTabOpened);
+    NavOrder.load().then((taps) {
+      if (mounted) {
+        setState(
+          () => _navOrder = NavOrder.byUsage(NavOrder.defaultOrder, taps),
+        );
+      }
+    });
     FcmService.instance.init();
   }
 
   void _onTabChanged() {
     _tabFade.forward(from: 0);
   }
+
+  void _onTabOpened() => NavOrder.recordOpen(homeTab.value);
 
   @override
   void dispose() {
@@ -232,13 +245,20 @@ class _HomeShellState extends State<HomeShell>
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                      child: Row(
+                      child: Stack(
                         children: [
-                          _navTab(index, 0, LucideIcons.house, 'Home'),
-                          _navTab(index, 1, LucideIcons.users, 'Leads'),
-                          _navTab(index, 2, LucideIcons.file_text, 'Proposals'),
-                          _navTab(index, 3, LucideIcons.receipt, 'Invoices'),
-                          _navTab(index, 4, LucideIcons.layout_grid, 'More'),
+                          _navPill(index),
+                          Row(
+                            children: [
+                              for (final tab in _navOrder) _navSlot(index, tab),
+                              _navTab(
+                                index,
+                                4,
+                                LucideIcons.layout_grid,
+                                'More',
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -246,6 +266,39 @@ class _HomeShellState extends State<HomeShell>
                 ),
         );
       },
+    );
+  }
+
+  Widget _navSlot(int current, int tab) => switch (tab) {
+    0 => _navTab(current, 0, LucideIcons.house, 'Home'),
+    1 => _navTab(current, 1, LucideIcons.users, 'Leads'),
+    2 => _navTab(current, 2, LucideIcons.file_text, 'Proposals'),
+    _ => _navTab(current, 3, LucideIcons.receipt, 'Invoices'),
+  };
+
+  /// The single active indicator. It slides with a spring to the selected slot.
+  Widget _navPill(int current) {
+    final slots = [..._navOrder, 4];
+    final at = slots.indexOf(current).clamp(0, slots.length - 1);
+    return AnimatedAlign(
+      duration: AppMotion.reduce(context)
+          ? Duration.zero
+          : AppMotion.springDuration,
+      curve: AppMotion.spring,
+      alignment: Alignment(-1 + 2 * at / (slots.length - 1), -1),
+      child: FractionallySizedBox(
+        widthFactor: 1 / slots.length,
+        child: Center(
+          child: Container(
+            width: 54,
+            height: 30,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: AppRadius.pillAll,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -265,16 +318,9 @@ class _HomeShellState extends State<HomeShell>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: AppMotion.base,
-                curve: AppMotion.ease,
+              SizedBox(
                 width: 54,
                 height: 30,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.accent : Colors.transparent,
-                  borderRadius: AppRadius.pillAll,
-                ),
                 child: Icon(
                   icon,
                   size: 21,
