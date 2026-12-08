@@ -9,7 +9,7 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 class AppVersion {
   static const String version = '0.26.0+37';
   static const int patch = 0;
-  static const String updatedAt = '8 Dec 2026 · 01:20 AM';
+  static const String updatedAt = '8 Dec 2026 · 08:40 PM';
 
   static final _updater = ShorebirdUpdater();
 
