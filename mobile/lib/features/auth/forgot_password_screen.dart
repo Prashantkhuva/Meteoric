@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/otp_boxes.dart';
 import '../../main.dart';
 import 'login_screen.dart';
 
@@ -261,18 +262,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ];
       case _Step.code:
         return [
-          AuthField(
-            label: 'Code',
-            icon: LucideIcons.hash,
-            controller: _code,
-            hint: '6-digit code',
-            enabled: !_loading,
-            error: false,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            textInputAction: TextInputAction.next,
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              'Code',
+              style: authText(
+                13,
+                color: AppColors.text,
+                weight: FontWeight.w700,
+              ),
+            ),
           ),
+          OtpBoxes(controller: _code, enabled: !_loading),
           const SizedBox(height: 16),
           AuthField(
             label: 'New password',
