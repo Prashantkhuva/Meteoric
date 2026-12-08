@@ -196,6 +196,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
               <button
                 type="button"
                 disabled={busy || !saved}
+                title={saved ? undefined : "Save your signature first"}
                 onClick={() =>
                   run(
                     () => countersign(c.id),
@@ -205,6 +206,22 @@ export function ContractPanel({ projectId }: { projectId: number }) {
                 className={button}
               >
                 Countersign
+              </button>
+            )}
+            {c.status === "signed" && (
+              <button
+                type="button"
+                disabled={busy}
+                title="Wrong or unreadable signature: cancel this copy, then send a new version"
+                onClick={() =>
+                  run(
+                    () => voidContract(c.id),
+                    "Rejected. Send a new version when ready.",
+                  )
+                }
+                className={button}
+              >
+                Reject
               </button>
             )}
             {(c.status === "sent" || c.status === "viewed") && (

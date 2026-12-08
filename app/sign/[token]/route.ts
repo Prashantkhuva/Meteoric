@@ -1,5 +1,5 @@
 // The signing page. Plain HTML from a route handler on purpose: no root layout, so no analytics or third-party
-// script ever sees the link token.
+// script ever sees the link token. No external fonts or scripts either: everything is inline.
 import {
   CONSENT_TEXT,
   isSignable,
@@ -11,60 +11,79 @@ import { loadContract, PRIVATE_HEADERS } from "@/lib/contracts/http";
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+// Site tokens (CLAUDE.md): bg #070707, card #0a0a0a, text rgba(255,255,255,.85), accent #EAEFFF,
+// border rgba(255,255,255,.06). The signature pad stays a light paper card: strokes are exported
+// from a transparent canvas, so the server's alpha check and the PDF ink are unchanged.
+const CSS = `
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#070707;--card:#0a0a0a;--text:rgba(255,255,255,.85);--muted:rgba(255,255,255,.5);--accent:#EAEFFF;--line:rgba(255,255,255,.06);--field:#111;--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+html{background:var(--bg);color-scheme:dark}
+body{background:radial-gradient(900px 480px at 50% -10%,rgba(234,239,255,.07),transparent 60%),var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:32px 14px 48px;-webkit-font-smoothing:antialiased}
+main{position:relative;max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:32px 24px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+h1{font:italic 400 30px/1.15 "Playfair Display",Georgia,"Times New Roman",serif;color:#fff;letter-spacing:-.01em}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:30px 0 10px;display:flex;align-items:center;gap:10px;font-weight:600}
+p{color:var(--muted)}
+a.doc,button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;color:var(--text);background:transparent;transition:background .25s var(--ease),border-color .25s,color .25s,transform .2s var(--spring),opacity .2s}
+a.doc:hover,button:not(:disabled):hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.04)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#070707;width:100%;margin-top:24px;min-height:52px;font-size:15px;gap:10px}
+button.primary:not(:disabled):hover{background:#fff;border-color:#fff}
+button.small{min-height:44px;font-size:13px;padding:0 16px}
+button:disabled{opacity:.4;cursor:default}
+input[type=text]{width:100%;min-height:50px;padding:0 16px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:var(--field);color:#fff;font:16px Inter,system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}
+input[type=text]::placeholder{color:rgba(255,255,255,.3)}
+input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(234,239,255,.12)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+label.check{display:flex;gap:12px;align-items:flex-start;margin-top:24px;font-size:14px;color:var(--text);cursor:pointer}
+label.check input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#msg{margin-top:16px;font-weight:600;min-height:24px;color:var(--accent)}
+.bar{position:absolute;left:0;right:0;top:0;height:3px;border-radius:18px 18px 0 0;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .6s var(--ease)}
+h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.22);font-size:11px;color:var(--muted);transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
+section.done h2{color:var(--text)}
+section.done h2 b{background:var(--accent);border-color:var(--accent);color:#070707;transform:scale(1.08)}
+/* Entrance: each block rises in on its own beat */
+.rise{opacity:0;transform:translateY(14px);animation:rise .7s var(--ease) forwards;animation-delay:var(--d,0ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.intro{font-size:14px;margin-top:10px}
+/* Signature pad: light paper card, dark ink (canvas is transparent, so exports stay alpha-only) */
+.pad{position:relative;border-radius:12px;background:#f4f2ee;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);overflow:hidden;transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.pad:focus-within{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 0 0 4px rgba(234,239,255,.18)}
+.pad canvas{width:100%;height:190px;display:block;background:transparent;border:0;border-radius:0;touch-action:none;cursor:crosshair}
+.pad span{position:absolute;left:20px;right:20px;bottom:46px;border-bottom:1px dashed rgba(0,0,0,.25);padding-bottom:4px;color:#77746e;font-size:13px;pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.pad.inked span{opacity:0;transform:translateY(6px)}
+/* One-time code: six boxes drawn over one real input, so paste and autofill still work */
+.otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px;max-width:360px;transition:gap .5s var(--spring)}
+.otp input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
+.otp i{display:grid;place-items:center;height:56px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:var(--field);color:#fff;font:600 22px Inter,system-ui;font-style:normal;transition:border-color .2s,background-color .45s,border-radius .45s var(--spring),transform .25s var(--spring),box-shadow .2s}
+.otp i.filled{border-color:rgba(255,255,255,.5);transform:translateY(-2px)}
+.otp i.next{border-color:var(--accent);box-shadow:0 0 0 4px rgba(234,239,255,.14)}
+.otp i.next:empty::after{content:"";width:2px;height:22px;background:var(--accent);animation:caret 1.1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.otp.full{gap:0}
+.otp.full i{background:var(--accent);border-color:var(--accent);color:#070707;border-radius:0}
+.otp.full i:first-child{border-radius:12px 0 0 12px}
+.otp.full i:last-child{border-radius:0 12px 12px 0}
+/* Primary button: squash on press, spinner while busy, tick on success */
+button.primary{transition:transform .18s var(--spring),background .3s,opacity .2s}
+button.primary:active:not(:disabled){transform:scale(.96,.94)}
+button.primary.busy::before{content:"";width:16px;height:16px;border:2px solid rgba(7,7,7,.2);border-top-color:#070707;border-radius:50%;animation:spin .7s linear infinite}
+button.primary.ok{background:#fff;border-color:#fff;opacity:1;animation:pop .5s var(--spring)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.94)}100%{transform:scale(1)}}
+.hint{font-size:13px;margin-top:10px;color:var(--muted)}
+a.doc{border-color:rgba(255,255,255,.2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;opacity:1!important;transform:none!important}}
+`;
+
 function page(body: string, status = 200) {
   const html = `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#070707">
 <title>Sign agreement · Meteoric</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#f3f3f1;color:#0f0f0f;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px 14px}
-main{max-width:560px;margin:0 auto;background:#e3e0d9;padding:28px 22px;box-shadow:0 20px 44px rgba(0,0,0,.12)}
-h1{font-size:22px;line-height:1.3}
-h2{font-size:12px;text-transform:uppercase;margin:28px 0 8px}
-a.doc,button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:1px solid #0f0f0f;border-radius:6px;font:600 14px system-ui,sans-serif;cursor:pointer;text-decoration:none;color:#0f0f0f;background:transparent}
-button.primary{background:#0f0f0f;color:#fff;width:100%;margin-top:22px}
-button.small{min-height:38px;font-size:13px}
-button:disabled{opacity:.45;cursor:default}
-input[type=text]{width:100%;min-height:46px;padding:0 12px;border:1px solid #999793;border-radius:6px;background:#fff;font-size:16px}
-canvas{width:100%;height:180px;background:#fff;border:1px solid #999793;border-radius:6px;touch-action:none;display:block}
-label.check{display:flex;gap:10px;align-items:flex-start;margin-top:22px;font-size:14px}
-label.check input{width:20px;height:20px;margin-top:2px;flex:none}
-.row{display:flex;gap:10px;align-items:center;margin-top:8px}
-#msg{margin-top:14px;font-weight:600;min-height:24px}
-:focus-visible{outline:3px solid #2b59ff;outline-offset:2px}
-/* Step progress */
-.bar{position:sticky;top:0;z-index:2;height:4px;margin-top:16px;background:#c9c6bf}
-.bar i{display:block;height:100%;background:#0f0f0f;transform-origin:left;transform:scaleX(0);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
-h2{display:flex;align-items:center;gap:8px}
-h2 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid #0f0f0f;font-size:11px;transition:background .25s,color .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
-section.done h2 b{background:#0f0f0f;color:#fff;transform:scale(1.12)}
-/* Signature pad */
-.pad{position:relative}
-.pad span{position:absolute;left:18px;right:18px;bottom:44px;border-bottom:1px dashed #999793;padding-bottom:4px;color:#77746e;font-size:13px;pointer-events:none;transition:opacity .25s}
-.pad.inked span{opacity:0}
-/* One-time code: six boxes drawn over one real input, so paste and autofill still work */
-.otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;max-width:340px;transition:gap .42s cubic-bezier(.34,1.56,.64,1)}
-.otp input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
-.otp i{display:grid;place-items:center;height:52px;border:1px solid #999793;border-radius:6px;background:#fff;font:700 22px system-ui;font-style:normal;transition:border-color .15s,background-color .4s,border-radius .42s cubic-bezier(.34,1.56,.64,1),transform .2s cubic-bezier(.34,1.56,.64,1)}
-.otp i.filled{border-color:#0f0f0f;transform:translateY(-2px)}
-.otp i.next{border-color:#2b59ff;box-shadow:0 0 0 3px rgba(43,89,255,.18)}
-.otp i.next:empty::after{content:"";width:2px;height:22px;background:#0f0f0f;animation:caret 1.1s steps(1) infinite}
-@keyframes caret{50%{opacity:0}}
-/* All six in: the gaps close and the boxes run together into one green bar */
-.otp.full{gap:0}
-.otp.full i{background:#146c2e;border-color:#146c2e;color:#fff;border-radius:0}
-.otp.full i:first-child{border-radius:6px 0 0 6px}
-.otp.full i:last-child{border-radius:0 6px 6px 0}
-/* Button: loading, then a tick */
-button.primary{gap:10px;transition:transform .15s,background .25s}
-button.primary:active{transform:scale(.98)}
-button.primary.busy::before{content:"";width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
-button.primary.ok{background:#146c2e;border-color:#146c2e;opacity:1}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation-duration:2s!important}}
-</style></head><body><main>${body}</main></body></html>`;
+<style>${CSS}</style></head><body><main>${body}</main></body></html>`;
   return new Response(html, {
     status,
     headers: { ...PRIVATE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
@@ -73,7 +92,7 @@ button.primary.ok{background:#146c2e;border-color:#146c2e;opacity:1}
 
 const notice = (title: string, text: string, extra = "", status = 200) =>
   page(
-    `<h1>${esc(title)}</h1><p style="margin-top:12px">${esc(text)}</p>${extra}`,
+    `<h1 class="rise" style="--d:0ms">${esc(title)}</h1><p class="rise intro" style="--d:90ms">${esc(text)}</p>${extra}`,
     status,
   );
 
@@ -97,7 +116,7 @@ export async function GET(
     return notice(
       "Already signed",
       "This agreement is signed. A copy was emailed to you.",
-      `<p style="margin-top:20px"><a class="doc" href="${base}/document" target="_blank" rel="noopener">Open signed copy</a></p>`,
+      `<p class="rise" style="--d:180ms;margin-top:24px"><a class="doc" href="${base}/document" target="_blank" rel="noopener">Open signed copy</a></p>`,
     );
   }
   if (!isSignable(contract)) {
@@ -107,40 +126,41 @@ export async function GET(
     );
   }
 
-  return page(`<h1>${esc(contract.title)}</h1>
-<p style="margin-top:8px">Sent to ${esc(maskEmail(contract.signer_email))}</p>
+  return page(`<div class="bar" aria-hidden="true"><i id="progress"></i></div>
+<h1 class="rise" style="--d:40ms">${esc(contract.title)}</h1>
+<p class="rise intro" style="--d:110ms">Sent to ${esc(maskEmail(contract.signer_email))}</p>
 
-<div class="bar" aria-hidden="true"><i id="progress"></i></div>
-
-<section id="s1">
+<section id="s1" class="rise" style="--d:180ms">
 <h2><b>1</b>Read the agreement</h2>
 <a class="doc" id="open" href="${base}/document" target="_blank" rel="noopener">Open agreement (PDF)</a>
 </section>
 
-<section id="s2">
+<section id="s2" class="rise" style="--d:240ms">
 <h2><b>2</b>Your full name</h2>
 <input type="text" id="name" autocomplete="name" aria-label="Your full name" value="${esc(contract.signer_name || "")}">
 </section>
 
-<section id="s3">
+<section id="s3" class="rise" style="--d:300ms">
 <h2 id="pad-label"><b>3</b>Draw your signature</h2>
-<p style="margin-bottom:8px;font-size:14px">${esc(SIGNATURE_HELP)}</p>
+<p class="intro" style="margin-bottom:10px">${esc(SIGNATURE_HELP)}</p>
 <div class="pad" id="padbox"><canvas id="pad" aria-labelledby="pad-label"></canvas><span>Sign here</span></div>
 <div class="row"><button class="small" type="button" id="undo">Undo</button><button class="small" type="button" id="clear">Clear</button></div>
-<p style="margin-top:12px;font-size:14px">Or photograph your signature on white paper:</p>
-<div class="row"><label class="doc small" style="cursor:pointer;min-height:38px;font-size:13px"><input type="file" id="photo" accept="image/*" style="display:none">Choose photo</label></div>
-<p id="photo-note" style="font-size:13px;margin-top:6px"></p>
+<p class="intro" style="margin-top:16px">Or photograph your signature on white paper:</p>
+<div class="row"><label class="doc small" style="cursor:pointer;min-height:44px;font-size:13px"><input type="file" id="photo" accept="image/*" style="display:none">Choose photo</label></div>
+<p id="photo-note" class="hint"></p>
 </section>
 
-<section id="s4">
+<section id="s4" class="rise" style="--d:360ms">
 <h2><b>4</b>Confirm your email</h2>
 <div class="row"><button class="small" type="button" id="send">Email me a code</button></div>
 <div class="otp" id="otp"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 digit code"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </section>
 
+<div class="rise" style="--d:420ms">
 <label class="check"><input type="checkbox" id="agree"><span>${esc(CONSENT_TEXT)}</span></label>
 <button class="primary" type="button" id="sign">Sign agreement</button>
 <p id="msg" role="status"></p>
+</div>
 
 <script>
 (() => {
@@ -252,7 +272,7 @@ export async function GET(
   $("photo").onchange = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    if (file.size > 8_000_000) return ($("photo-note").textContent = "That photo is too large. Use one under 8 MB.");
+    if (file.size > 8000000) return ($("photo-note").textContent = "That photo is too large. Use one under 8 MB.");
     const img = new Image();
     img.onload = () => {
       const w = Math.min(img.naturalWidth, 900), h = Math.round(img.naturalHeight * (w / img.naturalWidth));
@@ -332,7 +352,7 @@ export async function GET(
     $("sign").disabled = true; $("sign").classList.add("busy"); say("Signing...");
     try {
       await post("${base}/submit", { name: $("name").value, code: $("code").value.trim(), consent: $("agree").checked, signature: canvas.toDataURL("image/png") });
-      $("sign").classList.replace("busy", "ok"); $("sign").textContent = "\u2713 Signed"; say("Signed. A copy is on its way to your email.");
+      $("sign").classList.remove("busy"); $("sign").classList.add("ok"); $("sign").textContent = "✓ Signed"; say("Signed. A copy is on its way to your email.");
       setTimeout(() => location.reload(), 1200);
     } catch (err) { say(err.message); $("sign").classList.remove("busy"); $("sign").disabled = false; }
   };
