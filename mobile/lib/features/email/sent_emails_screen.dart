@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/data_cache.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
@@ -53,8 +54,8 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
       });
     }
     try {
-      final res = await ApiClient.instance.emailSent(_page, _pageSize);
-      if (mounted) {
+      void apply(Map<String, dynamic> res) {
+        if (!mounted) return;
         setState(() {
           _emails = ((res['data'] as List?) ?? const [])
               .map((e) => (e as Map).cast<String, dynamic>())
@@ -64,6 +65,14 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
           _loading = false;
         });
       }
+
+      final (cached, _) = await DataCache.instance.getOrFetch(
+        key: 'email_sent_${_page}_$_pageSize',
+        fetch: () => ApiClient.instance.emailSent(_page, _pageSize),
+        ttl: const Duration(minutes: 5),
+        onRevalidated: apply,
+      );
+      apply(cached ?? const {});
     } catch (err) {
       if (mounted) {
         setState(() {
@@ -88,6 +97,7 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
     try {
       await ApiClient.instance.emailDelete(id);
       if (!mounted) return true;
+      DataCache.instance.invalidatePrefix('email_sent_');
       _snack('Email record deleted');
       _load(silent: true);
       return true;
@@ -119,6 +129,7 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
       _selected.clear();
       _selectMode = false;
     });
+    DataCache.instance.invalidatePrefix('email_sent_');
     _snack(
       failed == 0 ? 'Deleted successfully' : 'Deleted with $failed failures',
       isError: failed > 0,
@@ -139,6 +150,7 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
         .push<bool>(AppMotion.page(const ComposeEmailScreen()));
     if (!mounted) return;
     if (sent == true) {
+      DataCache.instance.invalidatePrefix('email_sent_');
       _page = 1;
       _load(silent: true);
     }

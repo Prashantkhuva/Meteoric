@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/data_cache.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
@@ -54,8 +55,8 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
       });
     }
     try {
-      final res = await ApiClient.instance.bankAccountsList();
-      if (mounted) {
+      void apply(Map<String, dynamic> res) {
+        if (!mounted) return;
         setState(() {
           _accounts = ((res['data'] as List?) ?? const [])
               .map((e) => (e as Map).cast<String, dynamic>())
@@ -63,6 +64,14 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
           _loading = false;
         });
       }
+
+      final (cached, _) = await DataCache.instance.getOrFetch(
+        key: 'bank_accounts',
+        fetch: ApiClient.instance.bankAccountsList,
+        ttl: const Duration(minutes: 5),
+        onRevalidated: apply,
+      );
+      apply(cached ?? const {});
     } catch (err) {
       if (mounted) {
         setState(() {
@@ -89,6 +98,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
         (account['id'] as num).toInt(),
       );
       if (!mounted) return;
+      DataCache.instance.invalidate('bank_accounts');
       _snack('Bank account deleted');
       _load(silent: true);
     } catch (err) {
@@ -107,7 +117,10 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
       ),
     );
     if (!mounted) return;
-    if (changed == true) _load(silent: true);
+    if (changed == true) {
+      DataCache.instance.invalidate('bank_accounts');
+      _load(silent: true);
+    }
   }
 
   @override

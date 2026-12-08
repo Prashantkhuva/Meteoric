@@ -30,18 +30,40 @@ class DataCache {
 
   /// Get data from cache or fetch. Returns (data, isStale).
   /// On network error: returns stale cache if available, else null.
+  ///
+  /// When [onRevalidated] is given and a disk copy exists, the disk copy is
+  /// returned at once (isStale = true) and the network fetch runs in the
+  /// background; [onRevalidated] receives the fresh data.
   Future<(Map<String, dynamic>?, bool)> getOrFetch({
     required String key,
     required Future<Map<String, dynamic>> Function() fetch,
     Duration ttl = const Duration(minutes: 5),
+    void Function(Map<String, dynamic> fresh)? onRevalidated,
   }) async {
-    // 1. Check memory cache
+    // 1. Stale-while-revalidate: show cached copy now, refresh behind it.
+    // Always refreshes, so a mutation's result shows up on the next visit.
+    if (onRevalidated != null) {
+      final cached = _memCache[key]?.data ?? _getDisk(key);
+      if (cached != null) {
+        unawaited(
+          fetch()
+              .then((fresh) {
+                _set(key, fresh, ttl);
+                onRevalidated(fresh);
+              })
+              .catchError((_) {}),
+        );
+        return (cached, true);
+      }
+    }
+
+    // 2. Check memory cache
     final mem = _memCache[key];
     if (mem != null && !mem.isExpired) {
       return (mem.data, false);
     }
 
-    // 2. Fetch from network
+    // 3. Fetch from network
     try {
       final data = await fetch();
       _set(key, data, ttl);

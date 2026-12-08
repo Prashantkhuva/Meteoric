@@ -24,6 +24,54 @@ class ClientDetailScreen extends StatefulWidget {
   State<ClientDetailScreen> createState() => _ClientDetailScreenState();
 }
 
+class _ChecklistRow extends StatelessWidget {
+  const _ChecklistRow({
+    required this.title,
+    required this.done,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool done;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: done,
+      button: true,
+      label: '$title${done ? ', done' : ''}',
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                done ? LucideIcons.circle_check : LucideIcons.circle,
+                size: 20,
+                color: done ? AppColors.accent : AppColors.textFaint,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: done ? AppColors.textMuted : AppColors.text,
+                    fontSize: 14,
+                    fontFamily: 'Satoshi',
+                    decoration: done ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ClientDetailScreenState extends State<ClientDetailScreen> {
   late Map<String, dynamic> _client;
   bool _busy = false;
@@ -32,6 +80,9 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   List<Map<String, dynamic>> _invoices = const [];
   List<Map<String, dynamic>> _payments = const [];
   List<Map<String, dynamic>> _projects = const [];
+
+  /// Onboarding checklist rows (id, title, done, position).
+  List<Map<String, dynamic>> _checklist = const [];
 
   @override
   void initState() {
@@ -51,12 +102,40 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
       ];
       if (!mounted) return;
       setState(() {
+        // Duplicate-email navigation opens this screen with only an id.
+        final row = res['client'];
+        if (row is Map) {
+          _client = {..._client, ...row.cast<String, dynamic>()};
+        }
         _invoices = rows(res['invoices']);
         _projects = rows(res['projects']);
         _payments = rows(res['payments']);
+        _checklist = rows(res['checklist']);
       });
     } catch (_) {
       // The summary is extra context; the page still works without it.
+    }
+  }
+
+  /// Optimistic toggle; reloads the summary if the server rejects it.
+  Future<void> _toggleItem(Map<String, dynamic> item) async {
+    final next = item['done'] != true;
+    setState(() {
+      _checklist = [
+        for (final c in _checklist)
+          c['id'] == item['id'] ? {...c, 'done': next} : c,
+      ];
+    });
+    try {
+      await ApiClient.instance.clientChecklistToggle(
+        (item['id'] as num).toInt(),
+        next,
+      );
+    } catch (err) {
+      if (mounted) {
+        _snack(err.toString(), isError: true);
+        _loadSummary();
+      }
     }
   }
 
@@ -338,6 +417,19 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                     total: invoiceTotal(i),
                     onTap: () => _open(InvoiceDetailScreen(invoice: i)),
                     onLongPress: () {},
+                  ),
+              ],
+            ),
+          ],
+          if (_checklist.isNotEmpty) ...[
+            const SectionHead('Checklist'),
+            ListGroup(
+              children: [
+                for (final c in _checklist)
+                  _ChecklistRow(
+                    title: '${c['title'] ?? ''}',
+                    done: c['done'] == true,
+                    onTap: () => _toggleItem(c),
                   ),
               ],
             ),

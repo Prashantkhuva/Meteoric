@@ -90,6 +90,11 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _load({bool silent = false}) async {
+    // silent reloads only follow a write, so drop the cached copy first.
+    if (silent) {
+      DataCache.instance.invalidatePrefix('invoices_');
+      DataCache.instance.invalidate('overview');
+    }
     if (!silent) {
       setState(() {
         _loading = true;

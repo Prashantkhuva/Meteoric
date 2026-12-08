@@ -7,6 +7,7 @@ import {
   updateClient,
   updateClientStatus,
   deleteClient,
+  toggleChecklistItem,
 } from "../../../admin/actions";
 import type { NextRequest } from "next/server";
 
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     update: "write",
     status: "write",
     delete: "write",
+    checklist_toggle: "write",
   };
   const denied = await denyUnless(auth, ACTION_PERMS[action] || "write");
   if (denied) return denied;
@@ -48,13 +50,22 @@ export async function POST(request: NextRequest): Promise<Response> {
       case "update":
         return Response.json(await updateClient(jsonToFormData(payload)));
       case "status":
-        return Response.json(await updateClientStatus(payload.id, payload.status));
+        return Response.json(
+          await updateClientStatus(payload.id, payload.status),
+        );
       case "delete":
         return Response.json(await deleteClient(payload.id));
+      case "checklist_toggle":
+        return Response.json(
+          await toggleChecklistItem(payload.id, Boolean(payload.done)),
+        );
       default:
         return fail(`Unknown action: ${action}`);
     }
   } catch (err) {
-    return fail((err as Error).message || "Failed to process client action", 500);
+    return fail(
+      (err as Error).message || "Failed to process client action",
+      500,
+    );
   }
 }
