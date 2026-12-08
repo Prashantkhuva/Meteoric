@@ -189,7 +189,7 @@ class ApiClient {
           endpoint: _lastEndpoint,
         );
       }
-      throw ApiException(message, status: res.statusCode, data: body);
+      throw ApiException(message, status: res.statusCode);
     }
     if (res.statusCode == 401) {
       throw ApiException(body['error'] ?? 'Session expired', status: 401);
