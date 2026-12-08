@@ -247,7 +247,9 @@ class _HomeShellState extends State<HomeShell>
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                       child: Stack(
                         children: [
-                          _navPill(index),
+                          // Positioned: the pill expands to fill the Stack and
+                          // must not set the nav bar's height.
+                          Positioned.fill(child: _navPill(index)),
                           Row(
                             children: [
                               for (final tab in _navOrder) _navSlot(index, tab),
