@@ -45,11 +45,18 @@ section.done h2 b{background:#0f0f0f;color:#fff;transform:scale(1.12)}
 .pad span{position:absolute;left:18px;right:18px;bottom:44px;border-bottom:1px dashed #999793;padding-bottom:4px;color:#77746e;font-size:13px;pointer-events:none;transition:opacity .25s}
 .pad.inked span{opacity:0}
 /* One-time code: six boxes drawn over one real input, so paste and autofill still work */
-.otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;max-width:340px}
+.otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;max-width:340px;transition:gap .42s cubic-bezier(.34,1.56,.64,1)}
 .otp input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
-.otp i{display:grid;place-items:center;height:52px;border:1px solid #999793;border-radius:6px;background:#fff;font:700 22px system-ui;font-style:normal;transition:border-color .15s,transform .2s cubic-bezier(.34,1.56,.64,1)}
+.otp i{display:grid;place-items:center;height:52px;border:1px solid #999793;border-radius:6px;background:#fff;font:700 22px system-ui;font-style:normal;transition:border-color .15s,background-color .4s,border-radius .42s cubic-bezier(.34,1.56,.64,1),transform .2s cubic-bezier(.34,1.56,.64,1)}
 .otp i.filled{border-color:#0f0f0f;transform:translateY(-2px)}
-.otp input:focus~i.next{outline:3px solid #2b59ff;outline-offset:1px}
+.otp i.next{border-color:#2b59ff;box-shadow:0 0 0 3px rgba(43,89,255,.18)}
+.otp i.next:empty::after{content:"";width:2px;height:22px;background:#0f0f0f;animation:caret 1.1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+/* All six in: the gaps close and the boxes run together into one green bar */
+.otp.full{gap:0}
+.otp.full i{background:#146c2e;border-color:#146c2e;color:#fff;border-radius:0}
+.otp.full i:first-child{border-radius:6px 0 0 6px}
+.otp.full i:last-child{border-radius:0 6px 6px 0}
 /* Button: loading, then a tick */
 button.primary{gap:10px;transition:transform .15s,background .25s}
 button.primary:active{transform:scale(.98)}
@@ -141,29 +148,104 @@ export async function GET(
   const canvas = $("pad"), ctx = canvas.getContext("2d");
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = canvas.clientWidth * ratio; canvas.height = canvas.clientHeight * ratio;
-  ctx.scale(ratio, ratio); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0f0f0f";
-  // Strokes are kept so Undo can redraw them. Curves go through midpoints, which smooths finger jitter.
-  let strokes = [], current = null, photo = null;
+  ctx.scale(ratio, ratio); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0f0f0f"; ctx.fillStyle = "#0f0f0f";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Each point is { x, y, w }: w is the ink width there. Strokes are kept so Undo can redraw them.
+  // The pen tip is a spring that trails the pointer, so a shaky hand draws smooth lines, and the
+  // width thins with speed like a nib. Start of a stroke tapers in.
+  const MAX_W = 3.2, MIN_W = 1.1, SPEED_MIN = 1800, TIP_K = 2600, TIP_D = 78, STEP = 1 / 240, MIN_GAP = 0.6, TAPER = 7;
+  let strokes = [], photo = null;
+  const tip = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, w: MAX_W, held: false, stroke: null, drawn: 0, raf: 0, last: 0, carry: 0 };
   const opened = { value: ${contract.status === "viewed" ? "true" : "false"} };
   const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  function paint(stroke) {
-    ctx.beginPath(); ctx.moveTo(...stroke[0]);
-    for (let i = 1; i < stroke.length - 1; i++) ctx.quadraticCurveTo(...stroke[i], ...mid(stroke[i], stroke[i + 1]));
-    ctx.lineTo(...stroke[stroke.length - 1]); ctx.stroke();
+  function segment(a, b) {
+    ctx.lineWidth = (a.w + b.w) / 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  function dot(p) { ctx.beginPath(); ctx.arc(p.x, p.y, p.w * 0.45, 0, Math.PI * 2); ctx.fill(); }
+  function drawStroke(s) {
+    if (s.length === 1) return dot(s[0]);
+    for (let i = 1; i < s.length; i++) segment(s[i - 1], s[i]);
+  }
+  // Draws only the new part of the stroke being written.
+  function flush() {
+    const s = tip.stroke;
+    if (!s) return;
+    if (!tip.drawn) { dot(s[0]); tip.drawn = 1; }
+    for (let i = tip.drawn; i < s.length; i++) segment(s[i - 1], s[i]);
+    tip.drawn = s.length;
   }
   function redraw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (photo) ctx.drawImage(photo, 0, 0, canvas.clientWidth, canvas.clientHeight);
-    strokes.forEach(paint);
+    strokes.forEach(drawStroke);
     $("padbox").classList.toggle("inked", strokes.length > 0);
     steps();
   }
-  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); current = [point(e)]; strokes.push(current); redraw(); });
-  canvas.addEventListener("pointermove", (e) => { if (current) { current.push(point(e)); redraw(); } });
-  ["pointerup", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => (current = null)));
-  $("undo").onclick = () => { if (photo) { photo = null; $("photo-note").textContent = ""; } else strokes.pop(); redraw(); };
-  $("clear").onclick = () => { strokes = []; photo = null; $("photo-note").textContent = ""; redraw(); };
+  function stepTip() {
+    const ax = (tip.tx - tip.x) * TIP_K - tip.vx * TIP_D, ay = (tip.ty - tip.y) * TIP_K - tip.vy * TIP_D;
+    tip.vx += ax * STEP; tip.vy += ay * STEP; tip.x += tip.vx * STEP; tip.y += tip.vy * STEP;
+    const speed = Math.hypot(tip.vx, tip.vy);
+    const goal = MAX_W - (MAX_W - MIN_W) * Math.min(Math.max(speed / SPEED_MIN, 0), 1);
+    tip.w += (goal - tip.w) * 0.08;
+    const s = tip.stroke;
+    if (s) {
+      const p = s[s.length - 1];
+      if (Math.hypot(tip.x - p.x, tip.y - p.y) >= MIN_GAP) s.push({ x: tip.x, y: tip.y, w: tip.w * (0.35 + 0.65 * Math.min(1, s.length / TAPER)) });
+    }
+    return speed;
+  }
+  function tick(now) {
+    tip.raf = 0;
+    const dt = tip.last ? Math.min((now - tip.last) / 1000, 0.05) : STEP;
+    tip.last = now; tip.carry += dt;
+    let speed = 0;
+    while (tip.carry >= STEP) { speed = stepTip(); tip.carry -= STEP; }
+    flush();
+    // Lifted and caught up: the stroke is finished.
+    if (!tip.held && Math.hypot(tip.tx - tip.x, tip.ty - tip.y) < 0.3 && speed < 5) {
+      tip.stroke = null; tip.drawn = 0; tip.last = 0; tip.carry = 0;
+      steps();
+      return;
+    }
+    tip.raf = requestAnimationFrame(tick);
+  }
+  // Stops a stroke that is still settling, so Undo and Clear act on the ink already there.
+  function settleNow() {
+    if (tip.raf) cancelAnimationFrame(tip.raf);
+    tip.raf = 0; tip.held = false; tip.stroke = null; tip.drawn = 0; tip.last = 0; tip.carry = 0;
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    if (tip.stroke) settleNow();
+    const [x, y] = point(e);
+    Object.assign(tip, { x, y, tx: x, ty: y, vx: 0, vy: 0, w: MAX_W, held: true, drawn: 0 });
+    tip.stroke = [{ x, y, w: MAX_W * 0.35 }];
+    strokes.push(tip.stroke);
+    $("padbox").classList.add("inked");
+    if (!tip.raf) tip.raf = requestAnimationFrame(tick);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!tip.held) return;
+    const [x, y] = point(e);
+    tip.tx = x; tip.ty = y;
+    if (reduce) { tip.x = x; tip.y = y; tip.vx = 0; tip.vy = 0; }
+  });
+  ["pointerup", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => {
+    if (!tip.held) return;
+    tip.held = false;
+    if (!tip.raf) tip.raf = requestAnimationFrame(tick);
+  }));
+  $("undo").onclick = () => {
+    if (tip.held) return;
+    settleNow();
+    if (photo) { photo = null; $("photo-note").textContent = ""; } else strokes.pop();
+    redraw();
+  };
+  $("clear").onclick = () => {
+    if (tip.held) return;
+    settleNow();
+    strokes = []; photo = null; $("photo-note").textContent = ""; redraw();
+  };
 
   // Photo to ink: a pixel is ink when it is dark. Paper, shadows and the table become transparent.
   // The server still checks the result, so this step only makes the photo readable, it does not decide.
@@ -192,7 +274,7 @@ export async function GET(
       }
       wc.putImageData(px, 0, 0);
       const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(work, 0, 0);
-      photo = c; strokes = [[[0, 0], [1, 1]]];
+      photo = c; strokes = [[{ x: 0, y: 0, w: 1 }, { x: 1, y: 1, w: 1 }]];
       $("photo-note").textContent = "Photo read. Check the preview above, then sign.";
       redraw();
     };
@@ -210,11 +292,22 @@ export async function GET(
     done.forEach((ok, i) => $("s" + (i + 1)).classList.toggle("done", ok));
     $("progress").style.transform = "scaleX(" + done.filter(Boolean).length / done.length + ")";
   }
-  const boxes = [...document.querySelectorAll(".otp i")];
+  const boxes = [...document.querySelectorAll(".otp i")], otp = $("otp");
+  // A new digit drops in and overshoots a little, then settles.
+  function pop(box) {
+    if (!reduce && box.animate) box.animate([{ transform: "translateY(-12px) scale(1.15)", opacity: 0.3 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.34,1.56,.64,1)" });
+  }
   function code() {
     $("code").value = $("code").value.replace(/\\D/g, "").slice(0, 6);
     const v = $("code").value;
-    boxes.forEach((box, i) => { box.textContent = v[i] || ""; box.classList.toggle("filled", !!v[i]); box.classList.toggle("next", i === Math.min(v.length, 5)); });
+    boxes.forEach((box, i) => {
+      const before = box.textContent;
+      box.textContent = v[i] || "";
+      box.classList.toggle("filled", !!v[i]);
+      box.classList.toggle("next", i === Math.min(v.length, 5));
+      if (v[i] && before !== v[i]) pop(box);
+    });
+    otp.classList.toggle("full", v.length === 6);
     steps();
   }
   $("code").addEventListener("input", code);
