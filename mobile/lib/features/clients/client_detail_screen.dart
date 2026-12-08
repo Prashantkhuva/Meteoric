@@ -24,6 +24,59 @@ class ClientDetailScreen extends StatefulWidget {
   State<ClientDetailScreen> createState() => _ClientDetailScreenState();
 }
 
+class _ContractRow extends StatelessWidget {
+  const _ContractRow({
+    required this.title,
+    required this.status,
+    this.signedAt,
+  });
+
+  final String title;
+  final String status;
+  final String? signedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final signed = signedAt != null && signedAt!.isNotEmpty;
+    final label = status.isEmpty
+        ? ''
+        : '${status[0].toUpperCase()}${status.substring(1)}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(
+            signed ? LucideIcons.circle_check : LucideIcons.file_text,
+            size: 20,
+            color: signed ? AppColors.accent : AppColors.textFaint,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 14,
+                fontFamily: 'Satoshi',
+              ),
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 12.5,
+              fontFamily: 'Satoshi',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ChecklistRow extends StatelessWidget {
   const _ChecklistRow({
     required this.title,
@@ -84,6 +137,9 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   /// Onboarding checklist rows (id, title, done, position).
   List<Map<String, dynamic>> _checklist = const [];
 
+  /// E-signature contracts of this client's projects, newest first.
+  List<Map<String, dynamic>> _contracts = const [];
+
   @override
   void initState() {
     super.initState();
@@ -112,9 +168,36 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
         _payments = rows(res['payments']);
         _checklist = rows(res['checklist']);
       });
+      await _loadContracts();
     } catch (_) {
       // The summary is extra context; the page still works without it.
     }
+  }
+
+  /// One request per project, using the existing contracts endpoint.
+  /// A failed project is skipped so the rest still show.
+  Future<void> _loadContracts() async {
+    final names = {
+      for (final p in _projects) (p['id'] as num).toInt(): '${p['name'] ?? ''}',
+    };
+    final lists = await Future.wait(
+      _projects.take(10).map(
+        (p) => ApiClient.instance
+            .contractsList((p['id'] as num).toInt())
+            .catchError((_) => <Map<String, dynamic>>[]),
+      ),
+    );
+    final all = [
+      for (final list in lists)
+        for (final c in list)
+          {...c, 'project_name': names[(c['project_id'] as num?)?.toInt()]},
+    ]..sort((a, b) {
+      final byProject = '${a['project_name']}'.compareTo('${b['project_name']}');
+      if (byProject != 0) return byProject;
+      return ((b['version'] as num?) ?? 0).compareTo((a['version'] as num?) ?? 0);
+    });
+    if (!mounted) return;
+    setState(() => _contracts = all);
   }
 
   /// Optimistic toggle; reloads the summary if the server rejects it.
@@ -417,6 +500,20 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                     total: invoiceTotal(i),
                     onTap: () => _open(InvoiceDetailScreen(invoice: i)),
                     onLongPress: () {},
+                  ),
+              ],
+            ),
+          ],
+          if (_contracts.isNotEmpty) ...[
+            const SectionHead('Contracts'),
+            ListGroup(
+              children: [
+                for (final c in _contracts)
+                  _ContractRow(
+                    title:
+                        'v${c['version'] ?? '?'} · ${c['project_name'] ?? 'Project'}',
+                    status: '${c['status'] ?? ''}',
+                    signedAt: c['signed_at'] as String?,
                   ),
               ],
             ),
