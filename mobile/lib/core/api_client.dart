@@ -461,6 +461,30 @@ class ApiClient {
   Future<Map<String, dynamic>> projectUpdate(Map<String, dynamic> data) =>
       _post('/api/admin/projects', {'action': 'update', ...data});
 
+  /// E-signature contracts of one project (newest version first).
+  Future<List<Map<String, dynamic>>> contractsList(int projectId) async {
+    final res = await _post('/api/admin/contracts', {
+      'action': 'list',
+      'projectId': projectId,
+    });
+    return ((res['data'] as List?) ?? const [])
+        .map((e) => (e as Map).cast<String, dynamic>())
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> contractSend(int projectId, {String? email}) =>
+      _post('/api/admin/contracts', {
+        'action': 'send',
+        'projectId': projectId,
+        if (email != null && email.isNotEmpty) 'email': email,
+      });
+
+  Future<Map<String, dynamic>> contractVoid(int id) =>
+      _post('/api/admin/contracts', {'action': 'void', 'id': id});
+
+  Future<Map<String, dynamic>> contractCountersign(int id) =>
+      _post('/api/admin/contracts', {'action': 'countersign', 'id': id});
+
   Future<Map<String, dynamic>> projectDelete(int id) =>
       _post('/api/admin/projects', {'action': 'delete', 'id': id});
 

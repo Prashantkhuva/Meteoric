@@ -83,6 +83,16 @@ export function createReadDeps(token: string) {
     listInvoices: (params: unknown) =>
       asCaller(() => getInvoicesPaginated(params)),
     getInvoice: (id: number) => asCaller(() => getInvoiceById(id)),
+    listContracts: (projectId: number) =>
+      asCaller(async () =>
+        client()
+          .from("contracts")
+          .select(
+            "id, project_id, version, status, signer_email, signed_at, countersigned_at, expires_at",
+          )
+          .eq("project_id", projectId)
+          .order("version", { ascending: false }),
+      ),
     listReviews: (params: unknown) =>
       asCaller(() => getReviewsPaginated(params as never)),
     listSentEmails: (page: number, pageSize: number, search?: string) =>

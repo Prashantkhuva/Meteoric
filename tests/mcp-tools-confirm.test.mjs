@@ -326,7 +326,16 @@ test("every confirm tool is registered with tier confirm, a preview and a valid 
   }
   const names = tools.map((t) => t.name);
   assert.equal(new Set(names).size, names.length);
-  assert.equal(tools.filter((t) => t.tier === "confirm").length, SPECS.length);
+  // Contract tools have their own spec in mcp-tools-contracts.test.mjs.
+  const CONTRACT_CONFIRM = [
+    "contract_send",
+    "contract_void",
+    "contract_countersign",
+  ];
+  assert.equal(
+    tools.filter((t) => t.tier === "confirm").length,
+    SPECS.length + CONTRACT_CONFIRM.length,
+  );
 });
 
 // ---- the confirm flow, for every tool ----
@@ -793,10 +802,10 @@ test("lead_delete preview shows the lead and what the delete removes or unlinks"
   assert.match(p.summary, /2 sent emails/);
   assert.match(p.summary, /1 proposal \(they are kept/);
   assert.match(p.summary, IRREVERSIBLE);
-  assert.deepEqual(calls.find(([n]) => n === "getLeadDeleteImpact"), [
-    "getLeadDeleteImpact",
-    5,
-  ]);
+  assert.deepEqual(
+    calls.find(([n]) => n === "getLeadDeleteImpact"),
+    ["getLeadDeleteImpact", 5],
+  );
 });
 
 test("lead_delete preview errors when the impact cannot be read, issuing no token", async () => {

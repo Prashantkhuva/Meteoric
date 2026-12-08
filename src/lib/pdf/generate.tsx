@@ -98,8 +98,10 @@ export async function generateProjectDocPdf(
   project: DocProject,
   client?: Client | null,
   invoiceNumbers: string[] = [],
+  options: { esign?: boolean } = {},
 ): Promise<Buffer> {
   const props = {
+    esign: options.esign,
     logo: getMark(type === "acceptance" ? "ink" : "blue"),
     project,
     client,
