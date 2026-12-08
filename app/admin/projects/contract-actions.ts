@@ -64,6 +64,7 @@ export async function sendForSignature(projectId: number, email: string) {
   }
 }
 
+/** Cancels an open link, or rejects a signed copy that was not countersigned (wrong or unreadable signature). */
 export async function voidContract(contractId: number) {
   const denied = await assertCan("write");
   if (denied) return { error: denied.error };
@@ -72,13 +73,14 @@ export async function voidContract(contractId: number) {
     .from("contracts")
     .update({ status: "voided", updated_at: new Date().toISOString() })
     .eq("id", id.parse(contractId))
-    .in("status", ["sent", "viewed"])
+    .in("status", ["sent", "viewed", "signed"])
     .select("id");
   if (error || !data?.length)
     return { error: "This contract cannot be cancelled" };
-  await db
-    .from("contract_events")
-    .insert({ contract_id: data[0].id, event: "cancelled by Meteoric" });
+  await db.from("contract_events").insert({
+    contract_id: data[0].id,
+    event: "cancelled by Meteoric",
+  });
   return { success: true };
 }
 
