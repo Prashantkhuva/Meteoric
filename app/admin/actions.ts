@@ -964,7 +964,11 @@ export async function addClient(formData: FormData) {
         .select("id")
         .eq("email", safeEmail)
         .maybeSingle();
-      if (existing) return { error: "A client with this email already exists" };
+      if (existing)
+        return {
+          error: "A client with this email already exists",
+          existingClientId: existing.id as number,
+        };
     }
 
     const { data: inserted, error: insertError } = await supabase
@@ -2183,7 +2187,7 @@ export async function getClientSummary(id: number | string) {
   if (denied) return denied;
   const safeId = idSchema.parse(id);
   const supabase = await getSupabase();
-  const [invoices, projects] = await Promise.all([
+  const [invoices, projects, client, checklist] = await Promise.all([
     supabase
       .from("invoices")
       .select(
@@ -2196,9 +2200,20 @@ export async function getClientSummary(id: number | string) {
       .select("*")
       .eq("client_id", safeId)
       .order("created_at", { ascending: false }),
+    supabase.from("clients").select("*").eq("id", safeId).maybeSingle(),
+    supabase
+      .from("client_checklists")
+      .select("*")
+      .eq("client_id", safeId)
+      .order("position", { ascending: true }),
   ]);
-  if (invoices.error || projects.error) {
-    return { error: (invoices.error || projects.error)!.message };
+  if (invoices.error || projects.error || client.error || checklist.error) {
+    return {
+      error: (invoices.error ||
+        projects.error ||
+        client.error ||
+        checklist.error)!.message,
+    };
   }
   const invoiceIds = (invoices.data || []).map((i) => i.id);
   const { data: payments, error: payErr } = invoiceIds.length
@@ -2210,9 +2225,11 @@ export async function getClientSummary(id: number | string) {
     : { data: [], error: null };
   if (payErr) return { error: payErr.message };
   return {
+    client: client.data,
     invoices: invoices.data || [],
     projects: projects.data || [],
     payments: payments || [],
+    checklist: checklist.data || [],
   };
 }
 

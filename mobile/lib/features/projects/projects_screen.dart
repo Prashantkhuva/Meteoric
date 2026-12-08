@@ -70,6 +70,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   Future<void> _load({bool silent = false}) async {
+    // silent reloads only follow a write, so drop the cached copy first.
+    if (silent) {
+      DataCache.instance.invalidatePrefix('projects_');
+      DataCache.instance.invalidate('overview');
+    }
     if (!silent) {
       setState(() {
         _loading = true;
@@ -87,22 +92,26 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       final cacheKey =
           'projects_${_page}_${_status}_${_sort}_${_search.text.trim()}';
 
-      final (cached, isStale) = await DataCache.instance.getOrFetch(
-        key: cacheKey,
-        fetch: () => ApiClient.instance.projectsList(params),
-        ttl: const Duration(minutes: 5),
-      );
-
-      if (mounted) {
+      void apply(Map<String, dynamic>? data) {
+        if (!mounted) return;
         setState(() {
-          _projects = ((cached?['data'] as List?) ?? const [])
+          _projects = ((data?['data'] as List?) ?? const [])
               .map((e) => (e as Map).cast<String, dynamic>())
               .toList();
-          _total = (cached?['total'] as num?)?.toInt() ?? 0;
+          _total = (data?['total'] as num?)?.toInt() ?? 0;
           _selected.clear();
           _loading = false;
         });
       }
+
+      final (cached, _) = await DataCache.instance.getOrFetch(
+        key: cacheKey,
+        fetch: () => ApiClient.instance.projectsList(params),
+        ttl: const Duration(minutes: 5),
+        onRevalidated: apply,
+      );
+
+      apply(cached);
     } catch (err) {
       if (mounted) {
         setState(() {

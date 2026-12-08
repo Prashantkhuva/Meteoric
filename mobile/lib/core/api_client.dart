@@ -15,7 +15,7 @@ import 'config.dart';
 /// (`app/api/admin/*` on the website). Authenticates with the Supabase
 /// session's access token as a Bearer token.
 class ApiException implements Exception {
-  ApiException(this.message, {this.status = 400});
+  ApiException(this.message, {this.status = 400, this.data});
 
   /// Network-level failure — no internet, DNS failure or timeout.
   factory ApiException.offline([String message = 'No internet connection']) =>
@@ -23,6 +23,9 @@ class ApiException implements Exception {
 
   final String message;
   final int status;
+
+  /// Full JSON body of a failed response, e.g. `existingClientId`.
+  final Map<String, dynamic>? data;
 
   bool get isOffline => status == 0;
   bool get isAuthError => status == 401;
@@ -186,7 +189,7 @@ class ApiClient {
           endpoint: _lastEndpoint,
         );
       }
-      throw ApiException(message, status: res.statusCode);
+      throw ApiException(message, status: res.statusCode, data: body);
     }
     if (res.statusCode == 401) {
       throw ApiException(body['error'] ?? 'Session expired', status: 401);
@@ -201,7 +204,7 @@ class ApiClient {
           endpoint: _lastEndpoint,
         );
       }
-      throw ApiException(message, status: res.statusCode);
+      throw ApiException(message, status: res.statusCode, data: body);
     }
     return body;
   }
@@ -325,6 +328,13 @@ class ApiClient {
 
   Future<Map<String, dynamic>> clientUpdate(Map<String, dynamic> data) =>
       _post('/api/admin/clients', {'action': 'update', ...data});
+
+  Future<Map<String, dynamic>> clientChecklistToggle(int id, bool done) =>
+      _post('/api/admin/clients', {
+        'action': 'checklist_toggle',
+        'id': id,
+        'done': done,
+      });
 
   Future<Map<String, dynamic>> clientStatus(int id, String status) => _post(
     '/api/admin/clients',

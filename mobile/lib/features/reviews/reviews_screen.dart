@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import '../../core/data_cache.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
@@ -62,15 +63,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         'rating' => ('rating', 'desc'),
         _ => ('created_at', 'desc'),
       };
-      final res = await ApiClient.instance.reviewsList({
-        'page': _page,
-        'pageSize': _pageSize,
-        'search': _search.text.trim(),
-        'status': _status,
-        'col': col,
-        'dir': dir,
-      });
-      if (mounted) {
+      void apply(Map<String, dynamic> res) {
+        if (!mounted) return;
         setState(() {
           _reviews = ((res['data'] as List?) ?? const [])
               .map((e) => (e as Map).cast<String, dynamic>())
@@ -79,6 +73,21 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           _loading = false;
         });
       }
+
+      final (cached, _) = await DataCache.instance.getOrFetch(
+        key: 'reviews_${_page}_${_status}_${col}_${dir}_${_search.text.trim()}',
+        fetch: () => ApiClient.instance.reviewsList({
+          'page': _page,
+          'pageSize': _pageSize,
+          'search': _search.text.trim(),
+          'status': _status,
+          'col': col,
+          'dir': dir,
+        }),
+        ttl: const Duration(minutes: 5),
+        onRevalidated: apply,
+      );
+      apply(cached ?? const {});
     } catch (err) {
       if (mounted) {
         setState(() {
@@ -106,6 +115,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       } else {
         await ApiClient.instance.reviewStatus(id, action);
       }
+      DataCache.instance.invalidatePrefix('reviews_');
       if (!mounted) return;
       _snack(
         action == 'verified'
@@ -138,6 +148,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     try {
       await ApiClient.instance.reviewDelete(id);
       if (!mounted) return;
+      DataCache.instance.invalidatePrefix('reviews_');
       _snack('Review deleted');
       _load();
     } catch (err) {

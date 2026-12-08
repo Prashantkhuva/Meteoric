@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/form_kit.dart';
+import 'client_detail_screen.dart';
 
 class ClientFormScreen extends StatefulWidget {
   const ClientFormScreen({super.key, this.client});
@@ -73,7 +74,24 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
       _snack(_isEdit ? 'Client updated' : 'Client added');
       Navigator.of(context).pop(true);
     } catch (err) {
-      if (mounted) _snack(err.toString(), isError: true);
+      // Duplicate email: the server names the client that already has it.
+      final existingId = err is ApiException
+          ? (err.data?['existingClientId'] as num?)?.toInt()
+          : null;
+      if (mounted && existingId != null) {
+        Toast.error(
+          context,
+          (err as ApiException).message,
+          action: 'Open client',
+          onAction: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ClientDetailScreen(client: {'id': existingId}),
+            ),
+          ),
+        );
+      } else if (mounted) {
+        _snack(err.toString(), isError: true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

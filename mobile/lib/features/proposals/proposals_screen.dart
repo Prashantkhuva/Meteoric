@@ -84,6 +84,11 @@ class _ProposalsScreenState extends State<ProposalsScreen> {
   }
 
   Future<void> _load({bool silent = false}) async {
+    // silent reloads only follow a write, so drop the cached copy first.
+    if (silent) {
+      DataCache.instance.invalidatePrefix('proposals_');
+      DataCache.instance.invalidate('overview');
+    }
     if (!silent) {
       setState(() {
         _loading = true;
