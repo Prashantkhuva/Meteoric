@@ -160,10 +160,14 @@ export async function createContract(
     from: FROM,
     to: [email],
     subject: `Please sign: ${title}`,
-    html: `<p>Hi${client?.name ? ` ${escapeHtml(client.name)}` : ""},</p>
-<p>Meteoric has sent you <b>${escapeHtml(title)}</b> to review and sign.</p>
-<p><a href="${link}">Review and sign</a></p>
-<p>The link works for ${LINK_DAYS} days. If you did not expect this email, ignore it.</p>`,
+    // Plain text on purpose: no HTML layout or branding, the link is shown as-is.
+    text: `Hi${client?.name ? ` ${client.name}` : ""},
+
+Meteoric has sent you ${title} to review and sign.
+
+Review and sign: ${link}
+
+The link works for ${LINK_DAYS} days. If you did not expect this email, ignore it.`,
   });
   if (sent.error) {
     await db.from("contracts").update({ status: "voided" }).eq("id", row.id);
