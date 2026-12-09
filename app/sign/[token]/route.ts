@@ -76,6 +76,12 @@ section.done h2 b{background:var(--accent);border-color:var(--accent);color:#fff
    code pulls the boxes together into one soft bronze strip that says the code is in (tinted, not
    solid, so it never reads as a second button next to Sign). */
 .otp{position:relative;height:58px;margin-top:8px}
+/* The code boxes stay folded away (and the input disabled, so no keyboard) until a code is sent */
+.reveal{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);transition:grid-template-rows .55s var(--ease),opacity .4s var(--ease),transform .55s var(--ease)}
+.reveal>div{overflow:hidden;min-height:0;padding:2px;margin:-2px}
+.reveal.open{grid-template-rows:1fr;opacity:1;transform:none}
+#s4:not(.sent) .post,#s4.sent .pre{display:none}
+@media (prefers-reduced-motion:reduce){.reveal{transition:none}}
 .otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;z-index:2;cursor:text;caret-color:transparent}
 .bx{position:absolute;top:0;height:58px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);display:grid;place-items:center;font:600 22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .bx i{font-style:normal;display:block}
@@ -95,7 +101,7 @@ button.primary.ok{background:var(--accent);border-color:var(--accent);opacity:1;
 function page(body: string, status = 200) {
   const html = `<!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light"><meta name="theme-color" content="#F6F2EA">
 <title>Sign agreement · Meteoric</title>
@@ -174,8 +180,9 @@ export async function GET(
 <section id="s4" class="rise" style="--d:360ms">
 <h2><b>4</b>Confirm your email</h2>
 <div class="row"><button class="small" type="button" id="send">Email me a code</button></div>
-<p class="hint" style="margin-top:14px">Enter the 6 digit code we sent to <b style="color:var(--ink);font-weight:600">${esc(maskEmail(contract.signer_email))}</b></p>
-<div class="otp" id="otp"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 digit code"></div>
+<p class="hint" style="margin-top:14px"><span class="pre">We will email a 6 digit code to</span><span class="post">Enter the 6 digit code we sent to</span> <b style="color:var(--ink);font-weight:600">${esc(maskEmail(contract.signer_email))}</b></p>
+<p class="hint" id="code-note" role="status"></p>
+<div class="reveal" id="entry"><div><div class="otp" id="otp"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 digit code" disabled></div></div></div>
 </section>
 
 <div class="rise" style="--d:420ms">
@@ -447,10 +454,25 @@ export async function GET(
     if (!res.ok) throw new Error(data.error || "Something went wrong");
   }
   $("send").onclick = async () => {
-    $("send").disabled = true; say("Sending code...");
-    try { await post("${base}/code"); say("Code sent. Check your email."); }
-    catch (err) { say(err.message); }
-    setTimeout(() => ($("send").disabled = false), 60000);
+    const btn = $("send"), note = $("code-note"), first = inp.disabled;
+    btn.disabled = true; btn.textContent = "Sending..."; note.textContent = "";
+    try { await post("${base}/code"); }
+    catch (err) { note.textContent = err.message; btn.textContent = first ? "Email me a code" : "Resend code"; btn.disabled = false; return; }
+    $("s4").classList.add("sent");
+    inp.disabled = false;
+    $("entry").classList.add("open");
+    note.textContent = first ? "Code sent. It can take a minute to arrive." : "New code sent. Use the latest one.";
+    // Keep the boxes in sight above the phone keyboard that the focus brings up.
+    const show = () => {
+      const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      const gap = $("entry").getBoundingClientRect().bottom + 24 - bottom;
+      if (gap > 0) scrollBy({ top: gap, behavior: "smooth" });
+    };
+    if (window.visualViewport) visualViewport.addEventListener("resize", () => setTimeout(show, 50), { once: true });
+    inp.focus({ preventScroll: true });
+    setTimeout(show, 600); // after the boxes finish opening
+    btn.textContent = "Resend code";
+    setTimeout(() => (btn.disabled = false), 60000);
   };
   $("sign").onclick = async () => {
     if (!strokes.length) return say("Add your signature");
