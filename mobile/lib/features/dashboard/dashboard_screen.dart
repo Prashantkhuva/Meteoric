@@ -86,6 +86,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _error = null;
       });
     }
+    // First load shows last session's copy at once and refreshes behind it.
+    void Function(Map<String, dynamic>)? revalidate(
+      void Function(Map<String, dynamic>) apply,
+    ) => silent
+        ? null
+        : (fresh) {
+            if (mounted) setState(() => apply(fresh));
+          };
     try {
       final results = await Future.wait([
         DataCache.instance
@@ -93,14 +101,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               key: 'overview',
               fetch: ApiClient.instance.overview,
               ttl: const Duration(minutes: 3),
+              onRevalidated: revalidate((fresh) => _data = fresh),
             )
             .then((r) => r.$1),
-        _fetchFollowUps(),
+        DataCache.instance
+            .getOrFetch(
+              key: 'home_followups',
+              fetch: () async => {'rows': await _fetchFollowUps()},
+              ttl: const Duration(minutes: 3),
+              onRevalidated: revalidate((f) => _followUps = _rows(f)),
+            )
+            .then((r) => r.$1),
       ]);
       if (mounted) {
         setState(() {
           _data = results[0] as Map<String, dynamic>;
-          _followUps = results[1] as List<Map<String, dynamic>>;
+          _followUps = _rows(results[1]);
           _error = null;
           _loading = false;
         });
@@ -111,6 +127,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (mounted && !silent) setState(() => _loading = false);
     }
   }
+
+  static List<Map<String, dynamic>> _rows(Map<String, dynamic>? m) => [
+    for (final r in (m?['rows'] as List?) ?? const [])
+      (r as Map).cast<String, dynamic>(),
+  ];
 
   /// Follow-ups due today or earlier, read straight from Supabase (RLS lets
   /// any authenticated admin read leads). Same filter as the reminder cron in
@@ -809,7 +830,8 @@ class _HeroCardState extends State<_HeroCard> {
                   style: _sat(12.5, color: white60),
                 ),
               ),
-              if (mom != null)
+              // Nothing collected yet: a "down 100%" badge says nothing useful.
+              if (mom != null && collected > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

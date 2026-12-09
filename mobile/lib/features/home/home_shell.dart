@@ -4,7 +4,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/biometric_service.dart';
 import '../../core/fcm_service.dart';
-import '../../core/nav_order.dart';
 import '../../core/notification_state.dart';
 import '../../core/pin_lock_service.dart';
 import '../../core/theme.dart';
@@ -47,7 +46,8 @@ class _HomeShellState extends State<HomeShell>
   final _epochs = List.filled(5, 0);
   int _shown = -1;
   // Bottom-nav slots, most-opened first (applied on launch). More is always last.
-  List<int> _navOrder = NavOrder.defaultOrder;
+  // Fixed tab order: the same on every device, so tabs never move under the thumb.
+  static const _navOrder = [0, 1, 2, 3];
 
   static const _tabs = [
     DashboardScreen(),
@@ -68,22 +68,12 @@ class _HomeShellState extends State<HomeShell>
     _updater.addListener(_onForceUpgrade);
     _checkBiometricOnResume();
     homeTab.addListener(_onTabChanged);
-    homeTab.addListener(_onTabOpened);
-    NavOrder.load().then((taps) {
-      if (mounted) {
-        setState(
-          () => _navOrder = NavOrder.byUsage(NavOrder.defaultOrder, taps),
-        );
-      }
-    });
     FcmService.instance.init();
   }
 
   void _onTabChanged() {
     _tabFade.forward(from: 0);
   }
-
-  void _onTabOpened() => NavOrder.recordOpen(homeTab.value);
 
   @override
   void dispose() {
