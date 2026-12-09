@@ -15,6 +15,7 @@ import '../settings/settings_screen.dart';
 import '../linear/linear_issues_screen.dart';
 import '../lead_search/lead_search_screen.dart';
 import 'report_issue_screen.dart';
+import 'signature_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -94,6 +95,11 @@ class _MoreScreenState extends State<MoreScreen> {
         ),
       ]),
       _Group('System', [
+        _Item(
+          'My signature',
+          LucideIcons.pen_line,
+          () => const SignatureScreen(),
+        ),
         if (_canManageUsers)
           _Item('Team', LucideIcons.users_round, () => const UsersScreen()),
         _Item('Settings', LucideIcons.settings, () => const SettingsScreen()),

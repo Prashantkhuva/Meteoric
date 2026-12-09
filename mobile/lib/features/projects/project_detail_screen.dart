@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../more/signature_screen.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
@@ -78,6 +79,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Future<void> _contractAction(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     if (c['status'] == 'signed') {
+      // No saved signature yet: draw it first, then come back to countersign.
+      final saved = await ApiClient.instance.signatureSaved().catchError(
+        (_) => true,
+      );
+      if (!saved) {
+        if (!mounted) return;
+        final drawn = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const SignatureScreen()),
+        );
+        if (drawn != true || !mounted) return;
+      }
+      if (!mounted) return;
       // Countersigning sends the completed copy, so it needs a deliberate drag.
       final ok = await showSlideConfirm(
         context,
