@@ -1,145 +1,169 @@
 import type { ReactNode } from "react";
 import { Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
-import { contentWidth, oswaldEm } from "./doc-utils";
 
 export * from "./doc-utils";
 
-// Light document style shared by invoice, receipt, agreement, welcome and acceptance PDFs.
-// Design source: docs/design/pdf-documents.html. Units are PDF points (A4 = 595 x 842).
+// Document style shared by invoice, receipt, proposal, agreement, welcome and acceptance PDFs:
+// warm ivory paper, ink text, a bronze accent for labels, Playfair Display italic titles.
+// Units are PDF points (A4 = 595 x 842).
 export const doc = {
-  paper: "#E3E0D9",
-  ink: "#0F0F0F",
-  rule: "#999793", // 35% ink on paper; react-pdf borders ignore rgba
-  blue: "#2B59FF",
-  blueRule: "#99AAE8", // 40% blue on paper
-  padX: 40,
-  padTop: 40,
-  padBottom: 30,
+  paper: "#F6F2EA",
+  ink: "#17150F",
+  muted: "#6F685C",
+  accent: "#9A7748", // bronze; labels and the title rule only
+  rule: "#D9D1C2", // hairlines; react-pdf borders ignore rgba
+  band: "#ECE5D7", // total row background
+  padX: 48,
+  padTop: 44,
+  padBottom: 72, // room for the fixed footer
 };
 
 const s = StyleSheet.create({
   page: {
     backgroundColor: doc.paper,
+    color: doc.ink,
     paddingTop: doc.padTop,
     paddingBottom: doc.padBottom,
     paddingHorizontal: doc.padX,
     fontFamily: "Doc",
+    // No page-level lineHeight: it stops the absolute footer from rendering (react-pdf 4).
     fontSize: 9.5,
-    lineHeight: 1.55,
   },
-  logo: { height: 30, alignSelf: "flex-start" },
+  top: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  logo: { height: 26 },
+  site: { fontSize: 7.5, letterSpacing: 1.4, color: doc.muted },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginTop: 30,
+    paddingBottom: 12,
+    borderBottomWidth: 0.8,
+    borderBottomColor: doc.ink,
+  },
+  title: { fontFamily: "Display", fontSize: 50, lineHeight: 1 },
+  number: { fontSize: 10, color: doc.muted, marginBottom: 6 },
+  accent: { width: 36, height: 2, backgroundColor: doc.accent },
   label: {
     fontFamily: "Doc-Bold",
-    fontSize: 9.5,
+    fontSize: 7,
+    letterSpacing: 1.4,
     textTransform: "uppercase",
-    marginBottom: 6,
+    color: doc.accent,
+    marginBottom: 7,
   },
   body: { fontSize: 9.5, lineHeight: 1.6 },
-  cols3: { flexDirection: "row", marginTop: 30, gap: 20 },
+  cols3: { flexDirection: "row", marginTop: 26, gap: 24 },
   col: { flex: 1 },
-  block: { marginTop: 24 },
-  displayRow: {
-    marginTop: "auto",
-    paddingTop: 16,
+  colLine: { fontSize: 9, lineHeight: 1.6, color: doc.muted },
+  colLead: { fontFamily: "Doc-Bold", fontSize: 9.5, lineHeight: 1.6 },
+  block: { marginTop: 22 },
+  footer: {
+    position: "absolute",
+    left: doc.padX,
+    right: doc.padX,
+    bottom: 30,
     flexDirection: "row",
-    alignItems: "flex-end",
+    justifyContent: "space-between",
+    paddingTop: 9,
+    borderTopWidth: 0.5,
+    borderTopColor: doc.rule,
+    fontSize: 7.5,
+    color: doc.muted,
   },
 });
 
-export type Tone = "ink" | "blue";
-
-export function toneColor(tone: Tone) {
-  return tone === "blue" ? doc.blue : doc.ink;
-}
-
-export function toneRule(tone: Tone) {
-  return tone === "blue" ? doc.blueRule : doc.rule;
-}
+// Table and totals styles shared by the invoice, receipt and proposal pricing tables.
+export const t = StyleSheet.create({
+  headRow: {
+    flexDirection: "row",
+    paddingBottom: 7,
+    borderBottomWidth: 0.8,
+    borderBottomColor: doc.ink,
+  },
+  row: {
+    flexDirection: "row",
+    paddingTop: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: doc.rule,
+  },
+  th: {
+    fontFamily: "Doc-Bold",
+    fontSize: 7,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: doc.muted,
+  },
+  td: { fontSize: 9.5, lineHeight: 1.5 },
+  cDesc: { flex: 1, paddingRight: 12 },
+  cQty: { width: 40, textAlign: "center" },
+  cRate: { width: 84, textAlign: "right" },
+  cAmt: { width: 84, textAlign: "right" },
+  sum: { marginTop: 14, marginLeft: "auto", width: "48%" },
+  sumRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 9,
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    color: doc.muted,
+  },
+  total: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    backgroundColor: doc.band,
+  },
+  totalLabel: {
+    fontFamily: "Doc-Bold",
+    fontSize: 7.5,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    lineHeight: 1,
+  },
+  totalValue: { fontFamily: "Doc-Bold", fontSize: 13, lineHeight: 1 },
+});
 
 export function DocPage({
-  tone = "ink",
   logo,
   display,
   number,
   children,
 }: {
-  tone?: Tone;
   logo?: string | null;
   display: string;
   number?: string;
   children: ReactNode;
 }) {
-  const color = toneColor(tone);
   return (
-    <Page size="A4" style={[s.page, { color }]}>
-      {logo && <Image style={s.logo} src={logo} />}
+    <Page size="A4" style={s.page}>
+      <View style={s.top}>
+        {logo ? <Image style={s.logo} src={logo} /> : <View />}
+        <Text style={s.site}>WITHMETEORIC.COM</Text>
+      </View>
+      <View style={s.titleRow} wrap={false}>
+        <Text style={s.title}>{display}</Text>
+        {number ? <Text style={s.number}>{number}</Text> : null}
+      </View>
+      <View style={s.accent} />
       {children}
-      <DisplayWord word={display} number={number} color={color} />
+      <View style={s.footer} fixed>
+        <Text>Meteoric · contact@withmeteoric.com</Text>
+        <Text
+          render={({ pageNumber, totalPages }) =>
+            `${display} · ${pageNumber} / ${totalPages}`
+          }
+        />
+      </View>
     </Page>
-  );
-}
-
-const NUM_SIZE = 30;
-
-function DisplayWord({
-  word,
-  number,
-  color,
-}: {
-  word: string;
-  number?: string;
-  color: string;
-}) {
-  const numText = number ? number.toUpperCase() : "";
-  const numLen = numText ? oswaldEm(numText) * NUM_SIZE : 0;
-  const numBox = numText ? NUM_SIZE * 1.1 : 0;
-  const gap = numText ? 8 : 0;
-  const size = Math.floor(
-    ((contentWidth - numBox - gap) / oswaldEm(word)) * 0.995,
-  );
-  return (
-    <View style={s.displayRow} wrap={false}>
-      <Text
-        style={{
-          fontFamily: "Oswald-Bold",
-          fontSize: size,
-          lineHeight: 1,
-          textTransform: "uppercase",
-          color,
-          // Oswald's ascent is taller than the line box, so caps sit ~0.2em below it; lift them back.
-          marginBottom: size * 0.2,
-        }}
-      >
-        {word}
-      </Text>
-      {numText ? (
-        <View
-          style={{
-            width: numBox,
-            height: numLen,
-            marginLeft: gap,
-            position: "relative",
-          }}
-        >
-          <Text
-            style={{
-              position: "absolute",
-              width: numLen,
-              height: numBox,
-              left: (numBox - numLen) / 2,
-              top: (numLen - numBox) / 2,
-              transform: "rotate(-90deg)",
-              fontFamily: "Oswald-Bold",
-              fontSize: NUM_SIZE,
-              lineHeight: 1.1,
-              color,
-            }}
-          >
-            {numText}
-          </Text>
-        </View>
-      ) : null}
-    </View>
   );
 }
 
@@ -180,6 +204,7 @@ export function Cols3({ children }: { children: ReactNode }) {
   return <View style={s.cols3}>{children}</View>;
 }
 
+// First line (a name or number) is the lead; the rest are quieter detail lines.
 export function Col({
   label,
   lines,
@@ -191,7 +216,7 @@ export function Col({
     <View style={s.col}>
       <Label>{label}</Label>
       {lines.filter(Boolean).map((l, i) => (
-        <Text key={i} style={s.body}>
+        <Text key={i} style={i === 0 ? s.colLead : s.colLine}>
           {l}
         </Text>
       ))}
@@ -204,7 +229,7 @@ export function Bullets({ items }: { items: string[] }) {
     <View>
       {items.map((it, i) => (
         <View key={i} style={{ flexDirection: "row" }}>
-          <Text style={[s.body, { width: 12 }]}>•</Text>
+          <Text style={[s.body, { width: 14, color: doc.accent }]}>—</Text>
           <Text style={[s.body, { flex: 1 }]}>{it}</Text>
         </View>
       ))}
@@ -212,25 +237,21 @@ export function Bullets({ items }: { items: string[] }) {
   );
 }
 
-export function SignLines({
-  left,
-  right,
-  tone = "ink",
-}: {
-  left: string;
-  right: string;
-  tone?: Tone;
-}) {
+export function SignLines({ left, right }: { left: string; right: string }) {
   const line = {
     flex: 1,
-    borderTopWidth: 1,
-    borderTopColor: toneRule(tone),
+    borderTopWidth: 0.8,
+    borderTopColor: doc.ink,
     paddingTop: 6,
+    fontSize: 7.5,
+    letterSpacing: 1,
+    textTransform: "uppercase" as const,
+    color: doc.muted,
   };
   return (
-    <View style={{ flexDirection: "row", gap: 28, marginTop: 22 }} wrap={false}>
-      <Text style={[line, { fontSize: 9 }]}>{left}</Text>
-      <Text style={[line, { fontSize: 9 }]}>{right}</Text>
+    <View style={{ flexDirection: "row", gap: 32, marginTop: 44 }} wrap={false}>
+      <Text style={line}>{left}</Text>
+      <Text style={line}>{right}</Text>
     </View>
   );
 }
