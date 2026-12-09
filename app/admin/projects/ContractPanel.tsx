@@ -12,6 +12,7 @@ import {
   voidContract,
   type ContractRow,
 } from "./contract-actions";
+import { photoToInk } from "@/lib/contracts/photo-ink";
 
 const LABEL: Record<string, string> = {
   sent: "Waiting",
@@ -63,7 +64,11 @@ export function ContractPanel({ projectId }: { projectId: number }) {
     const canvas = pad.current;
     if (!canvas || e.buttons !== 1) return;
     const r = canvas.getBoundingClientRect();
-    const p: [number, number] = [e.clientX - r.left, e.clientY - r.top];
+    // The canvas is 480px wide but drawn at the panel's width: map back to canvas pixels.
+    const p: [number, number] = [
+      ((e.clientX - r.left) * canvas.width) / r.width,
+      ((e.clientY - r.top) * canvas.height) / r.height,
+    ];
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     if (e.type === "pointerdown") strokes.current.push([p]);
@@ -79,6 +84,57 @@ export function ContractPanel({ projectId }: { projectId: number }) {
       stroke.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     }
+  }
+
+  // A photo of a signature on paper: converted to ink on transparent, cropped, fitted into the pad.
+  async function fromPhoto(file: File) {
+    const canvas = pad.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    setMessage("Reading photo...");
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    try {
+      await img.decode();
+    } catch {
+      return setMessage("That file is not a picture we can read.");
+    } finally {
+      URL.revokeObjectURL(img.src);
+    }
+    const k = Math.min(
+      1,
+      1000 / Math.max(img.naturalWidth, img.naturalHeight),
+    );
+    const w = Math.max(1, Math.round(img.naturalWidth * k));
+    const h = Math.max(1, Math.round(img.naturalHeight * k));
+    const work = document.createElement("canvas");
+    work.width = w;
+    work.height = h;
+    const wc = work.getContext("2d", { willReadFrequently: true });
+    if (!wc) return;
+    wc.drawImage(img, 0, 0, w, h);
+    const px = wc.getImageData(0, 0, w, h);
+    const r = photoToInk(px.data, w, h);
+    if (!r.ok) return setMessage(r.error);
+    wc.putImageData(px, 0, 0);
+    const f = Math.min(
+      (canvas.width * 0.92) / r.w,
+      (canvas.height * 0.86) / r.h,
+    );
+    strokes.current = [];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(
+      work,
+      r.x,
+      r.y,
+      r.w,
+      r.h,
+      (canvas.width - r.w * f) / 2,
+      (canvas.height - r.h * f) / 2,
+      r.w * f,
+      r.h * f,
+    );
+    setMessage("Photo read. Check the preview, then save.");
   }
 
   async function saveSignature() {
@@ -169,6 +225,19 @@ export function ContractPanel({ projectId }: { projectId: number }) {
             >
               Clear
             </button>
+            <label className={`${button} cursor-pointer`}>
+              Upload photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void fromPhoto(file);
+                }}
+              />
+            </label>
             <button
               type="button"
               disabled={busy}

@@ -105,6 +105,13 @@ export async function createContract(
     .eq("id", projectId)
     .single();
   if (!project) return { ok: false, error: "Project not found" };
+  // No Meteoric signature saved: stop before anything is emailed, or the client could sign an
+  // agreement that can never be countersigned.
+  if (!(await hasCountersignature(service)))
+    return {
+      ok: false,
+      error: "Save your signature first (My signature), then send the agreement",
+    };
   const client = Array.isArray(project.client)
     ? project.client[0]
     : project.client;

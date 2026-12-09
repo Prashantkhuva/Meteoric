@@ -79,18 +79,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Future<void> _contractAction(Map<String, dynamic> c) async {
     final id = (c['id'] as num).toInt();
     if (c['status'] == 'signed') {
-      // No saved signature yet: draw it first, then come back to countersign.
-      final saved = await ApiClient.instance.signatureSaved().catchError(
-        (_) => true,
-      );
-      if (!saved) {
-        if (!mounted) return;
-        final drawn = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(builder: (_) => const SignatureScreen()),
-        );
-        if (drawn != true || !mounted) return;
-      }
-      if (!mounted) return;
+      if (!await _ensureSignature() || !mounted) return;
       // Countersigning sends the completed copy, so it needs a deliberate drag.
       final ok = await showSlideConfirm(
         context,
@@ -120,7 +109,24 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
   }
 
+  /// No saved Meteoric signature yet: set it first, then come back. The server refuses
+  /// to send or countersign without one, so a failed check here still stops there.
+  Future<bool> _ensureSignature() async {
+    final saved = await ApiClient.instance.signatureSaved().catchError(
+      (_) => true,
+    );
+    if (!saved) {
+      if (!mounted) return false;
+      final drawn = await Navigator.of(
+        context,
+      ).push<bool>(MaterialPageRoute(builder: (_) => const SignatureScreen()));
+      if (drawn != true) return false;
+    }
+    return mounted;
+  }
+
   Future<void> _sendContract() async {
+    if (!await _ensureSignature() || !mounted) return;
     final ok = await showConfirmDialog(
       context,
       title: 'Send for signature?',
