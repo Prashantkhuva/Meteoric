@@ -12,14 +12,14 @@ class PdfExport {
   PdfExport._();
 
   // ── Design tokens (mirror of web preview CSS) ───────────────────────────
-  static const _bg = PdfColor.fromInt(0xFFF5F5F5);
-  static const _card = PdfColor.fromInt(0xFFFFFFFF);
-  static const _border = PdfColor.fromInt(0xFFE5E7EB);
-  static const _borderSoft = PdfColor.fromInt(0xFFF3F4F6);
-  static const _text = PdfColor.fromInt(0xFF111827);
-  static const _textMuted = PdfColor.fromInt(0xFF6B7280);
-  static const _textFaint = PdfColor.fromInt(0xFF9CA3AF);
-  static const _heading = PdfColor.fromInt(0xFF111827);
+  static const _bg = PdfColor.fromInt(0xFFF6F2EA);
+  static const _card = PdfColor.fromInt(0xFFFBF8F2);
+  static const _border = PdfColor.fromInt(0xFFD9D1C2);
+  static const _borderSoft = PdfColor.fromInt(0xFFECE5D7);
+  static const _text = PdfColor.fromInt(0xFF17150F);
+  static const _textMuted = PdfColor.fromInt(0xFF6F685C);
+  static const _textFaint = PdfColor.fromInt(0xFF9A9284);
+  static const _heading = PdfColor.fromInt(0xFF17150F);
 
   static const Map<String, String> _currencySymbols = {
     'USD': '\$',
@@ -95,9 +95,9 @@ class PdfExport {
         label: 'Overdue',
       ),
       'sent' => (
-        color: PdfColor.fromInt(0xFF4F46E5),
-        bg: PdfColor.fromInt(0xFFF0F0FF),
-        border: PdfColor.fromInt(0xFFC7D2FE),
+        color: PdfColor.fromInt(0xFF9A7748),
+        bg: PdfColor.fromInt(0xFFF3ECE0),
+        border: PdfColor.fromInt(0xFFE0D2BB),
         label: 'Sent',
       ),
       _ => (
@@ -785,7 +785,7 @@ class PdfExport {
             decoration: const pw.BoxDecoration(
               border: pw.Border(
                 left: pw.BorderSide(
-                  color: PdfColor.fromInt(0xFF4F46E5),
+                  color: PdfColor.fromInt(0xFF9A7748),
                   width: 2,
                 ),
               ),
@@ -842,7 +842,7 @@ class PdfExport {
                     marker,
                     style: pw.TextStyle(
                       fontSize: 10,
-                      color: PdfColor.fromInt(0xFF4F46E5),
+                      color: PdfColor.fromInt(0xFF9A7748),
                     ),
                   ),
                 ),

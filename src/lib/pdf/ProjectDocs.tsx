@@ -72,7 +72,7 @@ export function AgreementPDF({
   const clientName = client?.name || "the Client";
   return (
     <Document title={`Agreement: ${project.name}`} author="Meteoric">
-      <DocPage tone="blue" logo={logo} display="Agreement">
+      <DocPage logo={logo} display="Agreement">
         <Cols3>
           <Col label="Provider" lines={PROVIDER} />
           <Col label="Client" lines={clientLines(client)} />
@@ -169,7 +169,6 @@ export function AgreementPDF({
           </Section>
         ) : (
           <SignLines
-            tone="blue"
             left="Provider signature & date"
             right="Client signature & date"
           />
@@ -184,7 +183,7 @@ export function WelcomePDF({ logo, project, client }: ProjectDocProps) {
   const when = timeline(project);
   return (
     <Document title={`Welcome: ${project.name}`} author="Meteoric">
-      <DocPage tone="blue" logo={logo} display="Welcome">
+      <DocPage logo={logo} display="Welcome">
         <View style={s.introTop}>
           <Section label="Welcome">
             <Body>

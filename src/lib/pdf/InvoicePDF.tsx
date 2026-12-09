@@ -1,4 +1,4 @@
-import { Document, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
+import { Document, View, Text, StyleSheet } from "@react-pdf/renderer";
 import {
   Cols3,
   Col,
@@ -6,7 +6,7 @@ import {
   Label,
   Section,
   Body,
-  doc,
+  t,
   money,
   dmy,
   clientLines,
@@ -15,58 +15,8 @@ import {
 import type { Client, Invoice, InvoiceItem } from "@/lib/types";
 
 const s = StyleSheet.create({
-  table: { marginTop: 26 },
-  th: { fontFamily: "Doc-Bold", fontSize: 9, textTransform: "uppercase" },
-  headRow: {
-    flexDirection: "row",
-    paddingHorizontal: 4,
-    paddingBottom: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: doc.rule,
-  },
-  row: {
-    flexDirection: "row",
-    paddingHorizontal: 4,
-    paddingTop: 9,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: doc.rule,
-  },
-  td: { fontSize: 9, lineHeight: 1.5 },
-  cDesc: { flex: 1, paddingRight: 12 },
-  cQty: { width: 40, textAlign: "center" },
-  cRate: { width: 80, textAlign: "right" },
-  cAmt: { width: 80, textAlign: "right" },
-  sum: { marginTop: 16, marginLeft: "auto", marginRight: 4, width: "46%" },
-  sumRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    fontSize: 9,
-    paddingVertical: 3,
-    textTransform: "uppercase",
-  },
-  sumTotal: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    fontFamily: "Doc-Bold",
-    fontSize: 10.5,
-    marginTop: 14,
-    textTransform: "uppercase",
-  },
-  twoCol: { flexDirection: "row", gap: 28 },
-  payRow: { flexDirection: "row", gap: 10, marginTop: 6 },
-  wise: {
-    backgroundColor: "#9FE870",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 4,
-  },
-  paypal: {
-    backgroundColor: "#0070BA",
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 4,
-  },
+  table: { marginTop: 28 },
+  twoCol: { flexDirection: "row", gap: 28, marginTop: 22 },
 });
 
 interface InvoicePDFProps {
@@ -99,7 +49,7 @@ export default function InvoicePDF({
       <DocPage
         logo={logo}
         display="Invoice"
-        number={`No ${invoice.invoice_number.replace(/^[A-Za-z]+-/, "")}`}
+        number={`No. ${invoice.invoice_number.replace(/^[A-Za-z]+-/, "")}`}
       >
         <Cols3>
           <Col
@@ -124,41 +74,43 @@ export default function InvoicePDF({
 
         {items.length > 0 && (
           <View style={s.table}>
-            <View style={s.headRow} fixed>
-              <Text style={[s.th, s.cDesc]}>Description</Text>
-              <Text style={[s.th, s.cQty]}>Qty</Text>
-              <Text style={[s.th, s.cRate]}>Rate</Text>
-              <Text style={[s.th, s.cAmt]}>Total</Text>
+            <View style={t.headRow} fixed>
+              <Text style={[t.th, t.cDesc]}>Description</Text>
+              <Text style={[t.th, t.cQty]}>Qty</Text>
+              <Text style={[t.th, t.cRate]}>Rate</Text>
+              <Text style={[t.th, t.cAmt]}>Amount</Text>
             </View>
             {items.map((item, i) => (
-              <View key={i} style={s.row} wrap={false}>
-                <Text style={[s.td, s.cDesc]}>{item.description || ""}</Text>
-                <Text style={[s.td, s.cQty]}>
+              <View key={i} style={t.row} wrap={false}>
+                <Text style={[t.td, t.cDesc]}>{item.description || ""}</Text>
+                <Text style={[t.td, t.cQty]}>
                   {String(item.quantity ?? "")}
                 </Text>
-                <Text style={[s.td, s.cRate]}>
+                <Text style={[t.td, t.cRate]}>
                   {money(Number(item.rate) || 0, curr)}
                 </Text>
-                <Text style={[s.td, s.cAmt]}>{money(line(item), curr)}</Text>
+                <Text style={[t.td, t.cAmt]}>{money(line(item), curr)}</Text>
               </View>
             ))}
           </View>
         )}
 
-        <View style={s.sum} wrap={false}>
-          <View style={s.sumRow}>
-            <Text>Sub total:</Text>
+        <View style={t.sum} wrap={false}>
+          <View style={t.sumRow}>
+            <Text>Subtotal</Text>
             <Text>{money(subtotal, curr)}</Text>
           </View>
           {tax > 0 && (
-            <View style={s.sumRow}>
-              <Text>Tax:</Text>
+            <View style={t.sumRow}>
+              <Text>Tax</Text>
               <Text>{money(tax, curr)}</Text>
             </View>
           )}
-          <View style={s.sumTotal}>
-            <Text>{isPaid ? "Total paid:" : "Total due:"}</Text>
-            <Text>{money(total, curr)}</Text>
+          <View style={t.total}>
+            <Text style={t.totalLabel}>
+              {isPaid ? "Total paid" : "Total due"}
+            </Text>
+            <Text style={t.totalValue}>{money(total, curr)}</Text>
           </View>
         </View>
 
@@ -169,7 +121,7 @@ export default function InvoicePDF({
         ) : null}
 
         {(terms || (!isPaid && bank)) && (
-          <View style={[s.twoCol, { marginTop: 24 }]} wrap={false}>
+          <View style={s.twoCol} wrap={false}>
             <View style={{ flex: 1.4 }}>
               {terms ? (
                 <>

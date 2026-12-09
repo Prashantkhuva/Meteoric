@@ -89,7 +89,7 @@ export async function GET(
   let logoSrc = "";
   try {
     const logoBuf = fs.readFileSync(
-      path.join(process.cwd(), "public", "pdf", "meteoric-mark-blue-sm.png"),
+      path.join(process.cwd(), "public", "pdf", "meteoric-mark-ink-sm.png"),
     );
     logoSrc = `data:image/png;base64,${logoBuf.toString("base64")}`;
   } catch {
@@ -117,39 +117,39 @@ export async function GET(
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital@1&display=swap');
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #2b59ff; }
+body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #17150f; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; max-width: 800px; margin-left: auto; margin-right: auto; }
-.toolbar a.back { color: #2b59ff; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
-.toolbar a.back:hover { color: #2b59ff; }
-.print-btn { background: #2b59ff; text-decoration: none; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
-.print-btn:hover { background: #1f45d6; }
-.proposal { max-width: 800px; margin: 0 auto; background: #e3e0d9; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #2b59ff; container-type: inline-size; }
+.toolbar a.back { color: #6f685c; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+.toolbar a.back:hover { color: #17150f; }
+.print-btn { background: #17150f; text-decoration: none; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
+.print-btn:hover { background: #3a362d; }
+.proposal { max-width: 800px; margin: 0 auto; background: #f6f2ea; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #17150f; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
 .brand { display: flex; align-items: center; }
 .brand-logo { height: 36px; width: auto; }
 .meta { text-align: right; }
-.meta .title { font-size: 22px; font-weight: 700; color: #2b59ff; }
-.meta .status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; color: #2b59ff; }
+.meta .title { font-size: 22px; font-weight: 700; color: #17150f; }
+.meta .status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; color: #17150f; }
 .meta .status.sent { color: #16a34a; }
-.meta .date { font-size: 12px; color: #2b59ff; margin-top: 8px; }
+.meta .date { font-size: 12px; color: #17150f; margin-top: 8px; }
 .to { margin-bottom: 48px; }
-.to h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2b59ff; margin-bottom: 8px; }
-.to p { font-size: 13px; line-height: 1.5; color: #2b59ff; }
-.to .name { font-weight: 600; color: #2b59ff; }
-.content { line-height: 1.7; color: #2b59ff; font-size: 14px; }
-.content h2 { font-size: 18px; font-weight: 700; color: #2b59ff; margin-top: 32px; margin-bottom: 12px; }
-.content h3 { font-size: 16px; font-weight: 600; color: #2b59ff; margin-top: 24px; margin-bottom: 8px; }
+.to h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #9a7748; margin-bottom: 8px; }
+.to p { font-size: 13px; line-height: 1.5; color: #17150f; }
+.to .name { font-weight: 600; color: #17150f; }
+.content { line-height: 1.7; color: #17150f; font-size: 14px; }
+.content h2 { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 24px; font-weight: 400; color: #17150f; margin-top: 32px; margin-bottom: 12px; }
+.content h3 { font-size: 16px; font-weight: 600; color: #17150f; margin-top: 24px; margin-bottom: 8px; }
 .content p { margin-bottom: 16px; }
 .content ul, .content ol { margin-bottom: 16px; padding-left: 24px; }
 .content li { margin-bottom: 4px; }
-.content strong { color: #2b59ff; }
-.content a { color: #2b59ff; text-decoration: underline; }
+.content strong { color: #17150f; }
+.content a { color: #17150f; text-decoration: underline; }
 .footer { margin-top: 28px; }
-.display { margin-top: 56px; font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; color: #2b59ff; font-size: calc(100cqw / 4.45); line-height: .78; }
-.footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2b59ff; margin-bottom: 4px; }
-.footer p { font-size: 13px; color: #2b59ff; white-space: pre-wrap; margin-bottom: 16px; }
+.display { margin-top: 56px; padding-top: 12px; border-top: 1px solid #17150f; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 400; color: #17150f; font-size: calc(100cqw / 6); line-height: 1; }
+.footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #9a7748; margin-bottom: 4px; }
+.footer p { font-size: 13px; color: #17150f; white-space: pre-wrap; margin-bottom: 16px; }
 @media (max-width: 639px) {
   body { padding: 16px 10px; }
   .toolbar { gap: 8px; }
@@ -185,7 +185,7 @@ body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-sys
 <div class="proposal">
   <div class="header">
     <div class="brand">
-      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#2b59ff"><span style="font-family:\'Playfair Display\',serif;font-style:normal">meteor</span><span style="font-family:Inter,system-ui,sans-serif">ic</span></span>'}
+      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#17150f"><span style="font-family:\'Playfair Display\',serif;font-style:normal">meteor</span><span style="font-family:Inter,system-ui,sans-serif">ic</span></span>'}
     </div>
     <div class="meta">
       <p class="title">${esc(proposal.title)}</p>
@@ -224,22 +224,22 @@ body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-sys
           return `
   <div class="footer">
     <h4>Pricing</h4>
-    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:#2b59ff">
+    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:#17150f">
       <thead>
-        <tr style="border-bottom:1px solid #99aae8">
-          <th style="text-align:left;padding:6px 0;font-weight:600;color:#2b59ff">Description</th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#2b59ff">Qty</th>
-          <th style="text-align:right;padding:6px 8px;font-weight:600;color:#2b59ff">Rate</th>
-          <th style="text-align:right;padding:6px 0;font-weight:600;color:#2b59ff">Amount</th>
+        <tr style="border-bottom:1px solid #d9d1c2">
+          <th style="text-align:left;padding:6px 0;font-weight:600;color:#17150f">Description</th>
+          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#17150f">Qty</th>
+          <th style="text-align:right;padding:6px 8px;font-weight:600;color:#17150f">Rate</th>
+          <th style="text-align:right;padding:6px 0;font-weight:600;color:#17150f">Amount</th>
         </tr>
       </thead>
       <tbody>
         ${rows}
       </tbody>
       <tfoot>
-        <tr style="border-top:2px solid #2b59ff">
-          <td colspan="3" style="text-align:right;padding:8px 0;font-weight:700;color:#2b59ff">Total</td>
-          <td style="text-align:right;padding:8px 0;font-weight:700;color:#2b59ff;font-size:15px">${sym}${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
+        <tr style="border-top:2px solid #17150f">
+          <td colspan="3" style="text-align:right;padding:8px 0;font-weight:700;color:#17150f">Total</td>
+          <td style="text-align:right;padding:8px 0;font-weight:700;color:#17150f;font-size:15px">${sym}${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
         </tr>
       </tfoot>
     </table>

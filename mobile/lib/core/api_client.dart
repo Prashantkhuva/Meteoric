@@ -515,6 +515,20 @@ class ApiClient {
   Future<Map<String, dynamic>> contractCountersign(int id) =>
       _post('/api/admin/contracts', {'action': 'countersign', 'id': id});
 
+  /// Whether Meteoric's countersignature image is saved on the server.
+  Future<bool> signatureSaved() async {
+    final res = await _post('/api/admin/contracts', {
+      'action': 'signature_status',
+    });
+    return res['saved'] == true;
+  }
+
+  /// Saves the countersignature: a `data:image/png;base64,...` with a transparent background.
+  Future<Map<String, dynamic>> signatureSave(String dataUrl) => _post(
+    '/api/admin/contracts',
+    {'action': 'save_signature', 'signature': dataUrl},
+  );
+
   Future<Map<String, dynamic>> projectDelete(int id) =>
       _post('/api/admin/projects', {'action': 'delete', 'id': id});
 

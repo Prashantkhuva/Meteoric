@@ -1,6 +1,11 @@
 import { authGuard, denyUnless, fail } from "../_lib/helpers";
 import type { NextRequest } from "next/server";
-import { countersignContract, createContract } from "@/lib/contracts/service";
+import {
+  countersignContract,
+  createContract,
+  hasCountersignature,
+  saveCountersignature,
+} from "@/lib/contracts/service";
 import { createServiceClient } from "@/lib/supabase/service";
 
 // POST /api/admin/contracts — mobile contract actions. The Bearer user's data client runs every query (RLS applies);
@@ -16,7 +21,8 @@ export async function POST(request: NextRequest): Promise<Response> {
     return fail("Invalid JSON body");
   }
   const { action } = body;
-  const need = action === "list" ? "view" : "write";
+  const need =
+    action === "list" || action === "signature_status" ? "view" : "write";
   const denied = await denyUnless(auth, need);
   if (denied) return denied;
 
@@ -77,6 +83,19 @@ export async function POST(request: NextRequest): Promise<Response> {
       id,
       who?.user?.email || "Meteoric",
     );
+    return r.ok ? Response.json({ success: true }) : fail(r.error);
+  }
+
+  // Meteoric's own countersignature image (one shared PNG with a transparent background).
+  if (action === "signature_status") {
+    return Response.json({
+      success: true,
+      saved: await hasCountersignature(service),
+    });
+  }
+
+  if (action === "save_signature") {
+    const r = await saveCountersignature(service, body.signature);
     return r.ok ? Response.json({ success: true }) : fail(r.error);
   }
 

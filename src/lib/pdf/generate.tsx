@@ -35,26 +35,21 @@ function getLogo(): string | null {
   return logoDataUri;
 }
 
-const markCache: Record<string, string | null> = {};
+let markDataUri: string | null | undefined;
 
-// "m" mark for the light document style: ink by default, blue for agreement/welcome.
-function getMark(tone: "ink" | "blue" = "ink"): string | null {
-  if (!(tone in markCache)) {
+// Ink "m" mark shown at the top of every document PDF.
+function getMark(): string | null {
+  if (markDataUri === undefined) {
     try {
       const b = fs.readFileSync(
-        path.join(
-          process.cwd(),
-          "public",
-          "pdf",
-          `meteoric-mark-${tone}-sm.png`,
-        ),
+        path.join(process.cwd(), "public", "pdf", "meteoric-mark-ink-sm.png"),
       );
-      markCache[tone] = `data:image/png;base64,${b.toString("base64")}`;
+      markDataUri = `data:image/png;base64,${b.toString("base64")}`;
     } catch {
-      markCache[tone] = null;
+      markDataUri = null;
     }
   }
-  return markCache[tone];
+  return markDataUri;
 }
 
 export async function generateProposalPdf(
@@ -62,7 +57,7 @@ export async function generateProposalPdf(
   lead: Lead,
 ): Promise<Buffer> {
   return renderToBuffer(
-    <ProposalPDF proposal={proposal} lead={lead} logo={getMark("blue")} />,
+    <ProposalPDF proposal={proposal} lead={lead} logo={getMark()} />,
   );
 }
 
@@ -102,7 +97,7 @@ export async function generateProjectDocPdf(
 ): Promise<Buffer> {
   const props = {
     esign: options.esign,
-    logo: getMark(type === "acceptance" ? "ink" : "blue"),
+    logo: getMark(),
     project,
     client,
     invoiceNumbers,

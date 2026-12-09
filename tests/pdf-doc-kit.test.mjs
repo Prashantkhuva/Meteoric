@@ -1,10 +1,10 @@
-// Document PDF helpers: placeholder text, client lines, fit-to-width math.
+// Document PDF helpers: placeholder text, client lines, money and dates.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 
 register("./fixtures/alias-hook.mjs", import.meta.url);
-const { filled, clientLines, oswaldEm, contentWidth, money, dmy } =
+const { filled, clientLines, money, dmy } =
   await import("../src/lib/pdf/doc-utils.ts");
 
 test("filled drops placeholder text", () => {
@@ -34,14 +34,6 @@ test("clientLines hides a company equal to the name", () => {
     undefined,
   ]);
   assert.equal(clientLines(null)[0], "—");
-});
-
-test("display words fit the content width", () => {
-  for (const w of ["Invoice", "Receipt", "Agreement", "Welcome", "Thank you"]) {
-    const size = Math.floor((contentWidth / oswaldEm(w)) * 0.995);
-    assert.ok(size * oswaldEm(w) <= contentWidth, w);
-    assert.ok(size > 100, `${w} size ${size}`);
-  }
 });
 
 test("money and dates", () => {
