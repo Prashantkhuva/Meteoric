@@ -2168,13 +2168,18 @@ export async function getLeadsPaginated(params: unknown) {
   return { data: data || [], total: count || 0 };
 }
 
-/** Lead count per status, for the mobile status chips. Ignores search and filters. */
-export async function getLeadStatusCounts() {
+/** Lead count per status, for the mobile status chips. Follows the search box; ignores other filters. */
+export async function getLeadStatusCounts(search?: string) {
   const denied = await assertCan("view");
   if (denied) return denied;
   const supabase = await getSupabase();
   // shortcut: counts in JS from one status column read; fine below ~10k leads, use a grouped RPC beyond that.
-  const { data, error } = await supabase.from("leads").select("status");
+  let query = supabase.from("leads").select("status");
+  if (search) {
+    const s = sanitizeSearch(search);
+    query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,company.ilike.%${s}%`);
+  }
+  const { data, error } = await query;
   if (error) return { error: error.message };
   const counts: Record<string, number> = {};
   for (const r of data || []) counts[r.status] = (counts[r.status] || 0) + 1;

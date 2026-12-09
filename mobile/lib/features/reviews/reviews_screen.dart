@@ -167,7 +167,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           toolbarHeight: 64,
           titleSpacing: 16,
           title: ScreenTitle('Reviews', count: _loading ? null : _total),
-          automaticallyImplyLeading: false,
           actions: [
             MoreMenu(
               actions: [MenuAction('Refresh', LucideIcons.refresh_cw, _load)],
@@ -425,8 +424,9 @@ class _ReviewCard extends StatelessWidget {
                     children: [
                       for (var s = 1; s <= 5; s++)
                         Icon(
-                          LucideIcons.star,
-                          size: 16,
+                          // Filled glyph: an outline star reads as "unrated".
+                          Icons.star_rounded,
+                          size: 18,
                           color: s <= rating
                               ? AppColors.starGold
                               : AppColors.overlay,

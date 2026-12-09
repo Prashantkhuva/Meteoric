@@ -51,12 +51,12 @@ class InvoicePreviewScreen extends StatelessWidget {
                 num.tryParse('${invoice['total']}') ??
                 subtotal + tax)
             .toDouble();
-    final symbol = PdfExport.currencySymbol(invoice['currency'] as String?);
     final client = invoice['client'] is Map
         ? (invoice['client'] as Map).cast<String, dynamic>()
         : null;
 
-    String money(num v) => '$symbol${v.toStringAsFixed(2)}';
+    String money(num v) =>
+        Fmt.money(v, currency: invoice['currency'] as String? ?? 'INR');
 
     return Scaffold(
       backgroundColor: previewBg,
@@ -357,13 +357,9 @@ class InvoicePreviewScreen extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons.file_down,
-                  size: 17,
-                  color: AppColors.onAccent,
-                ),
+                Icon(LucideIcons.share_2, size: 17, color: AppColors.onAccent),
                 const SizedBox(width: 8),
-                const Text('Download PDF'),
+                const Text('Share PDF'),
               ],
             ),
           ),

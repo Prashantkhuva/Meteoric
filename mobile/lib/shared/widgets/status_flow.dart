@@ -47,6 +47,15 @@ class StatusFlow {
     'cancelled': [],
   };
 
+  /// One step back per lead status, to undo a wrong move or reopen a lost lead.
+  static const Map<String, String> leadsBack = {
+    'discovery': 'inquiry',
+    'proposal': 'discovery',
+    'in_progress': 'proposal',
+    'completed': 'in_progress',
+    'lost': 'inquiry',
+  };
+
   static const Set<String> destructive = {'lost', 'cancelled', 'rejected'};
 
   /// Happy-path order per flow, for the pipeline progress bar.
@@ -415,6 +424,9 @@ Future<void> showStatusSheet(
 
   /// False for statuses that are not a pipeline (e.g. clients).
   bool pipeline = true,
+
+  /// Status one step back from [current], offered as an undo / reopen row.
+  String? back,
 }) async {
   final next = transitions[current] ?? const <String>[];
   final picked = await showAppSheet<Object>(
@@ -463,7 +475,7 @@ Future<void> showStatusSheet(
                 ),
               ),
               const SizedBox(height: 14),
-              if (next.isEmpty)
+              if (next.isEmpty && back == null)
                 Text(
                   'No further steps — this record is closed.',
                   style: TextStyle(
@@ -495,6 +507,16 @@ Future<void> showStatusSheet(
                             : null,
                         red: StatusFlow.destructive.contains(k),
                         onTap: () => Navigator.pop(ctx, k),
+                      ),
+                    if (back != null)
+                      row(
+                        icon: LucideIcons.undo_2,
+                        color: AppColors.textMuted,
+                        label: StatusFlow.destructive.contains(current)
+                            ? 'Reopen as ${Status.get(metaMap, back).label}'
+                            : 'Back to ${Status.get(metaMap, back).label}',
+                        sub: 'Undo a step',
+                        onTap: () => Navigator.pop(ctx, back),
                       ),
                   ],
                 ),

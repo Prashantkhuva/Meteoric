@@ -232,7 +232,6 @@ class _ProposalsScreenState extends State<ProposalsScreen> {
           title: _selecting
               ? Text('${_selected.length} selected')
               : ScreenTitle('Proposals', count: _loading ? null : _total),
-          automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
                   tooltip: 'Cancel selection',

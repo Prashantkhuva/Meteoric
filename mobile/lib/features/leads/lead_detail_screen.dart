@@ -75,7 +75,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     try {
       await fn();
       if (!mounted) return;
-      _snack('$label done');
+      _snack(label);
       _changed = true;
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
@@ -490,6 +490,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     metaMap: Status.leads,
     transitions: StatusFlow.leads,
     current: _lead['status'] as String?,
+    back: StatusFlow.leadsBack[_lead['status']],
     onSelect: _changeStatus,
     more: [
       if (_lead['status'] != 'completed')

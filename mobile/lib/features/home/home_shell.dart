@@ -290,7 +290,9 @@ class _HomeShellState extends State<HomeShell>
       alignment: Alignment(-1 + 2 * at / (slots.length - 1), -1),
       child: FractionallySizedBox(
         widthFactor: 1 / slots.length,
-        child: Center(
+        // Top: the slot is icon box + label; the pill must sit on the icon box.
+        child: Align(
+          alignment: Alignment.topCenter,
           child: Container(
             width: 54,
             height: 30,

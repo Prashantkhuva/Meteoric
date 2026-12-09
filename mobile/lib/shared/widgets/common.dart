@@ -261,70 +261,78 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: AppRadius.sheetAll,
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: AppShadows.subtle,
-                ),
-                child: Icon(icon, color: AppColors.accent, size: 30),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (title != null) ...[
-              Text(
-                title!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-              const SizedBox(height: 6),
-            ],
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 14,
-                height: 1.45,
-                fontFamily: 'Satoshi',
+    // Scrolls instead of overflowing when the area is short (landscape, split views).
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: AppRadius.sheetAll,
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: AppShadows.subtle,
+                      ),
+                      child: Icon(icon, color: AppColors.accent, size: 30),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (title != null) ...[
+                    Text(
+                      title!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Satoshi',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 14,
+                      height: 1.45,
+                      fontFamily: 'Satoshi',
+                    ),
+                  ),
+                  if (action != null && onAction != null) ...[
+                    const SizedBox(height: 20),
+                    AccentButton(
+                      onPressed: onAction,
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(action!),
+                    ),
+                  ],
+                  if (secondaryAction != null && onSecondary != null) ...[
+                    const SizedBox(height: 10),
+                    GhostButton(
+                      onPressed: onSecondary,
+                      height: 44,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(secondaryAction!),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (action != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              AccentButton(
-                onPressed: onAction,
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(action!),
-              ),
-            ],
-            if (secondaryAction != null && onSecondary != null) ...[
-              const SizedBox(height: 10),
-              GhostButton(
-                onPressed: onSecondary,
-                height: 44,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(secondaryAction!),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

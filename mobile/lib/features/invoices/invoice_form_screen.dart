@@ -67,10 +67,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     _items = List.of(parseJsonList(items));
     _loadRefs();
     for (final c in [_notes, _terms]) {
-      c.addListener(_markDirty);
+      onTextChanged(c, _markDirty);
     }
     // Tax feeds the live total, so rebuild on every change.
-    _taxCtrl.addListener(() => setState(() => _dirty = true));
+    onTextChanged(_taxCtrl, () => setState(() => _dirty = true));
   }
 
   @override

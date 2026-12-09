@@ -62,7 +62,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       _notes,
       _followUpNoteCtrl,
     ]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

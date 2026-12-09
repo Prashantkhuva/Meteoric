@@ -7,6 +7,17 @@ import 'common.dart';
 import 'filter_bar.dart';
 import 'list_kit.dart';
 
+/// Calls [onChange] only when [c]'s text changes. A raw controller listener
+/// also fires on focus and cursor moves, which flagged untouched forms dirty.
+void onTextChanged(TextEditingController c, VoidCallback onChange) {
+  var last = c.text;
+  c.addListener(() {
+    if (c.text == last) return;
+    last = c.text;
+    onChange();
+  });
+}
+
 /// Group heading inside a form (mockup "CONTACT", "DEAL").
 class FormSection extends StatelessWidget {
   const FormSection(this.title, {super.key, this.first = false});

@@ -7,9 +7,9 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 ///   • shorebird patch → increment [patch], leave [version] alone
 /// Always set [updatedAt] to the ship time (IST). Settings shows these values.
 class AppVersion {
-  static const String version = '0.26.0+37';
+  static const String version = '0.26.1+38';
   static const int patch = 0;
-  static const String updatedAt = '8 Dec 2026 · 08:40 PM';
+  static const String updatedAt = '9 Dec 2026 · 12:45 PM';
 
   static final _updater = ShorebirdUpdater();
 

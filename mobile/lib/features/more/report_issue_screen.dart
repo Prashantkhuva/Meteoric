@@ -37,7 +37,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   void initState() {
     super.initState();
     for (final c in [_titleCtrl, _descCtrl]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

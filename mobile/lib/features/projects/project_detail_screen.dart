@@ -11,6 +11,7 @@ import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/slide_to_confirm.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
+import '../clients/client_detail_screen.dart';
 import 'project_form_screen.dart';
 import 'projects_screen.dart' show projectDueLabel;
 
@@ -67,6 +68,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     'completed' => LucideIcons.badge_check,
     'signed' => LucideIcons.pen_line,
     'viewed' => LucideIcons.eye,
+    'voided' || 'declined' => LucideIcons.ban,
     _ => LucideIcons.clock,
   };
 
@@ -381,6 +383,19 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     leading: Avatar('${client['name'] ?? '?'}'),
                     title: '${client['name'] ?? '—'}',
                     subtitle: '${client['email'] ?? client['company'] ?? ''}',
+                    chevron: _project['client_id'] != null,
+                    onTap: _project['client_id'] == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                            AppMotion.page(
+                              ClientDetailScreen(
+                                client: {
+                                  ...client,
+                                  'id': _project['client_id'],
+                                },
+                              ),
+                            ),
+                          ),
                   ),
                 ],
               ),

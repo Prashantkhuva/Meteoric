@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,21 +14,24 @@ import 'core/data_cache.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
-import 'shared/widgets/common.dart';
 
 final _navKey = GlobalKey<NavigatorState>();
 final _routeObserver = ErrorRouteObserver();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Independent setup runs in parallel: launch waits for the slowest, not the sum.
+  await Future.wait([
+    Firebase.initializeApp(),
+    AuthService.init(),
+    DeviceInfo.init(),
+    DataCache.instance.init(),
+    ThemeController.load(),
+  ]);
   ErrorReporter.init();
-  await AuthService.init();
-  await DeviceInfo.init();
-  await DataCache.instance.init();
-  await NotificationService.instance.init();
-  await ThemeController.load();
   runApp(const MeteoricAdminApp());
+  // Off the launch path: it can wait on the notification permission prompt.
+  unawaited(NotificationService.instance.init());
 }
 
 class MeteoricAdminApp extends StatelessWidget {
@@ -62,27 +67,8 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  bool _ready = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _init();
-  }
-
-  Future<void> _init() async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    if (mounted) setState(() => _ready = true);
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (!_ready) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        body: const LoadingView(label: 'Initializing...'),
-      );
-    }
     if (!AuthService.isSignedIn) return const LoginScreen();
 
     final user = AuthService.user;

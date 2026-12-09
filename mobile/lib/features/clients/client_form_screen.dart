@@ -37,7 +37,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   void initState() {
     super.initState();
     for (final c in [_name, _email, _phone, _company]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

@@ -231,7 +231,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           title: _selecting
               ? Text('${_selected.length} selected')
               : ScreenTitle('Projects', count: _loading ? null : _total),
-          automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
                   tooltip: 'Cancel selection',

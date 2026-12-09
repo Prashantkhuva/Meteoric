@@ -203,7 +203,6 @@ class _BookingsScreenState extends State<BookingsScreen> {
             'Bookings',
             count: _loading || _error != null ? null : _bookings.length,
           ),
-          automaticallyImplyLeading: false,
           actions: [
             BarIcon(
               icon: _calendarMode
@@ -353,8 +352,12 @@ class _BookingsScreenState extends State<BookingsScreen> {
     // upcoming days ascending, then past days newest first.
     final today = DateTime.now();
     final startOfToday = DateTime(today.year, today.month, today.day);
-    final pending = rows.where(_isPending).toList()..sort(_cmpStart);
-    final rest = rows.where((b) => !_isPending(b)).toList();
+    // A pending booking whose time has passed can't be accepted any more:
+    // it drops into the agenda instead of asking for a reply.
+    bool needsReply(Map<String, dynamic> b) =>
+        _isPending(b) && !(_startOf(b)?.isBefore(today) ?? false);
+    final pending = rows.where(needsReply).toList()..sort(_cmpStart);
+    final rest = rows.where((b) => !needsReply(b)).toList();
     final upcoming =
         rest
             .where((b) => !(_startOf(b)?.isBefore(startOfToday) ?? true))
