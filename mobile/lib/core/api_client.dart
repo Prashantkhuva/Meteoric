@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
-import 'package:flutter/foundation.dart' show Uint8List, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show Uint8List, debugPrint, kReleaseMode, visibleForTesting;
 
 import 'package:http/http.dart' as http;
 
@@ -50,6 +51,10 @@ class ApiClient {
 
   ApiClient._();
 
+  /// One keep-alive connection pool for every call. Top-level http.get/post
+  /// opened a fresh TCP + TLS handshake per request, adding latency to each.
+  final http.Client _http = http.Client();
+
   /// Endpoint of the in-flight request — attached to error reports so the
   /// Linear issue says which call failed, not just which screen.
   String? _lastEndpoint;
@@ -89,6 +94,21 @@ class ApiClient {
   /// (offline, DNS, timeout) are normalised into [ApiException] with
   /// status `0` so screens can show a dedicated offline state.
   Future<http.Response> _send(Future<http.Response> Function() request) async {
+    // Captured now: concurrent requests overwrite _lastEndpoint while this waits.
+    final label = _lastEndpoint ?? '';
+    final watch = Stopwatch()..start();
+    try {
+      return await _sendInner(request);
+    } finally {
+      final line = '$label ${watch.elapsedMilliseconds}ms';
+      AppLogs.log('api', line);
+      if (!kReleaseMode) debugPrint('[api] $line');
+    }
+  }
+
+  Future<http.Response> _sendInner(
+    Future<http.Response> Function() request,
+  ) async {
     http.Response res;
     try {
       res = await request();
@@ -122,10 +142,10 @@ class ApiClient {
     Map<String, dynamic> body, {
     Set<int> quietStatuses = const {},
   }) async {
-    _lastEndpoint = 'POST $path';
+    _lastEndpoint = 'POST $path ${body['action'] ?? ''}'.trimRight();
     AppLogs.log('api', '→ POST $path');
     final res = await _send(
-      () => http
+      () => _http
           .post(
             Uri.parse('$_base$path'),
             headers: _headers(),
@@ -141,7 +161,7 @@ class ApiClient {
     _lastEndpoint = 'GET $path';
     AppLogs.log('api', '→ GET $path');
     final res = await _send(
-      () => http
+      () => _http
           .get(Uri.parse('$_base$path'), headers: _headers())
           .timeout(const Duration(seconds: 30)),
     );
@@ -156,7 +176,7 @@ class ApiClient {
     _lastEndpoint = 'PATCH $path';
     AppLogs.log('api', '→ PATCH $path');
     final res = await _send(
-      () => http
+      () => _http
           .patch(
             Uri.parse('$_base$path'),
             headers: _headers(),
@@ -416,7 +436,7 @@ class ApiClient {
     _lastEndpoint = 'GET $path';
     AppLogs.log('api', '→ GET $path');
     final res = await _send(
-      () => http
+      () => _http
           .get(
             Uri.parse('$_base$path'),
             headers: {..._headers(), 'Accept': 'application/pdf'},

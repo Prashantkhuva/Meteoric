@@ -67,7 +67,7 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
       _country,
       _upiId,
     ]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

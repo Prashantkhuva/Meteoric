@@ -33,7 +33,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
   );
 
   String? _leadId;
-  String _currency = 'USD';
+  String _currency = 'INR';
   dynamic _content;
   List<Map<String, dynamic>> _pricing = [];
   bool _saving = false;
@@ -50,13 +50,13 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
     super.initState();
     final rawLeadId = widget.proposal?['lead_id'];
     _leadId = rawLeadId?.toString();
-    _currency = widget.proposal?['currency']?.toString() ?? 'USD';
+    _currency = widget.proposal?['currency']?.toString() ?? 'INR';
     _content = widget.proposal?['content'];
     final raw = widget.proposal?['pricing'];
     _pricing = List.of(parseJsonList(raw));
     _loadLeads();
     for (final c in [_title, _timeline, _terms]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

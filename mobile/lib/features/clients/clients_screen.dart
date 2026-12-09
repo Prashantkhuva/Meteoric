@@ -216,7 +216,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
           title: _selecting
               ? Text('${_selected.length} selected')
               : ScreenTitle('Clients', count: _loading ? null : _total),
-          automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
                   tooltip: 'Cancel selection',

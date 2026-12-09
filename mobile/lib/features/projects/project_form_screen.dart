@@ -59,7 +59,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     _deadline = widget.project?['deadline']?.toString();
     _loadClients();
     for (final c in [_name, _description, _services, _budget, _notes]) {
-      c.addListener(() {
+      onTextChanged(c, () {
         if (!_dirty) setState(() => _dirty = true);
       });
     }

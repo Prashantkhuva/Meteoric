@@ -29,11 +29,13 @@ class _ContractRow extends StatelessWidget {
     required this.title,
     required this.status,
     this.signedAt,
+    this.onTap,
   });
 
   final String title;
   final String status;
   final String? signedAt;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -41,37 +43,48 @@ class _ContractRow extends StatelessWidget {
     final label = status.isEmpty
         ? ''
         : '${status[0].toUpperCase()}${status.substring(1)}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(
-            signed ? LucideIcons.circle_check : LucideIcons.file_text,
-            size: 20,
-            color: signed ? AppColors.accent : AppColors.textFaint,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              signed ? LucideIcons.circle_check : LucideIcons.file_text,
+              size: 20,
+              color: signed ? AppColors.accent : AppColors.textFaint,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontFamily: 'Satoshi',
+                ),
+              ),
+            ),
+            Text(
+              label,
               style: TextStyle(
-                color: AppColors.text,
-                fontSize: 14,
+                color: AppColors.textMuted,
+                fontSize: 12.5,
                 fontFamily: 'Satoshi',
               ),
             ),
-          ),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12.5,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ],
+            if (onTap != null) ...[
+              const SizedBox(width: 6),
+              Icon(
+                LucideIcons.chevron_right,
+                size: 16,
+                color: AppColors.textFaint,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -181,21 +194,28 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
       for (final p in _projects) (p['id'] as num).toInt(): '${p['name'] ?? ''}',
     };
     final lists = await Future.wait(
-      _projects.take(10).map(
-        (p) => ApiClient.instance
-            .contractsList((p['id'] as num).toInt())
-            .catchError((_) => <Map<String, dynamic>>[]),
-      ),
+      _projects
+          .take(10)
+          .map(
+            (p) => ApiClient.instance
+                .contractsList((p['id'] as num).toInt())
+                .catchError((_) => <Map<String, dynamic>>[]),
+          ),
     );
-    final all = [
-      for (final list in lists)
-        for (final c in list)
-          {...c, 'project_name': names[(c['project_id'] as num?)?.toInt()]},
-    ]..sort((a, b) {
-      final byProject = '${a['project_name']}'.compareTo('${b['project_name']}');
-      if (byProject != 0) return byProject;
-      return ((b['version'] as num?) ?? 0).compareTo((a['version'] as num?) ?? 0);
-    });
+    final all =
+        [
+          for (final list in lists)
+            for (final c in list)
+              {...c, 'project_name': names[(c['project_id'] as num?)?.toInt()]},
+        ]..sort((a, b) {
+          final byProject = '${a['project_name']}'.compareTo(
+            '${b['project_name']}',
+          );
+          if (byProject != 0) return byProject;
+          return ((b['version'] as num?) ?? 0).compareTo(
+            (a['version'] as num?) ?? 0,
+          );
+        });
     if (!mounted) return;
     setState(() => _contracts = all);
   }
@@ -284,10 +304,21 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
     final currency = currencies.first;
     double sum(bool Function(Map<String, dynamic>) test) =>
         live.where(test).fold(0, (a, i) => a + invoiceTotal(i));
-    // Paid = money actually received (installments), not invoice status.
-    final paid = _payments.fold<double>(
+    // Paid = installments received; an invoice marked paid counts in full even
+    // when it was settled without installment records.
+    final received = <Object?, double>{};
+    for (final p in _payments) {
+      received[p['invoice_id']] =
+          (received[p['invoice_id']] ?? 0) +
+          ((p['amount'] as num?)?.toDouble() ?? 0);
+    }
+    final paid = live.fold<double>(
       0,
-      (a, p) => a + ((p['amount'] as num?)?.toDouble() ?? 0),
+      (a, i) =>
+          a +
+          (i['status'] == 'paid'
+              ? invoiceTotal(i)
+              : (received[i['id']] ?? 0).clamp(0, invoiceTotal(i)).toDouble()),
     );
     final billed = sum((_) => true);
     final open = (billed - paid).clamp(0, double.infinity).toDouble();
@@ -514,6 +545,14 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                         'v${c['version'] ?? '?'} · ${c['project_name'] ?? 'Project'}',
                     status: '${c['status'] ?? ''}',
                     signedAt: c['signed_at'] as String?,
+                    // Contract actions (countersign, cancel) live on the project.
+                    onTap: () {
+                      final p = _projects.firstWhere(
+                        (p) => p['id'] == c['project_id'],
+                        orElse: () => const {},
+                      );
+                      if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
+                    },
                   ),
               ],
             ),

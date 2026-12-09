@@ -241,7 +241,6 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           title: _selecting
               ? Text('${_selected.length} selected')
               : ScreenTitle('Invoices', count: _loading ? null : _total),
-          automaticallyImplyLeading: false,
           leading: _selecting
               ? IconButton(
                   tooltip: 'Cancel selection',

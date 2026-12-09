@@ -69,7 +69,7 @@ export async function POST(request: NextRequest): Promise<Response> {
         case "list": {
           const page = await getLeadsPaginated(payload);
           if (!payload.withCounts || (page as { error?: unknown }).error) return respond(page);
-          const counts = await getLeadStatusCounts();
+          const counts = await getLeadStatusCounts(typeof payload.search === "string" ? payload.search : undefined);
           return respond({ ...page, statusCounts: "counts" in counts ? counts.counts : null });
         }
         case "simple": {

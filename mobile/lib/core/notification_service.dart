@@ -25,7 +25,10 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       if (android != null) {
-        await android.requestNotificationsPermission();
+        // FCM may be asking for the same permission at once; a failure here must not skip the channel.
+        try {
+          await android.requestNotificationsPermission();
+        } catch (_) {}
         await android.createNotificationChannel(
           const AndroidNotificationChannel(
             'alerts',

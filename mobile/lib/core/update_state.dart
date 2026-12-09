@@ -213,7 +213,7 @@ class UpdateState extends ChangeNotifier {
   /// Dismisses the APK update banner.
   void dismiss() {
     if (forceUpgrade) return;
-    _update = null;
+    // Keep _update: "Later" hides the prompt, Settings must still offer it.
     _progress = null;
     _error = null;
     _dismissed = true;

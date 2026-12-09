@@ -307,13 +307,9 @@ class ProposalPreviewScreen extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  LucideIcons.file_down,
-                  size: 17,
-                  color: AppColors.onAccent,
-                ),
+                Icon(LucideIcons.share_2, size: 17, color: AppColors.onAccent),
                 const SizedBox(width: 8),
-                const Text('Download PDF'),
+                const Text('Share PDF'),
               ],
             ),
           ),

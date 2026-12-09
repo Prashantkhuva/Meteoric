@@ -1163,7 +1163,7 @@ class _TodaySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHead('Today', badge: count),
+        _SectionHead('To do', badge: count),
         if (rows.isEmpty)
           Container(
             padding: const EdgeInsets.all(14),

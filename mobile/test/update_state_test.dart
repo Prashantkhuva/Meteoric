@@ -29,9 +29,8 @@ void main() {
       expect(state.hasUpdate, isFalse);
     });
 
-    test('dismiss clears update and sets dismissed flag', () {
+    test('dismiss hides the prompt but keeps the update for Settings', () {
       state.dismiss();
-      expect(state.update, isNull);
       expect(state.dismissed, isTrue);
       expect(state.hasUpdate, isFalse);
     });
