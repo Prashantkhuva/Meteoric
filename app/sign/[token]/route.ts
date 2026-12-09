@@ -306,8 +306,9 @@ export async function GET(
   // Photo to ink (shared photoToInk): paper, shadows and the table become transparent and the
   // result is cropped to the signature. The server still checks it; this only makes a photo usable.
   // Some compilers wrap nested functions in a __name() helper; the embedded copy needs it defined.
+  // Embedded as an expression: minified builds print it as an anonymous function.
   const __name = (f) => f;
-  ${photoToInk.toString()}
+  const photoToInk = ${photoToInk.toString()};
   $("photo").onchange = (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -338,7 +339,7 @@ export async function GET(
       settleNow();
       photo = c; strokes = [[{ x: 0, y: 0, w: 1 }, { x: 1, y: 1, w: 1 }]];
       s3.classList.add("has-photo");
-      $("photo-note").textContent = "Photo read. Check the preview above: only your signature should show.";
+      $("photo-note").textContent = "✓ Signature added. Check the preview above: only your signature should show.";
       redraw();
     };
     img.onerror = () => { URL.revokeObjectURL(img.src); $("photo-note").textContent = "That file is not a picture we can read. Use a JPG or PNG."; };
