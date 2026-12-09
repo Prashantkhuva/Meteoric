@@ -40,7 +40,10 @@ class _ContractRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signed = signedAt != null && signedAt!.isNotEmpty;
-    final label = status.isEmpty
+    // Same word the project screen uses for a voided contract.
+    final label = status == 'voided'
+        ? 'Cancelled'
+        : status.isEmpty
         ? ''
         : '${status[0].toUpperCase()}${status.substring(1)}';
     return InkWell(
