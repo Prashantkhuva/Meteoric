@@ -86,17 +86,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
           .buffer
           .asUint8List();
       img.dispose();
-      final out = await Isolate.run(() {
-        final r = photoToInk(rgba, w, h);
-        final c = r.crop;
-        if (c == null) return (error: r.error, w: 0, h: 0, px: Uint8List(0));
-        final px = Uint8List(c.w * c.h * 4);
-        for (var y = 0; y < c.h; y++) {
-          final from = ((c.y + y) * w + c.x) * 4;
-          px.setRange(y * c.w * 4, (y + 1) * c.w * 4, rgba, from);
-        }
-        return (error: null, w: c.w, h: c.h, px: px);
-      });
+      final out = await _inkInIsolate(rgba, w, h);
       if (out.error != null) {
         if (mounted) Toast.error(context, out.error!);
         return;
@@ -109,7 +99,8 @@ class _SignatureScreenState extends State<SignatureScreen> {
         _strokes.clear();
       });
       Toast.success(context, 'Photo read. Check the preview, then save.');
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[Signature] photo failed: $err');
       if (mounted) {
         Toast.error(context, 'That file is not a picture we can read.');
       }
@@ -117,6 +108,24 @@ class _SignatureScreenState extends State<SignatureScreen> {
       if (mounted) setState(() => _reading = false);
     }
   }
+
+  // Must stay static: a closure made inside a State method shares that method's context, which
+  // holds `this` (the State), and Isolate.run cannot send it. That failed every photo on device.
+  static Future<({String? error, int w, int h, Uint8List px})> _inkInIsolate(
+    Uint8List rgba,
+    int w,
+    int h,
+  ) => Isolate.run(() {
+    final r = photoToInk(rgba, w, h);
+    final c = r.crop;
+    if (c == null) return (error: r.error, w: 0, h: 0, px: Uint8List(0));
+    final px = Uint8List(c.w * c.h * 4);
+    for (var y = 0; y < c.h; y++) {
+      final from = ((c.y + y) * w + c.x) * 4;
+      px.setRange(y * c.w * 4, (y + 1) * c.w * 4, rgba, from);
+    }
+    return (error: null, w: c.w, h: c.h, px: px);
+  });
 
   static Future<ui.Image> _fromPixels(Uint8List px, int w, int h) {
     final done = Completer<ui.Image>();
