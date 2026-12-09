@@ -70,14 +70,18 @@ typedef InkCrop = ({int x, int y, int w, int h});
     alpha[p] = a <= 0 ? 0 : (a >= 1 ? 255 : (a * 255).toInt());
   }
 
-  // Drop specks and ink touching the photo's edge or a non-paper tile.
+  // Drop specks, ruled-line pieces and ink touching the photo's edge or a non-paper tile.
+  // What survives is kept as labelled blobs with their boxes for the next step.
+  final label = Int32List(n); // 0 = no ink, else blob index + 1
   final seen = Uint8List(n);
   final stack = Int32List(n);
   final members = <int>[];
+  final blobs = <({int x0, int y0, int x1, int y1, int size})>[];
   for (var s = 0; s < n; s++) {
     if (alpha[s] <= 40 || seen[s] == 1) continue;
     var top = 0;
     var edge = false;
+    var x0 = w, y0 = h, x1 = 0, y1 = 0;
     members.clear();
     stack[top++] = s;
     seen[s] = 1;
@@ -86,6 +90,10 @@ typedef InkCrop = ({int x, int y, int w, int h});
       members.add(p);
       final x = p % w;
       final y = p ~/ w;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
       if (x == 0 || y == 0 || x == w - 1 || y == h - 1) edge = true;
       for (final q in [
         if (x > 0) p - 1,
@@ -103,41 +111,75 @@ typedef InkCrop = ({int x, int y, int w, int h});
         }
       }
     }
-    if (edge || members.length < 12) {
+    final bw = x1 - x0 + 1;
+    final bh = y1 - y0 + 1;
+    // A long, thin, straight piece is a ruled line on notebook paper, not handwriting.
+    final ruled =
+        (bh <= math.max(4, h * 0.006) && bw >= bh * 12) ||
+        (bw <= math.max(4, w * 0.006) && bh >= bw * 12);
+    if (edge || ruled || members.length < 12) {
       for (final p in members) {
         alpha[p] = 0;
       }
+      continue;
+    }
+    blobs.add((x0: x0, y0: y0, x1: x1, y1: y1, size: members.length));
+    for (final p in members) {
+      label[p] = blobs.length;
     }
   }
+  const none =
+      'No clear signature found. Sign with a dark pen on plain white paper.';
+  if (blobs.isEmpty) return (crop: null, error: none);
 
-  final xs = <int>[];
-  final ys = <int>[];
-  for (var p = 0; p < n; p++) {
-    if (alpha[p] > 40) {
-      xs.add(p % w);
-      ys.add(p ~/ w);
+  // Keep the signature: start from the biggest blob and take in every blob near it, then near
+  // those, so letters and dots join while flecks and line pieces further away are dropped.
+  // Words sit side by side, so the reach is wider across than up and down.
+  var main = 0;
+  for (var i = 1; i < blobs.length; i++) {
+    if (blobs[i].size > blobs[main].size) main = i;
+  }
+  final mh = blobs[main].y1 - blobs[main].y0 + 1;
+  final rx = math.max(12.0, mh * 0.9);
+  final ry = math.max(10.0, mh * 0.35);
+  final keep = Uint8List(blobs.length)..[main] = 1;
+  var bx0 = blobs[main].x0, by0 = blobs[main].y0;
+  var bx1 = blobs[main].x1, by1 = blobs[main].y1;
+  for (var grew = true; grew;) {
+    grew = false;
+    for (var i = 0; i < blobs.length; i++) {
+      final b = blobs[i];
+      if (keep[i] == 1) continue;
+      if (b.x1 < bx0 - rx ||
+          b.x0 > bx1 + rx ||
+          b.y1 < by0 - ry ||
+          b.y0 > by1 + ry) {
+        continue;
+      }
+      keep[i] = 1;
+      grew = true;
+      bx0 = math.min(bx0, b.x0);
+      by0 = math.min(by0, b.y0);
+      bx1 = math.max(bx1, b.x1);
+      by1 = math.max(by1, b.y1);
     }
   }
-  if (xs.length < 150) {
-    return (
-      crop: null,
-      error: 'No clear signature found. Sign with a dark pen on plain white paper.',
-    );
+  var inked = 0;
+  for (var p = 0; p < n; p++) {
+    if (label[p] == 0) continue;
+    if (keep[label[p] - 1] == 1) {
+      inked++;
+    } else {
+      alpha[p] = 0;
+    }
   }
-  xs.sort();
-  ys.sort();
-  int q(List<int> a, double f) =>
-      a[(f * (a.length - 1)).round().clamp(0, a.length - 1)];
-  final x0 = q(xs, 0.005);
-  final x1 = q(xs, 0.995);
-  final y0 = q(ys, 0.005);
-  final y1 = q(ys, 0.995);
-  final pad = (math.max(x1 - x0, y1 - y0) * 0.04).round() + 2;
-  final cx = math.max(0, x0 - pad);
-  final cy = math.max(0, y0 - pad);
-  final cw = math.min(w, x1 + pad + 1) - cx;
-  final ch = math.min(h, y1 + pad + 1) - cy;
-  if (xs.length / (cw * ch) > 0.45) {
+  if (inked < 150) return (crop: null, error: none);
+  final pad = (math.max(bx1 - bx0, by1 - by0) * 0.04).round() + 2;
+  final cx = math.max(0, bx0 - pad);
+  final cy = math.max(0, by0 - pad);
+  final cw = math.min(w, bx1 + pad + 1) - cx;
+  final ch = math.min(h, by1 + pad + 1) - cy;
+  if (inked / (cw * ch) > 0.45) {
     return (
       crop: null,
       error:
