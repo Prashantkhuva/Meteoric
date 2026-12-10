@@ -134,10 +134,13 @@ export async function GET(
   const base = `/sign/${token}`;
 
   if (contract.status === "signed" || contract.status === "completed") {
+    const done = contract.status === "completed";
     return notice(
       "Already signed",
-      "This agreement is signed. A copy was emailed to you.",
-      `<p class="rise" style="--d:180ms;margin-top:24px"><a class="doc" href="${base}/document" target="_blank" rel="noopener">Open signed copy</a></p>`,
+      done
+        ? "This agreement is signed and countersigned. The completed copy was emailed to you."
+        : "Your signature is in. Meteoric countersigns next and emails the completed copy to you.",
+      `<p class="rise" style="--d:180ms;margin-top:24px"><a class="doc" href="${base}/document" target="_blank" rel="noopener">${done ? "Open completed copy" : "Open your signed copy"}</a></p>`,
     );
   }
   if (!isSignable(contract)) {
@@ -447,6 +450,16 @@ export async function GET(
   code();
 
   const say = (text) => ($("msg").textContent = text);
+  // Missing-step messages sit inside the step they belong to, not at the page foot.
+  const clearFlags = () => document.querySelectorAll(".need").forEach((n) => n.remove());
+  const flag = (text, host, before) => {
+    let n = host.querySelector(":scope > .need");
+    if (!n) { n = document.createElement("p"); n.className = "need"; n.setAttribute("role", "alert"); host.insertBefore(n, before || null); }
+    n.textContent = text;
+  };
+  document.addEventListener("input", clearFlags);
+  document.addEventListener("change", clearFlags);
+  $("padbox").addEventListener("pointerdown", clearFlags);
   async function post(path, body) {
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
     const data = await res.json().catch(() => ({}));
@@ -474,13 +487,14 @@ export async function GET(
     setTimeout(() => (btn.disabled = false), 60000);
   };
   $("sign").onclick = async () => {
-    const missing = (text, el) => { say(text); el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); if (el.focus) el.focus({ preventScroll: true }); return false; };
-    if (!opened.value && !missing("Open the agreement first, then come back here", $("s1"))) return;
-    if ($("name").value.trim().length < 2 && !missing("Type your full name", $("name"))) return;
-    if (!strokes.some((s) => s.length > 1) && !missing("Add your signature", $("s3"))) return;
-    if (inp.disabled && !missing("Tap Email me a code to get your code", $("send"))) return;
-    if (!/^\\d{6}$/.test(inp.value) && !missing("Enter the 6 digit code", inp)) return;
-    if (!$("agree").checked && !missing("Tick the box to agree", $("agree"))) return;
+    clearFlags(); say("");
+    const missing = (text, el, host, before) => { flag(text, host, before); el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); if (el.focus) el.focus({ preventScroll: true }); return false; };
+    if (!opened.value && !missing("Open the agreement first, then come back here", $("open"), $("s1"))) return;
+    if ($("name").value.trim().length < 2 && !missing("Type your full name", $("name"), $("s2"))) return;
+    if (!strokes.some((s) => s.length > 1) && !missing("Add your signature", $("pad"), $("s3"))) return;
+    if (inp.disabled && !missing("Tap Email me a code to get your code", $("send"), $("s4"))) return;
+    if (!/^\\d{6}$/.test(inp.value) && !missing("Enter the 6 digit code", inp, $("s4"))) return;
+    if (!$("agree").checked && !missing("Tick the box to agree", $("agree"), $("sign").parentElement, $("sign"))) return;
     $("sign").disabled = true; $("sign").classList.add("busy"); say("Signing...");
     try {
       await post("${base}/submit", { name: $("name").value, code: $("code").value.trim(), consent: $("agree").checked, signature: canvas.toDataURL("image/png") });

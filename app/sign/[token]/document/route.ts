@@ -28,12 +28,14 @@ export async function GET(
   if (!signed && !open)
     return new Response("Not found", { status: 404, headers: PRIVATE_HEADERS });
 
-  const bytes = await download(
-    service,
-    signed && contract.signed_pdf_path
-      ? contract.signed_pdf_path
-      : contract.pdf_path,
-  );
+  // The countersigned copy once Meteoric has countersigned; the client copy until then.
+  const path =
+    contract.status === "completed" && contract.completed_pdf_path
+      ? contract.completed_pdf_path
+      : signed && contract.signed_pdf_path
+        ? contract.signed_pdf_path
+        : contract.pdf_path;
+  const bytes = await download(service, path);
   if (open) await markViewed(service, contract, visitor);
   return new Response(bytes as unknown as BodyInit, {
     headers: {
