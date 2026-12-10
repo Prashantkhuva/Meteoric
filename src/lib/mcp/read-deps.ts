@@ -94,6 +94,14 @@ export function createReadDeps(token: string) {
           .eq("project_id", projectId)
           .order("version", { ascending: false }),
       ),
+    getContract: (id: number) =>
+      asCaller(async () =>
+        client()
+          .from("contracts")
+          .select("id, project_id, version, status, signer_name, signer_email")
+          .eq("id", id)
+          .maybeSingle(),
+      ),
     renderDocument: (type: DocumentType, id: number, payment: number | null) =>
       asCaller(async () => renderDocument(client(), type, id, payment)),
     listReviews: (params: unknown) =>
