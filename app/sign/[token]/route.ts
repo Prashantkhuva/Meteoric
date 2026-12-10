@@ -28,7 +28,7 @@ a.doc,button,label.doc{display:inline-flex;align-items:center;justify-content:ce
 a.doc:hover,button:not(:disabled):hover,label.doc:hover{border-color:var(--ink);background:var(--field)}
 button.primary{background:var(--ink);border-color:var(--ink);color:#F6F2EA;width:100%;margin-top:24px;min-height:52px;font-size:15px;gap:10px}
 button.primary:not(:disabled):hover{background:#2b2820;border-color:#2b2820}
-button.small,label.doc{min-height:44px;font-size:13px;padding:0 16px}
+button.small,label.doc{min-height:44px;font-size:14px;padding:0 16px}
 button:disabled{opacity:.4;cursor:default}
 input[type=text]{width:100%;min-height:50px;padding:0 16px;border:1px solid var(--rule);border-radius:12px;background:var(--field);color:var(--ink);font:16px Inter,system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}
 input[type=text]::placeholder{color:#a9a294}
@@ -37,17 +37,17 @@ input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 
 label.check{display:flex;gap:12px;align-items:flex-start;margin-top:24px;font-size:14px;color:var(--text);cursor:pointer}
 label.check input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ink)}
 .row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
-#msg{margin-top:16px;font-weight:600;min-height:24px;color:var(--accent)}
+#msg{margin-top:16px;font-weight:600;min-height:24px;color:#7A5C32}
 .bar{position:absolute;left:0;right:0;top:0;height:3px;border-radius:18px 18px 0 0;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .6s var(--ease)}
-h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--rule);font-size:11px;color:var(--muted);transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
+h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--rule);font-size:12px;color:var(--muted);transition:background .35s var(--ease),color .35s,border-color .35s,transform .45s var(--spring)}
 section.done h2{color:var(--ink)}
 section.done h2 b{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.08)}
 /* Entrance: each block rises in on its own beat */
 .rise{opacity:0;transform:translateY(14px);animation:rise .7s var(--ease) forwards;animation-delay:var(--d,0ms)}
 @keyframes rise{to{opacity:1;transform:none}}
 .intro{font-size:14px;margin-top:10px}
-.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px;font-weight:600}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7A5C32;margin-bottom:12px;font-weight:600}
 .hint{font-size:13px;margin-top:10px;color:var(--muted)}
 /* Signature pad: paper card, dark ink (canvas is transparent, so exports stay alpha-only) */
 .pad{position:relative;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);overflow:hidden;transition:box-shadow .3s var(--ease)}
@@ -57,14 +57,14 @@ section.done h2 b{background:var(--accent);border-color:var(--accent);color:#fff
 .pad.inked>span{opacity:0;transform:translateY(6px)}
 /* Signature: photo first, drawing as the other choice. One pad serves both, so the export is the same. */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--bg);margin-bottom:12px}
-.seg button{min-height:42px;border:0;font-size:13px;gap:8px;color:var(--muted);background:transparent}
+.seg button{min-height:44px;border:0;font-size:14px;gap:8px;white-space:nowrap;color:var(--muted);background:transparent}
 .seg button svg{width:16px;height:16px}
 .seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(23,21,15,.12)}
 .drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;cursor:pointer;background:var(--field);border:1.5px dashed var(--rule);border-radius:14px;transition:background .2s,border-color .2s}
 .drop:hover,.drop.over{background:#F3EEE4;border-color:var(--accent)}
 .drop>svg{width:30px;height:30px;color:var(--accent)}
 .drop strong{font:600 15px Inter,system-ui,sans-serif;color:var(--ink)}
-.drop small{font-size:12.5px;line-height:1.45;color:var(--muted);max-width:300px}
+.drop small{font-size:14px;line-height:1.45;color:var(--muted);max-width:300px}
 .drop .cta{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;padding:0 22px;border-radius:999px;background:var(--ink);color:#F6F2EA;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(23,21,15,.18);transition:transform .2s var(--spring)}
 .drop:hover .cta{transform:translateY(-1px)}
 #s3:has(#photo:focus-visible) .cta{outline:2px solid var(--accent);outline-offset:3px}
@@ -77,11 +77,10 @@ section.done h2 b{background:var(--accent);border-color:var(--accent);color:#fff
    solid, so it never reads as a second button next to Sign). */
 .otp{position:relative;height:58px;margin-top:8px}
 /* The code boxes stay folded away (and the input disabled, so no keyboard) until a code is sent */
-.reveal{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);transition:grid-template-rows .55s var(--ease),opacity .4s var(--ease),transform .55s var(--ease)}
-.reveal>div{overflow:hidden;min-height:0;padding:2px;margin:-2px}
-.reveal.open{grid-template-rows:1fr;opacity:1;transform:none}
+.reveal{display:none}
+.reveal.open{display:block;animation:reveal .55s var(--ease) both}
+@keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #s4:not(.sent) .post,#s4.sent .pre{display:none}
-@media (prefers-reduced-motion:reduce){.reveal{transition:none}}
 .otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;z-index:2;cursor:text;caret-color:transparent}
 .bx{position:absolute;top:0;height:58px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);display:grid;place-items:center;font:600 22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .bx i{font-style:normal;display:block}
@@ -475,7 +474,13 @@ export async function GET(
     setTimeout(() => (btn.disabled = false), 60000);
   };
   $("sign").onclick = async () => {
-    if (!strokes.length) return say("Add your signature");
+    const missing = (text, el) => { say(text); el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); if (el.focus) el.focus({ preventScroll: true }); return false; };
+    if (!opened.value && !missing("Open the agreement first, then come back here", $("s1"))) return;
+    if ($("name").value.trim().length < 2 && !missing("Type your full name", $("name"))) return;
+    if (!strokes.some((s) => s.length > 1) && !missing("Add your signature", $("s3"))) return;
+    if (inp.disabled && !missing("Tap Email me a code to get your code", $("send"))) return;
+    if (!/^\\d{6}$/.test(inp.value) && !missing("Enter the 6 digit code", inp)) return;
+    if (!$("agree").checked && !missing("Tick the box to agree", $("agree"))) return;
     $("sign").disabled = true; $("sign").classList.add("busy"); say("Signing...");
     try {
       await post("${base}/submit", { name: $("name").value, code: $("code").value.trim(), consent: $("agree").checked, signature: canvas.toDataURL("image/png") });
