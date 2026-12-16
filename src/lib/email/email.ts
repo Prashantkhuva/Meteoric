@@ -30,6 +30,11 @@ const SENDER_MAP: Record<string, string> = {
   support: process.env.SUPPORT_EMAIL || "support@mail.withmeteoric.com",
 };
 
+// Bare sender address, exported so the sent_emails log records what the mail left from.
+export function customFromAddress(sender: string) {
+  return SENDER_MAP[sender] || SENDER_MAP.contact;
+}
+
 function sanitizeFilename(name?: string | null) {
   if (!name) return "attachment";
   return name
@@ -333,8 +338,6 @@ export async function sendCustomEmail({
     content?: string | Buffer | null;
   }> | null;
 }) {
-  const fromAddress = SENDER_MAP[from] || SENDER_MAP.contact;
-
   if (isTestMode()) {
     const nonAdmin = to.find((e) => e !== ADMIN);
     if (nonAdmin) {
@@ -356,12 +359,11 @@ export async function sendCustomEmail({
 
   let result: CreateEmailResponse;
   try {
-    const payload: CreateEmailOptions & { reply_to?: string } = {
-      from: `Meteoric <${fromAddress}>`,
+    const payload: CreateEmailOptions = {
+      from: `Meteoric <${customFromAddress(from)}>`,
       to: to as string[],
       subject,
       react: CustomEmail({ html }),
-      reply_to: fromAddress,
       attachments: safeAttachments.length > 0 ? safeAttachments : undefined,
     };
     result = await sendMail(payload);
