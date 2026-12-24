@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCallerPermissions } from "@/lib/admin-permissions";
 import { canRunSearch } from "@/lib/lead-hunter/search";
-import { getRecentSearchJobs } from "./actions";
+import { getMonthlyUsage, getRecentSearchJobs } from "./actions";
 import SearchPageContent from "./PageContent";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,6 @@ export default async function SearchPage() {
     );
   }
 
-  const jobs = await getRecentSearchJobs();
-  return <SearchPageContent initialJobs={jobs} />;
+  const [jobs, usage] = await Promise.all([getRecentSearchJobs(), getMonthlyUsage()]);
+  return <SearchPageContent initialJobs={jobs} initialUsage={usage} />;
 }

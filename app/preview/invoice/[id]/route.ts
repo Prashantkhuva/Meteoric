@@ -146,7 +146,7 @@ body { background: #f3f3f1; padding: 40px 20px; font-family: 'Inter', -apple-sys
 .toolbar a.back:hover { color: #17150f; }
 .print-btn { background: #17150f; text-decoration: none; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border-radius: 6px; }
 .print-btn:hover { background: #374151; }
-.invoice { max-width: 800px; margin: 0 auto; background: #f6f2ea; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #17150f; container-type: inline-size; }
+.invoice { max-width: 800px; margin: 0 auto; background: #ffffff; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #17150f; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
 .brand { display: flex; align-items: center; }
 .brand-logo { height: 36px; width: auto; }
