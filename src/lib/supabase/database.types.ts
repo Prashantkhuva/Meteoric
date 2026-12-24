@@ -619,6 +619,7 @@ export type Database = {
           from_address: string;
           id: number;
           lead_id: number | null;
+          reply_to: string | null;
           resend_id: string | null;
           status: string;
           subject: string;
@@ -632,6 +633,7 @@ export type Database = {
           from_address: string;
           id?: never;
           lead_id?: number | null;
+          reply_to?: string | null;
           resend_id?: string | null;
           status?: string;
           subject: string;
@@ -645,6 +647,7 @@ export type Database = {
           from_address?: string;
           id?: never;
           lead_id?: number | null;
+          reply_to?: string | null;
           resend_id?: string | null;
           status?: string;
           subject?: string;

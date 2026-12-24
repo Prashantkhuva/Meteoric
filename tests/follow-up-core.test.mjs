@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deliverReminderOnce } from "../src/lib/follow-up-core.ts";
-import { emailErrorName } from "../src/lib/email/resend.ts";
+
+// resend.ts now refuses to load without the fixed-sender env vars; set them first.
+process.env.EMAIL_FROM_NAME ??= "Meteoric";
+process.env.EMAIL_FROM_SUPPORT ??= "support@withmeteoric.com";
+const { emailErrorName } = await import("../src/lib/email/resend.ts");
 
 // In-memory stand-in for the notifications.dedupe_key unique index.
 function makeStore() {

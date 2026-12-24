@@ -18,7 +18,9 @@ import {
   sendCustomEmail,
   sendPaymentConfirmation,
   sendInvitationEmail,
+  customFromAddress,
 } from "@/lib/email/email";
+import { REPLY_TO_ADDRESS } from "@/lib/email/resend";
 import { callAIJson } from "@/lib/ai/provider";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
@@ -2675,7 +2677,8 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
     }));
     try {
       await supabase.from("sent_emails").insert({
-        from_address: `${from}@withmeteoric.com`,
+        from_address: customFromAddress(from),
+        reply_to: REPLY_TO_ADDRESS,
         to_addresses: to,
         subject,
         body: safeBody,
