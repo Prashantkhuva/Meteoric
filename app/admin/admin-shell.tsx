@@ -22,6 +22,7 @@ const pageTitles: Record<string, string> = {
   "/admin/bank-accounts": "Bank Accounts",
   "/admin/compose": "Compose Email",
   "/admin/sent-emails": "Sent Emails",
+  "/admin/whatsapp": "WhatsApp",
   "/admin/users": "Users",
   "/admin/settings": "Settings",
 } as const;
