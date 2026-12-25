@@ -6,6 +6,8 @@ import { bearerSupabase, leadsMobileToken } from "@/lib/admin-permissions";
 import { countersignContract, createContract } from "@/lib/contracts/service";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createJob } from "@/lib/lead-hunter/api";
+import { sendWhatsapp } from "@/lib/whatsapp/client";
+import { sendWhatsappMessage, type SendInput } from "@/lib/whatsapp/send";
 import { createLinearIssue, updateIssue } from "@/lib/linear";
 import { jsonToFormData } from "../../../app/api/admin/_lib/helpers";
 import {
@@ -111,6 +113,37 @@ export function createWriteDeps(token: string) {
         const supabase = bearerSupabase(token);
         if (!supabase) throw new Error("Supabase not configured");
         return createJob(supabase, input, env);
+      }),
+    // Same send path as the admin page; the 24h window and consent rules are enforced inside it.
+    sendWhatsapp: (input: SendInput, userId: string) =>
+      asCaller(async () => {
+        const db = client();
+        const outcome = await sendWhatsappMessage(input, userId, {
+          lastInboundAt: async (waId) => {
+            const { data } = await db
+              .from("whatsapp_messages")
+              .select("created_at")
+              .eq("wa_id", waId)
+              .eq("direction", "inbound")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            return data?.created_at ?? null;
+          },
+          insertOutbound: async (row) => {
+            const { error } = await db.from("whatsapp_messages").insert(row);
+            if (error) throw new Error(error.message);
+          },
+          send: (payload) => sendWhatsapp(payload),
+          now: () => new Date(),
+          template: {
+            name: process.env.WHATSAPP_TEMPLATE_NAME || "hello_world",
+            language: process.env.WHATSAPP_TEMPLATE_LANG || "en_US",
+          },
+        });
+        return outcome.ok
+          ? { ok: true as const }
+          : { ok: false as const, error: outcome.error };
       }),
     // Linear is not behind the user's token; it needs the server-side API key.
     createLinearIssue: async (f: { title: string; description: string }) =>

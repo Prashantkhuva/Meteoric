@@ -35,6 +35,7 @@ import {
   invoiceMarkPaid,
   emailSend,
 } from "./confirm-send.js";
+import { whatsappSend } from "./whatsapp.js";
 import {
   proposalDelete,
   invoiceDelete,
@@ -105,6 +106,7 @@ export const tools = [
   projectDelete,
   reviewDelete,
   emailSend,
+  whatsappSend,
   leadSearchRun,
 ];
 

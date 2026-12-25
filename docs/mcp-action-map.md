@@ -175,6 +175,7 @@ Not counted: `audit_recent` (§7.6) is new by design. Role changes are excluded 
 |---|---|---|---|---|---|
 | `email_sent_list` | read | `actions.ts` `getSentEmails(page, pageSize, search?)` | positional `page`, `pageSize`, `search?` | `assertCan("view")` | OK. Swallows errors and returns an empty list. |
 | `email_send` | confirm | `actions.ts` `sendCustomEmailAction(data)` | `{ from?, subject, body, to: JSON string of addresses, files?: JSON string, lead_id?, client_id? }` | `assertCan("send_email")` | OK. Rate-limited (5 per minute; 2 per recipient). Logs to `sent_emails`. Attachments come from the `email-attachments` storage. `getRecipients()` (`assertCan("view")`) helps pick addresses. |
+| `whatsapp_send` | confirm | `sendWhatsappMessage` in `src/lib/whatsapp/send.ts` (same path as the admin WhatsApp page) | `{ to, kind: "text"\|"template", text?, consent? }` | caller RLS (`whatsapp_messages` write policy) | Recipient must be a lead or client phone. `text` only inside the 24h window. `template` needs `consent: true` and is charged by Meta. Both rules are checked at preview and again at send. Logs to `whatsapp_messages`. |
 
 ### Linear
 
