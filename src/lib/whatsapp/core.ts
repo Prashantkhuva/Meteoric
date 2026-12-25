@@ -27,6 +27,45 @@ export function verifySignature(
   return safeEqual(expected, match[1].toLowerCase());
 }
 
+// Chakra signs the raw body with the team secret: header "X-Chakra-Signature-256: <bare hex hmac>" (no "sha256=").
+export function verifyChakraSignature(
+  rawBody: string | null | undefined,
+  header: string | null | undefined,
+  secret: string | null | undefined,
+): boolean {
+  if (!secret || !header || !rawBody) return false;
+  if (!/^[0-9a-f]{64}$/i.test(header)) return false;
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(rawBody)
+    .digest("hex");
+  return safeEqual(expected, header.toLowerCase());
+}
+
+// A webhook delivery is trusted when any configured proof checks out: Meta signature, Chakra signature,
+// or a secret token in the webhook URL (for a Chakra pass-through webhook that may be sent unsigned).
+// An unset secret never matches.
+export function isTrustedWebhook(args: {
+  rawBody: string;
+  hubSignature: string | null;
+  chakraSignature: string | null;
+  token: string | null;
+  env: Record<string, string | undefined>;
+}): boolean {
+  const { rawBody, hubSignature, chakraSignature, token, env } = args;
+  if (verifySignature(rawBody, hubSignature, env.WHATSAPP_APP_SECRET))
+    return true;
+  if (
+    verifyChakraSignature(rawBody, chakraSignature, env.CHAKRA_WEBHOOK_SECRET)
+  )
+    return true;
+  return Boolean(
+    env.CHAKRA_WEBHOOK_TOKEN &&
+    token &&
+    safeEqual(token, env.CHAKRA_WEBHOOK_TOKEN),
+  );
+}
+
 // GET handshake when the webhook is subscribed. Returns the challenge to echo, or null to refuse.
 export function verifyChallenge(
   params: URLSearchParams,
