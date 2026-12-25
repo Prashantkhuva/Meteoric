@@ -50,3 +50,5 @@ Inside an MCP client, the `audit_recent` tool shows the signed-in user's latest 
 ## 6. Email rule
 
 `email_send` is a Confirm tool. Every recipient must already be an email in the `leads` or `clients` table (matched case-insensitively). Unknown addresses are rejected at the preview step and again at send time, so nothing is sent and no confirm token is issued. There is no override.
+
+`whatsapp_send` is a Confirm tool. The number must already be a phone on a lead or client. `kind: "text"` works only if that customer messaged in the last 24 hours; otherwise use `kind: "template"` with `consent: true` (Meta charges for it). Both rules run at the preview step and again at send time. It needs `WHATSAPP_ENABLED=true`, `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`, and the `whatsapp_messages` table.

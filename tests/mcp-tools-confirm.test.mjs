@@ -331,6 +331,7 @@ test("every confirm tool is registered with tier confirm, a preview and a valid 
     "contract_send",
     "contract_void",
     "contract_countersign",
+    "whatsapp_send", // own spec in mcp-whatsapp-send.test.mjs
   ];
   assert.equal(
     tools.filter((t) => t.tier === "confirm").length,

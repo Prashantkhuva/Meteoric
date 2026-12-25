@@ -27,6 +27,8 @@ import {
 import { getJob, getUsage, listJobs } from "@/lib/lead-hunter/api";
 import { listProspects } from "@/lib/lead-hunter/prospects";
 import { renderDocument, type DocumentType } from "@/lib/documents/render";
+import { normalizePhone } from "@/lib/phone";
+import { inServiceWindow } from "@/lib/whatsapp/core";
 
 export function createReadDeps(token: string) {
   const asCaller = <T>(fn: () => Promise<T>) => leadsMobileToken.run(token, fn);
@@ -80,6 +82,45 @@ export function createReadDeps(token: string) {
           ),
         );
         return found.filter((a): a is string => a !== null);
+      }),
+    // Normalises a phone number and checks it belongs to a lead or client (as the caller).
+    // shortcut: loads every lead/client phone and compares in JS, since stored formats vary; move to a
+    // normalised phone column when the tables grow past a few thousand rows.
+    whatsappRecipient: (to: string) =>
+      asCaller(async () => {
+        const e164 = normalizePhone(to).e164;
+        if (!e164) return { error: "invalid" as const };
+        const waId = e164.replace(/\D/g, "");
+        const db = client();
+        for (const table of ["leads", "clients"]) {
+          const { data, error } = await db
+            .from(table)
+            .select("phone")
+            .not("phone", "is", null)
+            .limit(5000);
+          if (error) throw new Error("Recipient lookup failed");
+          if (
+            (data ?? []).some(
+              (r: { phone: string | null }) =>
+                normalizePhone(r.phone).e164?.replace(/\D/g, "") === waId,
+            )
+          )
+            return { waId };
+        }
+        return { error: "unknown" as const };
+      }),
+    whatsappWindow: (waId: string) =>
+      asCaller(async () => {
+        const { data, error } = await client()
+          .from("whatsapp_messages")
+          .select("created_at")
+          .eq("wa_id", waId)
+          .eq("direction", "inbound")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw new Error("Window lookup failed");
+        return inServiceWindow(data?.created_at ?? null);
       }),
     listInvoices: (params: unknown) =>
       asCaller(() => getInvoicesPaginated(params)),
