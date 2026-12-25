@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { verifyChallenge } from "@/lib/whatsapp/core";
+import { isTrustedWebhook, verifyChallenge } from "@/lib/whatsapp/core";
 import { processWebhook } from "@/lib/whatsapp/webhook";
 import { createSupabaseWhatsappStore } from "@/lib/whatsapp/store";
 import type { NextRequest } from "next/server";
@@ -20,8 +20,12 @@ export async function GET(request: NextRequest): Promise<Response> {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
-  const secret = process.env.WHATSAPP_APP_SECRET;
-  if (!secret)
+  const env = process.env;
+  if (
+    !env.WHATSAPP_APP_SECRET &&
+    !env.CHAKRA_WEBHOOK_SECRET &&
+    !env.CHAKRA_WEBHOOK_TOKEN
+  )
     return NextResponse.json({ error: "not configured" }, { status: 503 });
   const supabase = createServiceClient();
   if (!supabase)
@@ -31,8 +35,15 @@ export async function POST(request: NextRequest): Promise<Response> {
   const rawBody = await request.text();
   const result = await processWebhook({
     rawBody,
-    signature: request.headers.get("x-hub-signature-256"),
-    secret,
+    signature: null,
+    secret: undefined,
+    trusted: isTrustedWebhook({
+      rawBody,
+      hubSignature: request.headers.get("x-hub-signature-256"),
+      chakraSignature: request.headers.get("x-chakra-signature-256"),
+      token: request.nextUrl.searchParams.get("token"),
+      env,
+    }),
     store: createSupabaseWhatsappStore(supabase),
   });
   return NextResponse.json(result.body, { status: result.status });

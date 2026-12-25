@@ -12,9 +12,14 @@ export async function processWebhook(args: {
   rawBody: string;
   signature: string | null;
   secret: string | undefined;
+  // True when the caller already proved the delivery is genuine (see isTrustedWebhook).
+  trusted?: boolean;
   store: WhatsappStore;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
-  if (!verifySignature(args.rawBody, args.signature, args.secret))
+  if (
+    !args.trusted &&
+    !verifySignature(args.rawBody, args.signature, args.secret)
+  )
     return { status: 401, body: { error: "invalid signature" } };
 
   let payload: unknown;
