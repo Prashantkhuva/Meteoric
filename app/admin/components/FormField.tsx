@@ -35,7 +35,7 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
     required,
     disabled,
     placeholder,
-    className: "w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none disabled:opacity-30",
+    className: "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none disabled:opacity-30",
   };
   if (value !== undefined) {
     inputProps.value = value;
@@ -45,9 +45,9 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
   }
   return (
     <div>
-      <label htmlFor={inputId} className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+      <label htmlFor={inputId} className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
         {label}
-        {required && <span className="text-red-400/60 ml-0.5">*</span>}
+        {required && <span className="text-a-red ml-0.5">*</span>}
       </label>
       {type === "textarea" ? (
         <textarea {...inputProps} rows={rows || 3} />

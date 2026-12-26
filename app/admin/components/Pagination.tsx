@@ -34,25 +34,25 @@ export function Pagination({ current, total, pageSize, onChange, loading = false
   const end = Math.min(current * pageSize, total);
 
   return (
-    <div className="flex items-center justify-between px-5 py-3 border-t border-white/[0.04]">
-      <p className="flex items-center gap-2 text-xs text-white/40 tabular-nums">
+    <div className="flex items-center justify-between px-5 py-3 border-t border-a-border">
+      <p className="flex items-center gap-2 text-xs text-a-text-faint tabular-nums">
         {start}&ndash;{end} of {total}
         {loading && (
-          <Loader2 size={12} className="animate-spin text-[#EAEFFF]/60" aria-hidden="true" />
+          <Loader2 size={12} className="animate-spin text-a-accent" aria-hidden="true" />
         )}
       </p>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onChange(current - 1)}
           disabled={current <= 1 || loading}
-          className="rounded-lg p-1.5 text-white/30 hover:bg-white/[0.04] hover:text-white/60 disabled:opacity-20 disabled:pointer-events-none transition-colors"
+          className="rounded-lg p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-20 disabled:pointer-events-none transition-colors"
           aria-label="Previous page"
         >
           <ChevronLeft size={16} />
         </button>
         {pages.map((page, i) =>
           page === "..." ? (
-            <span key={`ellipsis-${i}`} className="min-w-[32px] px-2 py-1 text-xs text-white/20 text-center">
+            <span key={`ellipsis-${i}`} className="min-w-[32px] px-2 py-1 text-xs text-a-text-faint text-center">
               ...
             </span>
           ) : (
@@ -65,8 +65,8 @@ export function Pagination({ current, total, pageSize, onChange, loading = false
               className={cn(
                 "min-w-[32px] rounded-lg px-2 py-1 text-xs font-medium tabular-nums transition-colors",
                 page === current
-                  ? "bg-[#EAEFFF]/10 text-[#EAEFFF]"
-                  : "text-white/30 hover:text-white/60 hover:bg-white/[0.03]",
+                  ? "bg-a-accent-soft text-a-accent"
+                  : "text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill",
                 loading && "opacity-30 pointer-events-none"
               )}
             >
@@ -77,7 +77,7 @@ export function Pagination({ current, total, pageSize, onChange, loading = false
         <button
           onClick={() => onChange(current + 1)}
           disabled={current >= totalPages || loading}
-          className="rounded-lg p-1.5 text-white/30 hover:bg-white/[0.04] hover:text-white/60 disabled:opacity-20 disabled:pointer-events-none transition-colors"
+          className="rounded-lg p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-20 disabled:pointer-events-none transition-colors"
           aria-label="Next page"
         >
           <ChevronRight size={16} />

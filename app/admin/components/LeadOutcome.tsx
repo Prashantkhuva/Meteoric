@@ -85,15 +85,15 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="log-outcome-title"
-         className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-lg rounded-xl border border-white/10 bg-[#0a0a0a] p-5 text-white/85">
+         className="fixed inset-0 z-50 flex items-center justify-center bg-a-overlay-scrim p-4">
+      <div className="w-full max-w-lg rounded-xl border border-a-border bg-a-card p-5 text-a-text">
         <h2 id="log-outcome-title" className="text-lg font-medium">Log outcome: {lead.name || "Lead"}</h2>
 
         <fieldset className="mt-4">
-          <legend className="text-xs uppercase tracking-wide text-white/50">Outcome</legend>
+          <legend className="text-xs uppercase tracking-wide text-a-text-muted">Outcome</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {OUTCOMES.map((o) => (
-              <label key={o.value} className="cursor-pointer rounded-md border border-white/10 px-3 py-1.5 text-sm">
+              <label key={o.value} className="cursor-pointer rounded-md border border-a-border px-3 py-1.5 text-sm">
                 <input type="radio" name="outcome" value={o.value} checked={outcome === o.value}
                        onChange={() => setOutcome(o.value)} className="mr-2" />
                 {o.label}
@@ -102,15 +102,15 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
           </div>
         </fieldset>
 
-        <label className="mt-4 block text-xs uppercase tracking-wide text-white/50">
+        <label className="mt-4 block text-xs uppercase tracking-wide text-a-text-muted">
           Note (optional, plain text, max 500)
           <textarea value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} rows={3}
-                    className="mt-1 w-full rounded-md border border-white/10 bg-transparent p-2 text-sm" />
-          <span className="text-xs text-white/40">{note.length}/500</span>
+                    className="mt-1 w-full rounded-md border border-a-border bg-transparent p-2 text-sm" />
+          <span className="text-xs text-a-text-faint">{note.length}/500</span>
         </label>
 
         <fieldset className="mt-4">
-          <legend className="text-xs uppercase tracking-wide text-white/50">Next follow-up</legend>
+          <legend className="text-xs uppercase tracking-wide text-a-text-muted">Next follow-up</legend>
           <div className="mt-2 space-y-2 text-sm">
             <label className="block"><input type="radio" name="fu" checked={mode === "keep"} onChange={() => setMode("keep")} className="mr-2" />
               Keep the current follow-up unchanged</label>
@@ -118,8 +118,8 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
               Set a new date
               {mode === "set" && (
                 <span className="ml-2 inline-flex gap-2">
-                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-white/10 bg-transparent px-2 py-1" aria-label="New follow-up date" />
-                  <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded border border-white/10 bg-transparent px-2 py-1" aria-label="New follow-up time (optional)" />
+                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded border border-a-border bg-transparent px-2 py-1" aria-label="New follow-up date" />
+                  <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded border border-a-border bg-transparent px-2 py-1" aria-label="New follow-up time (optional)" />
                 </span>
               )}
             </label>
@@ -128,20 +128,20 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
           </div>
         </fieldset>
 
-        <div className="mt-4 rounded-md border border-white/10 bg-white/[0.03] p-3 text-sm" data-testid="fu-plan">
-          <div className="text-xs uppercase tracking-wide text-white/50">What will happen</div>
+        <div className="mt-4 rounded-md border border-a-border bg-a-pressed-fill p-3 text-sm" data-testid="fu-plan">
+          <div className="text-xs uppercase tracking-wide text-a-text-muted">What will happen</div>
           <div className="mt-1">Now: {current.date ? `${current.date}${current.time ? " " + current.time : ""} (${current.status ?? "no status"})` : "no follow-up"}</div>
           <div className="mt-1">{plan ? plan.summary : "Choose a date to see the result."}</div>
-          <div className="mt-1 text-white/50">Outcome recorded: {OUTCOME_LABEL[outcome]}. History is kept; nothing is deleted.</div>
+          <div className="mt-1 text-a-text-muted">Outcome recorded: {OUTCOME_LABEL[outcome]}. History is kept; nothing is deleted.</div>
         </div>
 
-        {choiceError && <p role="alert" className="mt-3 text-sm text-amber-300">{choiceError}</p>}
-        {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+        {choiceError && <p role="alert" className="mt-3 text-sm text-a-amber">{choiceError}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-a-red">{error}</p>}
 
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-md border border-white/10 px-3 py-1.5 text-sm">Cancel</button>
+          <button type="button" onClick={onClose} className="rounded-md border border-a-border px-3 py-1.5 text-sm">Cancel</button>
           <button type="button" onClick={save} disabled={!!choiceError || busy}
-                  className="rounded-md bg-[#EAEFFF] px-3 py-1.5 text-sm font-medium text-black disabled:opacity-50">
+                  className="rounded-md bg-a-accent px-3 py-1.5 text-sm font-medium text-a-on-accent disabled:opacity-50">
             {busy ? "Saving..." : "Save outcome"}
           </button>
         </div>
@@ -165,9 +165,9 @@ export function LeadActivityHistory({ leadId }: { leadId: number }) {
     return () => { live = false; };
   }, [leadId]);
 
-  if (err) return <p className="text-sm text-red-400">History could not load: {err}</p>;
-  if (rows === null) return <p className="text-sm text-white/40">Loading history...</p>;
-  if (rows.length === 0) return <p className="text-sm text-white/40">No outcomes logged yet (history is visible to admins only).</p>;
+  if (err) return <p className="text-sm text-a-red">History could not load: {err}</p>;
+  if (rows === null) return <p className="text-sm text-a-text-faint">Loading history...</p>;
+  if (rows.length === 0) return <p className="text-sm text-a-text-faint">No outcomes logged yet (history is visible to admins only).</p>;
 
   return (
     <ul className="space-y-2 text-sm" aria-label="Outcome history">
@@ -177,10 +177,10 @@ export function LeadActivityHistory({ leadId }: { leadId: number }) {
         const prev = r.previous_follow_up_at ? `${r.previous_follow_up_at}${r.previous_follow_up_time ? " " + r.previous_follow_up_time : ""}` : "none";
         const next = r.new_follow_up_at ? `${r.new_follow_up_at}${r.new_follow_up_time ? " " + r.new_follow_up_time : ""}` : "none";
         return (
-          <li key={String(r.id)} className="rounded-md border border-white/10 p-2">
-            <div className="text-white/70">{when} UTC · {OUTCOME_LABEL[outcome] ?? outcome}</div>
+          <li key={String(r.id)} className="rounded-md border border-a-border p-2">
+            <div className="text-a-text">{when} UTC · {OUTCOME_LABEL[outcome] ?? outcome}</div>
             {r.note ? <div className="mt-1 whitespace-pre-wrap break-words">{String(r.note)}</div> : null}
-            <div className="mt-1 text-xs text-white/50">Follow-up: {prev} → {next}</div>
+            <div className="mt-1 text-xs text-a-text-muted">Follow-up: {prev} → {next}</div>
           </li>
         );
       })}
@@ -209,8 +209,8 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
     return () => window.removeEventListener("leads:refresh", load);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (err) return <p className="text-sm text-red-400">Today view could not load: {err}</p>;
-  if (leads === null) return <p className="text-sm text-white/40">Loading today...</p>;
+  if (err) return <p className="text-sm text-a-red">Today view could not load: {err}</p>;
+  if (leads === null) return <p className="text-sm text-a-text-faint">Loading today...</p>;
 
   const state = (l: TodayLead): FollowUpState => ({ date: l.follow_up_at, time: l.follow_up_time, status: l.follow_up_status });
   const nowTime = istTime(new Date());
@@ -221,14 +221,14 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
 
   const group = (title: string, rows: TodayLead[]) => (
     <section className="mt-3">
-      <h3 className="text-xs uppercase tracking-wide text-white/50">{title} ({rows.length})</h3>
-      {rows.length === 0 ? <p className="text-sm text-white/40">None.</p> : (
-        <ul className="mt-1 divide-y divide-white/5">
+      <h3 className="text-xs uppercase tracking-wide text-a-text-muted">{title} ({rows.length})</h3>
+      {rows.length === 0 ? <p className="text-sm text-a-text-faint">None.</p> : (
+        <ul className="mt-1 divide-y divide-a-border">
           {rows.map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="min-w-0 truncate">{l.name || "Lead"} · {l.follow_up_at}{l.follow_up_time ? " " + l.follow_up_time : ""} · {l.follow_up_status}</span>
               {canLog && (
-                <button type="button" onClick={() => onLog(l)} className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs">Log outcome</button>
+                <button type="button" onClick={() => onLog(l)} className="shrink-0 rounded-md border border-a-border px-2 py-1 text-xs">Log outcome</button>
               )}
             </li>
           ))}
@@ -238,10 +238,10 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
   );
 
   return (
-    <div className="rounded-xl border border-white/10 p-4" aria-label="Today">
+    <div className="rounded-xl border border-a-border p-4" aria-label="Today">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-white/85">Today (IST {today})</h2>
-        <button type="button" onClick={load} className="text-xs text-white/50">Refresh</button>
+        <h2 className="text-sm font-medium text-a-text">Today (IST {today})</h2>
+        <button type="button" onClick={load} className="text-xs text-a-text-muted">Refresh</button>
       </div>
       {group("Overdue", overdue)}
       {group("Due today", dueToday)}
@@ -268,7 +268,7 @@ export function DuplicatePhoneWarning({ phone }: { phone: string }) {
 
   if (matches.length === 0 && !unverified) return null;
   return (
-    <div role="status" className="mt-1 text-xs text-amber-300">
+    <div role="status" className="mt-1 text-xs text-a-amber">
       {matches.length > 0
         ? `Possible duplicate: ${matches.length} existing lead${matches.length > 1 ? "s" : ""} with this phone (${matches.map((m) => m.name || "Lead").join(", ")}). You can still save.`
         : "This number has no country code, so it cannot be checked for duplicates. You can still save."}

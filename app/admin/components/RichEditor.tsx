@@ -19,7 +19,7 @@ function ToolbarButton({ icon: Icon, onClick, active, label }: ToolbarButtonProp
       type="button"
       onClick={onClick}
       className={`p-1.5 transition-colors ${
-        active ? "bg-[#EAEFFF]/10 text-[#EAEFFF]" : "text-white/30 hover:text-white/60 hover:bg-white/[0.04]"
+        active ? "bg-a-accent-soft text-a-accent" : "text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill"
       }`}
       aria-label={label}
       title={label}
@@ -31,7 +31,7 @@ function ToolbarButton({ icon: Icon, onClick, active, label }: ToolbarButtonProp
 
 function Toolbar({ editor }: { editor: NonNullable<ReturnType<typeof useEditor>> }) {
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-white/[0.06] px-3 py-2">
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-a-border px-3 py-2">
       <ToolbarButton
         icon={Bold}
         onClick={() => editor.chain().focus().toggleBold().run()}
@@ -50,7 +50,7 @@ function Toolbar({ editor }: { editor: NonNullable<ReturnType<typeof useEditor>>
         active={editor.isActive("underline")}
         label="Underline"
       />
-      <span className="w-px h-4 bg-white/[0.06] mx-1" />
+      <span className="w-px h-4 bg-a-pressed-fill mx-1" />
       <ToolbarButton
         icon={Heading1}
         onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -63,7 +63,7 @@ function Toolbar({ editor }: { editor: NonNullable<ReturnType<typeof useEditor>>
         active={editor.isActive("heading", { level: 2 })}
         label="Heading 2"
       />
-      <span className="w-px h-4 bg-white/[0.06] mx-1" />
+      <span className="w-px h-4 bg-a-pressed-fill mx-1" />
       <ToolbarButton
         icon={List}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -111,7 +111,7 @@ export function RichEditor({ content, onChange, placeholder = "Start writing..."
     },
     editorProps: {
       attributes: {
-        class: "prose prose-invert max-w-none p-4 min-h-[200px] text-sm text-white/70 focus:outline-none [&_p.is-editor-empty:first-child::before]:text-white/20 [&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_p.is-editor-empty:first-child::before]:pointer-events-none",
+        class: "prose max-w-none p-4 min-h-[200px] text-sm text-a-text focus:outline-none [&_p.is-editor-empty:first-child::before]:text-a-text-faint [&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)] [&_p.is-editor-empty:first-child::before]:pointer-events-none",
       },
     },
   });
@@ -119,7 +119,7 @@ export function RichEditor({ content, onChange, placeholder = "Start writing..."
   if (!editor) return null;
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]">
+    <div className="border border-a-border bg-a-card">
       <Toolbar editor={editor} />
       <div className="max-h-[300px] overflow-y-auto">
         <EditorContent editor={editor} />
