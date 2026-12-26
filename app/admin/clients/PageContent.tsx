@@ -599,7 +599,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl rounded-a-md"
+            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
           >
             <button
               onClick={onClose}
@@ -775,7 +775,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="client-detail-title"

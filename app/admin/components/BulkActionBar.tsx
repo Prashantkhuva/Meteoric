@@ -18,7 +18,7 @@ export function BulkActionBar({ selectedCount, onClear, onDelete, onStatusChange
   if (selectedCount === 0) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-a-border bg-a-card px-4 py-3 md:px-6 flex items-center justify-between shadow-2xl">
+    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-a-border bg-a-card px-4 py-3 md:px-6 flex items-center justify-between shadow-a-float">
       <span className="text-sm text-a-text-muted">
         {selectedCount} selected
       </span>

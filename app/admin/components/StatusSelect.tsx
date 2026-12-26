@@ -25,7 +25,7 @@ export function StatusSelect({ value, onChange, disabled, options }: StatusSelec
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-2xl rounded-a-md"
+          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-a-float rounded-a-md"
         >
           <Select.Viewport>
             {options.map((option, i) => (

@@ -263,7 +263,7 @@ export default function ComposePageContent() {
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                className="absolute z-50 mt-1 w-full bg-a-card border border-a-border rounded-xl shadow-2xl overflow-hidden"
+                className="absolute z-50 mt-1 w-full bg-a-card border border-a-border rounded-xl shadow-a-float overflow-hidden"
               >
                 <div className="flex items-center gap-1 p-1.5 border-b border-a-border">
                   {["all", "lead", "client"].map((t) => (

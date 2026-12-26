@@ -32,7 +32,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   const convRate = leads > 0 ? ((won / leads) * 100).toFixed(0) : "—";
 
   return (
-    <div className="border border-a-border bg-a-card px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[130px] rounded-a-md">
+    <div className="border border-a-border bg-a-card px-3.5 py-2.5 text-xs shadow-a-float backdrop-blur min-w-[130px] rounded-a-md">
       <p className="mb-2 font-medium text-a-text">{label}</p>
       {payload.map((entry, i) => (
         <p key={i} className="tabular-nums text-a-text-muted leading-5">

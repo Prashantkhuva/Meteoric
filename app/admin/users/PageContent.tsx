@@ -165,7 +165,7 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
         className={`inline-flex items-center gap-1.5 outline-none transition-colors data-[disabled]:opacity-50 ${
           compact
             ? "border border-a-border bg-transparent px-2.5 py-1.5 text-[12px] text-a-text hover:border-a-border hover:text-a-text data-[state=open]:border-a-accent/30"
-            : "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text hover:border-a-border data-[state=open]:border-a-accent/30"
+            : "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text hover:border-a-border data-[state=open]:border-a-accent/30 rounded-a-md"
         }`}
       >
         <Select.Value />
@@ -181,7 +181,7 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-2xl rounded-a-md"
+          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-a-float rounded-a-md"
         >
           <Select.Viewport>
             {ROLE_OPTIONS.map((option, i) => (
@@ -826,7 +826,7 @@ export default function PageContent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl rounded-a-md"
+              className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
             >
               <button
                 onClick={() => setShowInvite(false)}

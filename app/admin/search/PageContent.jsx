@@ -121,7 +121,7 @@ function SuggestField({
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-md border border-a-border bg-a-card py-1 shadow-lg"
+          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-md border border-a-border bg-a-card py-1 shadow-a-float"
         >
           {options.map((option, i) => (
             <li

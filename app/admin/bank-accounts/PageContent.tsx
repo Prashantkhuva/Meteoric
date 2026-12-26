@@ -84,7 +84,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
       <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
       <div
         ref={trapRef}
-        className="relative w-full max-w-lg max-h-full overflow-y-auto border border-a-border bg-a-card shadow-2xl rounded-a-md"
+        className="relative w-full max-w-lg max-h-full overflow-y-auto border border-a-border bg-a-card shadow-a-float rounded-a-md"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
           <h2 className="text-lg font-semibold tracking-tight text-a-text">

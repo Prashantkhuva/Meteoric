@@ -92,7 +92,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl rounded-a-md"
+            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
           >
             <button
               onClick={onClose}

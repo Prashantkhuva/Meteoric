@@ -88,7 +88,7 @@ export function ShortcutsModal({ open, onClose }: { open?: boolean; onClose: () 
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-xl border border-a-border bg-a-card p-6 shadow-xl max-h-[80vh] overflow-y-auto"
+            className="relative w-full max-w-md rounded-xl border border-a-border bg-a-card p-6 shadow-a-float max-h-[80vh] overflow-y-auto"
           >
             <button
               onClick={onClose}

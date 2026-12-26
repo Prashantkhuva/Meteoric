@@ -172,7 +172,7 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
       aria-modal="true"
       aria-label="Global search"
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-a-border bg-a-card shadow-2xl">
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-a-border bg-a-card shadow-a-float">
         <div className="flex items-center gap-3 border-b border-a-border px-4">
           {loading ? (
             <Loader2 size={16} className="shrink-0 animate-spin text-a-text-muted" />

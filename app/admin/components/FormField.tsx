@@ -35,7 +35,7 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
     required,
     disabled,
     placeholder,
-    className: "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none disabled:opacity-30",
+    className: "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none disabled:opacity-30 rounded-a-md",
   };
   if (value !== undefined) {
     inputProps.value = value;

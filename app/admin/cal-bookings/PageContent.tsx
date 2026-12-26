@@ -603,7 +603,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
       <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
       <div
         ref={trapRef}
-        className="relative w-full max-w-lg border border-a-border bg-a-card shadow-2xl max-h-[90vh] overflow-y-auto rounded-a-md"
+        className="relative w-full max-w-lg border border-a-border bg-a-card shadow-a-float max-h-[90vh] overflow-y-auto rounded-a-md"
         role="dialog"
         aria-modal="true"
         aria-labelledby="booking-detail-title"

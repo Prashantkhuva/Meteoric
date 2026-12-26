@@ -678,7 +678,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="project-form-title">
       <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
-      <div ref={trapRef} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-a-border bg-a-card shadow-2xl rounded-a-md">
+      <div ref={trapRef} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-a-border bg-a-card shadow-a-float rounded-a-md">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
           <h2 id="project-form-title" className="text-lg font-semibold tracking-tight text-a-text">{title}</h2>
           <button
@@ -853,7 +853,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-a-border bg-a-card shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-detail-title"
