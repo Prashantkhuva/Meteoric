@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { runOverdueCheck } from "@/lib/overdue-invoices";
 import type { NextRequest } from "next/server";
 
@@ -16,8 +16,9 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    // Same client the cron used before (no cookies, so anon). Behaviour unchanged by the auth fix.
-    const supabase = await createClient();
+    // Service role on purpose: the cron has no signed-in user, and the invoice policies only let signed-in
+    // users read, so an anon client would see no invoices and send nothing.
+    const supabase = createServiceClient();
     if (!supabase) throw new Error("Supabase not configured");
     const result = await runOverdueCheck(supabase);
     return NextResponse.json({
@@ -27,6 +28,9 @@ export async function GET(request: NextRequest): Promise<Response> {
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: (err as Error).message },
+      { status: 500 },
+    );
   }
 }
