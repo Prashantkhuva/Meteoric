@@ -1015,7 +1015,6 @@ export async function updateClient(formData: FormData) {
         email: data.email || null,
         phone: data.phone,
         company: data.company,
-        updated_at: new Date().toISOString(),
       })
       .eq("id", raw.id);
 
