@@ -868,6 +868,13 @@ export async function convertLeadToClient(id: number | string) {
     if (process.env.RESEND_API_KEY && lead.email) {
       try {
         await sendClientWelcome({ name: lead.name, email: lead.email });
+        // WhatsApp copy of the welcome note (message only, no document). Skipped when the 24h window is closed.
+        await notifyWhatsappAuto(lead.phone, [
+          {
+            kind: "text",
+            text: `Hi ${lead.name || "there"}, welcome to Meteoric! We are thrilled to have you on board.\n\nNext: 1) an onboarding call to go through your requirements, 2) project kickoff to set scope, milestones and timelines, 3) design and development, with updates at every step.\n\nWe have also emailed you this. Reach out here any time.\n\nPrashant, Founder, Meteoric`,
+          },
+        ]);
       } catch (welcomeErr) {
         console.warn(
           "[email] client welcome failed:",
