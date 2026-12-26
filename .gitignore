@@ -85,8 +85,6 @@ docs/superpowers/plans/2026-10-16-mobile-release-patch-pipeline-plan.md
 .vercelignore
 scripts/audit-paid-invoices.mjs
 src/lib/cron-auth.ts
-src/lib/razorpay-settle-rules.ts
-src/lib/razorpay-settle.ts
 supabase/containment/containment_all_in_one.sql
 supabase/migrations/20261121000001_harden_user_roles_and_fcm_rls.sql
 supabase/migrations/20261122000002_containment_public_access.sql
@@ -111,12 +109,10 @@ supabase/verify/rollback_from_snapshot.sql
 supabase/verify/rollback_staff_only_from_snapshot.sql
 supabase/verify/snapshot_for_rollback.sql
 tests/cron-auth.test.mjs
-tests/razorpay-settle-rules.test.mjs
 tests/rig/browser-checks.mjs
 tests/rig/browser-lead.mjs
 tests/rig/mock-server.mjs
 tests/rig/notion-e2e.mjs
-tests/rig/razorpay-checks.mjs
 tests/rig/redirect.cjs
 tests/rig/run-checks.mjs
 tests/rig/start.sh
