@@ -14,7 +14,7 @@ interface StatusSelectProps {
 export function StatusSelect({ value, onChange, disabled, options }: StatusSelectProps) {
   return (
     <Select.Root value={value as string} onValueChange={onChange} disabled={disabled}>
-      <Select.Trigger className="inline-flex items-center gap-1.5 text-xs font-medium text-white/50 hover:text-white/70 transition-colors outline-none group">
+      <Select.Trigger className="inline-flex items-center gap-1.5 text-xs font-medium text-a-text-muted hover:text-a-text transition-colors outline-none group">
         <StatusBadge status={value} />
         <Select.Icon>
           <ChevronDown size={10} className="opacity-30 group-hover:opacity-60 transition-opacity" />
@@ -25,21 +25,21 @@ export function StatusSelect({ value, onChange, disabled, options }: StatusSelec
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[9999] min-w-[160px] border border-white/[0.08] bg-[#0c0c0c] py-1.5 shadow-2xl"
+          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-2xl"
         >
           <Select.Viewport>
             {options.map((option, i) => (
               <div key={option.value}>
-                {i > 0 && <div className="mx-3 my-1 h-px bg-white/[0.04]" />}
+                {i > 0 && <div className="mx-3 my-1 h-px bg-a-pressed-fill" />}
                 <Select.Item
                   value={option.value}
-                  className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium transition-colors hover:bg-white/[0.08] text-white/50 radix-highlighted:bg-white/[0.08] outline-none data-[highlighted]:bg-white/[0.08] data-[state=checked]:text-white/80"
+                  className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium transition-colors hover:bg-a-overlay text-a-text-muted radix-highlighted:bg-a-overlay outline-none data-[highlighted]:bg-a-overlay data-[state=checked]:text-a-text"
                 >
                   <Select.ItemText>
                     <StatusBadge status={option.value} />
                   </Select.ItemText>
                   {value === option.value && (
-                    <span className="ml-auto text-[#EAEFFF]/50">
+                    <span className="ml-auto text-a-accent">
                       <Check size={13} />
                     </span>
                   )}

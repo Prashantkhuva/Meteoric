@@ -7,36 +7,48 @@ const OLD_MAP: Record<string, string> = {
   won: "completed",
 };
 
-const colors: Record<string, { bg: string; border: string; text: string; dot: string }> = {
-  inquiry: { bg: "bg-[#EAEFFF]/8", border: "border-[#EAEFFF]/20", text: "text-[#EAEFFF]/70", dot: "bg-[#EAEFFF]/60" },
-  discovery: { bg: "bg-sky-500/10", border: "border-sky-500/25", text: "text-sky-400", dot: "bg-sky-400" },
-  proposal: { bg: "bg-amber-500/10", border: "border-amber-500/25", text: "text-amber-400", dot: "bg-amber-400" },
-  in_progress: { bg: "bg-[#EAEFFF]/12", border: "border-[#EAEFFF]/25", text: "text-[#EAEFFF]/80", dot: "bg-[#EAEFFF]/80" },
-  completed: { bg: "bg-[#EAEFFF]/10", border: "border-[#EAEFFF]/25", text: "text-[#EAEFFF]", dot: "bg-[#EAEFFF]" },
-  lost: { bg: "bg-red-500/10", border: "border-red-500/25", text: "text-red-400", dot: "bg-red-400" },
-  onboarding: { bg: "bg-sky-500/8", border: "border-sky-500/20", text: "text-sky-400", dot: "bg-sky-400" },
-  active: { bg: "bg-[#EAEFFF]/10", border: "border-[#EAEFFF]/25", text: "text-[#EAEFFF]", dot: "bg-[#EAEFFF]" },
-  at_risk: { bg: "bg-amber-500/10", border: "border-amber-500/25", text: "text-amber-400", dot: "bg-amber-400" },
-  inactive: { bg: "bg-white/[0.04]", border: "border-white/[0.10]", text: "text-white/40", dot: "bg-white/30" },
-  churned: { bg: "bg-red-500/8", border: "border-red-500/20", text: "text-red-400/70", dot: "bg-red-400/70" },
-  draft: { bg: "bg-white/[0.04]", border: "border-white/[0.06]", text: "text-white/30", dot: "bg-white/30" },
-  sent: { bg: "bg-blue-500/8", border: "border-blue-400/15", text: "text-blue-300/80", dot: "bg-blue-400" },
-  viewed: { bg: "bg-yellow-500/8", border: "border-yellow-400/15", text: "text-yellow-300/80", dot: "bg-yellow-400" },
-  accepted: { bg: "bg-emerald-500/8", border: "border-emerald-400/15", text: "text-emerald-300/80", dot: "bg-emerald-400" },
-  rejected: { bg: "bg-red-500/8", border: "border-red-400/15", text: "text-red-300/80", dot: "bg-red-400" },
-  partial: { bg: "bg-amber-500/8", border: "border-amber-400/15", text: "text-amber-300/80", dot: "bg-amber-400" },
-  paid: { bg: "bg-emerald-500/8", border: "border-emerald-400/15", text: "text-emerald-300/80", dot: "bg-emerald-400" },
-  overdue: { bg: "bg-red-500/8", border: "border-red-400/15", text: "text-red-300/80", dot: "bg-red-400" },
-  cancelled: { bg: "bg-white/[0.02]", border: "border-white/[0.04]", text: "text-white/25", dot: "bg-white/20" },
-  planning: { bg: "bg-white/[0.04]", border: "border-white/[0.06]", text: "text-white/30", dot: "bg-white/30" },
-  review: { bg: "bg-yellow-500/8", border: "border-yellow-400/15", text: "text-yellow-300/80", dot: "bg-yellow-400" },
-  on_hold: { bg: "bg-orange-500/8", border: "border-orange-400/15", text: "text-orange-300/80", dot: "bg-orange-400" },
-  pending: { bg: "bg-amber-500/8", border: "border-amber-400/15", text: "text-amber-300/80", dot: "bg-amber-400" },
-  approved: { bg: "bg-emerald-500/8", border: "border-emerald-400/15", text: "text-emerald-300/80", dot: "bg-emerald-400" },
+type Tone = { bg: string; text: string; dot: string };
+
+const TONES: Record<"neutral" | "accent" | "sky" | "amber" | "emerald" | "red" | "violet", Tone> = {
+  neutral: { bg: "bg-a-overlay", text: "text-a-text-muted", dot: "bg-a-text-faint" },
+  accent: { bg: "bg-a-info-tint", text: "text-a-accent", dot: "bg-a-accent" },
+  sky: { bg: "bg-a-sky-tint", text: "text-a-sky", dot: "bg-a-sky" },
+  amber: { bg: "bg-a-amber-tint", text: "text-a-amber", dot: "bg-a-amber" },
+  emerald: { bg: "bg-a-success-tint", text: "text-a-emerald", dot: "bg-a-emerald" },
+  red: { bg: "bg-a-error-tint", text: "text-a-red", dot: "bg-a-red" },
+  violet: { bg: "bg-a-violet-tint", text: "text-a-violet", dot: "bg-a-violet" },
+};
+
+const colors: Record<string, Tone> = {
+  inquiry: TONES.accent,
+  discovery: TONES.sky,
+  proposal: TONES.amber,
+  in_progress: TONES.accent,
+  completed: TONES.accent,
+  lost: TONES.red,
+  onboarding: TONES.sky,
+  active: TONES.accent,
+  at_risk: TONES.amber,
+  inactive: TONES.neutral,
+  churned: TONES.red,
+  draft: TONES.neutral,
+  sent: TONES.sky,
+  viewed: TONES.amber,
+  accepted: TONES.emerald,
+  rejected: TONES.red,
+  partial: TONES.amber,
+  paid: TONES.emerald,
+  overdue: TONES.red,
+  cancelled: TONES.neutral,
+  planning: TONES.neutral,
+  review: TONES.amber,
+  on_hold: TONES.amber,
+  pending: TONES.amber,
+  approved: TONES.emerald,
 };
 
 function resolve(status: string) {
-  return colors[OLD_MAP[status] || status] || colors.inquiry;
+  return colors[OLD_MAP[status] || status] || TONES.neutral;
 }
 
 const labels: Record<string, string> = {
@@ -74,7 +86,7 @@ function label(status: string) {
 export function StatusBadge({ status, className }: { status?: string | null; className?: string }) {
   const s = resolve(status as string);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", s.bg, s.border, s.text, className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", s.bg, s.text, className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", s.dot)} />
       <span>{label(status as string)}</span>
     </span>
@@ -83,16 +95,10 @@ export function StatusBadge({ status, className }: { status?: string | null; cla
 
 export function BookingStatusBadge({ status, className }: { status?: string | null; className?: string }) {
   const s = (status || "PENDING").toUpperCase();
-  const styles: Record<string, string> = {
-    ACCEPTED: "border-emerald-500/25 bg-emerald-500/8 text-emerald-400 bg-emerald-500/10",
-    CANCELLED: "border-red-500/25 bg-red-500/8 text-red-400 bg-red-500/10",
-    PENDING: "border-amber-500/25 bg-amber-500/8 text-amber-400 bg-amber-500/10",
-  };
-  const cls = styles[s] || styles.PENDING;
-  const dot = s === "ACCEPTED" ? "bg-emerald-400" : s === "CANCELLED" ? "bg-red-400" : "bg-amber-400";
+  const tone = s === "ACCEPTED" ? TONES.emerald : s === "CANCELLED" ? TONES.red : TONES.amber;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", cls, className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", tone.bg, tone.text, className)}>
+      <span className={cn("h-1.5 w-1.5 rounded-full", tone.dot)} />
       {s}
     </span>
   );

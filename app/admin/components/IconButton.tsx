@@ -15,7 +15,7 @@ export function IconButton({ onClick, icon: Icon, label, className, disabled }: 
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`p-2 text-white/30 transition-all hover:bg-white/[0.04] hover:text-white/50 disabled:opacity-30 disabled:pointer-events-none ${className || ""}`}
+      className={`p-2 text-a-text-faint transition-all hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-30 disabled:pointer-events-none ${className || ""}`}
       aria-label={label}
       title={label}
     >

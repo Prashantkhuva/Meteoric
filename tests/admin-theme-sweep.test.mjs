@@ -13,6 +13,18 @@ const MIGRATED = [
   "app/admin/components/GlobalSearchPalette.tsx",
   "app/admin/components/ShortcutsModal.tsx",
   "app/admin/components/Toast.tsx",
+  "app/admin/components/StatusBadge.tsx",
+  "app/admin/components/StatusSelect.tsx",
+  "app/admin/components/KPICard.tsx",
+  "app/admin/components/IconButton.tsx",
+  "app/admin/components/Checkbox.tsx",
+  "app/admin/components/FormField.tsx",
+  "app/admin/components/ConfirmDialog.tsx",
+  "app/admin/components/Pagination.tsx",
+  "app/admin/components/Toolbar.tsx",
+  "app/admin/components/BulkActionBar.tsx",
+  "app/admin/components/LeadFormModal.tsx",
+  "app/admin/components/RichEditor.tsx",
 ];
 
 const LEGACY =
