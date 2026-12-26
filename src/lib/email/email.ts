@@ -15,7 +15,6 @@ import { generateProposalPdf, generateInvoicePdf } from "@/lib/pdf/generate";
 import type { CreateEmailOptions, CreateEmailResponse } from "resend";
 import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
 
-import { isRazorpayConfigured } from "@/lib/razorpay";
 
 const FROM = process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
 const ADMIN = process.env.ADMIN_EMAIL;
@@ -205,11 +204,6 @@ export async function sendInvoiceEmail(
     invoice.currency || "USD",
   );
 
-  const showUPI =
-    invoice.currency === "INR" &&
-    invoice.bank_account?.upi_id &&
-    isRazorpayConfigured();
-
   let result: CreateEmailResponse;
   try {
     result = await sendMail({
@@ -224,7 +218,6 @@ export async function sendInvoiceEmail(
         dueDate,
         previewUrl,
         bankAccount: invoice.bank_account || null,
-        showUPI: showUPI as boolean,
       }),
       attachments: [
         {
