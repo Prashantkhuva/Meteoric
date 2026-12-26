@@ -25,6 +25,7 @@ import { callAIJson } from "@/lib/ai/provider";
 import { getExchangeRate } from "@/lib/exchange-rate";
 import { scoreLeadPrompt } from "@/lib/ai/prompts";
 import { sanitizeSearch } from "@/lib/search";
+import { notifyWhatsappAuto, plainText } from "@/lib/whatsapp/notify";
 import {
   assertCan,
   assertSelf,
@@ -1403,6 +1404,16 @@ export async function sendProposal(id: number | string) {
 
     if (error) return { success: false, error: error.message };
 
+    // WhatsApp copy of the same document. Best effort: skipped when the 24h window is closed.
+    await notifyWhatsappAuto(proposal.lead.phone, [
+      {
+        kind: "document",
+        type: "proposal",
+        id: Number(safeId),
+        caption: `Hi ${proposal.lead.name || "there"}, we have also emailed you the proposal "${proposal.title}".`,
+      },
+    ]);
+
     revalidateAdmin("/admin/proposals");
     return { success: true };
   } catch (err) {
@@ -1624,6 +1635,15 @@ export async function sendInvoice(id: number | string) {
 
     if (error) return { success: false, error: error.message };
 
+    await notifyWhatsappAuto(invoice.client.phone, [
+      {
+        kind: "document",
+        type: "invoice",
+        id: Number(safeId),
+        caption: `Hi ${invoice.client.name || "there"}, invoice ${invoice.invoice_number} (${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}) is attached. We have also emailed it to you.`,
+      },
+    ]);
+
     revalidateAdmin("/admin/invoices");
     return { success: true };
   } catch (err) {
@@ -1815,6 +1835,14 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
           { ...invoice, paid_at: safeDate },
           invoice.client,
         );
+        await notifyWhatsappAuto(invoice.client.phone, [
+          {
+            kind: "document",
+            type: "invoice",
+            id: Number(safeId),
+            caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+          },
+        ]);
 
         if (invoice.client.phone) {
           const phone = invoice.client.phone.replace(/[^0-9]/g, "");
@@ -1871,6 +1899,14 @@ export async function sendPaymentConfirmationAction(id: number | string) {
       .is("share_token", null);
 
     await sendPaymentConfirmation(invoice, invoice.client);
+    await notifyWhatsappAuto(invoice.client.phone, [
+      {
+        kind: "document",
+        type: "invoice",
+        id: Number(safeId),
+        caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+      },
+    ]);
 
     let whatsappUrl = null;
     if (invoice.client.phone) {
@@ -2693,6 +2729,24 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
         "[actions] failed to log sent email:",
         (logErr as Error).message,
       );
+    }
+
+    // WhatsApp copy: only for a single recipient tied to a lead or client. Message only, or message plus the
+    // attached files. Skipped when the 24h window is closed.
+    if (to.length === 1 && (leadId || clientId)) {
+      const { data: contact } = await supabase
+        .from(clientId ? "clients" : "leads")
+        .select("phone")
+        .eq("id", clientId || leadId)
+        .maybeSingle();
+      await notifyWhatsappAuto(contact?.phone, [
+        { kind: "text", text: plainText(`${subject}\n\n${safeBody}`) },
+        ...attachmentBuffers.map((a) => ({
+          kind: "file" as const,
+          filename: a.filename,
+          content: a.content,
+        })),
+      ]);
     }
 
     return { success: true, id: result?.data?.id };

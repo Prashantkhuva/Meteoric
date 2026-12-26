@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyRazorpayPayment, isRazorpayConfigured } from "@/lib/razorpay";
 import { createClient } from "@/lib/supabase/server";
 import { sendPaymentConfirmation } from "@/lib/email/email";
+import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import type { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest): Promise<Response> {
@@ -54,6 +55,14 @@ export async function POST(request: NextRequest): Promise<Response> {
           if (invoice?.client?.email) {
             try {
               await sendPaymentConfirmation({ ...invoice, paid_at: paidAt }, invoice.client);
+              await notifyWhatsappAuto(invoice.client.phone, [
+                {
+                  kind: "document",
+                  type: "invoice",
+                  id: Number(invoice_id),
+                  caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+                },
+              ]);
             } catch (err) {
               console.error("[razorpay] payment confirmation email failed:", (err as Error).message);
             }

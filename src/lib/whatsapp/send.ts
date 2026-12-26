@@ -17,7 +17,7 @@ export type OutboundRow = {
   message_type: string;
   body: string;
   status: "accepted";
-  sent_by: string;
+  sent_by: string | null;
 };
 
 export type DocumentRef = {
@@ -70,7 +70,7 @@ export type SendOutcome =
 // approved template goes out, and only when staff confirm the customer agreed to WhatsApp contact.
 export async function sendWhatsappMessage(
   input: SendInput,
-  userId: string,
+  userId: string | null,
   deps: SendDeps,
 ): Promise<SendOutcome> {
   const e164 = normalizePhone(input.to).e164;

@@ -89,6 +89,20 @@ Out of scope: voice calls, bulk marketing, WhatsApp Web automation (ToS violatio
 2. Set `WHATSAPP_ENABLED=true`. Enable admin send first. MCP tool later.
 3. Rollback: set `WHATSAPP_ENABLED=false`. Sends stop immediately.
 
+## Email and WhatsApp together
+
+Every email that carries a document or a message now also sends a WhatsApp copy, after the email succeeds. It is best effort: the email never fails because of WhatsApp.
+
+| Email | WhatsApp copy |
+|---|---|
+| Proposal send | Proposal PDF + caption |
+| Invoice send | Invoice PDF + caption |
+| Payment confirmation (admin, mark paid, Razorpay) | Paid invoice PDF + caption |
+| Overdue reminder (cron) | Invoice PDF + caption |
+| Custom email to one lead or client | Text of subject + body; attached files go as documents |
+
+Rules: the contact needs a phone; the customer must have messaged in the last 24 hours (otherwise the copy is skipped, nothing is charged); `WHATSAPP_ENABLED=true`. Set `WHATSAPP_AUTO_SEND=false` to turn only the copies off. Not covered yet: contract emails and the client welcome email.
+
 ## Risks
 
 - Number already on WhatsApp: loss of personal chats if migrated.

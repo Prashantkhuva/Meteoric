@@ -21,7 +21,7 @@ export const proposalSend = defineTool({
     const to = p.lead?.email;
     if (!to) return { error: "The lead has no email address." };
     return {
-      summary: `Send proposal #${p.id} to its lead: an email will be sent to ${to}. Its status will change from ${p.status} to sent.`,
+      summary: `Send proposal #${p.id} to its lead: an email will be sent to ${to}. Its status will change from ${p.status} to sent. If the customer messaged on WhatsApp in the last 24 hours, a WhatsApp copy is sent too.`,
       record: {
         type: "proposal",
         id: p.id,
@@ -51,7 +51,7 @@ export const invoiceSend = defineTool({
     const to = i.client?.email;
     if (!to) return { error: "The client has no email address." };
     return {
-      summary: `Send invoice ${i.invoice_number} (#${i.id}) for ${money(i)}: an email will be sent to ${to}. The email includes bank details. Its status will change from ${i.status} to sent.`,
+      summary: `Send invoice ${i.invoice_number} (#${i.id}) for ${money(i)}: an email will be sent to ${to}. The email includes bank details. Its status will change from ${i.status} to sent. If the customer messaged on WhatsApp in the last 24 hours, a WhatsApp copy is sent too.`,
       record: {
         type: "invoice",
         id: i.id,
@@ -89,7 +89,7 @@ export const invoiceMarkPaid = defineTool({
     const to = i.client?.email;
     if (!to) return { error: "The client has no email address." };
     return {
-      summary: `Mark invoice ${i.invoice_number} (#${i.id}) for ${money(i)} as paid: status becomes paid AND a payment confirmation email is sent to the client at ${to}. Paid date: ${args.paidAt ?? "now"}.`,
+      summary: `Mark invoice ${i.invoice_number} (#${i.id}) for ${money(i)} as paid: status becomes paid AND a payment confirmation email is sent to the client at ${to}. Paid date: ${args.paidAt ?? "now"}. If the customer messaged on WhatsApp in the last 24 hours, a WhatsApp copy is sent too.`,
       record: {
         type: "invoice",
         id: i.id,
@@ -144,7 +144,7 @@ export const emailSend = defineTool({
     if (unknown.error) return unknown;
     const from = args.from ?? "contact";
     return {
-      summary: `Send email "${args.subject}" from ${from} to ${args.to.length} recipient(s): an email will be sent to ${args.to.join(", ")}. It goes out immediately on confirm.`,
+      summary: `Send email "${args.subject}" from ${from} to ${args.to.length} recipient(s): an email will be sent to ${args.to.join(", ")}. It goes out immediately on confirm. With a single recipient tied to a lead or client, a WhatsApp copy is sent too when their 24-hour window is open.`,
       from,
       subject: args.subject,
       recipients: args.to,
