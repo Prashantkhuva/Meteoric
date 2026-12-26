@@ -27,6 +27,13 @@ import { scoreLeadPrompt } from "@/lib/ai/prompts";
 import { sanitizeSearch } from "@/lib/search";
 import { notifyWhatsappAuto, plainText } from "@/lib/whatsapp/notify";
 import {
+  customEmailMessage,
+  invoicePaidMessage,
+  invoiceSentMessage,
+  proposalSentMessage,
+  welcomeMessage,
+} from "@/lib/whatsapp/messages";
+import {
   assertCan,
   assertSelf,
   bearerSupabase,
@@ -872,7 +879,7 @@ export async function convertLeadToClient(id: number | string) {
         await notifyWhatsappAuto(lead.phone, [
           {
             kind: "text",
-            text: `Hi ${lead.name || "there"}, welcome to Meteoric! We are thrilled to have you on board.\n\nNext: 1) an onboarding call to go through your requirements, 2) project kickoff to set scope, milestones and timelines, 3) design and development, with updates at every step.\n\nWe have also emailed you this. Reach out here any time.\n\nPrashant, Founder, Meteoric`,
+            text: welcomeMessage(lead.name),
           },
         ]);
       } catch (welcomeErr) {
@@ -1416,7 +1423,7 @@ export async function sendProposal(id: number | string) {
         kind: "document",
         type: "proposal",
         id: Number(safeId),
-        caption: `Hi ${proposal.lead.name || "there"}, we have also emailed you the proposal "${proposal.title}".`,
+        caption: proposalSentMessage(proposal.lead.name, proposal.title),
       },
     ]);
 
@@ -1646,7 +1653,7 @@ export async function sendInvoice(id: number | string) {
         kind: "document",
         type: "invoice",
         id: Number(safeId),
-        caption: `Hi ${invoice.client.name || "there"}, invoice ${invoice.invoice_number} (${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}) is attached. We have also emailed it to you.`,
+        caption: invoiceSentMessage(invoice.client.name, invoice),
       },
     ]);
 
@@ -1846,7 +1853,7 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
             kind: "document",
             type: "invoice",
             id: Number(safeId),
-            caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+            caption: invoicePaidMessage(invoice.client.name, invoice),
           },
         ]);
 
@@ -1910,7 +1917,7 @@ export async function sendPaymentConfirmationAction(id: number | string) {
         kind: "document",
         type: "invoice",
         id: Number(safeId),
-        caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+        caption: invoicePaidMessage(invoice.client.name, invoice),
       },
     ]);
 
@@ -2766,7 +2773,14 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
         }
       }
       await notifyWhatsappAuto(phone, [
-        { kind: "text", text: plainText(`${subject}\n\n${safeBody}`) },
+        {
+          kind: "text",
+          text: customEmailMessage(
+            subject,
+            plainText(safeBody),
+            attachmentBuffers.map((a) => a.filename),
+          ),
+        },
         ...attachmentBuffers.map((a) => ({
           kind: "file" as const,
           filename: a.filename,

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSiteUrl } from "@/config/site-url";
 import { sendOverdueReminder } from "@/lib/email/email";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
+import { invoiceOverdueMessage } from "@/lib/whatsapp/messages";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 
 export async function runOverdueCheck(supabase: SupabaseClient) {
@@ -53,7 +54,7 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
           kind: "document",
           type: "invoice",
           id: invoice.id,
-          caption: `Hi ${invoice.client.name || "there"}, invoice ${invoice.invoice_number} is overdue. A copy is attached. We have also emailed you.`,
+          caption: invoiceOverdueMessage(invoice.client.name, invoice),
         },
       ]);
       await supabase

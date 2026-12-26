@@ -3,11 +3,15 @@ import { verifyRazorpayPayment, isRazorpayConfigured } from "@/lib/razorpay";
 import { createClient } from "@/lib/supabase/server";
 import { sendPaymentConfirmation } from "@/lib/email/email";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
+import { invoicePaidMessage } from "@/lib/whatsapp/messages";
 import type { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest): Promise<Response> {
   if (!isRazorpayConfigured()) {
-    return NextResponse.json({ error: "Payment not configured" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Payment not configured" },
+      { status: 500 },
+    );
   }
 
   let body;
@@ -17,10 +21,18 @@ export async function POST(request: NextRequest): Promise<Response> {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, invoice_id } = body;
+  const {
+    razorpay_order_id,
+    razorpay_payment_id,
+    razorpay_signature,
+    invoice_id,
+  } = body;
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-    return NextResponse.json({ error: "Missing payment details" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Missing payment details" },
+      { status: 400 },
+    );
   }
 
   const isValid = verifyRazorpayPayment({
@@ -30,7 +42,10 @@ export async function POST(request: NextRequest): Promise<Response> {
   });
 
   if (!isValid) {
-    return NextResponse.json({ error: "Payment verification failed" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Payment verification failed" },
+      { status: 400 },
+    );
   }
 
   if (invoice_id) {
@@ -44,27 +59,38 @@ export async function POST(request: NextRequest): Promise<Response> {
           .eq("id", invoice_id);
 
         if (error) {
-          console.error("[razorpay] failed to mark invoice paid:", error.message);
+          console.error(
+            "[razorpay] failed to mark invoice paid:",
+            error.message,
+          );
         } else {
           const { data: invoice } = await supabase
             .from("invoices")
-            .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
+            .select(
+              "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+            )
             .eq("id", invoice_id)
             .single();
 
           if (invoice?.client?.email) {
             try {
-              await sendPaymentConfirmation({ ...invoice, paid_at: paidAt }, invoice.client);
+              await sendPaymentConfirmation(
+                { ...invoice, paid_at: paidAt },
+                invoice.client,
+              );
               await notifyWhatsappAuto(invoice.client.phone, [
                 {
                   kind: "document",
                   type: "invoice",
                   id: Number(invoice_id),
-                  caption: `Hi ${invoice.client.name || "there"}, payment received for invoice ${invoice.invoice_number}. Thank you! The paid invoice is attached.`,
+                  caption: invoicePaidMessage(invoice.client.name, invoice),
                 },
               ]);
             } catch (err) {
-              console.error("[razorpay] payment confirmation email failed:", (err as Error).message);
+              console.error(
+                "[razorpay] payment confirmation email failed:",
+                (err as Error).message,
+              );
             }
           }
         }

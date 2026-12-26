@@ -40,6 +40,19 @@ export type NotifyDeps = Omit<SendDeps, "prepareDocument"> & {
 export function plainText(html: string, max = MAX_TEXT): string {
   const t = html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
+    // Keep what the reader needs from the markup: link targets, list bullets, bold and italic.
+    .replace(
+      /<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (_m, href: string, text: string) => {
+        const label = text.replace(/<[^>]+>/g, "").trim();
+        return !label || label === href || href.startsWith("mailto:")
+          ? label || href
+          : `${label} (${href})`;
+      },
+    )
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, "*$2*")
+    .replace(/<(i|em)>([\s\S]*?)<\/\1>/gi, "_$2_")
     .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
