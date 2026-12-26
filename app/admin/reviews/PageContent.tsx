@@ -40,7 +40,7 @@ function Stars({ count }: { count: number }) {
   return (
     <span className="inline-flex gap-0.5">
       {[1, 2, 3, 4, 5].map((s) => (
-        <Star key={s} size={12} className={s <= count ? "text-amber-400 fill-amber-400" : "text-white/10"} />
+        <Star key={s} size={12} className={s <= count ? "text-a-amber fill-amber-400" : "text-a-text-faint"} />
       ))}
     </span>
   );
@@ -48,7 +48,7 @@ function Stars({ count }: { count: number }) {
 
 function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
   if (col !== column) return null;
-  return dir === "asc" ? <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" /> : <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />;
+  return dir === "asc" ? <ChevronUp size={11} className="inline ml-0.5 text-a-accent" /> : <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />;
 }
 
 export default function ReviewsPageContent() {
@@ -136,8 +136,8 @@ export default function ReviewsPageContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-white">Reviews</h1>
-          <p className="text-sm text-white/40 mt-1">{total} total</p>
+          <h1 className="text-xl font-semibold text-a-text">Reviews</h1>
+          <p className="text-sm text-a-text-faint mt-1">{total} total</p>
         </div>
       </div>
 
@@ -162,15 +162,15 @@ export default function ReviewsPageContent() {
       </Toolbar>
 
       {/* Desktop Table */}
-      <div className="hidden sm:block rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+      <div className="hidden sm:block rounded-xl border border-a-border bg-a-pressed-fill overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-[0.12em] text-white/30">
-              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-white/50" onClick={() => handleSort("name")}>
+            <tr className="border-b border-a-border text-[10px] uppercase tracking-[0.12em] text-a-text-faint">
+              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-a-text-muted" onClick={() => handleSort("name")}>
                 Name <SortIcon column="name" col={sortCol} dir={sortDir} />
               </th>
               <th className="text-left px-5 py-3 font-medium">Rating</th>
-              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-white/50" onClick={() => handleSort("created_at")}>
+              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-a-text-muted" onClick={() => handleSort("created_at")}>
                 Date <SortIcon column="created_at" col={sortCol} dir={sortDir} />
               </th>
               <th className="text-left px-5 py-3 font-medium">Status</th>
@@ -180,28 +180,28 @@ export default function ReviewsPageContent() {
           <tbody>
             {loading ? (
               <tr><td colSpan={5} className="px-5 py-12 text-center">
-                <div className="flex items-center justify-center gap-2 text-white/30">
-                  <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                <div className="flex items-center justify-center gap-2 text-a-text-faint">
+                  <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                   <span className="text-sm">Loading reviews...</span>
                 </div>
               </td></tr>
             ) : reviews.length === 0 ? (
-              <tr><td colSpan={5} className="px-5 py-12 text-center text-white/30">No reviews found</td></tr>
+              <tr><td colSpan={5} className="px-5 py-12 text-center text-a-text-faint">No reviews found</td></tr>
             ) : (
               reviews.map((r) => (
-                <tr key={r.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
+                <tr key={r.id} className="border-b border-a-border hover:bg-a-pressed-fill transition-colors">
                   <td className="px-5 py-3">
                     <div>
-                      <p className="text-white/80 font-medium flex items-center gap-1.5">
+                      <p className="text-a-text font-medium flex items-center gap-1.5">
                         {r.name}
-                        {r.is_verified && <BadgeCheck size={13} className="text-[#EAEFFF]/60 shrink-0" />}
+                        {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
                       </p>
-                      <p className="text-white/30 text-xs">{r.email}</p>
-                      {r.company && <p className="text-white/20 text-xs">{r.company}</p>}
+                      <p className="text-a-text-faint text-xs">{r.email}</p>
+                      {r.company && <p className="text-a-text-faint text-xs">{r.company}</p>}
                     </div>
                   </td>
                   <td className="px-5 py-3"><Stars count={r.rating} /></td>
-                  <td className="px-5 py-3 text-white/40 text-xs">{formatDate(r.created_at)}</td>
+                  <td className="px-5 py-3 text-a-text-faint text-xs">{formatDate(r.created_at)}</td>
                   <td className="px-5 py-3"><StatusBadge status={r.status} /></td>
                   <td className="px-5 py-3">
                     <div className="flex items-center justify-end gap-1">
@@ -209,14 +209,14 @@ export default function ReviewsPageContent() {
                         <>
                           <button
                             onClick={() => handleStatusChange(r.id, "approved")}
-                            className="p-1.5 rounded-lg text-emerald-400/70 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                            className="p-1.5 rounded-lg text-a-emerald hover:text-a-emerald hover:bg-a-success-tint transition-colors"
                             title="Approve"
                           >
                             <Check size={14} />
                           </button>
                           <button
                             onClick={() => handleStatusChange(r.id, "rejected")}
-                            className="p-1.5 rounded-lg text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                            className="p-1.5 rounded-lg text-a-red hover:text-a-red hover:bg-a-error-tint transition-colors"
                             title="Reject"
                           >
                             <X size={14} />
@@ -226,7 +226,7 @@ export default function ReviewsPageContent() {
                       {r.status === "approved" && (
                         <button
                           onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-amber-400/70 hover:text-amber-400 hover:bg-amber-500/10 transition-colors text-xs"
+                          className="p-1.5 rounded-lg text-a-amber hover:text-a-amber hover:bg-a-amber-tint transition-colors text-xs"
                           title="Revoke approval"
                         >
                           Undo
@@ -235,7 +235,7 @@ export default function ReviewsPageContent() {
                       {r.status === "rejected" && (
                         <button
                           onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-amber-400/70 hover:text-amber-400 hover:bg-amber-500/10 transition-colors text-xs"
+                          className="p-1.5 rounded-lg text-a-amber hover:text-a-amber hover:bg-a-amber-tint transition-colors text-xs"
                           title="Reconsider"
                         >
                           Undo
@@ -243,14 +243,14 @@ export default function ReviewsPageContent() {
                       )}
                       <button
                         onClick={() => handleVerifiedToggle(r.id, r.is_verified)}
-                        className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-[#EAEFFF]/80 hover:text-[#EAEFFF] hover:bg-[#EAEFFF]/10" : "text-white/20 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/5"}`}
+                        className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent hover:text-a-accent hover:bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`}
                         title={r.is_verified ? "Remove verification" : "Mark as verified client"}
                       >
                         <BadgeCheck size={14} />
                       </button>
                       <button
                         onClick={() => setConfirmDelete(r.id)}
-                        className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                        className="p-1.5 rounded-lg text-a-text-faint hover:text-a-red hover:bg-a-error-tint transition-colors"
                         title="Delete"
                       >
                         <Trash2 size={14} />
@@ -268,59 +268,59 @@ export default function ReviewsPageContent() {
       {/* Mobile Cards */}
       <div className="sm:hidden space-y-3">
         {loading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-white/30">
-            <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+          <div className="py-12 flex items-center justify-center gap-2 text-a-text-faint">
+            <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
             <span className="text-sm">Loading reviews...</span>
           </div>
         ) : reviews.length === 0 ? (
-          <div className="py-12 text-center text-white/30 text-sm">No reviews found</div>
+          <div className="py-12 text-center text-a-text-faint text-sm">No reviews found</div>
         ) : (
           reviews.map((r) => (
-            <div key={r.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+            <div key={r.id} className="rounded-xl border border-a-border bg-a-card shadow-a-card p-4">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div>
-                  <p className="text-white/80 font-medium text-sm flex items-center gap-1.5">
+                  <p className="text-a-text font-medium text-sm flex items-center gap-1.5">
                     {r.name}
-                    {r.is_verified && <BadgeCheck size={13} className="text-[#EAEFFF]/60 shrink-0" />}
+                    {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
                   </p>
-                  <p className="text-white/30 text-xs">{r.email}</p>
+                  <p className="text-a-text-faint text-xs">{r.email}</p>
                 </div>
                 <StatusBadge status={r.status} />
               </div>
               <div className="flex items-center gap-3 mb-2">
                 <Stars count={r.rating} />
-                <span className="text-white/20 text-xs">{formatDate(r.created_at)}</span>
+                <span className="text-a-text-faint text-xs">{formatDate(r.created_at)}</span>
               </div>
               {expanded === r.id ? (
-                <p className="text-white/50 text-xs leading-relaxed mb-3">{r.content}</p>
+                <p className="text-a-text-muted text-xs leading-relaxed mb-3">{r.content}</p>
               ) : (
-                <p className="text-white/50 text-xs leading-relaxed mb-3 line-clamp-2">{r.content}</p>
+                <p className="text-a-text-muted text-xs leading-relaxed mb-3 line-clamp-2">{r.content}</p>
               )}
               {r.content?.length > 100 && (
-                <button onClick={() => setExpanded(expanded === r.id ? null : r.id)} className="text-[#EAEFFF]/50 text-xs hover:text-[#EAEFFF]/80 mb-3">
+                <button onClick={() => setExpanded(expanded === r.id ? null : r.id)} className="text-a-accent text-xs hover:text-a-accent mb-3">
                   {expanded === r.id ? "Show less" : "Read more"}
                 </button>
               )}
-              <div className="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+              <div className="flex items-center gap-2 pt-2 border-t border-a-border">
                 {r.status === "pending" && (
                   <>
-                    <button onClick={() => handleStatusChange(r.id, "approved")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-medium hover:bg-emerald-500/20 transition-colors">
+                    <button onClick={() => handleStatusChange(r.id, "approved")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-success-tint text-a-emerald text-xs font-medium hover:bg-a-success-tint transition-colors">
                       <Check size={12} /> Approve
                     </button>
-                    <button onClick={() => handleStatusChange(r.id, "rejected")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-medium hover:bg-red-500/20 transition-colors">
+                    <button onClick={() => handleStatusChange(r.id, "rejected")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-error-tint text-a-red text-xs font-medium hover:bg-a-error-tint transition-colors">
                       <X size={12} /> Reject
                     </button>
                   </>
                 )}
                 {(r.status === "approved" || r.status === "rejected") && (
-                  <button onClick={() => handleStatusChange(r.id, "pending")} className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-medium hover:bg-amber-500/20 transition-colors">
+                  <button onClick={() => handleStatusChange(r.id, "pending")} className="px-3 py-1.5 rounded-lg bg-a-amber-tint text-a-amber text-xs font-medium hover:bg-a-amber-tint transition-colors">
                     Reset to Pending
                   </button>
                 )}
-                <button onClick={() => handleVerifiedToggle(r.id, r.is_verified)} className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-[#EAEFFF]/80 bg-[#EAEFFF]/10" : "text-white/20 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/5"}`} title={r.is_verified ? "Remove verification" : "Mark as verified"}>
+                <button onClick={() => handleVerifiedToggle(r.id, r.is_verified)} className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`} title={r.is_verified ? "Remove verification" : "Mark as verified"}>
                   <BadgeCheck size={14} />
                 </button>
-                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-faint hover:text-a-red hover:bg-a-error-tint transition-colors">
                   <Trash2 size={14} />
                 </button>
               </div>

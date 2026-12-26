@@ -1443,20 +1443,20 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
               </div>
 
               {lead.details && (
-                <div className="border border-a-border bg-a-pressed-fill p-4 rounded-a-md">
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
                   <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Details</p>
                   <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{lead.details}</p>
                 </div>
               )}
 
               {lead.notes && (
-                <div className="border border-a-border bg-a-pressed-fill p-4 rounded-a-md">
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
                   <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Notes</p>
                   <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{lead.notes}</p>
                 </div>
               )}
 
-              <div className="border border-a-border bg-a-pressed-fill p-4 space-y-3 rounded-a-md">
+              <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Outcome history</span>
                   {canLog && (
@@ -1476,7 +1476,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
               )}
 
               {lead.follow_up_at && (
-                <div className="border border-a-border bg-a-pressed-fill p-4 space-y-3 rounded-a-md">
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
                   <div className="flex items-center gap-2">
                     <Calendar size={11} className="text-a-text-faint shrink-0" />
                     <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">

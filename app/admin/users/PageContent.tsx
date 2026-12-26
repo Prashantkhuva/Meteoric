@@ -68,10 +68,10 @@ interface RoleInfo {
 const ROLES: Record<string, RoleInfo> = {
   superadmin: {
     label: "Superadmin",
-    color: "text-[#EAEFFF]",
-    bg: "bg-[#EAEFFF]/[0.06]",
-    border: "border-[#EAEFFF]/15",
-    dot: "bg-[#EAEFFF]",
+    color: "text-a-accent",
+    bg: "bg-a-accent/[0.06]",
+    border: "border-a-accent/30",
+    dot: "bg-a-accent",
     icon: Crown,
     desc: "Full access. Manage users, all data, send emails, settings.",
     permissions: [
@@ -83,10 +83,10 @@ const ROLES: Record<string, RoleInfo> = {
   },
   admin: {
     label: "Admin",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/[0.06]",
-    border: "border-emerald-500/15",
-    dot: "bg-emerald-400",
+    color: "text-a-emerald",
+    bg: "bg-a-success-tint",
+    border: "border-a-emerald/30",
+    dot: "bg-a-success-tint",
     icon: Pencil,
     desc: "CRUD all data. Send proposals/invoices. Cannot manage users.",
     permissions: [
@@ -97,10 +97,10 @@ const ROLES: Record<string, RoleInfo> = {
   },
   speaker: {
     label: "Speaker",
-    color: "text-white/50",
-    bg: "bg-white/[0.03]",
-    border: "border-white/[0.08]",
-    dot: "bg-white/40",
+    color: "text-a-text-muted",
+    bg: "bg-a-pressed-fill",
+    border: "border-a-border",
+    dot: "bg-a-overlay",
     icon: Eye,
     desc: "View-only. Can see all data but cannot edit or send emails.",
     permissions: ["View all data", "Read-only access"],
@@ -164,15 +164,15 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
       <Select.Trigger
         className={`inline-flex items-center gap-1.5 outline-none transition-colors data-[disabled]:opacity-50 ${
           compact
-            ? "border border-white/[0.06] bg-transparent px-2.5 py-1.5 text-[12px] text-white/70 hover:border-white/[0.12] hover:text-white/80 data-[state=open]:border-[#EAEFFF]/20"
-            : "w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white hover:border-white/[0.12] data-[state=open]:border-[#EAEFFF]/20"
+            ? "border border-a-border bg-transparent px-2.5 py-1.5 text-[12px] text-a-text hover:border-a-border hover:text-a-text data-[state=open]:border-a-accent/30"
+            : "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text hover:border-a-border data-[state=open]:border-a-accent/30"
         }`}
       >
         <Select.Value />
         <Select.Icon>
           <ChevronDown
             size={compact ? 12 : 14}
-            className="text-white/30 shrink-0"
+            className="text-a-text-faint shrink-0"
           />
         </Select.Icon>
       </Select.Trigger>
@@ -181,20 +181,20 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[9999] min-w-[160px] border border-white/[0.08] bg-[#0c0c0c] py-1.5 shadow-2xl"
+          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-2xl rounded-a-md"
         >
           <Select.Viewport>
             {ROLE_OPTIONS.map((option, i) => (
               <div key={option.value}>
-                {i > 0 && <div className="mx-3 my-1 h-px bg-white/[0.04]" />}
+                {i > 0 && <div className="mx-3 my-1 h-px bg-a-pressed-fill" />}
                 <Select.Item
                   value={option.value}
-                  className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-white/50 outline-none transition-colors hover:bg-white/[0.08] data-[highlighted]:bg-white/[0.08] data-[state=checked]:text-white/80"
+                  className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-a-text-muted outline-none transition-colors hover:bg-a-overlay data-[highlighted]:bg-a-overlay data-[state=checked]:text-a-text"
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${ROLES[option.value]?.dot || "bg-white/40"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${ROLES[option.value]?.dot || "bg-a-overlay"}`} />
                   <Select.ItemText>{option.label}</Select.ItemText>
                   {value === option.value && (
-                    <span className="ml-auto text-[#EAEFFF]/50">
+                    <span className="ml-auto text-a-accent">
                       <Check size={13} />
                     </span>
                   )}
@@ -211,9 +211,9 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
 function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
   if (col !== column) return null;
   return dir === "asc" ? (
-    <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
   ) : (
-    <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />
   );
 }
 
@@ -411,7 +411,7 @@ export default function PageContent() {
   if (roleLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-5 w-5 animate-spin text-white/30" />
+        <Loader2 className="h-5 w-5 animate-spin text-a-text-faint" />
       </div>
     );
   }
@@ -419,8 +419,8 @@ export default function PageContent() {
   if (!canManageUsers) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <Shield className="h-8 w-8 text-white/15" />
-        <p className="text-sm text-white/30">
+        <Shield className="h-8 w-8 text-a-text-faint" />
+        <p className="text-sm text-a-text-faint">
           You don't have permission to manage users.
         </p>
       </div>
@@ -434,10 +434,10 @@ export default function PageContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
             Team
           </h1>
-          <p className="mt-1 text-sm text-white/35 tabular-nums">
+          <p className="mt-1 text-sm text-a-text-faint tabular-nums">
             {users.length} member{users.length !== 1 ? "s" : ""} &middot;
             {superadminCount > 0 && ` ${superadminCount} superadmin`}
             {adminCount > 0 && ` · ${adminCount} admin`}
@@ -446,7 +446,7 @@ export default function PageContent() {
         </div>
         <button
           onClick={() => setShowInvite(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <UserPlus size={14} />
           Invite
@@ -493,28 +493,28 @@ export default function PageContent() {
       {/* Content */}
       {loading ? (
         <div className="flex items-center justify-center h-40">
-          <div className="flex items-center gap-3 text-white/40">
-            <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+          <div className="flex items-center gap-3 text-a-text-faint">
+            <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
             <span className="text-sm">Loading team...</span>
           </div>
         </div>
       ) : users.length === 0 ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-12 w-12 rounded-full bg-white/[0.03] border border-white/[0.06] flex items-center justify-center">
-              <Users className="h-5 w-5 text-white/15" />
+            <div className="h-12 w-12 rounded-full bg-a-tint border border-a-border flex items-center justify-center">
+              <Users className="h-5 w-5 text-a-text-faint" />
             </div>
             <div>
-              <p className="text-sm font-medium text-white/40">
+              <p className="text-sm font-medium text-a-text-faint">
                 No team members yet
               </p>
-              <p className="mt-1 text-xs text-white/25">
+              <p className="mt-1 text-xs text-a-text-faint">
                 Invite your first team member to get started
               </p>
             </div>
             <button
               onClick={() => setShowInvite(true)}
-              className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#EAEFFF]/60 hover:text-[#EAEFFF] transition-colors"
+              className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-a-accent hover:text-a-accent transition-colors"
             >
               <UserPlus size={13} />
               Invite team member
@@ -522,14 +522,14 @@ export default function PageContent() {
           </div>
         </div>
       ) : totalFiltered === 0 ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
           <div className="flex flex-col items-center gap-3">
-            <Search className="h-5 w-5 text-white/15" />
+            <Search className="h-5 w-5 text-a-text-faint" />
             <div>
-              <p className="text-sm font-medium text-white/40">
+              <p className="text-sm font-medium text-a-text-faint">
                 No results found
               </p>
-              <p className="mt-1 text-xs text-white/25">
+              <p className="mt-1 text-xs text-a-text-faint">
                 Try adjusting your search or filters
               </p>
             </div>
@@ -538,7 +538,7 @@ export default function PageContent() {
                 setRoleFilter("all");
                 setFilters({ search: "", page: 1 });
               }}
-              className="mt-2 text-xs text-[#EAEFFF]/60 hover:text-[#EAEFFF] transition-colors"
+              className="mt-2 text-xs text-a-accent hover:text-a-accent transition-colors"
             >
               Clear filters
             </button>
@@ -547,25 +547,25 @@ export default function PageContent() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden sm:block border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+          <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
             <table className="w-full text-left text-sm min-w-max">
               <thead>
-                <tr className="border-b border-white/[0.06]">
+                <tr className="border-b border-a-border">
                   <th
-                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors"
+                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
                     onClick={() => toggleColSort("name")}
                   >
                     Member
                     <SortIcon column="name" col={col} dir={dir} />
                   </th>
-                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase">
+                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">
                     Role
                   </th>
-                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase hidden md:table-cell">
+                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase hidden md:table-cell">
                     Status
                   </th>
                   <th
-                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase hidden lg:table-cell cursor-pointer select-none hover:text-white/50 transition-colors"
+                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase hidden lg:table-cell cursor-pointer select-none hover:text-a-text-muted transition-colors"
                     onClick={() => toggleColSort("created_at")}
                   >
                     Joined
@@ -578,7 +578,7 @@ export default function PageContent() {
                 {paginatedUsers.map((u) => (
                   <tr
                     key={u.id}
-                    className="border-b border-white/[0.02] last:border-0 hover:bg-white/[0.015] transition-colors group"
+                    className="border-b border-a-border last:border-0 hover:bg-a-pressed-fill transition-colors group"
                   >
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
@@ -590,11 +590,11 @@ export default function PageContent() {
                         <div className="min-w-0">
                           <button
                             onClick={() => setViewUser(u)}
-                            className="text-sm font-medium text-white/80 truncate transition-colors hover:text-[#EAEFFF] text-left"
+                            className="text-sm font-medium text-a-text truncate transition-colors hover:text-a-accent text-left"
                           >
                             {u.full_name || "Unnamed"}
                           </button>
-                          <p className="text-[11px] text-white/30 truncate">
+                          <p className="text-[11px] text-a-text-faint truncate">
                             {u.email}
                           </p>
                         </div>
@@ -615,27 +615,27 @@ export default function PageContent() {
                         {changingRole === u.id && (
                           <Loader2
                             size={12}
-                            className="absolute right-6 top-1/2 -translate-y-1/2 text-white/30 animate-spin"
+                            className="absolute right-6 top-1/2 -translate-y-1/2 text-a-text-faint animate-spin"
                           />
                         )}
                       </div>
                     </td>
                     <td className="px-5 py-3.5 hidden md:table-cell">
                       {u.onboarding_completed ? (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400/70">
-                          <span className="h-1 w-1 rounded-full bg-emerald-400/50" />
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald">
+                          <span className="h-1 w-1 rounded-full bg-a-success-tint" />
                           Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-400/70">
-                          <span className="h-1 w-1 rounded-full bg-amber-400/50" />
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber">
+                          <span className="h-1 w-1 rounded-full bg-a-amber-tint" />
                           Pending
                         </span>
                       )}
                     </td>
                     <td className="px-5 py-3.5 hidden lg:table-cell">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-white/25 tabular-nums">
-                        <Calendar size={11} className="text-white/20" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-text-faint tabular-nums">
+                        <Calendar size={11} className="text-a-text-faint" />
                         {u.created_at
                           ? new Date(u.created_at).toLocaleDateString("en-US", {
                               month: "short",
@@ -650,7 +650,7 @@ export default function PageContent() {
                         {!u.onboarding_completed && (
                           <button
                             onClick={() => handleResend(u.id, u.email)}
-                            className="p-2 text-white/25 hover:text-white/60 hover:bg-white/[0.04] transition-all"
+                            className="p-2 text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill transition-all"
                             title="Resend invitation"
                           >
                             <RefreshCw size={13} />
@@ -658,7 +658,7 @@ export default function PageContent() {
                         )}
                         <button
                           onClick={() => setViewUser(u)}
-                          className="p-2 text-white/25 hover:text-white/60 hover:bg-white/[0.04] transition-all"
+                          className="p-2 text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill transition-all"
                           title="View details"
                         >
                           <ArrowRight size={13} />
@@ -666,7 +666,7 @@ export default function PageContent() {
                         {isSuperadmin && u.id !== user?.id && (
                           <button
                             onClick={() => setDeleteTarget(u)}
-                            className="p-2 text-red-400/30 hover:text-red-400/70 hover:bg-red-500/[0.04] transition-all"
+                            className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
                             title="Delete user"
                           >
                             <Trash2 size={13} />
@@ -685,7 +685,7 @@ export default function PageContent() {
             {paginatedUsers.map((u) => (
               <div
                 key={u.id}
-                className="border border-white/[0.06] bg-[#0a0a0a] p-4"
+                className="border border-a-border bg-a-card p-4 rounded-a-md"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -697,11 +697,11 @@ export default function PageContent() {
                     <div className="min-w-0">
                       <button
                         onClick={() => setViewUser(u)}
-                        className="text-sm font-medium text-white/80 hover:text-[#EAEFFF] transition-colors text-left"
+                        className="text-sm font-medium text-a-text hover:text-a-accent transition-colors text-left"
                       >
                         {u.full_name || "Unnamed"}
                       </button>
-                      <p className="text-xs text-white/30 mt-0.5 truncate">
+                      <p className="text-xs text-a-text-faint mt-0.5 truncate">
                         {u.email}
                       </p>
                     </div>
@@ -711,17 +711,17 @@ export default function PageContent() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {u.onboarding_completed ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400/70">
-                        <span className="h-1 w-1 rounded-full bg-emerald-400/50" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald">
+                        <span className="h-1 w-1 rounded-full bg-a-success-tint" />
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-400/70">
-                        <span className="h-1 w-1 rounded-full bg-amber-400/50" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber">
+                        <span className="h-1 w-1 rounded-full bg-a-amber-tint" />
                         Pending
                       </span>
                     )}
-                    <span className="text-[10px] text-white/20 tabular-nums">
+                    <span className="text-[10px] text-a-text-faint tabular-nums">
                       {u.created_at
                         ? new Date(u.created_at).toLocaleDateString("en-US", {
                             month: "short",
@@ -734,7 +734,7 @@ export default function PageContent() {
                     {!u.onboarding_completed && (
                       <button
                         onClick={() => handleResend(u.id, u.email)}
-                        className="p-2 text-white/25 hover:text-white/60 hover:bg-white/[0.04] transition-all"
+                        className="p-2 text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill transition-all"
                       >
                         <RefreshCw size={13} />
                       </button>
@@ -742,7 +742,7 @@ export default function PageContent() {
                     {isSuperadmin && u.id !== user?.id && (
                       <button
                         onClick={() => setDeleteTarget(u)}
-                        className="p-2 text-red-400/30 hover:text-red-400/70 hover:bg-red-500/[0.04] transition-all"
+                        className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -764,8 +764,8 @@ export default function PageContent() {
       )}
 
       {/* Role permissions */}
-      <div className="pt-4 border-t border-white/[0.04]">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/20 mb-3">
+      <div className="pt-4 border-t border-a-border">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-a-text-faint mb-3">
           Role Permissions
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -774,7 +774,7 @@ export default function PageContent() {
             return (
               <div
                 key={key}
-                className="border border-white/[0.04] bg-white/[0.01] p-4 hover:bg-white/[0.02] transition-colors"
+                className="border border-a-border bg-a-card shadow-a-card p-4 hover:bg-a-pressed-fill transition-colors rounded-a-lg"
               >
                 <div className="flex items-center gap-2.5">
                   <div
@@ -784,16 +784,16 @@ export default function PageContent() {
                   </div>
                   <RoleBadge role={key} />
                 </div>
-                <p className="mt-2.5 text-[11px] text-white/30 leading-relaxed">
+                <p className="mt-2.5 text-[11px] text-a-text-faint leading-relaxed">
                   {r.desc}
                 </p>
                 <ul className="mt-2 space-y-1">
                   {r.permissions.map((perm) => (
                     <li
                       key={perm}
-                      className="flex items-center gap-1.5 text-[10px] text-white/20"
+                      className="flex items-center gap-1.5 text-[10px] text-a-text-faint"
                     >
-                      <span className="h-0.5 w-0.5 rounded-full bg-white/20" />
+                      <span className="h-0.5 w-0.5 rounded-full bg-a-overlay" />
                       {perm}
                     </li>
                   ))}
@@ -817,7 +817,7 @@ export default function PageContent() {
             aria-labelledby="invite-title"
           >
             <div
-              className="absolute inset-0 bg-black/70"
+              className="absolute inset-0 bg-a-overlay-scrim"
               onClick={() => setShowInvite(false)}
             />
             <motion.div
@@ -826,27 +826,27 @@ export default function PageContent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full max-w-md border border-white/[0.08] bg-[#0c0c0c] p-6 shadow-2xl"
+              className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl rounded-a-md"
             >
               <button
                 onClick={() => setShowInvite(false)}
-                className="absolute right-4 top-4 p-1.5 text-white/30 hover:text-white/50 transition-colors hover:bg-white/[0.04]"
+                className="absolute right-4 top-4 p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
                 aria-label="Close dialog"
               >
                 <X size={16} />
               </button>
               <div className="flex items-center gap-3 mb-6">
-                <div className="h-10 w-10 rounded-lg bg-[#EAEFFF]/[0.06] border border-[#EAEFFF]/15 flex items-center justify-center">
-                  <UserPlus size={18} className="text-[#EAEFFF]" />
+                <div className="h-10 w-10 rounded-lg bg-a-accent/[0.06] border border-a-accent/30 flex items-center justify-center">
+                  <UserPlus size={18} className="text-a-accent" />
                 </div>
                 <div>
                   <h2
                     id="invite-title"
-                    className="text-lg font-semibold tracking-tight text-white/90"
+                    className="text-lg font-semibold tracking-tight text-a-text"
                   >
                     Invite team member
                   </h2>
-                  <p className="text-xs text-white/35">
+                  <p className="text-xs text-a-text-faint">
                     They&apos;ll receive an email with setup instructions
                   </p>
                 </div>
@@ -855,9 +855,9 @@ export default function PageContent() {
                 <div>
                   <label
                     htmlFor="invite-name"
-                    className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
                   >
-                    Full name <span className="text-red-400/60">*</span>
+                    Full name <span className="text-a-red">*</span>
                   </label>
                   <input
                     id="invite-name"
@@ -866,15 +866,15 @@ export default function PageContent() {
                     value={inviteName}
                     onChange={(e) => setInviteName(e.target.value)}
                     required
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 outline-none focus:border-[#EAEFFF]/20 transition-colors"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint outline-none focus:border-a-accent/30 transition-colors rounded-a-md"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="invite-email"
-                    className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
                   >
-                    Email address <span className="text-red-400/60">*</span>
+                    Email address <span className="text-a-red">*</span>
                   </label>
                   <input
                     id="invite-email"
@@ -883,13 +883,13 @@ export default function PageContent() {
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     required
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 outline-none focus:border-[#EAEFFF]/20 transition-colors"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint outline-none focus:border-a-accent/30 transition-colors rounded-a-md"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="invite-role"
-                    className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
                   >
                     Role
                   </label>
@@ -897,7 +897,7 @@ export default function PageContent() {
                     value={inviteRole}
                     onChange={setInviteRole}
                   />
-                  <p className="mt-1.5 text-[11px] text-white/25">
+                  <p className="mt-1.5 text-[11px] text-a-text-faint">
                     {ROLES[inviteRole]?.desc}
                   </p>
                 </div>
@@ -906,14 +906,14 @@ export default function PageContent() {
                     type="button"
                     onClick={() => setShowInvite(false)}
                     disabled={inviting}
-                    className="px-4 py-2.5 text-xs font-medium text-white/45 hover:text-white/70 border border-white/[0.06] hover:border-white/[0.12] transition-colors disabled:opacity-50"
+                    className="px-4 py-2.5 text-xs font-medium text-a-text-muted hover:text-a-text border border-a-border hover:border-a-border transition-colors disabled:opacity-50 rounded-a-md"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={inviting}
-                    className="inline-flex items-center gap-2 bg-[#EAEFFF] px-5 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                    className="inline-flex items-center gap-2 bg-a-accent px-5 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
                   >
                     {inviting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -924,7 +924,7 @@ export default function PageContent() {
                   </button>
                 </div>
               </form>
-              <p className="mt-3 text-[11px] text-white/20 text-center">
+              <p className="mt-3 text-[11px] text-a-text-faint text-center">
                 An auto-generated password will be emailed. The user must change
                 it on first login.
               </p>
@@ -941,7 +941,7 @@ export default function PageContent() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 z-50 bg-a-overlay-scrim backdrop-blur-sm"
               onClick={() => setViewUser(null)}
             />
             <motion.div
@@ -949,16 +949,16 @@ export default function PageContent() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-white/[0.06] bg-[#0a0a0a] overflow-y-auto"
+              className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card overflow-y-auto"
             >
               {/* Drawer header */}
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#0a0a0a]/90 backdrop-blur-xl px-6 py-4">
-                <h2 className="text-sm font-semibold text-white/80">
+              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card backdrop-blur-xl px-6 py-4">
+                <h2 className="text-sm font-semibold text-a-text">
                   User Details
                 </h2>
                 <button
                   onClick={() => setViewUser(null)}
-                  className="p-1.5 text-white/30 hover:text-white/50 hover:bg-white/[0.04] transition-colors"
+                  className="p-1.5 text-a-text-faint hover:text-a-text-muted hover:bg-a-pressed-fill transition-colors"
                 >
                   <X size={16} />
                 </button>
@@ -974,10 +974,10 @@ export default function PageContent() {
                     size="xl"
                   />
                   <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-white/90 truncate">
+                    <h3 className="text-lg font-semibold text-a-text truncate">
                       {viewUser.full_name || "Unnamed"}
                     </h3>
-                    <p className="text-sm text-white/40 truncate">
+                    <p className="text-sm text-a-text-faint truncate">
                       {viewUser.email}
                     </p>
                   </div>
@@ -985,8 +985,8 @@ export default function PageContent() {
 
                 {/* Info cards */}
                 <div className="space-y-3">
-                  <div className="border border-white/[0.04] bg-white/[0.01] p-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/25 mb-2">
+                  <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
                       Role
                     </p>
                     <div className="flex items-center justify-between">
@@ -1008,28 +1008,28 @@ export default function PageContent() {
                     </div>
                   </div>
 
-                  <div className="border border-white/[0.04] bg-white/[0.01] p-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/25 mb-2">
+                  <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
                       Status
                     </p>
                     <div className="flex items-center gap-2">
                       {viewUser.onboarding_completed ? (
                         <>
-                          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                          <span className="text-sm text-emerald-400/80">
+                          <span className="h-2 w-2 rounded-full bg-a-success-tint" />
+                          <span className="text-sm text-a-emerald">
                             Active
                           </span>
-                          <span className="text-xs text-white/25 ml-1">
+                          <span className="text-xs text-a-text-faint ml-1">
                             — Account fully set up
                           </span>
                         </>
                       ) : (
                         <>
-                          <span className="h-2 w-2 rounded-full bg-amber-400" />
-                          <span className="text-sm text-amber-400/80">
+                          <span className="h-2 w-2 rounded-full bg-a-amber-tint" />
+                          <span className="text-sm text-a-amber">
                             Pending
                           </span>
-                          <span className="text-xs text-white/25 ml-1">
+                          <span className="text-xs text-a-text-faint ml-1">
                             — Awaiting first login
                           </span>
                         </>
@@ -1037,12 +1037,12 @@ export default function PageContent() {
                     </div>
                   </div>
 
-                  <div className="border border-white/[0.04] bg-white/[0.01] p-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/25 mb-2">
+                  <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
                       Joined
                     </p>
-                    <div className="flex items-center gap-2 text-sm text-white/50">
-                      <Calendar size={14} className="text-white/25" />
+                    <div className="flex items-center gap-2 text-sm text-a-text-muted">
+                      <Calendar size={14} className="text-a-text-faint" />
                       {viewUser.created_at
                         ? new Date(viewUser.created_at).toLocaleDateString(
                             "en-US",
@@ -1058,8 +1058,8 @@ export default function PageContent() {
                   </div>
 
                   {/* Permissions */}
-                  <div className="border border-white/[0.04] bg-white/[0.01] p-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/25 mb-2">
+                  <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
                       Permissions
                     </p>
                     <ul className="space-y-1.5">
@@ -1068,9 +1068,9 @@ export default function PageContent() {
                       ).map((perm) => (
                         <li
                           key={perm}
-                          className="flex items-center gap-2 text-sm text-white/40"
+                          className="flex items-center gap-2 text-sm text-a-text-faint"
                         >
-                          <span className="h-1 w-1 rounded-full bg-white/25" />
+                          <span className="h-1 w-1 rounded-full bg-a-overlay" />
                           {perm}
                         </li>
                       ))}
@@ -1085,7 +1085,7 @@ export default function PageContent() {
                       onClick={() => {
                         handleResend(viewUser.id, viewUser.email);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-2 border border-white/[0.06] px-4 py-2.5 text-xs font-medium text-white/50 hover:bg-white/[0.04] hover:text-white/70 hover:border-white/[0.12] transition-all"
+                      className="w-full inline-flex items-center justify-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text hover:border-a-border transition-all rounded-a-md"
                     >
                       <RefreshCw size={13} />
                       Resend Invitation
@@ -1097,7 +1097,7 @@ export default function PageContent() {
                         setViewUser(null);
                         setDeleteTarget(viewUser);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-2 border border-red-500/10 bg-red-500/5 px-4 py-2.5 text-xs font-medium text-red-400/60 hover:bg-red-500/10 hover:text-red-400 transition-all"
+                      className="w-full inline-flex items-center justify-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red hover:bg-a-error-tint hover:text-a-red transition-all"
                     >
                       <Trash2 size={13} />
                       Delete User

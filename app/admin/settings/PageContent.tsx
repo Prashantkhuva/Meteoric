@@ -115,7 +115,7 @@ export default function PageContent() {
     }
   }
 
-  const roleColor = role === "superadmin" ? "#EAEFFF" : role === "admin" ? "#34D399" : "rgba(255,255,255,0.4)";
+  const roleColor = role === "superadmin" ? "var(--a-accent)" : role === "admin" ? "var(--a-emerald)" : "var(--a-text-faint)";
   const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "";
   const initial = displayName[0]?.toUpperCase() || "?";
   const linearDesc = linearTest?.testing
@@ -132,24 +132,24 @@ export default function PageContent() {
       <div className="flex min-h-[80vh] items-center justify-center p-5">
         <div className="w-full max-w-md space-y-8">
           <div className="text-center space-y-3">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center border border-[#EAEFFF]/20 bg-[#EAEFFF]/5">
-              <ShieldCheck size={24} className="text-[#EAEFFF]" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center border border-a-accent/30 bg-a-accent-soft">
+              <ShieldCheck size={24} className="text-a-accent" />
             </div>
-            <h1 className="text-[26px] font-semibold tracking-tight text-white">Welcome to Meteoric</h1>
-            <p className="text-sm text-white/40 leading-relaxed">
+            <h1 className="text-[26px] font-semibold tracking-tight text-a-text">Welcome to Meteoric</h1>
+            <p className="text-sm text-a-text-faint leading-relaxed">
               This is your first login. Please set a new password to secure your account before continuing.
             </p>
           </div>
 
-          <div className="border border-white/[0.06] bg-white/[0.02] p-6 space-y-5">
-            <div className="flex items-center gap-2 text-white/70">
+          <div className="border border-a-border bg-a-card shadow-a-card p-6 space-y-5 rounded-a-lg">
+            <div className="flex items-center gap-2 text-a-text">
               <Lock size={15} />
               <h2 className="text-sm font-medium">Set New Password</h2>
             </div>
 
             <form onSubmit={handlePasswordSave} className="space-y-4">
               <div>
-                <label htmlFor="onb-new-pw" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="onb-new-pw" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
@@ -158,7 +158,7 @@ export default function PageContent() {
                     type={showPassword ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 pr-16 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 pr-16 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                     placeholder="Min. 6 characters"
                     minLength={6}
                     autoFocus
@@ -166,7 +166,7 @@ export default function PageContent() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-white/30 hover:text-white/60 px-2 py-1"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-a-text-faint hover:text-a-text-muted px-2 py-1"
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
@@ -174,7 +174,7 @@ export default function PageContent() {
               </div>
 
               <div>
-                <label htmlFor="onb-confirm-pw" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="onb-confirm-pw" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Confirm Password
                 </label>
                 <input
@@ -182,22 +182,22 @@ export default function PageContent() {
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="Repeat new password"
                   minLength={6}
                 />
                 {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                  <p className="mt-1.5 text-xs text-red-400/70">Passwords do not match</p>
+                  <p className="mt-1.5 text-xs text-a-red">Passwords do not match</p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={!newPassword || !confirmPassword || saving}
-                className="w-full flex items-center justify-center gap-2 bg-[#EAEFFF] px-4 py-3 text-sm font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 bg-a-accent px-4 py-3 text-sm font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
               >
                 {saving ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#121212] border-t-transparent" />
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-a-on-accent border-t-transparent" />
                 ) : (
                   "Set Password & Continue"
                 )}
@@ -205,7 +205,7 @@ export default function PageContent() {
             </form>
           </div>
 
-          <p className="text-center text-xs text-white/25">
+          <p className="text-center text-xs text-a-text-faint">
             You&apos;ll be redirected to the dashboard after setting your password.
           </p>
         </div>
@@ -217,7 +217,7 @@ export default function PageContent() {
   return (
     <div className="p-5 lg:p-8 max-w-2xl space-y-6">
       {/* ── Identity card ─────────────────────────────────────── */}
-      <div className="flex items-center gap-4 border border-white/[0.06] bg-white/[0.02] p-5">
+      <div className="flex items-center gap-4 border border-a-border bg-a-card shadow-a-card p-5 rounded-a-lg">
         <div
           className="flex h-12 w-12 shrink-0 items-center justify-center border text-lg font-bold"
           style={{
@@ -229,8 +229,8 @@ export default function PageContent() {
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-white truncate">{displayName}</p>
-          <p className="text-xs text-white/30 truncate">{user?.email}</p>
+          <p className="text-[15px] font-semibold text-a-text truncate">{displayName}</p>
+          <p className="text-xs text-a-text-faint truncate">{user?.email}</p>
         </div>
         {role && (
           <span
@@ -248,7 +248,7 @@ export default function PageContent() {
 
       {/* ── Account ───────────────────────────────────────────── */}
       <SectionHeader label="ACCOUNT" />
-      <div className="border border-white/[0.06] bg-white/[0.02] divide-y divide-white/[0.06]">
+      <div className="border border-a-border bg-a-card shadow-a-card divide-y divide-a-border rounded-a-lg">
         <InfoRow label="Name" value={displayName} />
         <InfoRow label="Email" value={user?.email || ""} />
         <InfoRow label="Role" value={role?.toUpperCase() || "—"} valueColor={roleColor} />
@@ -259,7 +259,7 @@ export default function PageContent() {
             setEditingProfile(!editingProfile);
             if (!editingProfile) setEditingPassword(false);
           }}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#EAEFFF] hover:text-white transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-a-accent hover:text-a-text transition-colors"
         >
           {editingProfile ? <X size={13} /> : <Pencil size={13} />}
           {editingProfile ? "CANCEL" : "EDIT PROFILE"}
@@ -271,10 +271,10 @@ export default function PageContent() {
         className="overflow-hidden transition-all duration-300 ease-in-out"
         style={{ maxHeight: editingProfile ? "400px" : "0px", opacity: editingProfile ? 1 : 0 }}
       >
-        <div className="border border-white/[0.06] bg-white/[0.02] p-5 space-y-4">
+        <div className="border border-a-border bg-a-card shadow-a-card p-5 space-y-4 rounded-a-lg">
           <form onSubmit={handleProfileSave} className="space-y-4">
             <div>
-              <label htmlFor="field-fullname" className="block text-[10px] font-semibold tracking-wider text-white/30 uppercase mb-1.5">
+              <label htmlFor="field-fullname" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
                 Full Name
               </label>
               <input
@@ -282,12 +282,12 @@ export default function PageContent() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 placeholder="Your name"
               />
             </div>
             <div>
-              <label htmlFor="field-email" className="block text-[10px] font-semibold tracking-wider text-white/30 uppercase mb-1.5">
+              <label htmlFor="field-email" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
                 Email
               </label>
               <input
@@ -295,17 +295,17 @@ export default function PageContent() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 placeholder="you@example.com"
                 required
               />
               {email !== user?.email && (
-                <p className="mt-1.5 text-xs text-amber-400/70">A confirmation link will be sent to the new email address.</p>
+                <p className="mt-1.5 text-xs text-a-amber">A confirmation link will be sent to the new email address.</p>
               )}
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
             >
               Save Profile
             </button>
@@ -315,7 +315,7 @@ export default function PageContent() {
 
       {/* ── Security ──────────────────────────────────────────── */}
       <SectionHeader label="SECURITY" />
-      <div className="border border-white/[0.06] bg-white/[0.02]">
+      <div className="border border-a-border bg-a-card shadow-a-card rounded-a-lg">
         <button
           onClick={() => {
             setEditingPassword(!editingPassword);
@@ -323,16 +323,16 @@ export default function PageContent() {
           }}
           className="flex w-full items-center gap-3.5 p-4 text-left"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-white/[0.08] bg-white/[0.03]">
-            <Lock size={15} className="text-white/40" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-a-border bg-a-tint rounded-a-md">
+            <Lock size={15} className="text-a-text-faint" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white">Password</p>
-            <p className="text-[11px] text-white/25">Update your password</p>
+            <p className="text-sm font-medium text-a-text">Password</p>
+            <p className="text-[11px] text-a-text-faint">Update your password</p>
           </div>
           <ChevronDown
             size={18}
-            className={`shrink-0 text-white/20 transition-transform duration-200 ${editingPassword ? "rotate-180" : ""}`}
+            className={`shrink-0 text-a-text-faint transition-transform duration-200 ${editingPassword ? "rotate-180" : ""}`}
           />
         </button>
 
@@ -340,10 +340,10 @@ export default function PageContent() {
           className="overflow-hidden transition-all duration-300 ease-in-out"
           style={{ maxHeight: editingPassword ? "400px" : "0px", opacity: editingPassword ? 1 : 0 }}
         >
-          <div className="border-t border-white/[0.06] px-5 pb-5 pt-4">
+          <div className="border-t border-a-border px-5 pb-5 pt-4">
             <form onSubmit={handlePasswordSave} className="space-y-4">
               <div>
-                <label htmlFor="field-new-password" className="block text-[10px] font-semibold tracking-wider text-white/30 uppercase mb-1.5">
+                <label htmlFor="field-new-password" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
@@ -352,21 +352,21 @@ export default function PageContent() {
                     type={showPassword ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 pr-16 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 pr-16 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                     placeholder="Min. 6 characters"
                     minLength={6}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-white/30 hover:text-white/60 px-2 py-1"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-a-text-faint hover:text-a-text-muted px-2 py-1"
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
               </div>
               <div>
-                <label htmlFor="field-confirm-password" className="block text-[10px] font-semibold tracking-wider text-white/30 uppercase mb-1.5">
+                <label htmlFor="field-confirm-password" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
                   Confirm Password
                 </label>
                 <input
@@ -374,21 +374,21 @@ export default function PageContent() {
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="Repeat new password"
                   minLength={6}
                 />
                 {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                  <p className="mt-1.5 text-xs text-red-400/70">Passwords do not match</p>
+                  <p className="mt-1.5 text-xs text-a-red">Passwords do not match</p>
                 )}
               </div>
               <button
                 type="submit"
                 disabled={!newPassword || !confirmPassword || saving}
-                className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
               >
                 {saving ? (
-                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#121212] border-t-transparent" />
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-a-on-accent border-t-transparent" />
                 ) : (
                   "Update Password"
                 )}
@@ -400,21 +400,21 @@ export default function PageContent() {
 
       {/* ── Integrations ────────────────────────────────────── */}
       <SectionHeader label="INTEGRATIONS" />
-      <div className="border border-white/[0.06] bg-white/[0.02] divide-y divide-white/[0.06]">
+      <div className="border border-a-border bg-a-card shadow-a-card divide-y divide-a-border rounded-a-lg">
         <IntegrationRow
           icon={ListTodo}
           name="Linear"
           desc={linearDesc}
           right={
             <>
-              {linearTest?.ok && <StatusPill text="Connected" color="#34D399" />}
+              {linearTest?.ok && <StatusPill text="Connected" color="var(--a-emerald)" />}
               {linearTest && !linearTest.ok && !linearTest.testing && (
-                <StatusPill text="Failed" color="#F87171" />
+                <StatusPill text="Failed" color="var(--a-red)" />
               )}
               <button
                 onClick={testLinearConnection}
                 disabled={linearTest?.testing}
-                className="shrink-0 border border-white/[0.08] px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#EAEFFF] transition-colors hover:bg-white/[0.04] disabled:opacity-50"
+                className="shrink-0 border border-a-border px-3 py-1.5 text-[11px] font-semibold tracking-wide text-a-accent transition-colors hover:bg-a-pressed-fill disabled:opacity-50 rounded-a-md"
               >
                 {linearTest?.testing ? "TESTING…" : "TEST CONNECTION"}
               </button>
@@ -443,7 +443,7 @@ export default function PageContent() {
 
       {/* ── App info ──────────────────────────────────────────── */}
       <SectionHeader label="APP" />
-      <div className="border border-white/[0.06] bg-white/[0.02] divide-y divide-white/[0.06]">
+      <div className="border border-a-border bg-a-card shadow-a-card divide-y divide-a-border rounded-a-lg">
         <InfoRow label="Platform" value="Web Admin" />
         <InfoRow label="Stack" value="Next.js + Supabase" />
       </div>
@@ -455,7 +455,7 @@ export default function PageContent() {
 
 function SectionHeader({ label }: { label: string }) {
   return (
-    <p className="text-[10px] font-semibold tracking-[0.12em] text-white/30 uppercase">
+    <p className="text-[10px] font-semibold tracking-[0.12em] text-a-text-faint uppercase">
       {label}
     </p>
   );
@@ -464,10 +464,10 @@ function SectionHeader({ label }: { label: string }) {
 function InfoRow({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
   return (
     <div className="flex items-center justify-between px-5 py-3.5">
-      <span className="text-[13px] text-white/40">{label}</span>
+      <span className="text-[13px] text-a-text-faint">{label}</span>
       <span
         className="text-[13px] font-medium"
-        style={{ color: valueColor || "rgba(255,255,255,0.85)" }}
+        style={{ color: valueColor || "var(--a-text)" }}
       >
         {value}
       </span>
@@ -478,12 +478,12 @@ function InfoRow({ label, value, valueColor }: { label: string; value: string; v
 function IntegrationRow({ icon: Icon, name, desc, right }: { icon: React.ComponentType<{ size?: number; className?: string }>; name: string; desc: string; right: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3.5 p-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-white/[0.08] bg-white/[0.03]">
-        <Icon size={15} className="text-white/40" />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-a-border bg-a-tint rounded-a-md">
+        <Icon size={15} className="text-a-text-faint" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-white">{name}</p>
-        <p className="text-[11px] text-white/25 truncate">{desc}</p>
+        <p className="text-sm font-medium text-a-text">{name}</p>
+        <p className="text-[11px] text-a-text-faint truncate">{desc}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2.5">{right}</div>
     </div>
@@ -503,7 +503,7 @@ function StatusPill({ text, color }: { text: string; color: string }) {
 
 function NotConnectedPill() {
   return (
-    <span className="border border-white/[0.08] px-2 py-1 text-[10px] font-semibold tracking-wider text-white/25 uppercase">
+    <span className="border border-a-border px-2 py-1 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase rounded-a-md">
       Not connected
     </span>
   );

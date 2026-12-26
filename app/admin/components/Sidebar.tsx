@@ -125,6 +125,18 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
     [pathname]
   );
 
+  // Opening a page always reveals its own group so the active link is never hidden.
+  useEffect(() => {
+    const idx = sections.findIndex((sec) => sec.label && sec.items.some((item) => pathname === item.href));
+    if (idx === -1) return;
+    setClosedSections((prev) => {
+      if (!prev.has(idx)) return prev;
+      const next = new Set(prev);
+      next.delete(idx);
+      return next;
+    });
+  }, [pathname]);
+
   useEffect(() => { savePref(SECTIONS_KEY, [...closedSections]); }, [closedSections]);
 
   function toggleSection(index: number) {

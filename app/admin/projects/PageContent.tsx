@@ -76,14 +76,14 @@ const projectStatuses = [
 
 function statusColor(status: string) {
   const map: Record<string, string> = {
-    planning: "text-white/30 bg-white/[0.04] border-white/[0.06]",
-    in_progress: "text-blue-300/80 bg-blue-500/[0.06] border-blue-400/15",
-    review: "text-yellow-300/80 bg-yellow-500/[0.06] border-yellow-400/15",
-    completed: "text-emerald-300/80 bg-emerald-500/[0.06] border-emerald-400/15",
-    on_hold: "text-orange-300/80 bg-orange-500/[0.06] border-orange-400/15",
-    cancelled: "text-white/25 bg-white/[0.02] border-white/[0.04]",
+    planning: "text-a-text-faint bg-a-pressed-fill border-a-border",
+    in_progress: "text-a-sky bg-a-sky-tint border-a-sky/30",
+    review: "text-a-amber bg-a-amber-tint border-a-amber/30",
+    completed: "text-a-emerald bg-a-success-tint border-a-emerald/30",
+    on_hold: "text-a-amber bg-a-amber-tint border-a-amber/30",
+    cancelled: "text-a-text-faint bg-a-pressed-fill border-a-border",
   };
-  return map[status] || "text-white/30 bg-white/[0.04] border-white/[0.06]";
+  return map[status] || "text-a-text-faint bg-a-pressed-fill border-a-border";
 }
 
 const CSV_COLUMNS = [
@@ -290,8 +290,8 @@ export default function ProjectsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-white/40">
-          <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+        <div className="flex items-center gap-3 text-a-text-faint">
+          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading projects...</span>
         </div>
       </div>
@@ -301,8 +301,8 @@ export default function ProjectsPage() {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="border border-red-500/10 bg-red-500/5 p-6 text-center">
-          <p className="text-sm text-red-400/80">{error}</p>
+        <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
+          <p className="text-sm text-a-red">{error}</p>
         </div>
       </div>
     );
@@ -314,12 +314,12 @@ export default function ProjectsPage() {
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Projects</h1>
-          <p className="mt-1 text-sm text-white/35 tabular-nums">{total} project{total !== 1 ? "s" : ""}</p>
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Projects</h1>
+          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} project{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNew(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <Plus size={15} />
           New Project
@@ -330,11 +330,11 @@ export default function ProjectsPage() {
         <button
           onClick={handleExportCSV}
           disabled={exporting}
-          className="rounded-full border border-white/[0.06] bg-transparent px-3 py-1 text-xs text-white/40 hover:text-white/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
           aria-label="Export CSV"
         >
           {exporting ? (
-            <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60 inline mr-1" />
+            <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent inline mr-1" />
           ) : (
             <Download size={12} className="inline mr-1" />
           )}
@@ -361,15 +361,15 @@ export default function ProjectsPage() {
       </Toolbar>
 
       {projects.length === 0 && !loading ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
-          <FolderKanban size={40} className="mx-auto text-white/10 mb-4" />
-          <p className="text-sm text-white/25">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
+          <FolderKanban size={40} className="mx-auto text-a-text-faint mb-4" />
+          <p className="text-sm text-a-text-faint">
             {hasFilters ? "No projects match your filters" : "No projects yet \u2014 create your first project to get started"}
           </p>
           {!hasFilters && (
             <button
               onClick={() => setShowNew(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
             >
               <Plus size={15} />
               New Project
@@ -474,9 +474,9 @@ export default function ProjectsPage() {
 function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
   if (col !== column) return null;
   return dir === "asc" ? (
-    <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
   ) : (
-    <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />
   );
 }
 
@@ -497,10 +497,10 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
   const allSelected = items.length > 0 && selected.size === items.length;
 
   return (
-    <div className="hidden sm:block border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
       <table className="w-full text-left text-sm min-w-max">
         <thead>
-          <tr className="border-b border-white/[0.06]">
+          <tr className="border-b border-a-border">
             <th className="px-5 py-3.5 w-10">
               <Checkbox
                 checked={allSelected}
@@ -508,25 +508,25 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("name")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
               Project<SortIcon column="name" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Client</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Client</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("budget")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("budget")}>
               Budget<SortIcon column="budget" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("deadline")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("deadline")}>
               Deadline<SortIcon column="deadline" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-white/30 uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
           {items.map((p) => (
-            <tr key={p.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+            <tr key={p.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
               <td className="px-5 py-3.5">
                 <Checkbox
                   checked={selected.has(p.id)}
@@ -537,19 +537,19 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
               <td className="px-5 py-3.5">
                 <button
                   onClick={() => onView(p)}
-                  className="text-left text-sm text-white/80 font-medium transition-colors hover:text-[#EAEFFF]"
+                  className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
                 >
                   {p.name}
                 </button>
                 {p.services?.length > 0 && (
-                  <span className="block text-xs text-white/25 mt-0.5">{displayServices(p.services)}</span>
+                  <span className="block text-xs text-a-text-faint mt-0.5">{displayServices(p.services)}</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
                 {p.client ? (
-                  <span className="text-sm text-white/60">{p.client.name}</span>
+                  <span className="text-sm text-a-text-muted">{p.client.name}</span>
                 ) : (
-                  <span className="text-sm text-white/25">—</span>
+                  <span className="text-sm text-a-text-faint">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -560,13 +560,13 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
                   options={projectStatuses}
                 />
               </td>
-              <td className="px-5 py-3.5 text-sm text-white/60 tabular-nums">
+              <td className="px-5 py-3.5 text-sm text-a-text-muted tabular-nums">
                 {p.budget ? `${getCurrencySymbol(p.currency)}${Number(p.budget).toLocaleString()}` : "—"}
               </td>
-              <td className="px-5 py-3.5 text-xs text-white/30 tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums">
                 {p.deadline ? (
                   <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-white/30" />
+                    <Calendar size={11} className="text-a-text-faint" />
                     {new Date(p.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </span>
                 ) : "—"}
@@ -574,8 +574,8 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
               <td className="px-5 py-3.5 text-right">
                 <div className="flex items-center justify-end gap-0.5">
                   <IconButton onClick={() => onView(p)} icon={FolderKanban} label="View details" />
-                  <IconButton onClick={() => onEdit(p)} icon={Pencil} label="Edit project" className="text-white/30 hover:text-white/50" />
-                  <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04]" />
+                  <IconButton onClick={() => onEdit(p)} icon={Pencil} label="Edit project" className="text-a-text-faint hover:text-a-text-muted" />
+                  <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red hover:text-a-red hover:bg-a-error-tint" />
                 </div>
               </td>
             </tr>
@@ -599,7 +599,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
   return (
     <div className="sm:hidden space-y-3">
       {items.map((p) => (
-        <div key={p.id} className="border border-white/[0.06] bg-[#0a0a0a] p-4">
+        <div key={p.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
           <div className="flex items-start justify-between mb-2">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -610,12 +610,12 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
               <div className="min-w-0">
                 <button
                   onClick={() => onView(p)}
-                  className="text-sm font-medium text-white/80 hover:text-[#EAEFFF] transition-colors text-left"
+                  className="text-sm font-medium text-a-text hover:text-a-accent transition-colors text-left"
                 >
                   {p.name}
                 </button>
                 {p.client && (
-                  <p className="text-xs text-white/35 mt-0.5">{p.client.name}</p>
+                  <p className="text-xs text-a-text-faint mt-0.5">{p.client.name}</p>
                 )}
               </div>
             </div>
@@ -627,7 +627,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
             />
           </div>
           <div className="flex items-center justify-between mt-3">
-            <div className="flex items-center gap-3 text-xs text-white/30">
+            <div className="flex items-center gap-3 text-xs text-a-text-faint">
               {p.budget && <span className="tabular-nums">{getCurrencySymbol(p.currency)}{Number(p.budget).toLocaleString()}</span>}
               {p.deadline && (
                 <span className="tabular-nums">{new Date(p.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
@@ -636,7 +636,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
             <div className="flex items-center gap-1">
               <IconButton onClick={() => onView(p)} icon={FolderKanban} label="View details" />
               <IconButton onClick={() => onEdit(p)} icon={Pencil} label="Edit project" />
-              <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-red-400/20 hover:text-red-400/50" />
+              <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red hover:text-a-red" />
             </div>
           </div>
         </div>
@@ -677,13 +677,13 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="project-form-title">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div ref={trapRef} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-white/[0.08] bg-[#0c0c0c] shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#0c0c0c] px-6 py-4">
-          <h2 id="project-form-title" className="text-lg font-semibold tracking-tight text-white/90">{title}</h2>
+      <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
+      <div ref={trapRef} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-a-border bg-a-card shadow-2xl rounded-a-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
+          <h2 id="project-form-title" className="text-lg font-semibold tracking-tight text-a-text">{title}</h2>
           <button
             onClick={onClose}
-            className="p-1.5 text-white/30 hover:text-white/50 transition-colors hover:bg-white/[0.04]"
+            className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
             aria-label="Close dialog"
           >
             <X size={16} />
@@ -694,14 +694,14 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Project Name" name="name" placeholder="Website Redesign" defaultValue={project?.name || ""} required />
               <div>
-                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Client
                 </label>
                 <select
                   id="field-client_id"
                   name="client_id"
                   defaultValue={project?.client_id || ""}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >
                   <option value="">No client</option>
@@ -713,7 +713,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-description" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-description" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Description
               </label>
               <textarea
@@ -722,20 +722,20 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                 rows={3}
                 placeholder="Project scope and objectives..."
                 defaultValue={project?.description || ""}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="field-status" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-status" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Status
                 </label>
                 <select
                   id="field-status"
                   name="status"
                   defaultValue={project?.status || "planning"}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >
                   {projectStatuses.map((s) => (
@@ -750,14 +750,14 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Budget" name="budget" type="number" placeholder="5000" defaultValue={project?.budget || ""} />
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Currency
                 </label>
                 <select
                   id="field-currency"
                   name="currency"
                   defaultValue={project?.currency || "INR"}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 >
                   {["INR", "USD", "EUR", "GBP", "AUD"].map((c) => (
                     <option key={c} value={c}>{c} ({getCurrencySymbol(c)})</option>
@@ -765,7 +765,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                 </select>
               </div>
               <div>
-                <label htmlFor="field-services" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-services" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Services (comma-separated)
                 </label>
                 <input
@@ -773,13 +773,13 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                   name="services"
                   defaultValue={servicesStr}
                   placeholder="Web Dev, Design, SEO"
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Notes
               </label>
               <textarea
@@ -788,7 +788,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                 rows={2}
                 placeholder="Internal notes..."
                 defaultValue={project?.notes || ""}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
@@ -796,14 +796,14 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
               >
                 {submitting ? "Saving..." : project ? "Save Changes" : "Create Project"}
               </button>
@@ -844,7 +844,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60"
+            className="fixed inset-0 z-40 bg-a-overlay-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -853,18 +853,18 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-white/[0.06] bg-[#0a0a0a] shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-a-border bg-a-card shadow-2xl overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-detail-title"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-white/[0.06] bg-[#0a0a0a] px-6 py-4 z-10">
-              <h2 id="project-detail-title" className="text-base font-semibold tracking-tight text-white/90">
+            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
+              <h2 id="project-detail-title" className="text-base font-semibold tracking-tight text-a-text">
                 {project.name}
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 text-white/30 hover:text-white/60 transition-colors hover:bg-white/[0.04]"
+                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
                 aria-label="Close panel"
               >
                 <X size={18} />
@@ -879,83 +879,83 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
               </div>
 
               {project.client && (
-                <div className="flex items-center gap-3 pb-4 border-b border-white/[0.06]">
-                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 text-[#EAEFFF]/70">
+                <div className="flex items-center gap-3 pb-4 border-b border-a-border">
+                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
                     {project.client.name?.charAt(0)?.toUpperCase() || "?"}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-white/80">{project.client.name}</p>
+                    <p className="text-sm font-medium text-a-text">{project.client.name}</p>
                     {project.client.company && (
-                      <span className="block text-xs text-white/25">{project.client.company}</span>
+                      <span className="block text-xs text-a-text-faint">{project.client.company}</span>
                     )}
                   </div>
                 </div>
               )}
 
               {project.description && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Description</p>
-                  <p className="text-sm text-white/50 whitespace-pre-wrap">{project.description}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Description</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{project.description}</p>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
                 {project.budget && (
-                  <div className="border border-white/[0.06] p-4">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">
+                  <div className="border border-a-border p-4 rounded-a-md">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
                       <DollarSign size={12} />
                       Budget
                     </div>
-                    <p className="text-lg font-semibold text-white/80 tabular-nums">{getCurrencySymbol(project.currency)}{Number(project.budget).toLocaleString()}</p>
+                    <p className="text-lg font-semibold text-a-text tabular-nums">{getCurrencySymbol(project.currency)}{Number(project.budget).toLocaleString()}</p>
                   </div>
                 )}
                 {project.deadline && (
-                  <div className="border border-white/[0.06] p-4">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">
+                  <div className="border border-a-border p-4 rounded-a-md">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
                       <Clock size={12} />
                       Deadline
                     </div>
-                    <p className="text-lg font-semibold text-white/80 tabular-nums">
+                    <p className="text-lg font-semibold text-a-text tabular-nums">
                       {new Date(project.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
                   </div>
                 )}
                 {project.start_date && (
-                  <div className="border border-white/[0.06] p-4">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">
+                  <div className="border border-a-border p-4 rounded-a-md">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
                       <Target size={12} />
                       Started
                     </div>
-                    <p className="text-lg font-semibold text-white/80 tabular-nums">
+                    <p className="text-lg font-semibold text-a-text tabular-nums">
                       {new Date(project.start_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
                   </div>
                 )}
                 {project.services?.length > 0 && (
-                  <div className="border border-white/[0.06] p-4">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">
+                  <div className="border border-a-border p-4 rounded-a-md">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
                       <CheckCircle size={12} />
                       Services
                     </div>
-                    <p className="text-sm text-white/60">{displayServices(project.services)}</p>
+                    <p className="text-sm text-a-text-muted">{displayServices(project.services)}</p>
                   </div>
                 )}
               </div>
 
               {project.notes && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Notes</p>
-                  <p className="text-sm text-white/50 whitespace-pre-wrap">{project.notes}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Notes</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{project.notes}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(project.created_at)}
               </div>
 
-              <div className="border-t border-white/[0.06] pt-4">
-                <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-2">Documents</p>
+              <div className="border-t border-a-border pt-4">
+                <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Documents</p>
                 <div className="flex flex-wrap gap-2">
                   {([
                     ["welcome", "Welcome"],
@@ -965,7 +965,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                     <button
                       key={type}
                       onClick={() => window.open(`/api/documents/${type}/${project.id}`, "_blank")}
-                      className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                      className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                     >
                       <FileText size={13} />
                       {label}
@@ -976,7 +976,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
 
               <ContractPanel projectId={project.id} />
 
-              <div className="flex flex-wrap gap-2 border-t border-white/[0.06] pt-4">
+              <div className="flex flex-wrap gap-2 border-t border-a-border pt-4">
                 {project.status === "planning" && (
                   <button
                     onClick={async () => {
@@ -984,9 +984,9 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "in_progress"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-blue-400/20 px-4 py-2.5 text-xs font-semibold text-blue-400/70 transition-all hover:bg-blue-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <Play size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Play size={13} />}
                     {statusLoading ? "Updating..." : "Start Project"}
                   </button>
                 )}
@@ -999,7 +999,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                     disabled={statusLoading}
                     className="inline-flex items-center gap-2 border border-cyan-400/20 px-4 py-2.5 text-xs font-semibold text-cyan-400/70 transition-all hover:bg-cyan-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <CheckCircle size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <CheckCircle size={13} />}
                     {statusLoading ? "Updating..." : "Mark for Review"}
                   </button>
                 )}
@@ -1010,9 +1010,9 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "completed"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/80 transition-all hover:bg-emerald-500/20 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 bg-a-success-tint border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <CheckCircle size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <CheckCircle size={13} />}
                     {statusLoading ? "Updating..." : "Complete"}
                   </button>
                 )}
@@ -1023,9 +1023,9 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "on_hold"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-amber-400/20 px-4 py-2.5 text-xs font-semibold text-amber-400/70 transition-all hover:bg-amber-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-amber/30 px-4 py-2.5 text-xs font-semibold text-a-amber transition-all hover:bg-a-amber-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <Pause size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Pause size={13} />}
                     {statusLoading ? "Updating..." : "Put on Hold"}
                   </button>
                 )}
@@ -1036,9 +1036,9 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "in_progress"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-blue-400/20 px-4 py-2.5 text-xs font-semibold text-blue-400/70 transition-all hover:bg-blue-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <Play size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Play size={13} />}
                     {statusLoading ? "Updating..." : "Resume"}
                   </button>
                 )}
@@ -1049,22 +1049,22 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "cancelled"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-red-400/20 px-4 py-2.5 text-xs font-semibold text-red-400/70 transition-all hover:bg-red-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" /> : <XCircle size={13} />}
+                    {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <XCircle size={13} />}
                     {statusLoading ? "Updating..." : "Cancel Project"}
                   </button>
                 )}
                 <button
                   onClick={() => onEdit(project!)}
-                  className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+                  className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
                 >
                   <Pencil size={13} />
                   Edit
                 </button>
                 <button
                   onClick={() => { onDelete(project!.id); onClose(); }}
-                  className="ml-auto inline-flex items-center gap-2 border border-red-500/10 bg-red-500/5 px-4 py-2.5 text-xs font-medium text-red-400/60 transition-all hover:bg-red-500/10 hover:text-red-400"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
                 >
                   <Trash2 size={13} />
                   Delete

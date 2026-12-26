@@ -152,13 +152,13 @@ interface ProposalDetailDrawerProps {
 
 function statusColor(status: string | null | undefined) {
   const map: Record<string, string> = {
-    draft: "text-white/30 bg-white/[0.04] border-white/[0.06]",
-    sent: "text-blue-300/80 bg-blue-500/[0.06] border-blue-400/15",
-    viewed: "text-yellow-300/80 bg-yellow-500/[0.06] border-yellow-400/15",
-    accepted: "text-emerald-300/80 bg-emerald-500/[0.06] border-emerald-400/15",
-    rejected: "text-red-300/80 bg-red-500/[0.06] border-red-400/15",
+    draft: "text-a-text-faint bg-a-pressed-fill border-a-border",
+    sent: "text-a-sky bg-a-sky-tint border-a-sky/30",
+    viewed: "text-a-amber bg-a-amber-tint border-a-amber/30",
+    accepted: "text-a-emerald bg-a-success-tint border-a-emerald/30",
+    rejected: "text-a-red bg-a-error-tint border-a-red/30",
   };
-  return map[status || ""] || "text-white/30 bg-white/[0.04] border-white/[0.06]";
+  return map[status || ""] || "text-a-text-faint bg-a-pressed-fill border-a-border";
 }
 
 const CSV_COLUMNS = [
@@ -395,8 +395,8 @@ export default function ProposalsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-white/40">
-          <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+        <div className="flex items-center gap-3 text-a-text-faint">
+          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading proposals...</span>
         </div>
       </div>
@@ -406,8 +406,8 @@ export default function ProposalsPage() {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="border border-red-500/10 bg-red-500/5 p-6 text-center">
-          <p className="text-sm text-red-400/80">{error}</p>
+        <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
+          <p className="text-sm text-a-red">{error}</p>
         </div>
       </div>
     );
@@ -419,12 +419,12 @@ export default function ProposalsPage() {
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Proposals</h1>
-          <p className="mt-1 text-sm text-white/35 tabular-nums">{total} proposal{total !== 1 ? "s" : ""}</p>
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Proposals</h1>
+          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} proposal{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNewProposal(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <Plus size={15} />
           New Proposal
@@ -435,11 +435,11 @@ export default function ProposalsPage() {
         <button
           onClick={handleExportCSV}
           disabled={exporting}
-          className="rounded-full border border-white/[0.06] bg-transparent px-3 py-1 text-xs text-white/40 hover:text-white/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
           aria-label="Export CSV"
         >
           {exporting ? (
-            <div className="h-3 w-3 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60 inline mr-1" />
+            <div className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline mr-1" />
           ) : (
             <Download size={12} className="inline mr-1" />
           )}
@@ -465,14 +465,14 @@ export default function ProposalsPage() {
       </Toolbar>
 
       {proposals.length === 0 && !loading ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
-          <p className="text-sm text-white/25">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
+          <p className="text-sm text-a-text-faint">
             {hasFilters ? "No proposals match your filters" : "No proposals yet \u2014 create your first proposal to get started"}
           </p>
           {!hasFilters && (
             <button
               onClick={() => setShowNewProposal(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
             >
               <Plus size={15} />
               New Proposal
@@ -584,9 +584,9 @@ export default function ProposalsPage() {
 function SortIcon({ column, col, dir }: SortIconProps) {
   if (col !== column) return null;
   return dir === "asc" ? (
-    <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
   ) : (
-    <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />
   );
 }
 
@@ -594,10 +594,10 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
   const allSelected = items.length > 0 && selected.size === items.length;
 
   return (
-    <div className="hidden sm:block border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
       <table className="w-full text-left text-sm min-w-max">
         <thead>
-          <tr className="border-b border-white/[0.06]">
+          <tr className="border-b border-a-border">
             <th className="px-5 py-3.5 w-10">
               <Checkbox
                 checked={allSelected}
@@ -605,22 +605,22 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("title")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("title")}>
               Title<SortIcon column="title" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Lead</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Lead</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("created_at")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
               Created<SortIcon column="created_at" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-white/30 uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
           {items.map((p) => (
-            <tr key={p.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+            <tr key={p.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
               <td className="px-5 py-3.5">
                 <Checkbox
                   checked={selected.has(p.id)}
@@ -631,7 +631,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
               <td className="px-5 py-3.5">
                 <button
                   onClick={() => onView(p)}
-                  className="text-left text-sm text-white/80 font-medium transition-colors hover:text-[#EAEFFF]"
+                  className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
                 >
                   {p.title}
                 </button>
@@ -639,13 +639,13 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
               <td className="px-5 py-3.5">
                 {p.lead ? (
                   <div>
-                    <span className="text-sm text-white/60">{p.lead.name}</span>
+                    <span className="text-sm text-a-text-muted">{p.lead.name}</span>
                     {p.lead.company && (
-                      <span className="block text-xs text-white/25">{p.lead.company}</span>
+                      <span className="block text-xs text-a-text-faint">{p.lead.company}</span>
                     )}
                   </div>
                 ) : (
-                  <span className="text-sm text-white/25">—</span>
+                  <span className="text-sm text-a-text-faint">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -656,9 +656,9 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                   options={statusList}
                 />
               </td>
-              <td className="px-5 py-3.5 text-xs text-white/30 tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <Calendar size={11} className="text-white/30" />
+                  <Calendar size={11} className="text-a-text-faint" />
                   {formatDate(p.created_at)}
                 </span>
               </td>
@@ -674,15 +674,15 @@ onClick={async () => {
               }
                       icon={MessageCircle}
                       label="Share via WhatsApp"
-                      className="text-emerald-400/30 hover:text-emerald-400/60 hover:bg-emerald-500/[0.04]"
+                      className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
                     />
                   )}
-                  <IconButton onClick={() => window.open(`/preview/proposal/${p.id}`, "_blank")} icon={Printer} label="Print / PDF" className="text-white/30 hover:text-white/50" />
+                  <IconButton onClick={() => window.open(`/preview/proposal/${p.id}`, "_blank")} icon={Printer} label="Print / PDF" className="text-a-text-faint hover:text-a-text-muted" />
                   <IconButton
                     onClick={() => onEdit(p)}
                     icon={Pencil}
                     label="Edit proposal"
-                    className="text-white/30 hover:text-white/50"
+                    className="text-a-text-faint hover:text-a-text-muted"
                   />
                   {p.status === "draft" && (
                     <IconButton
@@ -690,14 +690,14 @@ onClick={async () => {
                       disabled={sending === p.id}
                       icon={Send}
                       label="Send proposal"
-                      className="text-[#EAEFFF]/30 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/[0.04]"
+                      className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
                     />
                   )}
                   <IconButton
                     onClick={() => onDelete(p.id)}
                     icon={Trash2}
                     label="Delete proposal"
-                    className="text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04]"
+                    className="text-a-red hover:text-a-red hover:bg-a-error-tint"
                   />
                 </div>
               </td>
@@ -713,7 +713,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
   return (
     <div className="sm:hidden space-y-3">
       {items.map((p) => (
-        <div key={p.id} className="border border-white/[0.06] bg-[#0a0a0a] p-4">
+        <div key={p.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
           <div className="flex items-start justify-between mb-2">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -724,12 +724,12 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
               <div className="min-w-0">
                 <button
                   onClick={() => onView(p)}
-                  className="text-sm font-medium text-white/80 hover:text-[#EAEFFF] transition-colors text-left"
+                  className="text-sm font-medium text-a-text hover:text-a-accent transition-colors text-left"
                 >
                   {p.title}
                 </button>
                 {p.lead && (
-                  <p className="text-xs text-white/35 mt-0.5">{p.lead.name}{p.lead.company ? ` \u2022 ${p.lead.company}` : ""}</p>
+                  <p className="text-xs text-a-text-faint mt-0.5">{p.lead.name}{p.lead.company ? ` \u2022 ${p.lead.company}` : ""}</p>
                 )}
               </div>
             </div>
@@ -741,7 +741,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
             />
           </div>
           <div className="flex items-center justify-between mt-3">
-            <span className="text-[10px] text-white/30 tabular-nums">{formatDate(p.created_at)}</span>
+            <span className="text-[10px] text-a-text-faint tabular-nums">{formatDate(p.created_at)}</span>
             <div className="flex items-center gap-1">
               <IconButton onClick={() => onView(p)} icon={Eye} label="View details" />
               {p.lead?.phone && (
@@ -753,7 +753,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                   }
                   icon={MessageCircle}
                   label="Share via WhatsApp"
-                  className="text-emerald-400/30 hover:text-emerald-400/60 hover:bg-emerald-500/[0.04]"
+                  className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
                 />
               )}
               <IconButton onClick={() => window.open(`/preview/proposal/${p.id}`, "_blank")} icon={Printer} label="Print / PDF" />
@@ -764,14 +764,14 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                   disabled={sending === p.id}
                   icon={Send}
                   label="Send proposal"
-                  className="text-[#EAEFFF]/30 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/[0.04]"
+                  className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
                 />
               )}
               <IconButton
                 onClick={() => onDelete(p.id)}
                 icon={Trash2}
                 label="Delete proposal"
-                className="text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04]"
+                className="text-a-red hover:text-a-red hover:bg-a-error-tint"
               />
             </div>
           </div>
@@ -885,13 +885,13 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="proposal-form-title">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div ref={(el) => { (trapRef as { current: HTMLDivElement | null }).current = el; scrollRef.current = el }} onWheel={handleWheel} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-white/[0.08] bg-[#0c0c0c] shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#0c0c0c] px-6 py-4">
-          <h2 id="proposal-form-title" className="text-lg font-semibold tracking-tight text-white/90">{title}</h2>
+      <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
+      <div ref={(el) => { (trapRef as { current: HTMLDivElement | null }).current = el; scrollRef.current = el }} onWheel={handleWheel} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-a-border bg-a-card shadow-2xl rounded-a-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
+          <h2 id="proposal-form-title" className="text-lg font-semibold tracking-tight text-a-text">{title}</h2>
           <button
             onClick={onClose}
-            className="p-1.5 text-white/30 hover:text-white/50 transition-colors hover:bg-white/[0.04]"
+            className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
             aria-label="Close dialog"
           >
             <X size={16} />
@@ -902,7 +902,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Title" name="title" placeholder="Web Development Proposal" value={titleVal} onChange={(e) => setTitleVal(e.target.value)} required />
               <div>
-                <label htmlFor="field-lead_id" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-lead_id" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Lead
                 </label>
                 <div className="flex items-center gap-2">
@@ -911,7 +911,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                     name="lead_id"
                     value={leadId}
                     onChange={(e) => setLeadId(e.target.value)}
-                    className="flex-1 border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                    className="flex-1 border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                     style={{ colorScheme: "dark" }}
                   >
                     <option value="">No lead linked</option>
@@ -924,7 +924,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                       type="button"
                       onClick={handleGenerate}
                       disabled={generating || !leadId}
-                      className="shrink-0 border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 px-3 py-2.5 text-xs font-medium text-[#EAEFFF]/60 transition-all hover:bg-[#EAEFFF]/10 hover:text-[#EAEFFF]/80 disabled:opacity-30"
+                      className="shrink-0 border border-a-accent/30 bg-a-accent-soft px-3 py-2.5 text-xs font-medium text-a-accent transition-all hover:bg-a-accent-soft hover:text-a-accent disabled:opacity-30"
                     >
                       {generating ? "Generating..." : "AI Generate"}
                     </button>
@@ -934,7 +934,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Proposal Content
               </label>
               <RichEditor
@@ -945,12 +945,12 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Line Items
               </label>
-              <div className="border border-white/[0.06] bg-black/60 p-3 space-y-2">
+              <div className="border border-a-border bg-a-input-fill p-3 space-y-2 rounded-a-md">
                 {items.length === 0 && (
-                  <p className="text-xs text-white/25 py-2">No line items yet.</p>
+                  <p className="text-xs text-a-text-faint py-2">No line items yet.</p>
                 )}
                 {items.map((item, i) => (
                   <div key={i} className="flex items-start gap-2">
@@ -959,26 +959,26 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                       placeholder="Description"
                       value={item.description}
                       onChange={(e) => updateItem(i, "description", e.target.value)}
-                      className="flex-1 border border-white/[0.06] bg-black/60 px-3 py-2 text-xs text-white/80 outline-none focus:border-[#EAEFFF]/20"
+                      className="flex-1 border border-a-border bg-a-input-fill px-3 py-2 text-xs text-a-text outline-none focus:border-a-accent/30 rounded-a-md"
                     />
                     <input
                       type="number"
                       placeholder="Qty"
                       value={item.quantity}
                       onChange={(e) => updateItem(i, "quantity", Number(e.target.value))}
-                      className="w-16 border border-white/[0.06] bg-black/60 px-3 py-2 text-xs text-white/80 outline-none focus:border-[#EAEFFF]/20"
+                      className="w-16 border border-a-border bg-a-input-fill px-3 py-2 text-xs text-a-text outline-none focus:border-a-accent/30 rounded-a-md"
                     />
                     <input
                       type="number"
                       placeholder="Rate"
                       value={item.rate}
                       onChange={(e) => updateItem(i, "rate", Number(e.target.value))}
-                      className="w-20 border border-white/[0.06] bg-black/60 px-3 py-2 text-xs text-white/80 outline-none focus:border-[#EAEFFF]/20"
+                      className="w-20 border border-a-border bg-a-input-fill px-3 py-2 text-xs text-a-text outline-none focus:border-a-accent/30 rounded-a-md"
                     />
                     <button
                       type="button"
                       onClick={() => removeItem(i)}
-                      className="shrink-0 p-2 text-white/30 hover:text-red-400/60 transition-colors"
+                      className="shrink-0 p-2 text-a-text-faint hover:text-a-red transition-colors"
                     >
                       <X size={13} />
                     </button>
@@ -987,14 +987,14 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                 <button
                   type="button"
                   onClick={addItem}
-                  className="border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 px-3 py-2 text-xs font-medium text-[#EAEFFF]/60 transition-all hover:bg-[#EAEFFF]/10 hover:text-[#EAEFFF]/80"
+                  className="border border-a-accent/30 bg-a-accent-soft px-3 py-2 text-xs font-medium text-a-accent transition-all hover:bg-a-accent-soft hover:text-a-accent"
                 >
                   + Add Line Item
                 </button>
                 {items.length > 0 && (
-                  <div className="flex justify-end pt-2 border-t border-white/[0.06] mt-2">
-                    <span className="text-xs text-white/40">
-                      Subtotal: <span className="text-white/70 font-medium">{currencySymbol}{subtotal.toLocaleString()}</span>
+                  <div className="flex justify-end pt-2 border-t border-a-border mt-2">
+                    <span className="text-xs text-a-text-faint">
+                      Subtotal: <span className="text-a-text font-medium">{currencySymbol}{subtotal.toLocaleString()}</span>
                     </span>
                   </div>
                 )}
@@ -1003,32 +1003,32 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                   Currency
                 </label>
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setCurrencyOpen(!currencyOpen)}
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 text-left flex items-center justify-between transition-all focus:border-[#EAEFFF]/20 outline-none"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text text-left flex items-center justify-between transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                     style={{ colorScheme: "dark" }}
                   >
                     <span className="flex items-center gap-2">
-                      <span className="text-white/40">{currencySymbol}</span>
+                      <span className="text-a-text-faint">{currencySymbol}</span>
                       <span>{currency}</span>
                     </span>
-                    <span className="text-white/20 text-xs">▾</span>
+                    <span className="text-a-text-faint text-xs">▾</span>
                   </button>
                   {currencyOpen && (
-                    <div className="absolute top-full left-0 mt-1 w-full bg-[#151515] border border-white/[0.06] overflow-hidden z-20">
+                    <div className="absolute top-full left-0 mt-1 w-full bg-a-card border border-a-border overflow-hidden z-20 rounded-a-md">
                       {CURRENCIES.map((c) => (
                         <button
                           key={c.code}
                           type="button"
                           onClick={() => { setCurrency(c.code); setCurrencyOpen(false); }}
-                          className={`w-full px-3.5 py-2 text-xs text-left flex items-center gap-2 hover:bg-white/[0.04] transition-colors ${currency === c.code ? "text-[#EAEFFF]" : "text-white/60"}`}
+                          className={`w-full px-3.5 py-2 text-xs text-left flex items-center gap-2 hover:bg-a-pressed-fill transition-colors ${currency === c.code ? "text-a-accent" : "text-a-text-muted"}`}
                         >
-                          <span className="text-white/30 w-6">{c.symbol}</span>
+                          <span className="text-a-text-faint w-6">{c.symbol}</span>
                           <span>{c.code}</span>
                         </button>
                       ))}
@@ -1039,7 +1039,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Timeline
               </label>
               <textarea
@@ -1049,12 +1049,12 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                 placeholder="e.g. 4-6 weeks from project start"
                 value={timelineVal}
                 onChange={(e) => setTimelineVal(e.target.value)}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
             <div>
-              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
                 Terms & Conditions
               </label>
               <textarea
@@ -1064,7 +1064,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                 placeholder="Payment terms, revision policy, etc."
                 value={termsVal}
                 onChange={(e) => setTermsVal(e.target.value)}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
@@ -1072,14 +1072,14 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
               >
                 {submitting ? "Saving..." : proposal ? "Save Changes" : "Create Proposal"}
               </button>
@@ -1112,7 +1112,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60"
+            className="fixed inset-0 z-40 bg-a-overlay-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -1121,18 +1121,18 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-white/[0.06] bg-[#0a0a0a] shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-a-border bg-a-card shadow-2xl overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="proposal-detail-title"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-white/[0.06] bg-[#0a0a0a] px-6 py-4 z-10">
-              <h2 id="proposal-detail-title" className="text-base font-semibold tracking-tight text-white/90">
+            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
+              <h2 id="proposal-detail-title" className="text-base font-semibold tracking-tight text-a-text">
                 {proposal.title}
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 text-white/30 hover:text-white/60 transition-colors hover:bg-white/[0.04]"
+                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
                 aria-label="Close panel"
               >
                 <X size={18} />
@@ -1145,7 +1145,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                   {statusList.find((s) => s.value === proposal.status)?.label || proposal.status}
                 </span>
                 {proposal.sent_at && (
-                  <span className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
                     <Send size={11} />
                     Sent {formatDate(proposal.sent_at)}
                   </span>
@@ -1153,19 +1153,19 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
               </div>
 
               {proposal.lead && (
-                <div className="flex items-center gap-3 pb-4 border-b border-white/[0.06]">
-                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 text-[#EAEFFF]/70">
+                <div className="flex items-center gap-3 pb-4 border-b border-a-border">
+                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
                     {proposal.lead.name?.charAt(0)?.toUpperCase() || "?"}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-white/80">{proposal.lead.name}</p>
+                    <p className="text-sm font-medium text-a-text">{proposal.lead.name}</p>
                     {proposal.lead.email && (
-                      <a href={`mailto:${proposal.lead.email}`} className="text-xs text-white/40 hover:text-[#EAEFFF] transition-colors">
+                      <a href={`mailto:${proposal.lead.email}`} className="text-xs text-a-text-faint hover:text-a-accent transition-colors">
                         {proposal.lead.email}
                       </a>
                     )}
                     {proposal.lead.company && (
-                      <span className="block text-xs text-white/25">{proposal.lead.company}</span>
+                      <span className="block text-xs text-a-text-faint">{proposal.lead.company}</span>
                     )}
                   </div>
                 </div>
@@ -1174,28 +1174,28 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
               {proposal.content && renderContent(proposal.content)}
 
               {proposal.timeline && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Timeline</p>
-                  <p className="text-sm text-white/60 whitespace-pre-wrap">{proposal.timeline}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Timeline</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{proposal.timeline}</p>
                 </div>
               )}
 
               {proposal.terms && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Terms & Conditions</p>
-                  <p className="text-sm text-white/60 whitespace-pre-wrap">{proposal.terms}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Terms & Conditions</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{proposal.terms}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(proposal.created_at)}
               </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto border-t border-white/[0.06] pt-4">
+              <div className="flex items-center gap-2 overflow-x-auto border-t border-a-border pt-4">
                 <button
                   onClick={() => window.open(`/preview/proposal/${proposal.id}`, "_blank")}
-                  className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   <Printer size={13} />
                   Print / PDF
@@ -1207,7 +1207,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                       const pdfUrl = t ? `${getSiteUrl()}/api/pdf/proposal/${proposal.id}?token=${t}` : "";
                       window.open(`https://wa.me/${proposal.lead!.phone!.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hi ${proposal.lead!.name}!\n\nI've sent you a proposal: ${proposal.title}\n\nView proposal:\n${pdfUrl || "Check your email for the PDF."}\n\nLet me know if you have any questions!`)}`, "_blank")}
                     }
-                    className="inline-flex items-center gap-2 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/70 transition-all hover:bg-emerald-500/[0.06]"
+                    className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint"
                   >
                     <MessageCircle size={13} />
                     WhatsApp
@@ -1216,7 +1216,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                 {onCreateInvoice && (
                   <button
                     onClick={() => onCreateInvoice(proposal)}
-                    className="inline-flex items-center gap-2 border border-[#EAEFFF]/20 px-4 py-2.5 text-xs font-semibold text-[#EAEFFF]/60 transition-all hover:bg-[#EAEFFF]/[0.04]"
+                    className="inline-flex items-center gap-2 border border-a-accent/30 px-4 py-2.5 text-xs font-semibold text-a-accent transition-all hover:bg-a-accent/[0.04]"
                   >
                     <FileText size={13} />
                     Create Invoice
@@ -1224,7 +1224,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                 )}
                 <button
                   onClick={() => onEdit(proposal)}
-                  className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+                  className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
                 >
                   <Pencil size={13} />
                   Edit
@@ -1233,7 +1233,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                   <button
                     onClick={() => onSend(proposal.id)}
                     disabled={sending === proposal.id}
-                    className="inline-flex items-center gap-2 border border-[#EAEFFF]/20 px-4 py-2.5 text-xs font-semibold text-[#EAEFFF]/60 transition-all hover:bg-[#EAEFFF]/[0.04] disabled:opacity-40"
+                    className="inline-flex items-center gap-2 border border-a-accent/30 px-4 py-2.5 text-xs font-semibold text-a-accent transition-all hover:bg-a-accent/[0.04] disabled:opacity-40"
                   >
                     <Send size={13} />
                     {sending === proposal.id ? "Sending..." : "Send to Lead"}
@@ -1248,10 +1248,10 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                         setStatusLoading(false);
                       }}
                       disabled={statusLoading}
-                      className="inline-flex items-center gap-2 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/70 transition-all hover:bg-emerald-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {statusLoading ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                        <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                       ) : (
                         <CheckCircle2 size={13} />
                       )}
@@ -1264,10 +1264,10 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                         setStatusLoading(false);
                       }}
                       disabled={statusLoading}
-                      className="inline-flex items-center gap-2 border border-red-400/20 px-4 py-2.5 text-xs font-semibold text-red-400/70 transition-all hover:bg-red-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {statusLoading ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                        <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                       ) : (
                         <XCircle size={13} />
                       )}
@@ -1277,7 +1277,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                 )}
                 <button
                   onClick={() => { onDelete(proposal.id); onClose(); }}
-                  className="ml-auto inline-flex items-center gap-2 border border-red-500/10 bg-red-500/5 px-4 py-2.5 text-xs font-medium text-red-400/60 transition-all hover:bg-red-500/10 hover:text-red-400"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
                 >
                   <Trash2 size={13} />
                   Delete
@@ -1294,11 +1294,11 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
 function renderContent(content: string | TipTapNode | null | undefined) {
   if (!content) return null;
   if (typeof content === "string") {
-    return <p className="text-sm text-white/60 whitespace-pre-wrap">{content}</p>;
+    return <p className="text-sm text-a-text-muted whitespace-pre-wrap">{content}</p>;
   }
   if (content.type === "doc" && content.content) {
     return (
-      <div className="space-y-3 text-sm text-white/60 leading-relaxed">
+      <div className="space-y-3 text-sm text-a-text-muted leading-relaxed">
         {content.content.map((node, i) => renderTipTapNode(node, i))}
       </div>
     );
@@ -1312,22 +1312,22 @@ function renderTipTapNode(node: TipTapNode, key: number) {
   switch (node.type) {
     case "paragraph":
       return (
-        <p key={key} className="text-sm text-white/60 leading-relaxed">
+        <p key={key} className="text-sm text-a-text-muted leading-relaxed">
           {renderInlineContent(node.content)}
         </p>
       );
     case "heading": {
       const Tag = `h${node.attrs?.level || 2}` as "h1" | "h2" | "h3";
-      const headingSizes: Record<number, string> = { 1: "text-lg font-semibold text-white/80", 2: "text-base font-semibold text-white/70", 3: "text-sm font-semibold text-white/60" };
+      const headingSizes: Record<number, string> = { 1: "text-lg font-semibold text-a-text", 2: "text-base font-semibold text-a-text", 3: "text-sm font-semibold text-a-text-muted" };
       return (
-        <Tag key={key} className={`${headingSizes[node.attrs?.level || 2] || "text-base font-semibold text-white/70"} leading-relaxed`}>
+        <Tag key={key} className={`${headingSizes[node.attrs?.level || 2] || "text-base font-semibold text-a-text"} leading-relaxed`}>
           {renderInlineContent(node.content)}
         </Tag>
       );
     }
     case "bulletList":
       return (
-        <ul key={key} className="list-disc pl-5 space-y-1 text-sm text-white/60">
+        <ul key={key} className="list-disc pl-5 space-y-1 text-sm text-a-text-muted">
           {node.content?.map((item, i) => (
             <li key={i}>{renderInlineContent(item.content)}</li>
           ))}
@@ -1335,14 +1335,14 @@ function renderTipTapNode(node: TipTapNode, key: number) {
       );
     case "orderedList":
       return (
-        <ol key={key} className="list-decimal pl-5 space-y-1 text-sm text-white/60">
+        <ol key={key} className="list-decimal pl-5 space-y-1 text-sm text-a-text-muted">
           {node.content?.map((item, i) => (
             <li key={i}>{renderInlineContent(item.content)}</li>
           ))}
         </ol>
       );
     default:
-      return <p key={key} className="text-sm text-white/60">{renderInlineContent(node.content)}</p>;
+      return <p key={key} className="text-sm text-a-text-muted">{renderInlineContent(node.content)}</p>;
   }
 }
 
@@ -1361,7 +1361,7 @@ function renderInlineContent(content: TipTapNode[] | null | undefined) {
               case "link": {
                 const href = mark.attrs?.href || "";
                 const safe = href.startsWith("http://") || href.startsWith("https://") || href.startsWith("mailto:") ? href : "";
-                text = <a key={i} href={safe} target="_blank" rel="noopener noreferrer" className="text-[#EAEFFF]/60 hover:text-[#EAEFFF] underline">{text}</a>;
+                text = <a key={i} href={safe} target="_blank" rel="noopener noreferrer" className="text-a-accent hover:text-a-accent underline">{text}</a>;
               } break;
             }
           }

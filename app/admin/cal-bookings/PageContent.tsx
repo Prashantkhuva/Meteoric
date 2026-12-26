@@ -630,7 +630,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
           </div>
 
           {attendee && (
-            <div className="border border-a-border bg-a-pressed-fill p-4 rounded-a-md">
+            <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
               <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Attendee</p>
               <p className="text-sm text-a-text font-medium">{attendee.name || "Unknown"}</p>
               <p className="text-xs text-a-text-faint mt-0.5">{attendee.email || ""}</p>
@@ -654,7 +654,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
           )}
 
           {booking.location && (
-            <div className="border border-a-border bg-a-pressed-fill p-4 rounded-a-md">
+            <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
               <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Location</p>
               <p className="text-sm text-a-text-muted">
                 {getLocationLabel(booking)}
