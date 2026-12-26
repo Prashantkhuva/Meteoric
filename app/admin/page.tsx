@@ -211,7 +211,7 @@ export default async function AdminDashboard() {
     return (
       <div className="p-6 lg:p-8">
         <div className="border border-a-border bg-a-card p-8 text-center rounded-a-md">
-          <p className="text-sm text-a-text-faint">Supabase not configured</p>
+          <p className="text-sm text-a-text-muted">Supabase not configured</p>
         </div>
       </div>
     );

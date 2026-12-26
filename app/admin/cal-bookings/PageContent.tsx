@@ -255,7 +255,7 @@ export default function CalBookingsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-faint">
+        <div className="flex items-center gap-3 text-a-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading bookings...</span>
         </div>
@@ -270,7 +270,7 @@ export default function CalBookingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Bookings</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">
             {bookings.length
               ? `${bookings.length} booking${bookings.length !== 1 ? "s" : ""}`
               : "Cal.com integration"}
@@ -308,7 +308,7 @@ export default function CalBookingsPage() {
 
       {!data && !loading && (
         <div className="border border-a-border bg-a-card p-8 text-center rounded-a-md">
-          <p className="text-sm text-a-text-faint">
+          <p className="text-sm text-a-text-muted">
             Set <code className="text-a-accent">CALCOM_API_KEY</code> in Vercel env vars to fetch bookings.
           </p>
         </div>
@@ -322,7 +322,7 @@ export default function CalBookingsPage() {
 
       {!error && bookings.length === 0 && data && (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <p className="text-sm text-a-text-faint">No bookings yet \u2014 bookings will appear here once clients schedule through your Cal.com booking page.</p>
+          <p className="text-sm text-a-text-muted">No bookings yet \u2014 bookings will appear here once clients schedule through your Cal.com booking page.</p>
         </div>
       )}
 
@@ -381,7 +381,7 @@ export default function CalBookingsPage() {
               onSelect={setSelectedDate}
               bookingCountByDate={bookingCountByDate}
             />
-            <div className="mt-3 border-t border-a-border pt-3 text-xs text-a-text-faint text-center">
+            <div className="mt-3 border-t border-a-border pt-3 text-xs text-a-text-muted text-center">
               {selectedDate
                 ? `${selectedDayBookings.length} booking${selectedDayBookings.length !== 1 ? "s" : ""} on this day`
                 : "Select a day to view bookings"}
@@ -391,14 +391,14 @@ export default function CalBookingsPage() {
           <div className="space-y-3">
             {!selectedDate && (
               <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-                <CalendarDays size={32} className="mx-auto text-a-text-faint mb-2" />
-                <p className="text-sm text-a-text-faint">Select a date on the calendar</p>
+                <CalendarDays size={32} className="mx-auto text-a-text-muted mb-2" />
+                <p className="text-sm text-a-text-muted">Select a date on the calendar</p>
               </div>
             )}
 
             {selectedDate && selectedDayBookings.length === 0 && (
               <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-                <p className="text-sm text-a-text-faint">No bookings for {formatShort(selectedDate as unknown as string)}</p>
+                <p className="text-sm text-a-text-muted">No bookings for {formatShort(selectedDate as unknown as string)}</p>
               </div>
             )}
 
@@ -414,20 +414,20 @@ export default function CalBookingsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
                         <BookingStatusBadge status={b.status} />
-                        <span className="text-a-text-faint text-xs tabular-nums">
+                        <span className="text-a-text-muted text-xs tabular-nums">
                           {b.duration ? `${b.duration} min` : EM}
                         </span>
                       </div>
                       <h3 className="text-sm text-a-text font-medium">{shortTitle(b.title) || "Untitled Booking"}</h3>
                       {attendee && (
-                        <p className="text-xs text-a-text-faint mt-1">
+                        <p className="text-xs text-a-text-muted mt-1">
                           {attendee.name}{attendee.email ? ` \u00b7 ${attendee.email}` : ""}
                         </p>
                       )}
                     </div>
                     <div className="text-right whitespace-nowrap">
                       <p className="text-sm text-a-text-muted font-medium tabular-nums">{formatTime(b.start)}</p>
-                      <p className="text-xs text-a-text-faint tabular-nums">{formatTime(b.end)}</p>
+                      <p className="text-xs text-a-text-muted tabular-nums">{formatTime(b.end)}</p>
                     </div>
                   </div>
                 </div>
@@ -492,19 +492,19 @@ function BookingsTable({ bookings, onSelect, onInlineStatusChange, editingStatus
         <table className="w-full text-left text-sm min-w-[640px]">
           <thead>
             <tr className="border-b border-a-border">
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("title")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("title")}>
                 Title<SortIcon column="title" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("attendee")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("attendee")}>
                 Attendee<SortIcon column="attendee" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
                 Status<SortIcon column="status" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("date")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("date")}>
                 Date<SortIcon column="date" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("duration")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("duration")}>
                 Duration<SortIcon column="duration" col={col} dir={dir} />
               </th>
             </tr>
@@ -512,7 +512,7 @@ function BookingsTable({ bookings, onSelect, onInlineStatusChange, editingStatus
           <tbody>
             {bookings.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-sm text-a-text-faint">
+                <td colSpan={5} className="px-5 py-12 text-center text-sm text-a-text-muted">
                   No bookings match your filters
                 </td>
               </tr>
@@ -529,17 +529,17 @@ function BookingsTable({ bookings, onSelect, onInlineStatusChange, editingStatus
                     <td className="px-5 py-3.5">
                       <span className="text-sm text-a-text font-medium">{shortTitle(b.title) || EM}</span>
                       {b.description && (
-                        <span className="block text-xs text-a-text-faint mt-0.5 line-clamp-1">{b.description}</span>
+                        <span className="block text-xs text-a-text-muted mt-0.5 line-clamp-1">{b.description}</span>
                       )}
                     </td>
                     <td className="px-5 py-3.5">
                       {attendee ? (
                         <div className="flex flex-col">
                           <span className="text-xs text-a-text-muted">{attendee.name || EM}</span>
-                          <span className="text-xs text-a-text-faint">{attendee.email || ""}</span>
+                          <span className="text-xs text-a-text-muted">{attendee.email || ""}</span>
                         </div>
                       ) : (
-                        <span className="text-xs text-a-text-faint">{EM}</span>
+                        <span className="text-xs text-a-text-muted">{EM}</span>
                       )}
                     </td>
                     <td className="px-5 py-3.5" onClick={(e) => e.stopPropagation()}>
@@ -554,13 +554,13 @@ function BookingsTable({ bookings, onSelect, onInlineStatusChange, editingStatus
                         />
                       )}
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums whitespace-nowrap">
                       <span className="flex items-center gap-1.5">
-                        <CalendarIcon size={11} className="text-a-text-faint" />
+                        <CalendarIcon size={11} className="text-a-text-muted" />
                         {formatDate(b.start)}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums whitespace-nowrap">
                       {b.duration ? `${b.duration} min` : b.start && b.end
                         ? `${Math.round(((new Date(b.end) as unknown as number) - (new Date(b.start) as unknown as number)) / 60000)} min`
                         : EM}
@@ -614,7 +614,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
           </h2>
           <button
             onClick={onClose}
-            className="shrink-0 p-1.5 text-a-text-faint transition-all hover:bg-a-pressed-fill hover:text-a-text-muted"
+            className="shrink-0 p-1.5 text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text-muted"
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -624,38 +624,38 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
         <div className="px-6 py-5 space-y-5">
           <div className="flex items-center gap-3">
             <BookingStatusBadge status={booking.status} />
-            <span className="text-xs text-a-text-faint tabular-nums">
+            <span className="text-xs text-a-text-muted tabular-nums">
               {booking.duration ? `${booking.duration} min` : EM}
             </span>
           </div>
 
           {attendee && (
             <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-              <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Attendee</p>
+              <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Attendee</p>
               <p className="text-sm text-a-text font-medium">{attendee.name || "Unknown"}</p>
-              <p className="text-xs text-a-text-faint mt-0.5">{attendee.email || ""}</p>
-              {attendee.phone && <p className="text-xs text-a-text-faint mt-1">{attendee.phone}</p>}
+              <p className="text-xs text-a-text-muted mt-0.5">{attendee.email || ""}</p>
+              {attendee.phone && <p className="text-xs text-a-text-muted mt-1">{attendee.phone}</p>}
             </div>
           )}
 
           <div>
-            <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Date &amp; Time</p>
+            <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Date &amp; Time</p>
             <p className="text-sm text-a-text font-medium">{formatDateLong(booking.start)}</p>
             <p className="text-xs text-a-text-muted mt-1">
-              {formatTime(booking.start)} <span className="text-a-text-faint">&ndash;</span> {formatTime(booking.end)}
+              {formatTime(booking.start)} <span className="text-a-text-muted">&ndash;</span> {formatTime(booking.end)}
             </p>
           </div>
 
           {booking.description && (
             <div>
-              <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Notes</p>
+              <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Notes</p>
               <p className="text-sm text-a-text-muted leading-relaxed">{booking.description}</p>
             </div>
           )}
 
           {booking.location && (
             <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-              <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Location</p>
+              <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Location</p>
               <p className="text-sm text-a-text-muted">
                 {getLocationLabel(booking)}
               </p>
@@ -676,10 +676,10 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
 
           {showConvertForm && (
             <form onSubmit={handleConvertToLead} className="space-y-4 pt-2 border-t border-a-border">
-              <p className="text-xs font-semibold tracking-wider text-a-text-faint uppercase">New Lead</p>
+              <p className="text-xs font-semibold tracking-wider text-a-text-muted uppercase">New Lead</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="conv-name" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Name *</label>
+                  <label htmlFor="conv-name" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Name *</label>
                   <input
                     id="conv-name"
                     name="name"
@@ -689,7 +689,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
                   />
                 </div>
                 <div>
-                  <label htmlFor="conv-email" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Email *</label>
+                  <label htmlFor="conv-email" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Email *</label>
                   <input
                     id="conv-email"
                     name="email"
@@ -700,7 +700,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
                   />
                 </div>
                 <div>
-                  <label htmlFor="conv-phone" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Phone</label>
+                  <label htmlFor="conv-phone" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Phone</label>
                   <input
                     id="conv-phone"
                     name="phone"
@@ -709,7 +709,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
                   />
                 </div>
                 <div>
-                  <label htmlFor="conv-company" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Company</label>
+                  <label htmlFor="conv-company" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Company</label>
                   <input
                     id="conv-company"
                     name="company"
@@ -719,7 +719,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
                 </div>
               </div>
               <div>
-                <label htmlFor="conv-services" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Services</label>
+                <label htmlFor="conv-services" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Services</label>
                 <input
                   id="conv-services"
                   name="services"
@@ -729,7 +729,7 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="conv-budget" className="block text-[10px] font-medium text-a-text-faint uppercase mb-1">Budget</label>
+                  <label htmlFor="conv-budget" className="block text-[10px] font-medium text-a-text-muted uppercase mb-1">Budget</label>
                   <input
                     id="conv-budget"
                     name="budget"

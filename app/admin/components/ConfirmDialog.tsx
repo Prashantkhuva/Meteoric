@@ -62,7 +62,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, o
           >
             <button
               onClick={onCancel}
-              className="absolute right-4 top-4 rounded-lg p-1 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
+              className="absolute right-4 top-4 rounded-lg p-1 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
               aria-label="Cancel"
             >
               <X size={16} />

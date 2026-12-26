@@ -184,13 +184,13 @@ export default function ComposePageContent() {
         </div>
         <div>
           <h1 className="text-lg font-semibold text-a-text">Compose Email</h1>
-          <p className="text-xs text-a-text-faint">Write and send emails from your professional addresses</p>
+          <p className="text-xs text-a-text-muted">Write and send emails from your professional addresses</p>
         </div>
       </div>
 
       {/* From */}
       <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-faint font-medium">From</label>
+        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">From</label>
         <div className="flex items-center gap-0">
           <div className="relative">
             <select
@@ -206,7 +206,7 @@ export default function ComposePageContent() {
             </select>
             <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-a-text-faint pointer-events-none" />
           </div>
-          <div className="bg-a-input-fill border border-a-border border-l-0 rounded-r-xl px-4 py-2.5 text-sm text-a-text-faint">
+          <div className="bg-a-input-fill border border-a-border border-l-0 rounded-r-xl px-4 py-2.5 text-sm text-a-text-muted">
             @withmeteoric.com
           </div>
         </div>
@@ -214,7 +214,7 @@ export default function ComposePageContent() {
 
       {/* To */}
       <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-faint font-medium">To</label>
+        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">To</label>
         <div className="relative" ref={dropdownRef}>
           <div className="flex items-center gap-2 bg-a-card border border-a-border rounded-xl px-3 py-2 min-h-[42px] flex-wrap focus-within:border-a-accent/30 transition-colors">
             {to.map((email) => (
@@ -296,7 +296,7 @@ export default function ComposePageContent() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-a-text truncate">{r.name || "Unnamed"}</p>
-                          <p className="text-xs text-a-text-faint truncate">{r.email}</p>
+                          <p className="text-xs text-a-text-muted truncate">{r.email}</p>
                         </div>
                         <span className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded ${
                           r.type === "lead" ? "bg-a-sky-tint text-a-sky" : "bg-a-success-tint text-a-emerald"
@@ -316,11 +316,11 @@ export default function ComposePageContent() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-a-text truncate">{search}</p>
-                        <p className="text-xs text-a-text-faint">Send to this email</p>
+                        <p className="text-xs text-a-text-muted">Send to this email</p>
                       </div>
                     </button>
                   ) : (
-                    <p className="px-3 py-4 text-xs text-a-text-faint text-center">No contacts found</p>
+                    <p className="px-3 py-4 text-xs text-a-text-muted text-center">No contacts found</p>
                   )}
                 </div>
               </motion.div>
@@ -331,7 +331,7 @@ export default function ComposePageContent() {
 
       {/* Subject */}
       <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-faint font-medium">Subject</label>
+        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Subject</label>
         <input
           type="text"
           value={subject}
@@ -343,7 +343,7 @@ export default function ComposePageContent() {
 
       {/* Body */}
       <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-faint font-medium">Body</label>
+        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Body</label>
         <RichEditor
           content={body}
           onChange={setBody}
@@ -354,15 +354,15 @@ export default function ComposePageContent() {
 
       {/* Attachments */}
       <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-faint font-medium">Attachments</label>
+        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Attachments</label>
         <div className="border border-a-border bg-a-card rounded-xl p-3">
           {files.length > 0 && (
             <div className="space-y-1.5 mb-3">
               {files.map((file, i) => (
                 <div key={i} className="flex items-center gap-2 bg-a-pressed-fill rounded-lg px-3 py-2">
-                  <Paperclip size={13} className="text-a-text-faint shrink-0" />
+                  <Paperclip size={13} className="text-a-text-muted shrink-0" />
                   <span className="text-sm text-a-text-muted truncate flex-1">{file.name}</span>
-                  <span className="text-[10px] text-a-text-faint shrink-0">
+                  <span className="text-[10px] text-a-text-muted shrink-0">
                     {file.size > 1024 * 1024
                       ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
                       : `${(file.size / 1024).toFixed(0)} KB`}
@@ -370,7 +370,7 @@ export default function ComposePageContent() {
                   <button
                     type="button"
                     onClick={() => removeFile(i)}
-                    className="text-a-text-faint hover:text-a-red transition-colors shrink-0"
+                    className="text-a-text-muted hover:text-a-red transition-colors shrink-0"
                   >
                     <X size={13} />
                   </button>

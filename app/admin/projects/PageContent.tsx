@@ -290,7 +290,7 @@ export default function ProjectsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-faint">
+        <div className="flex items-center gap-3 text-a-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading projects...</span>
         </div>
@@ -315,7 +315,7 @@ export default function ProjectsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Projects</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} project{total !== 1 ? "s" : ""}</p>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} project{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNew(true)}
@@ -362,8 +362,8 @@ export default function ProjectsPage() {
 
       {projects.length === 0 && !loading ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <FolderKanban size={40} className="mx-auto text-a-text-faint mb-4" />
-          <p className="text-sm text-a-text-faint">
+          <FolderKanban size={40} className="mx-auto text-a-text-muted mb-4" />
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No projects match your filters" : "No projects yet \u2014 create your first project to get started"}
           </p>
           {!hasFilters && (
@@ -508,20 +508,20 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
               Project<SortIcon column="name" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Client</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Client</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("budget")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("budget")}>
               Budget<SortIcon column="budget" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("deadline")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("deadline")}>
               Deadline<SortIcon column="deadline" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -542,14 +542,14 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
                   {p.name}
                 </button>
                 {p.services?.length > 0 && (
-                  <span className="block text-xs text-a-text-faint mt-0.5">{displayServices(p.services)}</span>
+                  <span className="block text-xs text-a-text-muted mt-0.5">{displayServices(p.services)}</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
                 {p.client ? (
                   <span className="text-sm text-a-text-muted">{p.client.name}</span>
                 ) : (
-                  <span className="text-sm text-a-text-faint">—</span>
+                  <span className="text-sm text-a-text-muted">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -563,10 +563,10 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
               <td className="px-5 py-3.5 text-sm text-a-text-muted tabular-nums">
                 {p.budget ? `${getCurrencySymbol(p.currency)}${Number(p.budget).toLocaleString()}` : "—"}
               </td>
-              <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
                 {p.deadline ? (
                   <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-a-text-faint" />
+                    <Calendar size={11} className="text-a-text-muted" />
                     {new Date(p.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </span>
                 ) : "—"}
@@ -615,7 +615,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
                   {p.name}
                 </button>
                 {p.client && (
-                  <p className="text-xs text-a-text-faint mt-0.5">{p.client.name}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{p.client.name}</p>
                 )}
               </div>
             </div>
@@ -627,7 +627,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
             />
           </div>
           <div className="flex items-center justify-between mt-3">
-            <div className="flex items-center gap-3 text-xs text-a-text-faint">
+            <div className="flex items-center gap-3 text-xs text-a-text-muted">
               {p.budget && <span className="tabular-nums">{getCurrencySymbol(p.currency)}{Number(p.budget).toLocaleString()}</span>}
               {p.deadline && (
                 <span className="tabular-nums">{new Date(p.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
@@ -694,7 +694,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Project Name" name="name" placeholder="Website Redesign" defaultValue={project?.name || ""} required />
               <div>
-                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Client
                 </label>
                 <select
@@ -713,7 +713,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-description" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-description" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Description
               </label>
               <textarea
@@ -728,7 +728,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="field-status" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-status" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Status
                 </label>
                 <select
@@ -750,7 +750,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Budget" name="budget" type="number" placeholder="5000" defaultValue={project?.budget || ""} />
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Currency
                 </label>
                 <select
@@ -765,7 +765,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                 </select>
               </div>
               <div>
-                <label htmlFor="field-services" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-services" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Services (comma-separated)
                 </label>
                 <input
@@ -779,7 +779,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Notes
               </label>
               <textarea
@@ -886,7 +886,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                   <div>
                     <p className="text-sm font-medium text-a-text">{project.client.name}</p>
                     {project.client.company && (
-                      <span className="block text-xs text-a-text-faint">{project.client.company}</span>
+                      <span className="block text-xs text-a-text-muted">{project.client.company}</span>
                     )}
                   </div>
                 </div>
@@ -894,7 +894,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
 
               {project.description && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Description</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Description</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{project.description}</p>
                 </div>
               )}
@@ -902,7 +902,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
               <div className="grid grid-cols-2 gap-4">
                 {project.budget && (
                   <div className="border border-a-border p-4 rounded-a-md">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">
                       <DollarSign size={12} />
                       Budget
                     </div>
@@ -911,7 +911,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                 )}
                 {project.deadline && (
                   <div className="border border-a-border p-4 rounded-a-md">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">
                       <Clock size={12} />
                       Deadline
                     </div>
@@ -922,7 +922,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                 )}
                 {project.start_date && (
                   <div className="border border-a-border p-4 rounded-a-md">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">
                       <Target size={12} />
                       Started
                     </div>
@@ -933,7 +933,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                 )}
                 {project.services?.length > 0 && (
                   <div className="border border-a-border p-4 rounded-a-md">
-                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">
                       <CheckCircle size={12} />
                       Services
                     </div>
@@ -944,18 +944,18 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
 
               {project.notes && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Notes</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Notes</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{project.notes}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(project.created_at)}
               </div>
 
               <div className="border-t border-a-border pt-4">
-                <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-2">Documents</p>
+                <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Documents</p>
                 <div className="flex flex-wrap gap-2">
                   {([
                     ["welcome", "Welcome"],

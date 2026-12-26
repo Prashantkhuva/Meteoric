@@ -121,7 +121,7 @@ export default function DashboardClient({ stats, conversionRate, monthlyLeadData
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
             {greeting}, {userName || "Admin"}
           </h1>
-          <p className="mt-1 text-sm text-a-text-faint">{dateStr}</p>
+          <p className="mt-1 text-sm text-a-text-muted">{dateStr}</p>
         </div>
         <button
           onClick={() => setShowAddLead(true)}
@@ -184,17 +184,17 @@ function ConversionCard({ total, conversionRate, funnel }: { total: number; conv
 
   return (
     <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
-      <p className="text-[11px] font-semibold tracking-wider text-a-text-faint uppercase mb-3">Conversion</p>
+      <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Conversion</p>
       <div className="flex items-baseline gap-1.5">
         <span className="text-[30px] font-bold tracking-tight text-a-accent tabular-nums">{conversionRate}%</span>
-        <span className="text-xs text-a-text-faint">rate</span>
+        <span className="text-xs text-a-text-muted">rate</span>
       </div>
-      <p className="mt-2 text-xs text-a-text-faint">{total} client{total !== 1 ? "s" : ""}</p>
+      <p className="mt-2 text-xs text-a-text-muted">{total} client{total !== 1 ? "s" : ""}</p>
       <div className="mt-4 space-y-2.5">
         {stages.map((s) => (
           <div key={s.key}>
             <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="text-a-text-faint">{s.label}</span>
+              <span className="text-a-text-muted">{s.label}</span>
               <span className="text-a-text tabular-nums">{s.value}</span>
             </div>
             <div className="h-1.5 bg-a-pressed-fill">
@@ -214,8 +214,8 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
   if (!invoices || invoices.length === 0) {
     return (
       <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
-        <p className="text-[11px] font-semibold tracking-wider text-a-text-faint uppercase mb-3">Overdue Invoices</p>
-        <p className="text-sm text-a-text-faint">No overdue invoices — all clear</p>
+        <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Overdue Invoices</p>
+        <p className="text-sm text-a-text-muted">No overdue invoices — all clear</p>
       </div>
     );
   }
@@ -237,7 +237,7 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
           >
             <div className="min-w-0">
               <p className="text-xs font-medium text-a-text truncate">{inv.client?.name || "Unknown client"}</p>
-              <p className="text-[10px] text-a-text-faint tabular-nums mt-0.5">
+              <p className="text-[10px] text-a-text-muted tabular-nums mt-0.5">
                 {inv.invoice_number} · due {formatShort(inv.due_date)}
               </p>
             </div>
@@ -254,7 +254,7 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
 function QuickLinksCard({ onAddLead }: { onAddLead: () => void }) {
   return (
     <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
-      <p className="text-[11px] font-semibold tracking-wider text-a-text-faint uppercase mb-3">Quick Actions</p>
+      <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Quick Actions</p>
       <div className="space-y-2">
         <button
           onClick={onAddLead}
@@ -268,28 +268,28 @@ function QuickLinksCard({ onAddLead }: { onAddLead: () => void }) {
           className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View all leads
-          <ArrowRight size={12} className="text-a-text-faint group-hover:text-a-text-faint transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/clients"
           className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           Manage clients
-          <ArrowRight size={12} className="text-a-text-faint group-hover:text-a-text-faint transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/invoices"
           className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View invoices
-          <ArrowRight size={12} className="text-a-text-faint group-hover:text-a-text-faint transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/projects"
           className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View projects
-          <ArrowRight size={12} className="text-a-text-faint group-hover:text-a-text-faint transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
       </div>
     </div>
@@ -306,7 +306,7 @@ function RecentLeadsTable({ leads }: { leads?: RecentLeadRow[] }) {
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-a-text-faint">No leads yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No leads yet</div>
       </div>
     );
   }
@@ -323,9 +323,9 @@ function RecentLeadsTable({ leads }: { leads?: RecentLeadRow[] }) {
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-a-border">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Name</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Status</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Date</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Name</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Status</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Date</th>
             </tr>
           </thead>
           <tbody>
@@ -337,7 +337,7 @@ function RecentLeadsTable({ leads }: { leads?: RecentLeadRow[] }) {
                 <td className="px-5 py-3">
                   <StatusBadge status={lead.status} />
                 </td>
-                <td className="px-5 py-3 text-[10px] text-a-text-faint tabular-nums">
+                <td className="px-5 py-3 text-[10px] text-a-text-muted tabular-nums">
                   {lead.created_at
                     ? new Date(lead.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                     : "\u2014"}
@@ -361,7 +361,7 @@ function RecentClientsTable({ clients }: { clients?: RecentClientRow[] }) {
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-a-text-faint">No clients yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No clients yet</div>
       </div>
     );
   }
@@ -378,9 +378,9 @@ function RecentClientsTable({ clients }: { clients?: RecentClientRow[] }) {
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-a-border">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Name</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Company</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Date</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Name</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Company</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Date</th>
             </tr>
           </thead>
           <tbody>
@@ -389,8 +389,8 @@ function RecentClientsTable({ clients }: { clients?: RecentClientRow[] }) {
                 <td className="px-5 py-3">
                   <span className="text-xs text-a-text-muted">{client.name || client.email || "\u2014"}</span>
                 </td>
-                <td className="px-5 py-3 text-xs text-a-text-faint">{client.company || "\u2014"}</td>
-                <td className="px-5 py-3 text-[10px] text-a-text-faint tabular-nums">
+                <td className="px-5 py-3 text-xs text-a-text-muted">{client.company || "\u2014"}</td>
+                <td className="px-5 py-3 text-[10px] text-a-text-muted tabular-nums">
                   {client.created_at
                     ? new Date(client.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                     : "\u2014"}
@@ -414,7 +414,7 @@ function RecentInvoicesTable({ invoices }: { invoices?: RecentInvoiceRow[] }) {
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-a-text-faint">No invoices yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No invoices yet</div>
       </div>
     );
   }
@@ -431,10 +431,10 @@ function RecentInvoicesTable({ invoices }: { invoices?: RecentInvoiceRow[] }) {
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-a-border">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Invoice</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Client</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Amount</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Status</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Invoice</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Client</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Amount</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Status</th>
             </tr>
           </thead>
           <tbody>

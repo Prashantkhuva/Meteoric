@@ -241,7 +241,7 @@ export default function ClientsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-faint">
+        <div className="flex items-center gap-3 text-a-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading clients...</span>
         </div>
@@ -266,7 +266,7 @@ export default function ClientsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Clients</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} client{total !== 1 ? "s" : ""}</p>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} client{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowAdd(true)}
@@ -308,7 +308,7 @@ export default function ClientsPage() {
 
       {clients.length === 0 && !loading ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <p className="text-sm text-a-text-faint">
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No clients match your filters" : "No clients yet \u2014 add your first client to get started"}
           </p>
           {!hasFilters && (
@@ -424,16 +424,16 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                   label="Select all"
                 />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
                 Name<SortIcon column="name" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("email")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("email")}>
                 Email<SortIcon column="email" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
                 Status<SortIcon column="status" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
                 Created<SortIcon column="created_at" col={col} dir={dir} />
               </th>
               <th className="px-5 py-3.5" />
@@ -457,7 +457,7 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                     {client.name || client.company || "\u2014"}
                   </button>
                   {client.company && client.name && (
-                    <span className="block text-xs text-a-text-faint">{client.company}</span>
+                    <span className="block text-xs text-a-text-muted">{client.company}</span>
                   )}
                 </td>
                 <td className="px-5 py-4">
@@ -475,9 +475,9 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                     options={clientStatusList}
                   />
                 </td>
-                <td className="px-5 py-4 text-xs text-a-text-faint tabular-nums">
+                <td className="px-5 py-4 text-xs text-a-text-muted tabular-nums">
                   <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-a-text-faint" />
+                    <Calendar size={11} className="text-a-text-muted" />
                     {formatDate(client.created_at)}
                   </span>
                 </td>
@@ -526,7 +526,7 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
                   {client.name || client.company || "\u2014"}
                 </button>
                 {client.company && client.name && (
-                  <p className="text-xs text-a-text-faint mt-0.5">{client.company}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{client.company}</p>
                 )}
               </div>
             </div>
@@ -537,11 +537,11 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
               options={clientStatusList}
             />
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-a-text-faint mb-3">
+          <div className="flex flex-wrap gap-2 text-xs text-a-text-muted mb-3">
             {client.email && <span>{client.email}</span>}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-a-text-faint tabular-nums">
+            <span className="text-[10px] text-a-text-muted tabular-nums">
               {formatDate(client.created_at)}
             </span>
             <button
@@ -612,7 +612,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
             <form onSubmit={handleSubmit} className="space-y-4">
               {isEdit && <input type="hidden" name="id" value={client?.id} />}
               <div>
-                <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Name <span className="text-a-red">*</span>
                 </label>
                 <input
@@ -625,7 +625,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
                 />
               </div>
               <div>
-                <label htmlFor="client-email" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="client-email" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Email
                 </label>
                 <input
@@ -638,7 +638,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
                 />
               </div>
               <div>
-                <label htmlFor="client-phone" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="client-phone" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Phone / WhatsApp
                 </label>
                 <input
@@ -651,7 +651,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
                 />
               </div>
               <div>
-                <label htmlFor="client-company" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="client-company" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Company
                 </label>
                 <input
@@ -807,7 +807,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
               {(healthLoading || health) && (
                 <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">
+                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                       Health
                     </span>
                     {health && (
@@ -850,10 +850,10 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
               {checklist.length > 0 && (
                 <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">
+                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                       Onboarding
                     </span>
-                    <span className="text-[10px] text-a-text-faint tabular-nums">
+                    <span className="text-[10px] text-a-text-muted tabular-nums">
                       {checklist.filter((c) => c.done).length}/{checklist.length}
                     </span>
                   </div>
@@ -904,8 +904,8 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                   const Icon = f.icon;
                   return (
                     <div key={f.label} className="flex items-center gap-3 border-b border-a-border py-3 last:border-0">
-                      <Icon size={13} className="text-a-text-faint shrink-0" />
-                      <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase w-16 shrink-0">
+                      <Icon size={13} className="text-a-text-muted shrink-0" />
+                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase w-16 shrink-0">
                         {f.label}
                       </span>
                       {f.href ? (
@@ -920,7 +920,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(client.created_at)}
               </div>
@@ -937,7 +937,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                 {draftData && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">
+                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                         Draft {draftData.source === "template" ? "· template" : draftData.model ? `· ${draftData.model.split("/").pop()}` : ""}
                       </span>
                       <button
@@ -949,10 +949,10 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                     </div>
                     <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-a-text-faint uppercase tracking-wider">WhatsApp</span>
+                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">WhatsApp</span>
                         <button
                           onClick={() => copyText("wa", draftData.whatsapp)}
-                          className="inline-flex items-center gap-1 text-[10px] text-a-text-faint hover:text-a-text"
+                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                         >
                           {copiedKey === "wa" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
                           {copiedKey === "wa" ? "Copied" : "Copy"}
@@ -962,10 +962,10 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                     </div>
                     <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-a-text-faint uppercase tracking-wider">Email · {draftData.subject}</span>
+                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">Email · {draftData.subject}</span>
                         <button
                           onClick={() => copyText("em", draftData.email)}
-                          className="inline-flex items-center gap-1 text-[10px] text-a-text-faint hover:text-a-text"
+                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                         >
                           {copiedKey === "em" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
                           {copiedKey === "em" ? "Copied" : "Copy"}

@@ -172,7 +172,7 @@ function RoleSelect({ value, onChange, disabled, compact = false }: { value: str
         <Select.Icon>
           <ChevronDown
             size={compact ? 12 : 14}
-            className="text-a-text-faint shrink-0"
+            className="text-a-text-muted shrink-0"
           />
         </Select.Icon>
       </Select.Trigger>
@@ -411,7 +411,7 @@ export default function PageContent() {
   if (roleLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-5 w-5 animate-spin text-a-text-faint" />
+        <Loader2 className="h-5 w-5 animate-spin text-a-text-muted" />
       </div>
     );
   }
@@ -419,8 +419,8 @@ export default function PageContent() {
   if (!canManageUsers) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <Shield className="h-8 w-8 text-a-text-faint" />
-        <p className="text-sm text-a-text-faint">
+        <Shield className="h-8 w-8 text-a-text-muted" />
+        <p className="text-sm text-a-text-muted">
           You don't have permission to manage users.
         </p>
       </div>
@@ -437,7 +437,7 @@ export default function PageContent() {
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
             Team
           </h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">
             {users.length} member{users.length !== 1 ? "s" : ""} &middot;
             {superadminCount > 0 && ` ${superadminCount} superadmin`}
             {adminCount > 0 && ` · ${adminCount} admin`}
@@ -493,7 +493,7 @@ export default function PageContent() {
       {/* Content */}
       {loading ? (
         <div className="flex items-center justify-center h-40">
-          <div className="flex items-center gap-3 text-a-text-faint">
+          <div className="flex items-center gap-3 text-a-text-muted">
             <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
             <span className="text-sm">Loading team...</span>
           </div>
@@ -502,13 +502,13 @@ export default function PageContent() {
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
           <div className="flex flex-col items-center gap-3">
             <div className="h-12 w-12 rounded-full bg-a-tint border border-a-border flex items-center justify-center">
-              <Users className="h-5 w-5 text-a-text-faint" />
+              <Users className="h-5 w-5 text-a-text-muted" />
             </div>
             <div>
-              <p className="text-sm font-medium text-a-text-faint">
+              <p className="text-sm font-medium text-a-text-muted">
                 No team members yet
               </p>
-              <p className="mt-1 text-xs text-a-text-faint">
+              <p className="mt-1 text-xs text-a-text-muted">
                 Invite your first team member to get started
               </p>
             </div>
@@ -524,12 +524,12 @@ export default function PageContent() {
       ) : totalFiltered === 0 ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
           <div className="flex flex-col items-center gap-3">
-            <Search className="h-5 w-5 text-a-text-faint" />
+            <Search className="h-5 w-5 text-a-text-muted" />
             <div>
-              <p className="text-sm font-medium text-a-text-faint">
+              <p className="text-sm font-medium text-a-text-muted">
                 No results found
               </p>
-              <p className="mt-1 text-xs text-a-text-faint">
+              <p className="mt-1 text-xs text-a-text-muted">
                 Try adjusting your search or filters
               </p>
             </div>
@@ -552,20 +552,20 @@ export default function PageContent() {
               <thead>
                 <tr className="border-b border-a-border">
                   <th
-                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
                     onClick={() => toggleColSort("name")}
                   >
                     Member
                     <SortIcon column="name" col={col} dir={dir} />
                   </th>
-                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">
+                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                     Role
                   </th>
-                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase hidden md:table-cell">
+                  <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase hidden md:table-cell">
                     Status
                   </th>
                   <th
-                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase hidden lg:table-cell cursor-pointer select-none hover:text-a-text-muted transition-colors"
+                    className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase hidden lg:table-cell cursor-pointer select-none hover:text-a-text-muted transition-colors"
                     onClick={() => toggleColSort("created_at")}
                   >
                     Joined
@@ -594,7 +594,7 @@ export default function PageContent() {
                           >
                             {u.full_name || "Unnamed"}
                           </button>
-                          <p className="text-[11px] text-a-text-faint truncate">
+                          <p className="text-[11px] text-a-text-muted truncate">
                             {u.email}
                           </p>
                         </div>
@@ -615,7 +615,7 @@ export default function PageContent() {
                         {changingRole === u.id && (
                           <Loader2
                             size={12}
-                            className="absolute right-6 top-1/2 -translate-y-1/2 text-a-text-faint animate-spin"
+                            className="absolute right-6 top-1/2 -translate-y-1/2 text-a-text-muted animate-spin"
                           />
                         )}
                       </div>
@@ -634,8 +634,8 @@ export default function PageContent() {
                       )}
                     </td>
                     <td className="px-5 py-3.5 hidden lg:table-cell">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-text-faint tabular-nums">
-                        <Calendar size={11} className="text-a-text-faint" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-text-muted tabular-nums">
+                        <Calendar size={11} className="text-a-text-muted" />
                         {u.created_at
                           ? new Date(u.created_at).toLocaleDateString("en-US", {
                               month: "short",
@@ -701,7 +701,7 @@ export default function PageContent() {
                       >
                         {u.full_name || "Unnamed"}
                       </button>
-                      <p className="text-xs text-a-text-faint mt-0.5 truncate">
+                      <p className="text-xs text-a-text-muted mt-0.5 truncate">
                         {u.email}
                       </p>
                     </div>
@@ -721,7 +721,7 @@ export default function PageContent() {
                         Pending
                       </span>
                     )}
-                    <span className="text-[10px] text-a-text-faint tabular-nums">
+                    <span className="text-[10px] text-a-text-muted tabular-nums">
                       {u.created_at
                         ? new Date(u.created_at).toLocaleDateString("en-US", {
                             month: "short",
@@ -765,7 +765,7 @@ export default function PageContent() {
 
       {/* Role permissions */}
       <div className="pt-4 border-t border-a-border">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-a-text-faint mb-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-a-text-muted mb-3">
           Role Permissions
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -784,14 +784,14 @@ export default function PageContent() {
                   </div>
                   <RoleBadge role={key} />
                 </div>
-                <p className="mt-2.5 text-[11px] text-a-text-faint leading-relaxed">
+                <p className="mt-2.5 text-[11px] text-a-text-muted leading-relaxed">
                   {r.desc}
                 </p>
                 <ul className="mt-2 space-y-1">
                   {r.permissions.map((perm) => (
                     <li
                       key={perm}
-                      className="flex items-center gap-1.5 text-[10px] text-a-text-faint"
+                      className="flex items-center gap-1.5 text-[10px] text-a-text-muted"
                     >
                       <span className="h-0.5 w-0.5 rounded-full bg-a-overlay" />
                       {perm}
@@ -846,7 +846,7 @@ export default function PageContent() {
                   >
                     Invite team member
                   </h2>
-                  <p className="text-xs text-a-text-faint">
+                  <p className="text-xs text-a-text-muted">
                     They&apos;ll receive an email with setup instructions
                   </p>
                 </div>
@@ -855,7 +855,7 @@ export default function PageContent() {
                 <div>
                   <label
                     htmlFor="invite-name"
-                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
                   >
                     Full name <span className="text-a-red">*</span>
                   </label>
@@ -872,7 +872,7 @@ export default function PageContent() {
                 <div>
                   <label
                     htmlFor="invite-email"
-                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
                   >
                     Email address <span className="text-a-red">*</span>
                   </label>
@@ -889,7 +889,7 @@ export default function PageContent() {
                 <div>
                   <label
                     htmlFor="invite-role"
-                    className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5"
+                    className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
                   >
                     Role
                   </label>
@@ -897,7 +897,7 @@ export default function PageContent() {
                     value={inviteRole}
                     onChange={setInviteRole}
                   />
-                  <p className="mt-1.5 text-[11px] text-a-text-faint">
+                  <p className="mt-1.5 text-[11px] text-a-text-muted">
                     {ROLES[inviteRole]?.desc}
                   </p>
                 </div>
@@ -924,7 +924,7 @@ export default function PageContent() {
                   </button>
                 </div>
               </form>
-              <p className="mt-3 text-[11px] text-a-text-faint text-center">
+              <p className="mt-3 text-[11px] text-a-text-muted text-center">
                 An auto-generated password will be emailed. The user must change
                 it on first login.
               </p>
@@ -977,7 +977,7 @@ export default function PageContent() {
                     <h3 className="text-lg font-semibold text-a-text truncate">
                       {viewUser.full_name || "Unnamed"}
                     </h3>
-                    <p className="text-sm text-a-text-faint truncate">
+                    <p className="text-sm text-a-text-muted truncate">
                       {viewUser.email}
                     </p>
                   </div>
@@ -986,7 +986,7 @@ export default function PageContent() {
                 {/* Info cards */}
                 <div className="space-y-3">
                   <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-muted mb-2">
                       Role
                     </p>
                     <div className="flex items-center justify-between">
@@ -1009,7 +1009,7 @@ export default function PageContent() {
                   </div>
 
                   <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-muted mb-2">
                       Status
                     </p>
                     <div className="flex items-center gap-2">
@@ -1019,7 +1019,7 @@ export default function PageContent() {
                           <span className="text-sm text-a-emerald">
                             Active
                           </span>
-                          <span className="text-xs text-a-text-faint ml-1">
+                          <span className="text-xs text-a-text-muted ml-1">
                             — Account fully set up
                           </span>
                         </>
@@ -1029,7 +1029,7 @@ export default function PageContent() {
                           <span className="text-sm text-a-amber">
                             Pending
                           </span>
-                          <span className="text-xs text-a-text-faint ml-1">
+                          <span className="text-xs text-a-text-muted ml-1">
                             — Awaiting first login
                           </span>
                         </>
@@ -1038,11 +1038,11 @@ export default function PageContent() {
                   </div>
 
                   <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-muted mb-2">
                       Joined
                     </p>
                     <div className="flex items-center gap-2 text-sm text-a-text-muted">
-                      <Calendar size={14} className="text-a-text-faint" />
+                      <Calendar size={14} className="text-a-text-muted" />
                       {viewUser.created_at
                         ? new Date(viewUser.created_at).toLocaleDateString(
                             "en-US",
@@ -1059,7 +1059,7 @@ export default function PageContent() {
 
                   {/* Permissions */}
                   <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint mb-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-a-text-muted mb-2">
                       Permissions
                     </p>
                     <ul className="space-y-1.5">
@@ -1068,7 +1068,7 @@ export default function PageContent() {
                       ).map((perm) => (
                         <li
                           key={perm}
-                          className="flex items-center gap-2 text-sm text-a-text-faint"
+                          className="flex items-center gap-2 text-sm text-a-text-muted"
                         >
                           <span className="h-1 w-1 rounded-full bg-a-overlay" />
                           {perm}

@@ -139,7 +139,7 @@ export default function SentEmailsPageContent() {
           </div>
           <div>
             <h1 className="text-lg font-semibold text-a-text">Sent Emails</h1>
-            <p className="text-xs text-a-text-faint">{total} email{total !== 1 ? "s" : ""} sent</p>
+            <p className="text-xs text-a-text-muted">{total} email{total !== 1 ? "s" : ""} sent</p>
           </div>
         </div>
       </div>
@@ -157,17 +157,17 @@ export default function SentEmailsPageContent() {
       ) : emails.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="h-12 w-12 rounded-full bg-a-pressed-fill flex items-center justify-center mb-3">
-            <Mail size={20} className="text-a-text-faint" />
+            <Mail size={20} className="text-a-text-muted" />
           </div>
           {search ? (
             <>
-              <p className="text-sm text-a-text-faint">No results for &ldquo;{search}&rdquo;</p>
-              <p className="text-xs text-a-text-faint mt-1">Try a different subject, sender, or recipient</p>
+              <p className="text-sm text-a-text-muted">No results for &ldquo;{search}&rdquo;</p>
+              <p className="text-xs text-a-text-muted mt-1">Try a different subject, sender, or recipient</p>
             </>
           ) : (
             <>
-              <p className="text-sm text-a-text-faint">No emails sent yet</p>
-              <p className="text-xs text-a-text-faint mt-1">Go to Compose to send your first email</p>
+              <p className="text-sm text-a-text-muted">No emails sent yet</p>
+              <p className="text-xs text-a-text-muted mt-1">Go to Compose to send your first email</p>
             </>
           )}
         </div>
@@ -175,7 +175,7 @@ export default function SentEmailsPageContent() {
         <div className="border border-a-border bg-a-card rounded-xl overflow-hidden">
           <div className={`transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}>
           {/* Table Header */}
-          <div className="grid grid-cols-[36px_150px_150px_1fr_1fr_40px] gap-3 px-4 py-3 border-b border-a-border text-[10px] uppercase tracking-wider text-a-text-faint font-medium items-center">
+          <div className="grid grid-cols-[36px_150px_150px_1fr_1fr_40px] gap-3 px-4 py-3 border-b border-a-border text-[10px] uppercase tracking-wider text-a-text-muted font-medium items-center">
             <Checkbox checked={allSelected} onChange={toggleSelectAll} label="Select all" />
             <span>Date</span>
             <span>From</span>
@@ -196,7 +196,7 @@ export default function SentEmailsPageContent() {
                 </div>
                 <div>
                   <p className="text-sm text-a-text-muted">{formatDate(email.created_at)}</p>
-                  <p className="text-[10px] text-a-text-faint">{formatTime(email.created_at)}</p>
+                  <p className="text-[10px] text-a-text-muted">{formatTime(email.created_at)}</p>
                 </div>
                 <p className="text-sm text-a-text-muted truncate">{email.from_address}</p>
                 <p className="text-sm text-a-text-muted truncate">
@@ -205,14 +205,14 @@ export default function SentEmailsPageContent() {
                 <div className="flex items-center gap-1.5 min-w-0">
                   <p className="text-sm text-a-text truncate">{email.subject}</p>
                   {Array.isArray(email.attachments) && email.attachments.length > 0 && (
-                    <Paperclip size={11} className="text-a-text-faint shrink-0" />
+                    <Paperclip size={11} className="text-a-text-muted shrink-0" />
                   )}
                 </div>
                 <div className="flex items-center justify-center">
                   {expanded === email.id ? (
-                    <ChevronUp size={14} className="text-a-text-faint" />
+                    <ChevronUp size={14} className="text-a-text-muted" />
                   ) : (
-                    <ChevronDown size={14} className="text-a-text-faint" />
+                    <ChevronDown size={14} className="text-a-text-muted" />
                   )}
                 </div>
               </div>
@@ -226,14 +226,14 @@ export default function SentEmailsPageContent() {
                     className="border-b border-a-border overflow-hidden"
                   >
                     <div className="px-5 py-4 bg-a-pressed-fill">
-                      <p className="text-[10px] uppercase tracking-wider text-a-text-faint mb-2">Body Preview</p>
+                      <p className="text-[10px] uppercase tracking-wider text-a-text-muted mb-2">Body Preview</p>
                       <div
                         className="text-sm text-a-text-muted prose prose-invert max-w-none [&_a]:text-a-accent [&_a]:underline"
                         dangerouslySetInnerHTML={{ __html: sanitizedBodies.get(email.id) || "<em>No body</em>" }}
                       />
                       {Array.isArray(email.attachments) && email.attachments.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-a-border">
-                          <p className="text-[10px] uppercase tracking-wider text-a-text-faint mb-2">Attachments</p>
+                          <p className="text-[10px] uppercase tracking-wider text-a-text-muted mb-2">Attachments</p>
                           <div className="flex flex-wrap gap-2">
                             {(email.attachments as Array<{ url: string; name: string }>).map((att, i) => (
                               <a

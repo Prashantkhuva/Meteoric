@@ -92,7 +92,7 @@ export function ShortcutsModal({ open, onClose }: { open?: boolean; onClose: () 
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 rounded-lg p-1 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
+              className="absolute right-4 top-4 rounded-lg p-1 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
               aria-label="Close shortcuts"
             >
               <X size={16} />
@@ -101,12 +101,12 @@ export function ShortcutsModal({ open, onClose }: { open?: boolean; onClose: () 
               <Keyboard size={17} className="text-a-accent" />
               Keyboard shortcuts
             </h2>
-            <p className="mt-1 text-xs text-a-text-faint">Press <Kbd>?</Kbd> anywhere to toggle this panel</p>
+            <p className="mt-1 text-xs text-a-text-muted">Press <Kbd>?</Kbd> anywhere to toggle this panel</p>
 
             <div className="mt-5 space-y-5">
               {GROUPS.map((group) => (
                 <div key={group.title}>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-a-text-faint mb-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-a-text-muted mb-2">
                     {group.title}
                   </p>
                   <div className="space-y-1.5">
@@ -116,7 +116,7 @@ export function ShortcutsModal({ open, onClose }: { open?: boolean; onClose: () 
                         <span className="flex items-center gap-1">
                           {s.keys.split(" ").map((part, i) => (
                             <span key={i} className="flex items-center gap-1">
-                              {i > 0 && <span className="text-a-text-faint text-xs">then</span>}
+                              {i > 0 && <span className="text-a-text-muted text-xs">then</span>}
                               <Kbd>{part}</Kbd>
                             </span>
                           ))}

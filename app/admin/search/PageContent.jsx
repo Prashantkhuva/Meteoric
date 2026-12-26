@@ -179,7 +179,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
     <div className="p-6 space-y-8 text-a-text">
       <div>
         <h1 className="text-lg font-semibold tracking-tight text-a-text">Run lead search</h1>
-        <p className="mt-1 text-sm text-a-text-faint">
+        <p className="mt-1 text-sm text-a-text-muted">
           Finds businesses on Google Maps and stores them as new prospects. Nothing is sent to anyone.
         </p>
       </div>
@@ -279,7 +279,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
       <section>
         <h2 className="text-sm font-medium text-a-text">Recent searches</h2>
         {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-a-text-faint">No searches yet.</p>
+          <p className="mt-2 text-sm text-a-text-muted">No searches yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-a-border rounded-md border border-a-border">
             {jobs.map((job) => (

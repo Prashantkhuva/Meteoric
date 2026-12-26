@@ -137,7 +137,7 @@ export default function ReviewsPageContent() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-a-text">Reviews</h1>
-          <p className="text-sm text-a-text-faint mt-1">{total} total</p>
+          <p className="text-sm text-a-text-muted mt-1">{total} total</p>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export default function ReviewsPageContent() {
       <div className="hidden sm:block rounded-xl border border-a-border bg-a-pressed-fill overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-a-border text-[10px] uppercase tracking-[0.12em] text-a-text-faint">
+            <tr className="border-b border-a-border text-[10px] uppercase tracking-[0.12em] text-a-text-muted">
               <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-a-text-muted" onClick={() => handleSort("name")}>
                 Name <SortIcon column="name" col={sortCol} dir={sortDir} />
               </th>
@@ -180,13 +180,13 @@ export default function ReviewsPageContent() {
           <tbody>
             {loading ? (
               <tr><td colSpan={5} className="px-5 py-12 text-center">
-                <div className="flex items-center justify-center gap-2 text-a-text-faint">
+                <div className="flex items-center justify-center gap-2 text-a-text-muted">
                   <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                   <span className="text-sm">Loading reviews...</span>
                 </div>
               </td></tr>
             ) : reviews.length === 0 ? (
-              <tr><td colSpan={5} className="px-5 py-12 text-center text-a-text-faint">No reviews found</td></tr>
+              <tr><td colSpan={5} className="px-5 py-12 text-center text-a-text-muted">No reviews found</td></tr>
             ) : (
               reviews.map((r) => (
                 <tr key={r.id} className="border-b border-a-border hover:bg-a-pressed-fill transition-colors">
@@ -196,12 +196,12 @@ export default function ReviewsPageContent() {
                         {r.name}
                         {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
                       </p>
-                      <p className="text-a-text-faint text-xs">{r.email}</p>
-                      {r.company && <p className="text-a-text-faint text-xs">{r.company}</p>}
+                      <p className="text-a-text-muted text-xs">{r.email}</p>
+                      {r.company && <p className="text-a-text-muted text-xs">{r.company}</p>}
                     </div>
                   </td>
                   <td className="px-5 py-3"><Stars count={r.rating} /></td>
-                  <td className="px-5 py-3 text-a-text-faint text-xs">{formatDate(r.created_at)}</td>
+                  <td className="px-5 py-3 text-a-text-muted text-xs">{formatDate(r.created_at)}</td>
                   <td className="px-5 py-3"><StatusBadge status={r.status} /></td>
                   <td className="px-5 py-3">
                     <div className="flex items-center justify-end gap-1">
@@ -250,7 +250,7 @@ export default function ReviewsPageContent() {
                       </button>
                       <button
                         onClick={() => setConfirmDelete(r.id)}
-                        className="p-1.5 rounded-lg text-a-text-faint hover:text-a-red hover:bg-a-error-tint transition-colors"
+                        className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red hover:bg-a-error-tint transition-colors"
                         title="Delete"
                       >
                         <Trash2 size={14} />
@@ -268,12 +268,12 @@ export default function ReviewsPageContent() {
       {/* Mobile Cards */}
       <div className="sm:hidden space-y-3">
         {loading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-a-text-faint">
+          <div className="py-12 flex items-center justify-center gap-2 text-a-text-muted">
             <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
             <span className="text-sm">Loading reviews...</span>
           </div>
         ) : reviews.length === 0 ? (
-          <div className="py-12 text-center text-a-text-faint text-sm">No reviews found</div>
+          <div className="py-12 text-center text-a-text-muted text-sm">No reviews found</div>
         ) : (
           reviews.map((r) => (
             <div key={r.id} className="rounded-xl border border-a-border bg-a-card shadow-a-card p-4">
@@ -283,13 +283,13 @@ export default function ReviewsPageContent() {
                     {r.name}
                     {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
                   </p>
-                  <p className="text-a-text-faint text-xs">{r.email}</p>
+                  <p className="text-a-text-muted text-xs">{r.email}</p>
                 </div>
                 <StatusBadge status={r.status} />
               </div>
               <div className="flex items-center gap-3 mb-2">
                 <Stars count={r.rating} />
-                <span className="text-a-text-faint text-xs">{formatDate(r.created_at)}</span>
+                <span className="text-a-text-muted text-xs">{formatDate(r.created_at)}</span>
               </div>
               {expanded === r.id ? (
                 <p className="text-a-text-muted text-xs leading-relaxed mb-3">{r.content}</p>
@@ -320,7 +320,7 @@ export default function ReviewsPageContent() {
                 <button onClick={() => handleVerifiedToggle(r.id, r.is_verified)} className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`} title={r.is_verified ? "Remove verification" : "Mark as verified"}>
                   <BadgeCheck size={14} />
                 </button>
-                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-faint hover:text-a-red hover:bg-a-error-tint transition-colors">
+                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red hover:bg-a-error-tint transition-colors">
                   <Trash2 size={14} />
                 </button>
               </div>

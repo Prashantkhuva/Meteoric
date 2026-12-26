@@ -56,7 +56,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
               <button
                 onClick={onClose}
                 aria-label="Close"
-                className="rounded-a-sm p-1 text-a-text-faint transition-colors hover:bg-a-pressed-fill hover:text-a-text"
+                className="rounded-a-sm p-1 text-a-text-muted transition-colors hover:bg-a-pressed-fill hover:text-a-text"
               >
                 <X size={16} />
               </button>

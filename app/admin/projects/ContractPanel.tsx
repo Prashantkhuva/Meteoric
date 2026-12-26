@@ -158,7 +158,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
 
   return (
     <div className="border-t border-a-border pt-4">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-a-text-faint">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted">
         E-signature
       </p>
       <div className="flex flex-wrap gap-2">

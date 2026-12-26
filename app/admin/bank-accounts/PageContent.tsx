@@ -98,7 +98,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Label *</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Label *</label>
                 <input
                   name="label"
                   required
@@ -109,7 +109,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Bank Name</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Bank Name</label>
                 <input
                   name="bank_name"
                   maxLength={100}
@@ -121,7 +121,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Account Holder *</label>
+              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Account Holder *</label>
               <input
                 name="account_holder"
                 required
@@ -134,7 +134,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Account Number</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Account Number</label>
                 <input
                   name="account_number"
                   maxLength={50}
@@ -143,7 +143,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">IBAN</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">IBAN</label>
                 <input
                   name="iban"
                   maxLength={50}
@@ -155,7 +155,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">SWIFT / BIC</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">SWIFT / BIC</label>
                 <input
                   name="swift_bic"
                   maxLength={20}
@@ -164,7 +164,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Routing Number</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Routing Number</label>
                 <input
                   name="routing_number"
                   maxLength={30}
@@ -173,7 +173,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">IFSC</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">IFSC</label>
                 <input
                   name="ifsc"
                   maxLength={20}
@@ -185,7 +185,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Currency</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Currency</label>
                 <select
                   name="currency"
                   value={currency}
@@ -199,7 +199,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">Country</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Country</label>
                 <input
                   name="country"
                   maxLength={50}
@@ -212,7 +212,7 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
 
             {currency === "INR" && (
               <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">UPI ID</label>
+                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">UPI ID</label>
                 <input
                   name="upi_id"
                   maxLength={100}
@@ -325,7 +325,7 @@ export default function BankAccountsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Bank Accounts</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{accounts.length} account{accounts.length !== 1 ? "s" : ""}</p>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{accounts.length} account{accounts.length !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
@@ -337,12 +337,12 @@ export default function BankAccountsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-20 text-a-text-faint text-sm">Loading...</div>
+        <div className="text-center py-20 text-a-text-muted text-sm">Loading...</div>
       ) : accounts.length === 0 ? (
         <div className="text-center py-20">
-          <Landmark size={32} className="mx-auto text-a-text-faint mb-3" />
-          <p className="text-a-text-faint text-sm">No bank accounts yet</p>
-          <p className="text-a-text-faint text-xs mt-1">Add a bank account to include in invoice payments</p>
+          <Landmark size={32} className="mx-auto text-a-text-muted mb-3" />
+          <p className="text-a-text-muted text-sm">No bank accounts yet</p>
+          <p className="text-a-text-muted text-xs mt-1">Add a bank account to include in invoice payments</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -353,7 +353,7 @@ export default function BankAccountsPage() {
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 flex items-center justify-center bg-a-pressed-fill shrink-0">
-                  <Landmark size={16} className="text-a-text-faint" />
+                  <Landmark size={16} className="text-a-text-muted" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -364,7 +364,7 @@ export default function BankAccountsPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-a-text-faint truncate">
+                  <p className="text-xs text-a-text-muted truncate">
                     {account.bank_name ? `${account.bank_name} · ` : ""}
                     {account.account_holder}
                     {account.currency ? ` · ${account.currency}` : ""}
@@ -383,7 +383,7 @@ export default function BankAccountsPage() {
                 </button>
                 <button
                   onClick={() => setDeleteTarget(account)}
-                  className="p-1.5 text-a-text-faint hover:text-a-red transition-colors hover:bg-a-pressed-fill"
+                  className="p-1.5 text-a-text-muted hover:text-a-red transition-colors hover:bg-a-pressed-fill"
                   aria-label="Delete"
                 >
                   <Trash2 size={13} />

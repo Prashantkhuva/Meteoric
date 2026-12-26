@@ -126,7 +126,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
               </div>
               {followUpAt && (
                 <div>
-                  <label htmlFor="field-follow_up_status" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                  <label htmlFor="field-follow_up_status" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                     Follow-up status
                   </label>
                   <select
@@ -151,7 +151,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                 defaultValue={lead?.follow_up_note || ""}
               />
               <div>
-                <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Timeline
                 </label>
                 <select
@@ -166,7 +166,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                 </select>
               </div>
               <div>
-                <label htmlFor="field-source" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-source" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Source
                 </label>
                 <select

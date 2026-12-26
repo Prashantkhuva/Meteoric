@@ -16,7 +16,7 @@ export function TopBar({ title, onMenuClick, onShortcuts, onSearch }: TopBarProp
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="rounded-a-sm p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text transition-colors lg:hidden"
+          className="rounded-a-sm p-1.5 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text transition-colors lg:hidden"
           aria-label="Open menu"
         >
           <Menu size={18} />
@@ -50,7 +50,7 @@ export function TopBar({ title, onMenuClick, onShortcuts, onSearch }: TopBarProp
         <form action={signOut} className="lg:hidden">
           <button
             type="submit"
-            className="rounded-a-sm p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text transition-colors"
+            className="rounded-a-sm p-1.5 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text transition-colors"
             aria-label="Sign out"
           >
             <LogOut size={18} />

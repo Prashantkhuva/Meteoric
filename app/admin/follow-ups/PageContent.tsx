@@ -69,7 +69,7 @@ export default function FollowUpsPage() {
             {title} ({list.length})
           </h2>
           {list.length === 0 ? (
-            <p className="text-sm text-a-text-faint">None.</p>
+            <p className="text-sm text-a-text-muted">None.</p>
           ) : (
             <ul className="divide-y divide-a-border">
               {list.map((l) => (
@@ -82,7 +82,7 @@ export default function FollowUpsPage() {
                     {l.company ? (
                       <span className="text-a-text-muted"> · {l.company}</span>
                     ) : null}
-                    <span className="ml-2 text-a-text-faint">
+                    <span className="ml-2 text-a-text-muted">
                       {l.follow_up_at} {l.follow_up_time ?? ""} ·{" "}
                       {l.follow_up_status ?? "no status"}
                     </span>

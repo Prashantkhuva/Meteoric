@@ -395,7 +395,7 @@ export default function ProposalsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-faint">
+        <div className="flex items-center gap-3 text-a-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading proposals...</span>
         </div>
@@ -420,7 +420,7 @@ export default function ProposalsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Proposals</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} proposal{total !== 1 ? "s" : ""}</p>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} proposal{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNewProposal(true)}
@@ -466,7 +466,7 @@ export default function ProposalsPage() {
 
       {proposals.length === 0 && !loading ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <p className="text-sm text-a-text-faint">
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No proposals match your filters" : "No proposals yet \u2014 create your first proposal to get started"}
           </p>
           {!hasFilters && (
@@ -605,17 +605,17 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("title")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("title")}>
               Title<SortIcon column="title" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Lead</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Lead</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
               Created<SortIcon column="created_at" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -641,11 +641,11 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                   <div>
                     <span className="text-sm text-a-text-muted">{p.lead.name}</span>
                     {p.lead.company && (
-                      <span className="block text-xs text-a-text-faint">{p.lead.company}</span>
+                      <span className="block text-xs text-a-text-muted">{p.lead.company}</span>
                     )}
                   </div>
                 ) : (
-                  <span className="text-sm text-a-text-faint">—</span>
+                  <span className="text-sm text-a-text-muted">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -656,9 +656,9 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                   options={statusList}
                 />
               </td>
-              <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <Calendar size={11} className="text-a-text-faint" />
+                  <Calendar size={11} className="text-a-text-muted" />
                   {formatDate(p.created_at)}
                 </span>
               </td>
@@ -729,7 +729,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                   {p.title}
                 </button>
                 {p.lead && (
-                  <p className="text-xs text-a-text-faint mt-0.5">{p.lead.name}{p.lead.company ? ` \u2022 ${p.lead.company}` : ""}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{p.lead.name}{p.lead.company ? ` \u2022 ${p.lead.company}` : ""}</p>
                 )}
               </div>
             </div>
@@ -741,7 +741,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
             />
           </div>
           <div className="flex items-center justify-between mt-3">
-            <span className="text-[10px] text-a-text-faint tabular-nums">{formatDate(p.created_at)}</span>
+            <span className="text-[10px] text-a-text-muted tabular-nums">{formatDate(p.created_at)}</span>
             <div className="flex items-center gap-1">
               <IconButton onClick={() => onView(p)} icon={Eye} label="View details" />
               {p.lead?.phone && (
@@ -902,7 +902,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label="Title" name="title" placeholder="Web Development Proposal" value={titleVal} onChange={(e) => setTitleVal(e.target.value)} required />
               <div>
-                <label htmlFor="field-lead_id" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-lead_id" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Lead
                 </label>
                 <div className="flex items-center gap-2">
@@ -934,7 +934,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Proposal Content
               </label>
               <RichEditor
@@ -945,12 +945,12 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Line Items
               </label>
               <div className="border border-a-border bg-a-input-fill p-3 space-y-2 rounded-a-md">
                 {items.length === 0 && (
-                  <p className="text-xs text-a-text-faint py-2">No line items yet.</p>
+                  <p className="text-xs text-a-text-muted py-2">No line items yet.</p>
                 )}
                 {items.map((item, i) => (
                   <div key={i} className="flex items-start gap-2">
@@ -978,7 +978,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                     <button
                       type="button"
                       onClick={() => removeItem(i)}
-                      className="shrink-0 p-2 text-a-text-faint hover:text-a-red transition-colors"
+                      className="shrink-0 p-2 text-a-text-muted hover:text-a-red transition-colors"
                     >
                       <X size={13} />
                     </button>
@@ -993,7 +993,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                 </button>
                 {items.length > 0 && (
                   <div className="flex justify-end pt-2 border-t border-a-border mt-2">
-                    <span className="text-xs text-a-text-faint">
+                    <span className="text-xs text-a-text-muted">
                       Subtotal: <span className="text-a-text font-medium">{currencySymbol}{subtotal.toLocaleString()}</span>
                     </span>
                   </div>
@@ -1003,7 +1003,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Currency
                 </label>
                 <div className="relative">
@@ -1014,10 +1014,10 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                     style={{ colorScheme: "dark" }}
                   >
                     <span className="flex items-center gap-2">
-                      <span className="text-a-text-faint">{currencySymbol}</span>
+                      <span className="text-a-text-muted">{currencySymbol}</span>
                       <span>{currency}</span>
                     </span>
-                    <span className="text-a-text-faint text-xs">▾</span>
+                    <span className="text-a-text-muted text-xs">▾</span>
                   </button>
                   {currencyOpen && (
                     <div className="absolute top-full left-0 mt-1 w-full bg-a-card border border-a-border overflow-hidden z-20 rounded-a-md">
@@ -1028,7 +1028,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                           onClick={() => { setCurrency(c.code); setCurrencyOpen(false); }}
                           className={`w-full px-3.5 py-2 text-xs text-left flex items-center gap-2 hover:bg-a-pressed-fill transition-colors ${currency === c.code ? "text-a-accent" : "text-a-text-muted"}`}
                         >
-                          <span className="text-a-text-faint w-6">{c.symbol}</span>
+                          <span className="text-a-text-muted w-6">{c.symbol}</span>
                           <span>{c.code}</span>
                         </button>
                       ))}
@@ -1039,7 +1039,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Timeline
               </label>
               <textarea
@@ -1054,7 +1054,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
             </div>
 
             <div>
-              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Terms & Conditions
               </label>
               <textarea
@@ -1145,7 +1145,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                   {statusList.find((s) => s.value === proposal.status)?.label || proposal.status}
                 </span>
                 {proposal.sent_at && (
-                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                     <Send size={11} />
                     Sent {formatDate(proposal.sent_at)}
                   </span>
@@ -1160,12 +1160,12 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                   <div>
                     <p className="text-sm font-medium text-a-text">{proposal.lead.name}</p>
                     {proposal.lead.email && (
-                      <a href={`mailto:${proposal.lead.email}`} className="text-xs text-a-text-faint hover:text-a-accent transition-colors">
+                      <a href={`mailto:${proposal.lead.email}`} className="text-xs text-a-text-muted hover:text-a-accent transition-colors">
                         {proposal.lead.email}
                       </a>
                     )}
                     {proposal.lead.company && (
-                      <span className="block text-xs text-a-text-faint">{proposal.lead.company}</span>
+                      <span className="block text-xs text-a-text-muted">{proposal.lead.company}</span>
                     )}
                   </div>
                 </div>
@@ -1175,19 +1175,19 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
 
               {proposal.timeline && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Timeline</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Timeline</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{proposal.timeline}</p>
                 </div>
               )}
 
               {proposal.terms && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Terms & Conditions</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Terms & Conditions</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{proposal.terms}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(proposal.created_at)}
               </div>

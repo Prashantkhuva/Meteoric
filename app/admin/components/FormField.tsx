@@ -45,7 +45,7 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
   }
   return (
     <div>
-      <label htmlFor={inputId} className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+      <label htmlFor={inputId} className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
         {label}
         {required && <span className="text-a-red ml-0.5">*</span>}
       </label>

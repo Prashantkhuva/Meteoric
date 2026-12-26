@@ -40,7 +40,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
           {entry.name}: <span className="text-a-text">{entry.value}</span>
         </p>
       ))}
-      <div className="mt-1.5 pt-1.5 border-t border-a-border text-a-text-faint">
+      <div className="mt-1.5 pt-1.5 border-t border-a-border text-a-text-muted">
         Conversion: <span className="text-a-text">{convRate}%</span>
       </div>
     </div>
@@ -65,8 +65,8 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
     return (
       <div className="border border-a-border bg-a-card p-6 rounded-a-md">
         <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
-        <p className="mt-1 text-xs text-a-text-faint">Monthly lead volume</p>
-        <div className="flex items-center justify-center h-48 text-a-text-faint text-sm mt-4">
+        <p className="mt-1 text-xs text-a-text-muted">Monthly lead volume</p>
+        <div className="flex items-center justify-center h-48 text-a-text-muted text-sm mt-4">
           No lead data yet
         </div>
       </div>
@@ -80,7 +80,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
       <div className="flex items-start justify-between mb-1">
         <div>
           <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
-          <p className="text-xs text-a-text-faint">Monthly lead volume &amp; conversions</p>
+          <p className="text-xs text-a-text-muted">Monthly lead volume &amp; conversions</p>
         </div>
         {stats.momChange !== null && (
           <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
@@ -150,7 +150,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-faint">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-muted">
         <span>
           Total leads: <span className="text-a-text font-medium tabular-nums">{stats.totalLeads}</span>
         </span>

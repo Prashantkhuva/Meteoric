@@ -19,14 +19,14 @@ export function KPICard({ label, value, accent, subtext, trend }: KPICardProps) 
         {value}
       </p>
       {subtext && (
-        <p className="mt-1 text-xs text-a-text-faint">{subtext}</p>
+        <p className="mt-1 text-xs text-a-text-muted">{subtext}</p>
       )}
       {trend !== undefined && (
         <div className="mt-2 flex items-center gap-1.5">
           <span className={cn("text-xs font-medium tabular-nums", trend >= 0 ? "text-a-emerald" : "text-a-red")}>
             {trend >= 0 ? "+" : ""}{trend}%
           </span>
-          <span className="text-xs text-a-text-faint">vs last period</span>
+          <span className="text-xs text-a-text-muted">vs last period</span>
         </div>
       )}
       <div className="mt-3 h-px w-10 bg-a-pressed-fill" />
@@ -45,7 +45,7 @@ export function StatCard({ label, value, sublabel }: StatCardProps) {
     <div className="flex items-center justify-between rounded-xl border border-a-border bg-a-card px-4 py-3">
       <div>
         <p className="text-sm text-a-text-muted">{label}</p>
-        {sublabel && <p className="text-xs text-a-text-faint mt-0.5">{sublabel}</p>}
+        {sublabel && <p className="text-xs text-a-text-muted mt-0.5">{sublabel}</p>}
       </div>
       <p className="text-lg font-semibold text-a-text tabular-nums">{value}</p>
     </div>

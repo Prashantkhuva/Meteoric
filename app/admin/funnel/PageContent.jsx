@@ -77,7 +77,7 @@ export default function FunnelPageContent({ initialRows }) {
     <div className="space-y-4 p-6 text-a-text">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-lg font-semibold tracking-tight text-a-text">Lead Hunter funnel</h1>
-        <p className="text-sm text-a-text-faint">Manual outreach only. Nothing is sent from here.</p>
+        <p className="text-sm text-a-text-muted">Manual outreach only. Nothing is sent from here.</p>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -111,7 +111,7 @@ export default function FunnelPageContent({ initialRows }) {
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="overflow-x-auto border border-a-border rounded-a-lg bg-a-card shadow-a-card">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-a-border text-xs font-medium tracking-wider text-a-text-faint uppercase">
+            <thead className="border-b border-a-border text-xs font-medium tracking-wider text-a-text-muted uppercase">
               <tr>
                 <th className="px-3 py-2">Business</th>
                 <th className="px-3 py-2">City</th>
@@ -142,7 +142,7 @@ export default function FunnelPageContent({ initialRows }) {
               })}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-a-text-faint">
+                  <td colSpan={6} className="px-3 py-6 text-center text-a-text-muted">
                     No prospects match.
                   </td>
                 </tr>
@@ -152,12 +152,12 @@ export default function FunnelPageContent({ initialRows }) {
         </div>
 
         <aside className="space-y-3 border border-a-border rounded-a-lg bg-a-card shadow-a-card p-4 text-sm text-a-text">
-          {!selected && <p className="text-a-text-faint">Select a prospect to see its activity.</p>}
+          {!selected && <p className="text-a-text-muted">Select a prospect to see its activity.</p>}
           {selected && (
             <>
               <div>
                 <h2 className="font-semibold text-a-text">{selected.business_name}</h2>
-                <p className="text-a-text-faint">
+                <p className="text-a-text-muted">
                   {selected.city ?? "-"} · status <span className="font-mono">{selected.status}</span>
                 </p>
               </div>
@@ -170,7 +170,7 @@ export default function FunnelPageContent({ initialRows }) {
 
               {actionsAllowed && (
                 <div className="space-y-2">
-                  <p className="text-xs font-medium tracking-wider text-a-text-faint uppercase">Move to stage</p>
+                  <p className="text-xs font-medium tracking-wider text-a-text-muted uppercase">Move to stage</p>
                   <div className="flex flex-wrap gap-2">
                     {FUNNEL_STAGES.filter((s) => s !== currentStage).map((stage) => (
                       <button
@@ -189,7 +189,7 @@ export default function FunnelPageContent({ initialRows }) {
 
               {actionsAllowed && (
                 <div className="space-y-2">
-                  <label className="text-xs font-medium tracking-wider text-a-text-faint uppercase" htmlFor="funnel-note">
+                  <label className="text-xs font-medium tracking-wider text-a-text-muted uppercase" htmlFor="funnel-note">
                     Add note
                   </label>
                   <textarea
@@ -201,7 +201,7 @@ export default function FunnelPageContent({ initialRows }) {
                     rows={3}
                   />
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-a-text-faint">
+                    <span className="text-xs text-a-text-muted">
                       {note.length}/{NOTE_MAX_LENGTH}
                     </span>
                     <button
@@ -223,16 +223,16 @@ export default function FunnelPageContent({ initialRows }) {
               )}
 
               <div>
-                <p className="mb-2 text-xs font-medium tracking-wider text-a-text-faint uppercase">Activity</p>
+                <p className="mb-2 text-xs font-medium tracking-wider text-a-text-muted uppercase">Activity</p>
                 <ul className="space-y-2">
                   {activities.map((a) => (
                     <li key={a.id} className="border-l border-a-border pl-3">
                       <span className="font-mono text-xs text-a-text-muted">{a.kind}</span>{" "}
-                      <span className="text-xs text-a-text-faint">{new Date(a.created_at).toLocaleString()}</span>
+                      <span className="text-xs text-a-text-muted">{new Date(a.created_at).toLocaleString()}</span>
                       {a.note && <p className="text-a-text">{a.note}</p>}
                     </li>
                   ))}
-                  {activities.length === 0 && <li className="text-a-text-faint">No activity yet.</li>}
+                  {activities.length === 0 && <li className="text-a-text-muted">No activity yet.</li>}
                 </ul>
               </div>
             </>

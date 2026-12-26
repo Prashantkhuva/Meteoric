@@ -136,7 +136,7 @@ export default function PageContent() {
               <ShieldCheck size={24} className="text-a-accent" />
             </div>
             <h1 className="text-[26px] font-semibold tracking-tight text-a-text">Welcome to Meteoric</h1>
-            <p className="text-sm text-a-text-faint leading-relaxed">
+            <p className="text-sm text-a-text-muted leading-relaxed">
               This is your first login. Please set a new password to secure your account before continuing.
             </p>
           </div>
@@ -149,7 +149,7 @@ export default function PageContent() {
 
             <form onSubmit={handlePasswordSave} className="space-y-4">
               <div>
-                <label htmlFor="onb-new-pw" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="onb-new-pw" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
@@ -174,7 +174,7 @@ export default function PageContent() {
               </div>
 
               <div>
-                <label htmlFor="onb-confirm-pw" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="onb-confirm-pw" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Confirm Password
                 </label>
                 <input
@@ -205,7 +205,7 @@ export default function PageContent() {
             </form>
           </div>
 
-          <p className="text-center text-xs text-a-text-faint">
+          <p className="text-center text-xs text-a-text-muted">
             You&apos;ll be redirected to the dashboard after setting your password.
           </p>
         </div>
@@ -230,7 +230,7 @@ export default function PageContent() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-a-text truncate">{displayName}</p>
-          <p className="text-xs text-a-text-faint truncate">{user?.email}</p>
+          <p className="text-xs text-a-text-muted truncate">{user?.email}</p>
         </div>
         {role && (
           <span
@@ -274,7 +274,7 @@ export default function PageContent() {
         <div className="border border-a-border bg-a-card shadow-a-card p-5 space-y-4 rounded-a-lg">
           <form onSubmit={handleProfileSave} className="space-y-4">
             <div>
-              <label htmlFor="field-fullname" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-fullname" className="block text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1.5">
                 Full Name
               </label>
               <input
@@ -287,7 +287,7 @@ export default function PageContent() {
               />
             </div>
             <div>
-              <label htmlFor="field-email" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-email" className="block text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1.5">
                 Email
               </label>
               <input
@@ -324,11 +324,11 @@ export default function PageContent() {
           className="flex w-full items-center gap-3.5 p-4 text-left"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-a-border bg-a-tint rounded-a-md">
-            <Lock size={15} className="text-a-text-faint" />
+            <Lock size={15} className="text-a-text-muted" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-a-text">Password</p>
-            <p className="text-[11px] text-a-text-faint">Update your password</p>
+            <p className="text-[11px] text-a-text-muted">Update your password</p>
           </div>
           <ChevronDown
             size={18}
@@ -343,7 +343,7 @@ export default function PageContent() {
           <div className="border-t border-a-border px-5 pb-5 pt-4">
             <form onSubmit={handlePasswordSave} className="space-y-4">
               <div>
-                <label htmlFor="field-new-password" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-new-password" className="block text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
@@ -366,7 +366,7 @@ export default function PageContent() {
                 </div>
               </div>
               <div>
-                <label htmlFor="field-confirm-password" className="block text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-confirm-password" className="block text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1.5">
                   Confirm Password
                 </label>
                 <input
@@ -455,7 +455,7 @@ export default function PageContent() {
 
 function SectionHeader({ label }: { label: string }) {
   return (
-    <p className="text-[10px] font-semibold tracking-[0.12em] text-a-text-faint uppercase">
+    <p className="text-[10px] font-semibold tracking-[0.12em] text-a-text-muted uppercase">
       {label}
     </p>
   );
@@ -464,7 +464,7 @@ function SectionHeader({ label }: { label: string }) {
 function InfoRow({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
   return (
     <div className="flex items-center justify-between px-5 py-3.5">
-      <span className="text-[13px] text-a-text-faint">{label}</span>
+      <span className="text-[13px] text-a-text-muted">{label}</span>
       <span
         className="text-[13px] font-medium"
         style={{ color: valueColor || "var(--a-text)" }}
@@ -479,11 +479,11 @@ function IntegrationRow({ icon: Icon, name, desc, right }: { icon: React.Compone
   return (
     <div className="flex items-center gap-3.5 p-4">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-a-border bg-a-tint rounded-a-md">
-        <Icon size={15} className="text-a-text-faint" />
+        <Icon size={15} className="text-a-text-muted" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-a-text">{name}</p>
-        <p className="text-[11px] text-a-text-faint truncate">{desc}</p>
+        <p className="text-[11px] text-a-text-muted truncate">{desc}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2.5">{right}</div>
     </div>
@@ -503,7 +503,7 @@ function StatusPill({ text, color }: { text: string; color: string }) {
 
 function NotConnectedPill() {
   return (
-    <span className="border border-a-border px-2 py-1 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase rounded-a-md">
+    <span className="border border-a-border px-2 py-1 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase rounded-a-md">
       Not connected
     </span>
   );

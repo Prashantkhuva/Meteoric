@@ -18,7 +18,7 @@ export default async function FunnelPage() {
         <h1 className="text-lg font-semibold tracking-tight text-a-text">
           Not allowed
         </h1>
-        <p className="mt-2 text-sm text-a-text-faint">
+        <p className="mt-2 text-sm text-a-text-muted">
           The Lead Hunter funnel is for superadmin and admin accounts only.
         </p>
       </div>

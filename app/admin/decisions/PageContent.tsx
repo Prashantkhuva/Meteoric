@@ -48,12 +48,12 @@ interface DistributionBarProps {
 
 function DistributionBar({ quality, probabilities }: DistributionBarProps) {
   if (!probabilities || typeof probabilities !== "object") {
-    return <span className="text-xs text-a-text-faint">—</span>;
+    return <span className="text-xs text-a-text-muted">—</span>;
   }
   const entries = ["hot", "warm", "cold", "spam"]
     .map((k) => [k, typeof probabilities[k] === "number" ? probabilities[k] : 0] as const)
     .filter(([, v]) => v > 0);
-  if (entries.length === 0) return <span className="text-xs text-a-text-faint">—</span>;
+  if (entries.length === 0) return <span className="text-xs text-a-text-muted">—</span>;
   return (
     <div className="w-full max-w-[120px] space-y-1">
       <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-a-pressed-fill">
@@ -66,7 +66,7 @@ function DistributionBar({ quality, probabilities }: DistributionBarProps) {
           />
         ))}
       </div>
-      <span className="text-[10px] text-a-text-faint capitalize">
+      <span className="text-[10px] text-a-text-muted capitalize">
         {quality} · {Math.round((probabilities[quality] ?? 0) * 100)}%
       </span>
     </div>
@@ -79,7 +79,7 @@ interface VerdictBadgeProps {
 }
 
 function VerdictBadge({ verdict, verdictReason }: VerdictBadgeProps) {
-  if (!verdict) return <span className="text-xs text-a-text-faint">Unreviewed</span>;
+  if (!verdict) return <span className="text-xs text-a-text-muted">Unreviewed</span>;
   if (verdict === "agree") {
     return <span className="inline-flex items-center gap-1 text-xs text-a-emerald"><ThumbsUp size={12} /> Agree</span>;
   }
@@ -95,7 +95,7 @@ interface FactorsListProps {
 }
 
 function FactorsList({ factors }: FactorsListProps) {
-  if (!factors || factors.length === 0) return <span className="text-xs text-a-text-faint">—</span>;
+  if (!factors || factors.length === 0) return <span className="text-xs text-a-text-muted">—</span>;
   return (
     <ul className="space-y-0.5">
       {factors.map((f, i) => (
@@ -189,7 +189,7 @@ export default function DecisionsPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Decisions</h1>
-          <p className="mt-1 text-sm text-a-text-faint">
+          <p className="mt-1 text-sm text-a-text-muted">
             Shadow-mode AI lead triage — nothing changes automatically.
           </p>
         </div>
@@ -200,13 +200,13 @@ export default function DecisionsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="animate-spin text-a-text-faint" size={24} />
+          <Loader2 className="animate-spin text-a-text-muted" size={24} />
         </div>
       ) : rows.length === 0 && !accuracy?.total ? (
         <div className="border border-a-border bg-a-card px-6 py-14 text-center rounded-a-md">
-          <Brain className="mx-auto text-a-text-faint" size={28} />
+          <Brain className="mx-auto text-a-text-muted" size={28} />
           <p className="mt-3 text-sm text-a-text-muted">No decisions yet.</p>
-          <p className="mt-1 text-xs text-a-text-faint">
+          <p className="mt-1 text-xs text-a-text-muted">
             Enable AI_DECISIONS_ENABLED and create a lead to start collecting shadow decisions.
           </p>
         </div>
@@ -230,7 +230,7 @@ export default function DecisionsPage() {
           <div className="border border-a-border bg-a-card overflow-x-auto rounded-a-md">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-a-border text-left text-xs uppercase tracking-wider text-a-text-faint">
+                <tr className="border-b border-a-border text-left text-xs uppercase tracking-wider text-a-text-muted">
                   <th className="px-4 py-3 font-medium">Lead</th>
                   <th className="px-4 py-3 font-medium">Quality</th>
                   <th className="px-4 py-3 font-medium">Distribution</th>
@@ -276,7 +276,7 @@ export default function DecisionsPage() {
                         {row.verdict ? (
                           <button
                             onClick={() => handleReview(row.id, row.verdict === "agree" ? "disagree" : "agree")}
-                            className="text-xs text-a-text-faint hover:text-a-text transition-colors"
+                            className="text-xs text-a-text-muted hover:text-a-text transition-colors"
                           >
                             Change
                           </button>

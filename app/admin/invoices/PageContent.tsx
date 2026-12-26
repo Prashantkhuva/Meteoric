@@ -535,7 +535,7 @@ export default function InvoicesPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-faint">
+        <div className="flex items-center gap-3 text-a-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading invoices...</span>
         </div>
@@ -560,7 +560,7 @@ export default function InvoicesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Invoices</h1>
-          <p className="mt-1 text-sm text-a-text-faint tabular-nums">{total} invoice{total !== 1 ? "s" : ""}</p>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} invoice{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNewInvoice(true)}
@@ -616,8 +616,8 @@ export default function InvoicesPage() {
 
       {invoices.length === 0 && !loading ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <Receipt size={40} className="mx-auto text-a-text-faint mb-4" />
-          <p className="text-sm text-a-text-faint">
+          <Receipt size={40} className="mx-auto text-a-text-muted mb-4" />
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No invoices match your filters" : "No invoices yet \u2014 create your first invoice to get started"}
           </p>
           {!hasFilters && (
@@ -782,20 +782,20 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("invoice_number")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("invoice_number")}>
               Invoice<SortIcon column="invoice_number" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Client</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Client</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("total")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("total")}>
               Amount<SortIcon column="total" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
               Created<SortIcon column="created_at" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-faint uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -821,11 +821,11 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                   <div>
                     <span className="text-sm text-a-text-muted">{inv.client.name}</span>
                     {inv.client.company && (
-                      <span className="block text-xs text-a-text-faint">{inv.client.company}</span>
+                      <span className="block text-xs text-a-text-muted">{inv.client.company}</span>
                     )}
                   </div>
                 ) : (
-                  <span className="text-sm text-a-text-faint">—</span>
+                  <span className="text-sm text-a-text-muted">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -839,9 +839,9 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
               <td className="px-5 py-3.5 text-sm text-a-text-muted tabular-nums">
                 {getCurrencySymbol(inv.currency)}{Number(inv.total).toFixed(2)}
               </td>
-              <td className="px-5 py-3.5 text-xs text-a-text-faint tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <Calendar size={11} className="text-a-text-faint" />
+                  <Calendar size={11} className="text-a-text-muted" />
                   {formatDate(inv.created_at)}
                 </span>
               </td>
@@ -932,7 +932,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                   {inv.invoice_number}
                 </button>
                 {inv.client && (
-                  <p className="text-xs text-a-text-faint mt-0.5">{inv.client.name}{inv.client.company ? ` \u2022 ${inv.client.company}` : ""}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{inv.client.name}{inv.client.company ? ` \u2022 ${inv.client.company}` : ""}</p>
                 )}
               </div>
             </div>
@@ -945,7 +945,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
           </div>
           <div className="flex items-center justify-between mt-2">
             <span className="text-sm text-a-text-muted tabular-nums font-medium">{getCurrencySymbol(inv.currency)}{Number(inv.total).toFixed(2)}</span>
-            <span className="text-[10px] text-a-text-faint tabular-nums">{formatDate(inv.created_at)}</span>
+            <span className="text-[10px] text-a-text-muted tabular-nums">{formatDate(inv.created_at)}</span>
           </div>
           <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-a-border">
             <IconButton onClick={() => onView(inv)} icon={Eye} label="View details" />
@@ -1122,7 +1122,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FormField label="Invoice Number" name="invoice_number" placeholder="Auto-generated" defaultValue={invoice?.invoice_number || ""} disabled />
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Currency
                 </label>
                 <div className="relative">
@@ -1133,10 +1133,10 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                     style={{ colorScheme: "dark" }}
                   >
                     <span className="flex items-center gap-2">
-                      <span className="text-a-text-faint">{currencySymbol}</span>
+                      <span className="text-a-text-muted">{currencySymbol}</span>
                       <span>{currency}</span>
                     </span>
-                    <span className="text-a-text-faint text-xs">▾</span>
+                    <span className="text-a-text-muted text-xs">▾</span>
                   </button>
                   {currencyOpen && (
                     <div className="absolute top-full left-0 mt-1 w-full bg-a-card border border-a-border overflow-hidden z-20 rounded-a-md">
@@ -1147,7 +1147,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                           onClick={() => { setCurrency(c.label); setCurrencyOpen(false); }}
                           className={`w-full px-3.5 py-2 text-left flex items-center gap-2 text-sm transition-colors ${currency === c.label ? "bg-a-pressed-fill text-a-text" : "text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text"}`}
                         >
-                          <span className="text-a-text-faint">{c.symbol}</span>
+                          <span className="text-a-text-muted">{c.symbol}</span>
                           <span>{c.label}</span>
                         </button>
                       ))}
@@ -1156,7 +1156,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 </div>
               </div>
               <div>
-                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Client
                 </label>
                 <select
@@ -1176,11 +1176,11 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-3">
+              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-3">
                 Line Items
               </label>
               <div className="space-y-2">
-                <div className="hidden sm:grid sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 text-[10px] font-semibold tracking-wider text-a-text-faint uppercase px-3">
+                <div className="hidden sm:grid sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase px-3">
                   <span>Description</span>
                   <span className="text-right">Qty</span>
                   <span className="text-right">Rate</span>
@@ -1238,11 +1238,11 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
 
             <div className="flex flex-col items-end gap-1.5 border-t border-a-border pt-3">
               <div className="flex items-center gap-4 text-sm">
-                <span className="text-xs text-a-text-faint">Subtotal</span>
+                <span className="text-xs text-a-text-muted">Subtotal</span>
                 <span className="text-a-text-muted w-28 text-right tabular-nums">{currencySymbol}{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex items-center gap-4 text-sm">
-                <span className="text-xs text-a-text-faint">Tax</span>
+                <span className="text-xs text-a-text-muted">Tax</span>
                 <div className="relative w-28">
                   <input
                     type="number"
@@ -1254,10 +1254,10 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                     placeholder="0"
                     className="w-full bg-transparent text-sm text-a-text text-right outline-none border-b border-a-border pr-5"
                   />
-                  <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-a-text-faint">%</span>
+                  <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-a-text-muted">%</span>
                 </div>
                 {taxAmount > 0 && (
-                  <span className="text-xs text-a-text-faint tabular-nums w-20 text-right">{currencySymbol}{taxAmount.toFixed(2)}</span>
+                  <span className="text-xs text-a-text-muted tabular-nums w-20 text-right">{currencySymbol}{taxAmount.toFixed(2)}</span>
                 )}
               </div>
               <div className="flex items-center gap-4 text-sm font-semibold border-t border-a-border pt-1.5">
@@ -1268,7 +1268,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="field-due_date" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-due_date" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Due Date
                 </label>
                 <input
@@ -1280,7 +1280,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 />
               </div>
               <div>
-                <label htmlFor="field-project" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-project" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Project
                 </label>
                 <select
@@ -1299,7 +1299,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 </select>
               </div>
               <div>
-                <label htmlFor="field-bank_account" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+                <label htmlFor="field-bank_account" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Bank Account
                 </label>
                 <select
@@ -1320,7 +1320,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             </div>
 
             <div>
-              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Notes
               </label>
               <textarea
@@ -1334,7 +1334,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             </div>
 
             <div>
-              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-faint uppercase mb-1.5">
+              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Terms & Conditions
               </label>
               <textarea
@@ -1451,7 +1451,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   {statusList.find((s) => s.value === invoice.status)?.label || invoice.status}
                 </span>
                 {invoice.sent_at && (
-                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                     <Send size={11} />
                     Sent {formatDate(invoice.sent_at)}
                   </span>
@@ -1466,12 +1466,12 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <div>
                     <p className="text-sm font-medium text-a-text">{invoice.client.name}</p>
                     {invoice.client.email && (
-                      <a href={`mailto:${invoice.client.email}`} className="text-xs text-a-text-faint hover:text-a-accent transition-colors">
+                      <a href={`mailto:${invoice.client.email}`} className="text-xs text-a-text-muted hover:text-a-accent transition-colors">
                         {invoice.client.email}
                       </a>
                     )}
                     {invoice.client.company && (
-                      <span className="block text-xs text-a-text-faint">{invoice.client.company}</span>
+                      <span className="block text-xs text-a-text-muted">{invoice.client.company}</span>
                     )}
                   </div>
                 </div>
@@ -1483,7 +1483,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                     <FileText size={16} />
                   </div>
                   <div>
-                    <p className="text-xs text-a-text-faint">From Proposal</p>
+                    <p className="text-xs text-a-text-muted">From Proposal</p>
                     <p className="text-sm font-medium text-a-text">{invoice.proposal.title || `Proposal #${invoice.proposal.id}`}</p>
                   </div>
                 </div>
@@ -1491,7 +1491,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
 
               {invoice.items && invoice.items.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-3">Line Items</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Line Items</p>
                   <div className="border border-a-border divide-y divide-a-border rounded-a-md">
                     {invoice.items.map((item, i) => {
                       const amount = (Number(item.quantity) || 0) * (Number(item.rate) || 0);
@@ -1499,7 +1499,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                         <div key={i} className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex-1 min-w-0">
                             <p className="text-sm text-a-text">{item.description}</p>
-                            <p className="text-xs text-a-text-faint tabular-nums mt-0.5">
+                            <p className="text-xs text-a-text-muted tabular-nums mt-0.5">
                               {item.quantity} &times; {drawerCurrency}{Number(item.rate).toFixed(2)}
                             </p>
                           </div>
@@ -1512,12 +1512,12 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   </div>
                   <div className="flex flex-col items-end gap-1 mt-3 text-sm">
                     <div className="flex items-center gap-6">
-                      <span className="text-xs text-a-text-faint">Subtotal</span>
+                      <span className="text-xs text-a-text-muted">Subtotal</span>
                       <span className="text-a-text-muted w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.subtotal || 0).toFixed(2)}</span>
                     </div>
                     {Number(invoice.tax) > 0 && (
                       <div className="flex items-center gap-6">
-                        <span className="text-xs text-a-text-faint">Tax</span>
+                        <span className="text-xs text-a-text-muted">Tax</span>
                         <span className="text-a-text-muted w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.tax).toFixed(2)}</span>
                       </div>
                     )}
@@ -1530,7 +1530,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
               )}
 
               {invoice.due_date && (
-                <div className="flex items-center gap-2 text-[10px] text-a-text-faint tabular-nums">
+                <div className="flex items-center gap-2 text-[10px] text-a-text-muted tabular-nums">
                   <Calendar size={11} />
                   Due: {invoice.due_date}
                 </div>
@@ -1545,19 +1545,19 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
 
               {invoice.notes && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Notes</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Notes</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{invoice.notes}</p>
                 </div>
               )}
 
               {invoice.terms && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-faint uppercase mb-1">Terms & Conditions</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Terms & Conditions</p>
                   <p className="text-sm text-a-text-muted whitespace-pre-wrap">{invoice.terms}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-faint tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(invoice.created_at)}
               </div>

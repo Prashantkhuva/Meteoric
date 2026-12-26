@@ -356,7 +356,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-a-text-muted truncate leading-tight">{userName || "Admin"}</p>
-              <p className="text-[10px] text-a-text-faint truncate leading-tight mt-0.5">{userEmail || ""}</p>
+              <p className="text-[10px] text-a-text-muted truncate leading-tight mt-0.5">{userEmail || ""}</p>
             </div>
           </div>
           <form action={signOut} className="mt-1">
@@ -402,7 +402,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               <div className="flex items-center justify-end h-14 px-4 border-b border-a-border">
                 <button
                   onClick={onMobileClose}
-                  className="rounded-lg p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
+                  className="rounded-lg p-1.5 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
                   aria-label="Close menu"
                 >
                   <X size={18} />

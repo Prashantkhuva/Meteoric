@@ -58,8 +58,8 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
     return (
       <div className="border border-a-border bg-a-card p-6 rounded-a-md">
         <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
-        <p className="mt-1 text-xs text-a-text-faint">Monthly paid vs outstanding (USD)</p>
-        <div className="flex items-center justify-center h-48 text-a-text-faint text-sm mt-4">
+        <p className="mt-1 text-xs text-a-text-muted">Monthly paid vs outstanding (USD)</p>
+        <div className="flex items-center justify-center h-48 text-a-text-muted text-sm mt-4">
           No invoice data yet
         </div>
       </div>
@@ -73,7 +73,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
       <div className="flex items-start justify-between mb-1">
         <div>
           <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
-          <p className="text-xs text-a-text-faint">Monthly paid vs outstanding (USD)</p>
+          <p className="text-xs text-a-text-muted">Monthly paid vs outstanding (USD)</p>
         </div>
         {stats.momChange !== null && (
           <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
@@ -144,7 +144,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-faint">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-muted">
         <span>
           Paid (6 mo): <span className="text-a-emerald font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
         </span>
