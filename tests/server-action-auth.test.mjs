@@ -99,3 +99,9 @@ test("overdue logic lives outside any 'use server' module, and the cron no longe
   assert.match(cron, /CRON_SECRET/);
   assert.match(cron, /runOverdueCheck\(/);
 });
+
+test("overdue reminders also cover invoices already flipped to overdue", () => {
+  const core = read("src/lib/overdue-invoices.ts");
+  assert.match(core, /\.in\("status", \["sent", "overdue"\]\)/);
+  assert.doesNotMatch(core, /\.eq\("status", "sent"\)/);
+});

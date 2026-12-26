@@ -15,7 +15,8 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
     .select(
       "*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)",
     )
-    .eq("status", "sent")
+    // The admin invoices page flips past-due invoices from sent to overdue as soon as it opens, so match both.
+    .in("status", ["sent", "overdue"])
     .lt("due_date", new Date().toISOString())
     .or(
       `last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`,
