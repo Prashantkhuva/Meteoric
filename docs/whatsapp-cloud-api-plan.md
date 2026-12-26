@@ -101,7 +101,7 @@ Every email that carries a document or a message now also sends a WhatsApp copy,
 | Overdue reminder (cron) | Invoice PDF + caption |
 | Custom email to one lead or client | Text of subject + body; attached files go as documents |
 
-Rules: the contact needs a phone; the customer must have messaged in the last 24 hours (otherwise the copy is skipped, nothing is charged); `WHATSAPP_ENABLED=true`. Set `WHATSAPP_AUTO_SEND=false` to turn only the copies off. Not covered yet: contract emails and the client welcome email.
+Rules: the contact needs a phone; the customer must have messaged in the last 24 hours (otherwise the copy is skipped, nothing is charged); `WHATSAPP_ENABLED=true`. Set `WHATSAPP_AUTO_SEND=false` to turn only the copies off. Contract emails are covered too: the signing link as text, then the signed and the completed PDFs, only when the signer is the client on file. Not covered yet: the client welcome email.
 
 ## Risks
 

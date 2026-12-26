@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { getSiteUrl } from "@/config/site-url";
 import { sendMail } from "@/lib/email/resend";
 import { pushToAllDevices } from "@/lib/notifications";
+import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import { generateProjectDocPdf } from "@/lib/pdf/generate";
 import {
   CODE_MAX_SENDS,
@@ -25,11 +26,31 @@ import {
 import { countersignPdf, stampSignature } from "./stamp";
 
 const BUCKET = "contracts";
+
+// WhatsApp number for a contract copy. Only returned when the signer is the client on file, so a signing link
+// or signed document never goes to a phone that belongs to someone else.
+async function signerPhone(
+  service: SupabaseClient,
+  clientId: number | null | undefined,
+  signerEmail: string,
+): Promise<string | null> {
+  if (!clientId) return null;
+  const { data } = await service
+    .from("clients")
+    .select("email, phone")
+    .eq("id", clientId)
+    .maybeSingle();
+  const same =
+    (data?.email ?? "").trim().toLowerCase() ===
+    signerEmail.trim().toLowerCase();
+  return same ? (data?.phone ?? null) : null;
+}
 const FROM = process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
 
 export interface Contract {
   id: number;
   project_id: number;
+  client_id?: number | null;
   version: number;
   status: string;
   title: string;
@@ -110,7 +131,8 @@ export async function createContract(
   if (!(await hasCountersignature(service)))
     return {
       ok: false,
-      error: "Save your signature first (My signature), then send the agreement",
+      error:
+        "Save your signature first (My signature), then send the agreement",
     };
   const client = Array.isArray(project.client)
     ? project.client[0]
@@ -182,6 +204,16 @@ The link works for ${LINK_DAYS} days. If you did not expect this email, ignore i
     return { ok: false, error: "The invite email could not be sent" };
   }
   await logEvent(db, row.id, `sent to ${email}`);
+  // WhatsApp copy of the invite. Best effort: skipped when the 24h window is closed.
+  await notifyWhatsappAuto(
+    await signerPhone(service, project.client_id, email),
+    [
+      {
+        kind: "text",
+        text: `Hi${client?.name ? ` ${client.name}` : ""}, Meteoric has sent you ${title} to review and sign: ${link}\nThe link works for ${LINK_DAYS} days. We have also emailed it to you.`,
+      },
+    ],
+  );
   return { ok: true, contractId: row.id, signerEmail: email };
 }
 
@@ -417,6 +449,17 @@ export async function signContract(
     if (sent.error)
       console.error("[contracts] signed copy email failed", contract.id);
   }
+  await notifyWhatsappAuto(
+    await signerPhone(service, contract.client_id, contract.signer_email),
+    [
+      {
+        kind: "file",
+        filename: "signed-agreement.pdf",
+        content: Buffer.from(signed),
+        caption: `Thank you, ${name}. Your signed copy of ${contract.title} is attached. Meteoric will countersign it next.`,
+      },
+    ],
+  );
   return { ok: true };
 }
 
@@ -554,5 +597,16 @@ export async function countersignContract(
       attachments,
     });
   }
+  await notifyWhatsappAuto(
+    await signerPhone(service, contract.client_id, contract.signer_email),
+    [
+      {
+        kind: "file",
+        filename: "completed-agreement.pdf",
+        content: Buffer.from(completed),
+        caption: `${contract.title} is signed by both sides. The completed copy is attached. We have also emailed it to you.`,
+      },
+    ],
+  );
   return { ok: true, signerEmail: contract.signer_email };
 }

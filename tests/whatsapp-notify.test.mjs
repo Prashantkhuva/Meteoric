@@ -116,3 +116,10 @@ test("plainText strips tags, decodes entities and caps length", () => {
   assert.equal(long.length, 1000);
   assert.ok(long.endsWith("…"));
 });
+
+test("mimeFor picks a content type from the extension", async () => {
+  const { mimeFor } = await import("../src/lib/whatsapp/documents.ts");
+  assert.equal(mimeFor("a.PDF"), "application/pdf");
+  assert.equal(mimeFor("x.png"), "image/png");
+  assert.equal(mimeFor("noext"), "application/octet-stream");
+});

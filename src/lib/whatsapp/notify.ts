@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderDocument } from "@/lib/documents/render";
 import { sendWhatsapp } from "@/lib/whatsapp/client";
-import { storeForWhatsapp } from "@/lib/whatsapp/documents";
+import { mimeFor, storeForWhatsapp } from "@/lib/whatsapp/documents";
 import {
   notifyWhatsapp,
   type NotifyDeps,
@@ -51,13 +51,7 @@ export function productionNotifyDeps(
       return storeForWhatsapp(db, r.buffer, r.filename, "auto");
     },
     store: (content, filename) =>
-      storeForWhatsapp(
-        db,
-        content,
-        filename,
-        "auto",
-        "application/octet-stream",
-      ),
+      storeForWhatsapp(db, content, filename, "auto", mimeFor(filename)),
   };
 }
 
