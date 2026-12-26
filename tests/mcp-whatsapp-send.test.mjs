@@ -165,3 +165,75 @@ test("writes disabled: no preview, no send", async () => {
   assert.ok(r.error);
   assert.equal(sends(calls).length, 0);
 });
+
+test("document: preview names the PDF, token sends the document input once", async () => {
+  const { ctx, calls } = makeCtx();
+  const args = {
+    to: "9876543210",
+    kind: "document",
+    document: { type: "welcome", id: 5 },
+    text: "Welcome",
+  };
+  const first = await runTool(tool, args, ctx);
+  assert.ok(first.confirm_token, JSON.stringify(first));
+  assert.match(JSON.stringify(first), /welcome/);
+  assert.equal(sends(calls).length, 0);
+  const second = await runTool(
+    tool,
+    { ...args, confirm_token: first.confirm_token },
+    ctx,
+  );
+  assert.equal(second.error, undefined, JSON.stringify(second));
+  assert.deepEqual(sends(calls)[0].slice(1), [
+    {
+      to: "919876543210",
+      kind: "document",
+      document: { type: "welcome", id: 5 },
+      caption: "Welcome",
+    },
+    "user-1",
+  ]);
+});
+
+test("document: closed window, missing document and unknown number are refused", async () => {
+  const closed = makeCtx({ windowOpen: false });
+  const doc = { type: "invoice", id: 2 };
+  assert.match(
+    (
+      await runTool(
+        tool,
+        { to: "9876543210", kind: "document", document: doc },
+        closed.ctx,
+      )
+    ).error,
+    /24-hour window/i,
+  );
+  const open = makeCtx();
+  assert.match(
+    (await runTool(tool, { to: "9876543210", kind: "document" }, open.ctx))
+      .error,
+    /document/i,
+  );
+  const unknown = makeCtx({ known: [] });
+  assert.match(
+    (
+      await runTool(
+        tool,
+        { to: "9876543210", kind: "document", document: doc },
+        unknown.ctx,
+      )
+    ).error,
+    /not a known lead or client/i,
+  );
+  assert.equal(sends(closed.calls).length + sends(open.calls).length, 0);
+});
+
+test("document: unknown type or extra keys are rejected by the schema", async () => {
+  const parse = (document) =>
+    tool.inputSchema.safeParse({ to: "9876543210", kind: "document", document })
+      .success;
+  assert.equal(parse({ type: "welcome", id: 1 }), true);
+  assert.equal(parse({ type: "secret", id: 1 }), false);
+  assert.equal(parse({ type: "welcome", id: 1, path: "../x" }), false);
+  assert.equal(parse({ type: "welcome", id: 0 }), false);
+});

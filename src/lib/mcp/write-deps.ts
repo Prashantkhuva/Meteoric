@@ -7,7 +7,13 @@ import { countersignContract, createContract } from "@/lib/contracts/service";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createJob } from "@/lib/lead-hunter/api";
 import { sendWhatsapp } from "@/lib/whatsapp/client";
-import { sendWhatsappMessage, type SendInput } from "@/lib/whatsapp/send";
+import {
+  sendWhatsappMessage,
+  type DocumentRef,
+  type PreparedDocument,
+  type SendInput,
+} from "@/lib/whatsapp/send";
+import { renderDocument } from "@/lib/documents/render";
 import { createLinearIssue, updateIssue } from "@/lib/linear";
 import { jsonToFormData } from "../../../app/api/admin/_lib/helpers";
 import {
@@ -51,6 +57,38 @@ export function createWriteDeps(token: string) {
     const s = createServiceClient();
     if (!s) throw new Error("Service client not configured");
     return s;
+  };
+  // Renders the PDF as the caller (RLS applies), stores it in a private bucket and returns a 10-minute link
+  // for Meta to fetch. shortcut: stored files are never deleted; add a cleanup job when volume grows.
+  const prepareDocument = async (
+    doc: DocumentRef,
+    userId: string,
+  ): Promise<PreparedDocument> => {
+    const rendered = await renderDocument(
+      client(),
+      doc.type,
+      doc.id,
+      doc.payment ?? null,
+    );
+    if (!rendered.ok) return { ok: false, error: rendered.message };
+    const storage = service().storage;
+    const bucket = "whatsapp-docs";
+    const created = await storage.createBucket(bucket, { public: false });
+    if (created.error && !/already exists/i.test(created.error.message))
+      return { ok: false, error: "Could not prepare the document." };
+    const path = `${userId}/${crypto.randomUUID()}.pdf`;
+    const up = await storage
+      .from(bucket)
+      .upload(path, rendered.buffer, { contentType: "application/pdf" });
+    if (up.error) return { ok: false, error: "Could not store the document." };
+    const signed = await storage.from(bucket).createSignedUrl(path, 600);
+    if (signed.error || !signed.data)
+      return { ok: false, error: "Could not link the document." };
+    return {
+      ok: true,
+      link: signed.data.signedUrl,
+      filename: rendered.filename.replace(/[^\w.\- ]+/g, "_"),
+    };
   };
   const contractDeps = {
     sendContract: (projectId: number, email: string | null) =>
@@ -136,6 +174,7 @@ export function createWriteDeps(token: string) {
           },
           send: (payload) => sendWhatsapp(payload),
           now: () => new Date(),
+          prepareDocument: (doc) => prepareDocument(doc, userId),
           template: {
             name: process.env.WHATSAPP_TEMPLATE_NAME || "hello_world",
             language: process.env.WHATSAPP_TEMPLATE_LANG || "en_US",
