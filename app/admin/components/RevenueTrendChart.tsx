@@ -2,6 +2,9 @@
 
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Line } from "recharts"
 import { useMemo } from "react"
+import { Wallet } from "lucide-react"
+import { Card } from "./Card"
+import { EmptyState } from "./EmptyState"
 
 function formatMoney(v: number) {
   if (v >= 1000) return `$${(v / 1000).toFixed(1)}k`;
@@ -56,20 +59,18 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
 
   if (!data || data.length === 0 || !stats) {
     return (
-      <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+      <Card className="p-6">
         <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
         <p className="mt-1 text-xs text-a-text-muted">Monthly paid vs outstanding (USD)</p>
-        <div className="flex items-center justify-center h-48 text-a-text-muted text-sm mt-4">
-          No invoice data yet
-        </div>
-      </div>
+        <EmptyState icon={Wallet} title="No invoice data yet" hint="Paid and outstanding totals appear once you create invoices." />
+      </Card>
     )
   }
 
   const momUp = (stats.momChange ?? 0) >= 0;
 
   return (
-    <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+    <Card className="p-6">
       <div className="flex items-start justify-between mb-1">
         <div>
           <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
@@ -122,7 +123,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
             />
             <Area
               dataKey="paid"
-              type="natural"
+              type="monotone"
               fill="url(#paidGradient)"
               stroke="var(--a-emerald)"
               strokeWidth={2}
@@ -132,7 +133,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
             />
             <Line
               dataKey="outstanding"
-              type="natural"
+              type="monotone"
               stroke="var(--a-amber)"
               strokeWidth={2}
               strokeDasharray="5 4"
@@ -152,6 +153,6 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
           Outstanding (6 mo): <span className="text-a-amber font-medium tabular-nums">{formatMoney(stats.totalOutstanding)}</span>
         </span>
       </div>
-    </div>
+    </Card>
   )
 }
