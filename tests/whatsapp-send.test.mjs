@@ -4,7 +4,6 @@ import { register } from "node:module";
 
 register("./fixtures/alias-hook.mjs", import.meta.url);
 const { sendWhatsappMessage } = await import("../src/lib/whatsapp/send.ts");
-const { groupConversations } = await import("../src/lib/whatsapp/threads.ts");
 
 const NOW = new Date("2026-12-25T12:00:00Z");
 const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600e3).toISOString();
@@ -140,46 +139,6 @@ test("a failed log after a successful send still reports ok with logged=false", 
   );
   assert.equal(r.ok, true);
   assert.equal(r.logged, false);
-});
-
-test("groupConversations keeps the newest message per customer, newest conversation first", () => {
-  const rows = [
-    {
-      id: 5,
-      wa_id: "91A",
-      direction: "inbound",
-      body: "latest A",
-      message_type: "text",
-      status: "received",
-      created_at: "2026-12-25T10:00:00Z",
-    },
-    {
-      id: 4,
-      wa_id: "91B",
-      direction: "outbound",
-      body: null,
-      message_type: "template",
-      status: "sent",
-      created_at: "2026-12-25T09:00:00Z",
-    },
-    {
-      id: 3,
-      wa_id: "91A",
-      direction: "outbound",
-      body: "older A",
-      message_type: "text",
-      status: "read",
-      created_at: "2026-12-25T08:00:00Z",
-    },
-  ];
-  const out = groupConversations(rows);
-  assert.deepEqual(
-    out.map((c) => c.waId),
-    ["91A", "91B"],
-  );
-  assert.equal(out[0].lastBody, "latest A");
-  assert.equal(out[1].lastBody, "[template]");
-  assert.deepEqual(groupConversations([]), []);
 });
 
 test("document inside the window renders, sends a document payload and logs it", async () => {

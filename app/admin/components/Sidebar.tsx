@@ -14,7 +14,6 @@ import {
   Receipt,
   PenSquare,
   Mail,
-  MessageCircle,
   Settings,
   LogOut,
   X,
@@ -71,7 +70,6 @@ const sections = [
     items: [
       { href: "/admin/compose", label: "Compose", icon: PenSquare },
       { href: "/admin/sent-emails", label: "Sent Emails", icon: Mail },
-      { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
     ],
   },
 ];
