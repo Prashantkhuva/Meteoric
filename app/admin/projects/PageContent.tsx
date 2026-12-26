@@ -77,10 +77,10 @@ const projectStatuses = [
 function statusColor(status: string) {
   const map: Record<string, string> = {
     planning: "text-a-text-faint bg-a-pressed-fill border-a-border",
-    in_progress: "text-a-sky bg-a-sky-tint border-a-sky/30",
-    review: "text-a-amber bg-a-amber-tint border-a-amber/30",
-    completed: "text-a-emerald bg-a-success-tint border-a-emerald/30",
-    on_hold: "text-a-amber bg-a-amber-tint border-a-amber/30",
+    in_progress: "text-a-sky-text bg-a-sky-tint border-a-sky/30",
+    review: "text-a-amber-text bg-a-amber-tint border-a-amber/30",
+    completed: "text-a-emerald-text bg-a-success-tint border-a-emerald/30",
+    on_hold: "text-a-amber-text bg-a-amber-tint border-a-amber/30",
     cancelled: "text-a-text-faint bg-a-pressed-fill border-a-border",
   };
   return map[status] || "text-a-text-faint bg-a-pressed-fill border-a-border";
@@ -302,7 +302,7 @@ export default function ProjectsPage() {
     return (
       <div className="p-6 lg:p-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
-          <p className="text-sm text-a-red">{error}</p>
+          <p className="text-sm text-a-red-text">{error}</p>
         </div>
       </div>
     );
@@ -575,7 +575,7 @@ function DesktopTable({ items, onView, onEdit, onDelete, onStatusChange, editing
                 <div className="flex items-center justify-end gap-0.5">
                   <IconButton onClick={() => onView(p)} icon={FolderKanban} label="View details" />
                   <IconButton onClick={() => onEdit(p)} icon={Pencil} label="Edit project" className="text-a-text-faint hover:text-a-text-muted" />
-                  <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red hover:text-a-red hover:bg-a-error-tint" />
+                  <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint" />
                 </div>
               </td>
             </tr>
@@ -636,7 +636,7 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
             <div className="flex items-center gap-1">
               <IconButton onClick={() => onView(p)} icon={FolderKanban} label="View details" />
               <IconButton onClick={() => onEdit(p)} icon={Pencil} label="Edit project" />
-              <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red hover:text-a-red" />
+              <IconButton onClick={() => onDelete(p.id)} icon={Trash2} label="Delete project" className="text-a-red-text hover:text-a-red-text" />
             </div>
           </div>
         </div>
@@ -984,7 +984,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "in_progress"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky-text transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Play size={13} />}
                     {statusLoading ? "Updating..." : "Start Project"}
@@ -1010,7 +1010,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "completed"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 bg-a-success-tint border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 bg-a-success-tint border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald-text transition-all hover:bg-a-success-tint active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <CheckCircle size={13} />}
                     {statusLoading ? "Updating..." : "Complete"}
@@ -1023,7 +1023,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "on_hold"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-a-amber/30 px-4 py-2.5 text-xs font-semibold text-a-amber transition-all hover:bg-a-amber-tint disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-amber/30 px-4 py-2.5 text-xs font-semibold text-a-amber-text transition-all hover:bg-a-amber-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Pause size={13} />}
                     {statusLoading ? "Updating..." : "Put on Hold"}
@@ -1036,7 +1036,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "in_progress"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-sky/30 px-4 py-2.5 text-xs font-semibold text-a-sky-text transition-all hover:bg-a-sky-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <Play size={13} />}
                     {statusLoading ? "Updating..." : "Resume"}
@@ -1049,7 +1049,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                       try { await onStatusChange(project!.id, "cancelled"); } finally { setStatusLoading(false); }
                     }}
                     disabled={statusLoading}
-                    className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red-text transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {statusLoading ? <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" /> : <XCircle size={13} />}
                     {statusLoading ? "Updating..." : "Cancel Project"}
@@ -1064,7 +1064,7 @@ function ProjectDetailDrawer({ project, onClose, onEdit, onDelete, onStatusChang
                 </button>
                 <button
                   onClick={() => { onDelete(project!.id); onClose(); }}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
                 >
                   <Trash2 size={13} />
                   Delete

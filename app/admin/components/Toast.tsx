@@ -63,7 +63,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className={cn(
         "flex items-center gap-3 rounded-a-lg border border-a-border bg-a-card px-4 py-3 pr-3 shadow-a-float min-w-[280px] max-w-sm",
-        isError ? "text-a-red" : isInfo ? "text-a-accent" : "text-a-emerald"
+        isError ? "text-a-red-text" : isInfo ? "text-a-accent" : "text-a-emerald-text"
       )}
       role="status"
     >

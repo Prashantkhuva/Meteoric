@@ -135,8 +135,8 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
           <div className="mt-1 text-a-text-muted">Outcome recorded: {OUTCOME_LABEL[outcome]}. History is kept; nothing is deleted.</div>
         </div>
 
-        {choiceError && <p role="alert" className="mt-3 text-sm text-a-amber">{choiceError}</p>}
-        {error && <p role="alert" className="mt-3 text-sm text-a-red">{error}</p>}
+        {choiceError && <p role="alert" className="mt-3 text-sm text-a-amber-text">{choiceError}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-a-red-text">{error}</p>}
 
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md border border-a-border px-3 py-1.5 text-sm">Cancel</button>
@@ -165,7 +165,7 @@ export function LeadActivityHistory({ leadId }: { leadId: number }) {
     return () => { live = false; };
   }, [leadId]);
 
-  if (err) return <p className="text-sm text-a-red">History could not load: {err}</p>;
+  if (err) return <p className="text-sm text-a-red-text">History could not load: {err}</p>;
   if (rows === null) return <p className="text-sm text-a-text-muted">Loading history...</p>;
   if (rows.length === 0) return <p className="text-sm text-a-text-muted">No outcomes logged yet (history is visible to admins only).</p>;
 
@@ -209,7 +209,7 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
     return () => window.removeEventListener("leads:refresh", load);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (err) return <p className="text-sm text-a-red">Today view could not load: {err}</p>;
+  if (err) return <p className="text-sm text-a-red-text">Today view could not load: {err}</p>;
   if (leads === null) return <p className="text-sm text-a-text-muted">Loading today...</p>;
 
   const state = (l: TodayLead): FollowUpState => ({ date: l.follow_up_at, time: l.follow_up_time, status: l.follow_up_status });
@@ -268,7 +268,7 @@ export function DuplicatePhoneWarning({ phone }: { phone: string }) {
 
   if (matches.length === 0 && !unverified) return null;
   return (
-    <div role="status" className="mt-1 text-xs text-a-amber">
+    <div role="status" className="mt-1 text-xs text-a-amber-text">
       {matches.length > 0
         ? `Possible duplicate: ${matches.length} existing lead${matches.length > 1 ? "s" : ""} with this phone (${matches.map((m) => m.name || "Lead").join(", ")}). You can still save.`
         : "This number has no country code, so it cannot be checked for duplicates. You can still save."}

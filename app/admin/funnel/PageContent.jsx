@@ -217,7 +217,7 @@ export default function FunnelPageContent({ initialRows }) {
               )}
 
               {message && (
-                <p className={message.kind === "ok" ? "text-xs text-a-emerald" : "text-xs text-a-red"}>
+                <p className={message.kind === "ok" ? "text-xs text-a-emerald-text" : "text-xs text-a-red-text"}>
                   {message.text}
                 </p>
               )}

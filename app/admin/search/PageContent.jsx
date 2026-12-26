@@ -200,12 +200,12 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
           />
         </div>
         {usage?.level === "warning" && (
-          <p className="mt-2 text-sm text-a-amber">
+          <p className="mt-2 text-sm text-a-amber-text">
             80% se zyada use ho gaya hai.
           </p>
         )}
         {blocked && (
-          <p className="mt-2 text-sm text-a-red">
+          <p className="mt-2 text-sm text-a-red-text">
             Is mahine ki limit khatam ho gayi hai. Agle mahine try karein.
           </p>
         )}
@@ -269,7 +269,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
             {pending ? "Requesting..." : "Run search"}
           </button>
           {message && (
-            <span className={message.type === "error" ? "text-sm text-a-red" : "text-sm text-a-emerald"}>
+            <span className={message.type === "error" ? "text-sm text-a-red-text" : "text-sm text-a-emerald-text"}>
               {message.text}
             </span>
           )}

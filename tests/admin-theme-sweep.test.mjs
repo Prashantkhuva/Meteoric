@@ -82,3 +82,17 @@ test("layout scopes tokens with data-admin and loads admin fonts", () => {
   assert.match(src, /Satoshi/);
   assert.match(src, /ClashDisplay/);
 });
+
+// Raw status colors fail 4.5:1 as text on white (emerald 3.0, amber 3.1, red 4.0, sky 4.2); text must use the *-text variants.
+test("status text uses AA-safe *-text tokens", () => {
+  const RAW = /\btext-a-(?:emerald|amber|red|sky)\b(?!-)/;
+  const hits = MIGRATED.flatMap((f) =>
+    readFileSync(f, "utf8")
+      .split("\n")
+      .flatMap((line, i) => (RAW.test(line) ? [`${f}:${i + 1}`] : [])),
+  );
+  assert.deepEqual(hits, []);
+  const css = readFileSync("src/index.css", "utf8");
+  for (const n of ["emerald", "amber", "red", "sky"])
+    assert.match(css, new RegExp(`--color-a-${n}-text:`));
+});

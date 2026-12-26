@@ -77,7 +77,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
           <p className="text-xs text-a-text-muted">Monthly paid vs outstanding (USD)</p>
         </div>
         {stats.momChange !== null && (
-          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
+          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald-text" : "text-a-red-text"}`}>
             <span>{momUp ? "+" : ""}{stats.momChange.toFixed(1)}%</span>
             <span>{momUp ? "\u25B2" : "\u25BC"}</span>
           </div>
@@ -147,10 +147,10 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-muted">
         <span>
-          Paid (6 mo): <span className="text-a-emerald font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
+          Paid (6 mo): <span className="text-a-emerald-text font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
         </span>
         <span>
-          Outstanding (6 mo): <span className="text-a-amber font-medium tabular-nums">{formatMoney(stats.totalOutstanding)}</span>
+          Outstanding (6 mo): <span className="text-a-amber-text font-medium tabular-nums">{formatMoney(stats.totalOutstanding)}</span>
         </span>
       </div>
     </Card>

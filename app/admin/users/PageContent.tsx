@@ -83,7 +83,7 @@ const ROLES: Record<string, RoleInfo> = {
   },
   admin: {
     label: "Admin",
-    color: "text-a-emerald",
+    color: "text-a-emerald-text",
     bg: "bg-a-success-tint",
     border: "border-a-emerald/30",
     dot: "bg-a-success-tint",
@@ -622,12 +622,12 @@ export default function PageContent() {
                     </td>
                     <td className="px-5 py-3.5 hidden md:table-cell">
                       {u.onboarding_completed ? (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald-text">
                           <span className="h-1 w-1 rounded-full bg-a-success-tint" />
                           Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber-text">
                           <span className="h-1 w-1 rounded-full bg-a-amber-tint" />
                           Pending
                         </span>
@@ -666,7 +666,7 @@ export default function PageContent() {
                         {isSuperadmin && u.id !== user?.id && (
                           <button
                             onClick={() => setDeleteTarget(u)}
-                            className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
+                            className="p-2 text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-all"
                             title="Delete user"
                           >
                             <Trash2 size={13} />
@@ -711,12 +711,12 @@ export default function PageContent() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {u.onboarding_completed ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-emerald-text">
                         <span className="h-1 w-1 rounded-full bg-a-success-tint" />
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-a-amber-text">
                         <span className="h-1 w-1 rounded-full bg-a-amber-tint" />
                         Pending
                       </span>
@@ -742,7 +742,7 @@ export default function PageContent() {
                     {isSuperadmin && u.id !== user?.id && (
                       <button
                         onClick={() => setDeleteTarget(u)}
-                        className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
+                        className="p-2 text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-all"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -857,7 +857,7 @@ export default function PageContent() {
                     htmlFor="invite-name"
                     className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
                   >
-                    Full name <span className="text-a-red">*</span>
+                    Full name <span className="text-a-red-text">*</span>
                   </label>
                   <input
                     id="invite-name"
@@ -874,7 +874,7 @@ export default function PageContent() {
                     htmlFor="invite-email"
                     className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
                   >
-                    Email address <span className="text-a-red">*</span>
+                    Email address <span className="text-a-red-text">*</span>
                   </label>
                   <input
                     id="invite-email"
@@ -1016,7 +1016,7 @@ export default function PageContent() {
                       {viewUser.onboarding_completed ? (
                         <>
                           <span className="h-2 w-2 rounded-full bg-a-success-tint" />
-                          <span className="text-sm text-a-emerald">
+                          <span className="text-sm text-a-emerald-text">
                             Active
                           </span>
                           <span className="text-xs text-a-text-muted ml-1">
@@ -1026,7 +1026,7 @@ export default function PageContent() {
                       ) : (
                         <>
                           <span className="h-2 w-2 rounded-full bg-a-amber-tint" />
-                          <span className="text-sm text-a-amber">
+                          <span className="text-sm text-a-amber-text">
                             Pending
                           </span>
                           <span className="text-xs text-a-text-muted ml-1">
@@ -1097,7 +1097,7 @@ export default function PageContent() {
                         setViewUser(null);
                         setDeleteTarget(viewUser);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red hover:bg-a-error-tint hover:text-a-red transition-all"
+                      className="w-full inline-flex items-center justify-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text hover:bg-a-error-tint hover:text-a-red-text transition-all"
                     >
                       <Trash2 size={13} />
                       Delete User

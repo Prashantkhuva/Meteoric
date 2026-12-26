@@ -84,7 +84,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           <p className="text-xs text-a-text-muted">Monthly lead volume &amp; conversions</p>
         </div>
         {stats.momChange !== null && (
-          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
+          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald-text" : "text-a-red-text"}`}>
             <span>{momUp ? "+" : ""}{stats.momChange.toFixed(1)}%</span>
             <span>{momUp ? "\u25B2" : "\u25BC"}</span>
           </div>
@@ -156,7 +156,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           Total leads: <span className="text-a-text font-medium tabular-nums">{stats.totalLeads}</span>
         </span>
         <span>
-          Won: <span className="text-a-emerald font-medium tabular-nums">{stats.totalWon}</span>
+          Won: <span className="text-a-emerald-text font-medium tabular-nums">{stats.totalWon}</span>
         </span>
         <span>
           Avg conv: <span className="text-a-text font-medium tabular-nums">{stats.avgConv}%</span>

@@ -8,10 +8,10 @@ import { useToast } from "../components/ToastContext";
 import { formatDate } from "@/lib/supabase/admin";
 
 const qualityStyles: Record<string, string> = {
-  hot: "bg-a-success-tint border-a-emerald/30 text-a-emerald",
-  warm: "bg-a-amber-tint border-a-amber/30 text-a-amber",
-  cold: "bg-a-sky-tint border-a-sky/30 text-a-sky",
-  spam: "bg-a-error-tint border-a-red/30 text-a-red",
+  hot: "bg-a-success-tint border-a-emerald/30 text-a-emerald-text",
+  warm: "bg-a-amber-tint border-a-amber/30 text-a-amber-text",
+  cold: "bg-a-sky-tint border-a-sky/30 text-a-sky-text",
+  spam: "bg-a-error-tint border-a-red/30 text-a-red-text",
 };
 
 const REASONS = [
@@ -81,10 +81,10 @@ interface VerdictBadgeProps {
 function VerdictBadge({ verdict, verdictReason }: VerdictBadgeProps) {
   if (!verdict) return <span className="text-xs text-a-text-muted">Unreviewed</span>;
   if (verdict === "agree") {
-    return <span className="inline-flex items-center gap-1 text-xs text-a-emerald"><ThumbsUp size={12} /> Agree</span>;
+    return <span className="inline-flex items-center gap-1 text-xs text-a-emerald-text"><ThumbsUp size={12} /> Agree</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-a-red">
+    <span className="inline-flex items-center gap-1 text-xs text-a-red-text">
       <ThumbsDown size={12} /> Disagree{verdictReason ? ` · ${verdictReason.replace(/_/g, " ")}` : ""}
     </span>
   );
@@ -261,7 +261,7 @@ export default function DecisionsPage() {
                       <td className="px-4 py-3 max-w-[220px]"><FactorsList factors={r.factors} /></td>
                       <td className="px-4 py-3">
                         {isRules ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-[11px] text-a-amber">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-[11px] text-a-amber-text">
                             <ShieldAlert size={11} /> Rules
                           </span>
                         ) : (
@@ -296,7 +296,7 @@ export default function DecisionsPage() {
                             <button
                               onClick={() => handleReview(row.id, "disagree", reasonDraft)}
                               disabled={reviewingId === row.id}
-                              className="rounded-full border border-a-red/30 bg-a-error-tint px-2 py-1 text-[11px] text-a-red transition-colors hover:bg-a-error-tint disabled:opacity-50"
+                              className="rounded-full border border-a-red/30 bg-a-error-tint px-2 py-1 text-[11px] text-a-red-text transition-colors hover:bg-a-error-tint disabled:opacity-50"
                             >
                               Confirm
                             </button>
@@ -312,14 +312,14 @@ export default function DecisionsPage() {
                             <button
                               onClick={() => handleReview(row.id, "agree")}
                               disabled={reviewingId === row.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-a-emerald/30 bg-a-success-tint px-2.5 py-1 text-xs text-a-emerald transition-colors hover:bg-a-success-tint disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-full border border-a-emerald/30 bg-a-success-tint px-2.5 py-1 text-xs text-a-emerald-text transition-colors hover:bg-a-success-tint disabled:opacity-50"
                             >
                               <ThumbsUp size={11} /> Agree
                             </button>
                             <button
                               onClick={() => setDisagreeId(row.id)}
                               disabled={reviewingId === row.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-a-red/30 bg-a-error-tint px-2.5 py-1 text-xs text-a-red transition-colors hover:bg-a-error-tint disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-full border border-a-red/30 bg-a-error-tint px-2.5 py-1 text-xs text-a-red-text transition-colors hover:bg-a-error-tint disabled:opacity-50"
                             >
                               <ThumbsDown size={11} /> Disagree
                             </button>

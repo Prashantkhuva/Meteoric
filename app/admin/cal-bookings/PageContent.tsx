@@ -316,7 +316,7 @@ export default function CalBookingsPage() {
 
       {error && (
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
-          <p className="text-sm text-a-red">{error}</p>
+          <p className="text-sm text-a-red-text">{error}</p>
         </div>
       )}
 
@@ -759,8 +759,8 @@ function BookingDetailDialog({ booking, onClose, showConvertForm, setShowConvert
                   className={cn(
                     "border px-4 py-3 text-sm",
                     convertMsg.type === "success"
-                      ? "border-a-emerald/30 bg-a-success-tint text-a-emerald"
-                      : "border-a-red/30 bg-a-error-tint text-a-red"
+                      ? "border-a-emerald/30 bg-a-success-tint text-a-emerald-text"
+                      : "border-a-red/30 bg-a-error-tint text-a-red-text"
                   )}
                 >
                   {convertMsg.text}

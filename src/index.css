@@ -660,6 +660,10 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   --color-a-tint: var(--a-tint);
   --color-a-navy-deep: var(--a-navy-deep);
   --color-a-on-accent: var(--a-on-accent);
+  --color-a-emerald-text: color-mix(in oklab, var(--a-emerald), black 30%);
+  --color-a-amber-text: color-mix(in oklab, var(--a-amber), black 30%);
+  --color-a-red-text: color-mix(in oklab, var(--a-red), black 20%);
+  --color-a-sky-text: color-mix(in oklab, var(--a-sky), black 20%);
   --color-a-emerald: var(--a-emerald);
   --color-a-amber: var(--a-amber);
   --color-a-red: var(--a-red);
