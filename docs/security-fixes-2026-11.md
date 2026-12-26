@@ -39,7 +39,7 @@
 
 - Other tables use `auth.role() = 'authenticated'`: any account that can sign in reads leads, clients and
   invoices. Confirm Supabase Auth sign-ups are disabled. Proposed follow-up: a staff-only policy.
-- `check-overdue` has no scheduler (`vercel.json` is deleted, the worker only calls follow-ups).
+- `check-overdue` runs from the `follow-up-cron` worker once a day (03:30 UTC). Redeploy the worker (`wrangler deploy`) for the schedule to take effect.
 - Zero-decimal currencies (e.g. JPY) are not supported by the amount check.
 - Payment ids are not stored on invoices; add `razorpay_payment_id` later for a full audit trail.
 - `/api/razorpay/create-order` is now admin-only. The unused web `RazorpayCheckout` component would need a

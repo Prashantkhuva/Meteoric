@@ -4,7 +4,7 @@ compatibility_date = "2026-09-14"
 workers_dev = true
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "30 3 * * *"] # every 5 min: follow-ups; daily 03:30 UTC (09:00 IST): overdue invoices
 
 # Secrets (set with: wrangler secret put <NAME>)
 #   CRON_SECRET  — must match the CRON_SECRET env var in Vercel
