@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyRazorpayWebhook, fetchRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendPaymentConfirmation } from "@/lib/email/email";
+import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 import type { NextRequest } from "next/server";
 
@@ -55,6 +56,14 @@ async function markInvoicePaid(orderId: string, paymentId: string) {
   if (full?.client?.email) {
     try {
       await sendPaymentConfirmation({ ...full, paid_at: paidAt }, full.client);
+      await notifyWhatsappAuto(full.client.phone, [
+        {
+          kind: "document",
+          type: "invoice",
+          id: invoice.id,
+          caption: `Hi ${full.client.name || "there"}, payment received for invoice ${full.invoice_number}. Thank you! The paid invoice is attached.`,
+        },
+      ]);
     } catch (err) {
       console.error("[razorpay:webhook] confirmation email failed:", (err as Error).message);
     }

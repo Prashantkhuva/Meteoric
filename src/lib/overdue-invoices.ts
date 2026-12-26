@@ -5,15 +5,20 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSiteUrl } from "@/config/site-url";
 import { sendOverdueReminder } from "@/lib/email/email";
+import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 
 export async function runOverdueCheck(supabase: SupabaseClient) {
   const { data: overdue, error } = await supabase
     .from("invoices")
-    .select("*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)")
+    .select(
+      "*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)",
+    )
     .eq("status", "sent")
     .lt("due_date", new Date().toISOString())
-    .or(`last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`);
+    .or(
+      `last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`,
+    );
 
   if (error) {
     console.error("[overdue] query failed:", error);
@@ -43,6 +48,14 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
 
     try {
       await sendOverdueReminder(invoice, invoice.client, previewUrl);
+      await notifyWhatsappAuto(invoice.client.phone, [
+        {
+          kind: "document",
+          type: "invoice",
+          id: invoice.id,
+          caption: `Hi ${invoice.client.name || "there"}, invoice ${invoice.invoice_number} is overdue. A copy is attached. We have also emailed you.`,
+        },
+      ]);
       await supabase
         .from("invoices")
         .update({

@@ -14,6 +14,7 @@ import {
   type SendInput,
 } from "@/lib/whatsapp/send";
 import { renderDocument } from "@/lib/documents/render";
+import { storeForWhatsapp } from "@/lib/whatsapp/documents";
 import { createLinearIssue, updateIssue } from "@/lib/linear";
 import { jsonToFormData } from "../../../app/api/admin/_lib/helpers";
 import {
@@ -71,24 +72,12 @@ export function createWriteDeps(token: string) {
       doc.payment ?? null,
     );
     if (!rendered.ok) return { ok: false, error: rendered.message };
-    const storage = service().storage;
-    const bucket = "whatsapp-docs";
-    const created = await storage.createBucket(bucket, { public: false });
-    if (created.error && !/already exists/i.test(created.error.message))
-      return { ok: false, error: "Could not prepare the document." };
-    const path = `${userId}/${crypto.randomUUID()}.pdf`;
-    const up = await storage
-      .from(bucket)
-      .upload(path, rendered.buffer, { contentType: "application/pdf" });
-    if (up.error) return { ok: false, error: "Could not store the document." };
-    const signed = await storage.from(bucket).createSignedUrl(path, 600);
-    if (signed.error || !signed.data)
-      return { ok: false, error: "Could not link the document." };
-    return {
-      ok: true,
-      link: signed.data.signedUrl,
-      filename: rendered.filename.replace(/[^\w.\- ]+/g, "_"),
-    };
+    return storeForWhatsapp(
+      service(),
+      rendered.buffer,
+      rendered.filename,
+      userId,
+    );
   };
   const contractDeps = {
     sendContract: (projectId: number, email: string | null) =>
