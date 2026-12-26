@@ -83,7 +83,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           <p className="text-xs text-a-text-faint">Monthly lead volume &amp; conversions</p>
         </div>
         {stats.momChange !== null && (
-          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-[#81c784]" : "text-[#e57373]"}`}>
+          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
             <span>{momUp ? "+" : ""}{stats.momChange.toFixed(1)}%</span>
             <span>{momUp ? "\u25B2" : "\u25BC"}</span>
           </div>
@@ -98,13 +98,13 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           >
             <defs>
               <linearGradient id="leadsGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#EAEFFF" stopOpacity={0.15} />
-                <stop offset="100%" stopColor="#EAEFFF" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--a-accent)" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="var(--a-accent)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid
               vertical={false}
-              stroke="rgba(255,255,255,0.04)"
+              stroke="var(--a-border-soft)"
               strokeDasharray="3 3"
             />
             <XAxis
@@ -112,38 +112,38 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: "var(--a-text-muted)", fontSize: 11, fontWeight: 500 }}
               interval="equidistantPreserveStart"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.2)", fontSize: 10, fontWeight: 400 }}
+              tick={{ fill: "var(--a-text-faint)", fontSize: 10, fontWeight: 400 }}
               width={24}
               allowDecimals={false}
             />
             <Tooltip
-              cursor={{ stroke: "rgba(255,255,255,0.08)", strokeWidth: 1 }}
+              cursor={{ stroke: "var(--a-border)", strokeWidth: 1 }}
               content={<CustomTooltip />}
             />
             <Area
               dataKey="leads"
               type="natural"
               fill="url(#leadsGradient)"
-              stroke="#EAEFFF"
+              stroke="var(--a-accent)"
               strokeWidth={2}
-              dot={{ fill: "#EAEFFF", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#EAEFFF", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-accent)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-accent)", strokeWidth: 0, r: 5 }}
               name="Leads"
             />
             <Line
               dataKey="won"
               type="natural"
-              stroke="#81c784"
+              stroke="var(--a-emerald)"
               strokeWidth={2}
-              dot={{ fill: "#81c784", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#81c784", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 5 }}
               name="Won"
             />
           </AreaChart>
@@ -155,7 +155,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           Total leads: <span className="text-a-text font-medium tabular-nums">{stats.totalLeads}</span>
         </span>
         <span>
-          Won: <span className="text-[#81c784] font-medium tabular-nums">{stats.totalWon}</span>
+          Won: <span className="text-a-emerald font-medium tabular-nums">{stats.totalWon}</span>
         </span>
         <span>
           Avg conv: <span className="text-a-text font-medium tabular-nums">{stats.avgConv}%</span>

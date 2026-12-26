@@ -210,8 +210,8 @@ export default async function AdminDashboard() {
   if (!stats) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-8 text-center">
-          <p className="text-sm text-white/40">Supabase not configured</p>
+        <div className="border border-a-border bg-a-card p-8 text-center rounded-a-md">
+          <p className="text-sm text-a-text-faint">Supabase not configured</p>
         </div>
       </div>
     );

@@ -76,7 +76,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
           <p className="text-xs text-a-text-faint">Monthly paid vs outstanding (USD)</p>
         </div>
         {stats.momChange !== null && (
-          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-[#81c784]" : "text-[#e57373]"}`}>
+          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
             <span>{momUp ? "+" : ""}{stats.momChange.toFixed(1)}%</span>
             <span>{momUp ? "\u25B2" : "\u25BC"}</span>
           </div>
@@ -91,13 +91,13 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
           >
             <defs>
               <linearGradient id="paidGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#81c784" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="#81c784" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--a-emerald)" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="var(--a-emerald)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid
               vertical={false}
-              stroke="rgba(255,255,255,0.04)"
+              stroke="var(--a-border-soft)"
               strokeDasharray="3 3"
             />
             <XAxis
@@ -105,39 +105,39 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: "var(--a-text-muted)", fontSize: 11, fontWeight: 500 }}
               interval="equidistantPreserveStart"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.2)", fontSize: 10, fontWeight: 400 }}
+              tick={{ fill: "var(--a-text-faint)", fontSize: 10, fontWeight: 400 }}
               width={44}
               tickFormatter={formatMoney}
             />
             <Tooltip
-              cursor={{ stroke: "rgba(255,255,255,0.08)", strokeWidth: 1 }}
+              cursor={{ stroke: "var(--a-border)", strokeWidth: 1 }}
               content={<CustomTooltip />}
             />
             <Area
               dataKey="paid"
               type="natural"
               fill="url(#paidGradient)"
-              stroke="#81c784"
+              stroke="var(--a-emerald)"
               strokeWidth={2}
-              dot={{ fill: "#81c784", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#81c784", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 5 }}
               name="Paid"
             />
             <Line
               dataKey="outstanding"
               type="natural"
-              stroke="#fbbf24"
+              stroke="var(--a-amber)"
               strokeWidth={2}
               strokeDasharray="5 4"
-              dot={{ fill: "#fbbf24", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#fbbf24", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-amber)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-amber)", strokeWidth: 0, r: 5 }}
               name="Outstanding"
             />
           </AreaChart>
@@ -146,10 +146,10 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-faint">
         <span>
-          Paid (6 mo): <span className="text-[#81c784] font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
+          Paid (6 mo): <span className="text-a-emerald font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
         </span>
         <span>
-          Outstanding (6 mo): <span className="text-[#fbbf24] font-medium tabular-nums">{formatMoney(stats.totalOutstanding)}</span>
+          Outstanding (6 mo): <span className="text-a-amber font-medium tabular-nums">{formatMoney(stats.totalOutstanding)}</span>
         </span>
       </div>
     </div>
