@@ -35,7 +35,7 @@ export function Pagination({ current, total, pageSize, onChange, loading = false
 
   return (
     <div className="flex items-center justify-between px-5 py-3 border-t border-a-border">
-      <p className="flex items-center gap-2 text-xs text-a-text-faint tabular-nums">
+      <p className="flex items-center gap-2 text-xs text-a-text-muted tabular-nums">
         {start}&ndash;{end} of {total}
         {loading && (
           <Loader2 size={12} className="animate-spin text-a-accent" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function Pagination({ current, total, pageSize, onChange, loading = false
         </button>
         {pages.map((page, i) =>
           page === "..." ? (
-            <span key={`ellipsis-${i}`} className="min-w-[32px] px-2 py-1 text-xs text-a-text-faint text-center">
+            <span key={`ellipsis-${i}`} className="min-w-[32px] px-2 py-1 text-xs text-a-text-muted text-center">
               ...
             </span>
           ) : (

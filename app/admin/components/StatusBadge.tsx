@@ -12,11 +12,11 @@ type Tone = { bg: string; text: string; dot: string };
 const TONES: Record<"neutral" | "accent" | "sky" | "amber" | "emerald" | "red" | "violet", Tone> = {
   neutral: { bg: "bg-a-overlay", text: "text-a-text-muted", dot: "bg-a-text-faint" },
   accent: { bg: "bg-a-info-tint", text: "text-a-accent", dot: "bg-a-accent" },
-  sky: { bg: "bg-a-sky-tint", text: "text-a-sky", dot: "bg-a-sky" },
-  amber: { bg: "bg-a-amber-tint", text: "text-a-amber", dot: "bg-a-amber" },
-  emerald: { bg: "bg-a-success-tint", text: "text-a-emerald", dot: "bg-a-emerald" },
-  red: { bg: "bg-a-error-tint", text: "text-a-red", dot: "bg-a-red" },
-  violet: { bg: "bg-a-violet-tint", text: "text-a-violet", dot: "bg-a-violet" },
+  sky: { bg: "bg-a-sky-tint", text: "text-[color-mix(in_oklab,var(--a-sky),black_30%)]", dot: "bg-a-sky" },
+  amber: { bg: "bg-a-amber-tint", text: "text-[color-mix(in_oklab,var(--a-amber),black_30%)]", dot: "bg-a-amber" },
+  emerald: { bg: "bg-a-success-tint", text: "text-[color-mix(in_oklab,var(--a-emerald),black_30%)]", dot: "bg-a-emerald" },
+  red: { bg: "bg-a-error-tint", text: "text-[color-mix(in_oklab,var(--a-red),black_30%)]", dot: "bg-a-red" },
+  violet: { bg: "bg-a-violet-tint", text: "text-[color-mix(in_oklab,var(--a-violet),black_30%)]", dot: "bg-a-violet" },
 };
 
 const colors: Record<string, Tone> = {

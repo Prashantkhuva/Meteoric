@@ -1,31 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
-// Files already migrated to the light admin theme. Each redesign task appends its files.
-const MIGRATED = [
-  "app/admin/admin-shell.tsx",
-  "app/admin/layout.tsx",
-  "app/admin/loading.tsx",
-  "app/admin/error.tsx",
-  "app/admin/components/Sidebar.tsx",
-  "app/admin/components/TopBar.tsx",
-  "app/admin/components/GlobalSearchPalette.tsx",
-  "app/admin/components/ShortcutsModal.tsx",
-  "app/admin/components/Toast.tsx",
-  "app/admin/components/StatusBadge.tsx",
-  "app/admin/components/StatusSelect.tsx",
-  "app/admin/components/KPICard.tsx",
-  "app/admin/components/IconButton.tsx",
-  "app/admin/components/Checkbox.tsx",
-  "app/admin/components/FormField.tsx",
-  "app/admin/components/ConfirmDialog.tsx",
-  "app/admin/components/Pagination.tsx",
-  "app/admin/components/Toolbar.tsx",
-  "app/admin/components/BulkActionBar.tsx",
-  "app/admin/components/LeadFormModal.tsx",
-  "app/admin/components/RichEditor.tsx",
-];
+// Every admin UI source file must be on the light theme. actions.ts holds an invite email template (not admin UI).
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
+  );
+const MIGRATED = walk("app/admin").filter(
+  (f) => /\.(tsx|jsx)$/.test(f) || /layout|admin-shell/.test(f),
+);
 
 const LEGACY =
   /#EAEFFF|#0a0a0a|#121212|#0c0c0c|#070707|#151515|text-white|bg-white\/|border-white|ring-white|divide-white|text-black|(?:text|bg|border)-(?:emerald|red|sky|amber|blue|yellow|orange)-\d{3}/i;

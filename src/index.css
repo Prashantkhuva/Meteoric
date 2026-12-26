@@ -687,3 +687,10 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   --font-a-body: var(--font-satoshi), system-ui, sans-serif;
   --font-a-display: var(--font-clash), system-ui, sans-serif;
 }
+
+/* Admin page titles use the display face, like the mobile app headers. */
+[data-admin] main h1 {
+  font-family: var(--font-clash), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

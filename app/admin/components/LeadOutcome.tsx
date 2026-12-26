@@ -106,7 +106,7 @@ export function LogOutcomeModal({ lead, onClose, onSaved }: Props) {
           Note (optional, plain text, max 500)
           <textarea value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} rows={3}
                     className="mt-1 w-full rounded-md border border-a-border bg-transparent p-2 text-sm" />
-          <span className="text-xs text-a-text-faint">{note.length}/500</span>
+          <span className="text-xs text-a-text-muted">{note.length}/500</span>
         </label>
 
         <fieldset className="mt-4">
@@ -166,8 +166,8 @@ export function LeadActivityHistory({ leadId }: { leadId: number }) {
   }, [leadId]);
 
   if (err) return <p className="text-sm text-a-red">History could not load: {err}</p>;
-  if (rows === null) return <p className="text-sm text-a-text-faint">Loading history...</p>;
-  if (rows.length === 0) return <p className="text-sm text-a-text-faint">No outcomes logged yet (history is visible to admins only).</p>;
+  if (rows === null) return <p className="text-sm text-a-text-muted">Loading history...</p>;
+  if (rows.length === 0) return <p className="text-sm text-a-text-muted">No outcomes logged yet (history is visible to admins only).</p>;
 
   return (
     <ul className="space-y-2 text-sm" aria-label="Outcome history">
@@ -210,7 +210,7 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (err) return <p className="text-sm text-a-red">Today view could not load: {err}</p>;
-  if (leads === null) return <p className="text-sm text-a-text-faint">Loading today...</p>;
+  if (leads === null) return <p className="text-sm text-a-text-muted">Loading today...</p>;
 
   const state = (l: TodayLead): FollowUpState => ({ date: l.follow_up_at, time: l.follow_up_time, status: l.follow_up_status });
   const nowTime = istTime(new Date());
@@ -222,7 +222,7 @@ export function TodayPanel({ onLog, canLog = false }: { onLog: (lead: OutcomeLea
   const group = (title: string, rows: TodayLead[]) => (
     <section className="mt-3">
       <h3 className="text-xs uppercase tracking-wide text-a-text-muted">{title} ({rows.length})</h3>
-      {rows.length === 0 ? <p className="text-sm text-a-text-faint">None.</p> : (
+      {rows.length === 0 ? <p className="text-sm text-a-text-muted">None.</p> : (
         <ul className="mt-1 divide-y divide-a-border">
           {rows.map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-3 py-2 text-sm">

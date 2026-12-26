@@ -24,7 +24,7 @@ const LABEL: Record<string, string> = {
 };
 
 const button =
-  "inline-flex items-center gap-2 border border-white/[0.08] px-3 py-2 text-xs font-medium text-white/60 transition-all hover:bg-white/[0.04] hover:text-white/85 disabled:opacity-40";
+  "inline-flex items-center gap-2 border border-a-border px-3 py-2 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text disabled:opacity-40";
 
 export function ContractPanel({ projectId }: { projectId: number }) {
   const [rows, setRows] = useState<ContractRow[]>([]);
@@ -157,8 +157,8 @@ export function ContractPanel({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="border-t border-white/[0.06] pt-4">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/25">
+    <div className="border-t border-a-border pt-4">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted">
         E-signature
       </p>
       <div className="flex flex-wrap gap-2">
@@ -168,7 +168,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Signer email (blank = client)"
           aria-label="Signer email"
-          className="min-w-0 flex-1 border border-white/[0.08] bg-transparent px-3 py-2 text-xs text-white/80 outline-none focus:border-white/30"
+          className="min-w-0 flex-1 border border-a-border bg-transparent px-3 py-2 text-xs text-a-text outline-none focus:border-a-border rounded-a-md"
         />
         <button
           type="button"
@@ -183,11 +183,11 @@ export function ContractPanel({ projectId }: { projectId: number }) {
         </button>
       </div>
       {message && (
-        <p role="status" className="mt-2 text-xs text-white/60">
+        <p role="status" className="mt-2 text-xs text-a-text-muted">
           {message}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-white/45">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-a-text-muted">
         <span>
           {saved ? "Countersignature ready" : "No countersignature yet"}
         </span>
@@ -210,7 +210,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
               draw(e);
             }}
             onPointerMove={draw}
-            className="w-full touch-none border border-white/[0.12] bg-white"
+            className="w-full touch-none border border-a-border bg-a-card rounded-a-md"
             aria-label="Draw your countersignature"
           />
           <div className="flex gap-2">
@@ -253,7 +253,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
         {rows.map((c) => (
           <li
             key={c.id}
-            className="flex flex-wrap items-center gap-2 text-xs text-white/55"
+            className="flex flex-wrap items-center gap-2 text-xs text-a-text-muted"
           >
             <span className="min-w-0 flex-1 truncate">
               v{c.version} · {LABEL[c.status] || c.status} · {c.signer_email}

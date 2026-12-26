@@ -54,14 +54,14 @@ const statusList = [
 
 function statusColor(status: string | null | undefined) {
   const map: Record<string, string> = {
-    draft: "text-white/30 bg-white/[0.04] border-white/[0.06]",
-    sent: "text-blue-300/80 bg-blue-500/[0.06] border-blue-400/15",
-    partial: "text-amber-300/80 bg-amber-500/[0.06] border-amber-400/15",
-    paid: "text-emerald-300/80 bg-emerald-500/[0.06] border-emerald-400/15",
-    overdue: "text-red-300/80 bg-red-500/[0.06] border-red-400/15",
-    cancelled: "text-white/25 bg-white/[0.02] border-white/[0.04]",
+    draft: "text-a-text-faint bg-a-pressed-fill border-a-border",
+    sent: "text-a-sky bg-a-sky-tint border-a-sky/30",
+    partial: "text-a-amber bg-a-amber-tint border-a-amber/30",
+    paid: "text-a-emerald bg-a-success-tint border-a-emerald/30",
+    overdue: "text-a-red bg-a-error-tint border-a-red/30",
+    cancelled: "text-a-text-faint bg-a-pressed-fill border-a-border",
   };
-  return map[status as string] || "text-white/30 bg-white/[0.04] border-white/[0.06]";
+  return map[status as string] || "text-a-text-faint bg-a-pressed-fill border-a-border";
 }
 
 interface InvoiceLineItem {
@@ -535,8 +535,8 @@ export default function InvoicesPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-white/40">
-          <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+        <div className="flex items-center gap-3 text-a-text-muted">
+          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading invoices...</span>
         </div>
       </div>
@@ -546,8 +546,8 @@ export default function InvoicesPage() {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="border border-red-500/10 bg-red-500/5 p-6 text-center">
-          <p className="text-sm text-red-400/80">{error}</p>
+        <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
+          <p className="text-sm text-a-red">{error}</p>
         </div>
       </div>
     );
@@ -559,12 +559,12 @@ export default function InvoicesPage() {
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Invoices</h1>
-          <p className="mt-1 text-sm text-white/35 tabular-nums">{total} invoice{total !== 1 ? "s" : ""}</p>
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Invoices</h1>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} invoice{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowNewInvoice(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <Plus size={15} />
           New Invoice
@@ -575,11 +575,11 @@ export default function InvoicesPage() {
         <button
           onClick={handleExportCSV}
           disabled={exporting}
-          className="rounded-full border border-white/[0.06] bg-transparent px-3 py-1 text-xs text-white/40 hover:text-white/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
           aria-label="Export CSV"
         >
           {exporting ? (
-            <div className="h-3 w-3 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60 inline mr-1" />
+            <div className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline mr-1" />
           ) : (
             <Download size={12} className="inline mr-1" />
           )}
@@ -588,7 +588,7 @@ export default function InvoicesPage() {
         <button
           onClick={handleCheckOverdue}
           disabled={checkingOverdue}
-          className="rounded-full border border-red-400/20 bg-red-500/5 px-3 py-1 text-xs text-red-400/60 hover:text-red-400/80 hover:bg-red-500/10 transition-colors disabled:opacity-40"
+          className="rounded-full border border-a-red/30 bg-a-error-tint px-3 py-1 text-xs text-a-red hover:text-a-red hover:bg-a-error-tint transition-colors disabled:opacity-40"
           aria-label="Check overdue invoices"
         >
           <Clock size={12} className="inline mr-1" />
@@ -615,15 +615,15 @@ export default function InvoicesPage() {
       </Toolbar>
 
       {invoices.length === 0 && !loading ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
-          <Receipt size={40} className="mx-auto text-white/10 mb-4" />
-          <p className="text-sm text-white/25">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
+          <Receipt size={40} className="mx-auto text-a-text-muted mb-4" />
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No invoices match your filters" : "No invoices yet \u2014 create your first invoice to get started"}
           </p>
           {!hasFilters && (
             <button
               onClick={() => setShowNewInvoice(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
             >
               <Plus size={15} />
               New Invoice
@@ -744,9 +744,9 @@ export default function InvoicesPage() {
 function SortIcon({ column, col, dir }: { column: string; col?: string; dir?: string }) {
   if (col !== column) return null;
   return dir === "asc" ? (
-    <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
   ) : (
-    <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />
   );
 }
 
@@ -771,10 +771,10 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
   const allSelected = items.length > 0 && selected.size === items.length;
 
   return (
-    <div className="hidden sm:block border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
       <table className="w-full text-left text-sm min-w-max">
         <thead>
-          <tr className="border-b border-white/[0.06]">
+          <tr className="border-b border-a-border">
             <th className="px-5 py-3.5 w-10">
               <Checkbox
                 checked={allSelected}
@@ -782,25 +782,25 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                 label="Select all"
               />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("invoice_number")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("invoice_number")}>
               Invoice<SortIcon column="invoice_number" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Client</th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("status")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Client</th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
               Status<SortIcon column="status" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("total")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("total")}>
               Amount<SortIcon column="total" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("created_at")}>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
               Created<SortIcon column="created_at" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-white/30 uppercase">Actions</th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Actions</th>
           </tr>
         </thead>
         <tbody>
           {items.map((inv) => (
-            <tr key={inv.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+            <tr key={inv.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
               <td className="px-5 py-3.5">
                 <Checkbox
                   checked={selected.has(inv.id)}
@@ -811,7 +811,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
               <td className="px-5 py-3.5">
                 <button
                   onClick={() => onView(inv)}
-                  className="text-left text-sm text-white/80 font-medium transition-colors hover:text-[#EAEFFF]"
+                  className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
                 >
                   {inv.invoice_number}
                 </button>
@@ -819,13 +819,13 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
               <td className="px-5 py-3.5">
                 {inv.client ? (
                   <div>
-                    <span className="text-sm text-white/60">{inv.client.name}</span>
+                    <span className="text-sm text-a-text-muted">{inv.client.name}</span>
                     {inv.client.company && (
-                      <span className="block text-xs text-white/25">{inv.client.company}</span>
+                      <span className="block text-xs text-a-text-muted">{inv.client.company}</span>
                     )}
                   </div>
                 ) : (
-                  <span className="text-sm text-white/25">—</span>
+                  <span className="text-sm text-a-text-muted">—</span>
                 )}
               </td>
               <td className="px-5 py-3.5">
@@ -836,19 +836,19 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                   options={statusList}
                 />
               </td>
-              <td className="px-5 py-3.5 text-sm text-white/60 tabular-nums">
+              <td className="px-5 py-3.5 text-sm text-a-text-muted tabular-nums">
                 {getCurrencySymbol(inv.currency)}{Number(inv.total).toFixed(2)}
               </td>
-              <td className="px-5 py-3.5 text-xs text-white/30 tabular-nums">
+              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
                 <span className="flex items-center gap-1.5">
-                  <Calendar size={11} className="text-white/30" />
+                  <Calendar size={11} className="text-a-text-muted" />
                   {formatDate(inv.created_at)}
                 </span>
               </td>
               <td className="px-5 py-3.5 text-right">
                 <div className="flex items-center justify-end gap-0.5">
                   <IconButton onClick={() => onView(inv)} icon={Eye} label="View details" />
-                  <IconButton onClick={() => window.open(`/preview/invoice/${inv.id}`, "_blank")} icon={Printer} label="Print / PDF" className="text-white/30 hover:text-white/50" />
+                  <IconButton onClick={() => window.open(`/preview/invoice/${inv.id}`, "_blank")} icon={Printer} label="Print / PDF" className="text-a-text-faint hover:text-a-text-muted" />
                   {inv.client?.phone && (
                     <IconButton
                       onClick={async () => {
@@ -861,7 +861,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                       }
                       icon={MessageCircle}
                       label="Share via WhatsApp"
-                      className="text-emerald-400/30 hover:text-emerald-400/60 hover:bg-emerald-500/[0.04]"
+                      className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
                     />
                   )}
                   {(inv.status === "draft" || inv.status === "sent") && (
@@ -869,7 +869,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                       onClick={() => onEdit(inv)}
                       icon={Pencil}
                       label="Edit invoice"
-                      className="text-white/30 hover:text-white/50"
+                      className="text-a-text-faint hover:text-a-text-muted"
                     />
                   )}
                   {inv.status === "draft" && (
@@ -878,7 +878,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                       disabled={sending === inv.id}
                       icon={Send}
                       label="Send invoice"
-                      className="text-[#EAEFFF]/30 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/[0.04]"
+                      className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
                     />
                   )}
                   {inv.status === "draft" && (
@@ -886,7 +886,7 @@ function DesktopTable({ items, onView, onEdit, onSend, onDelete, onStatusChange,
                       onClick={() => onDelete(inv.id)}
                       icon={Trash2}
                       label="Delete invoice"
-                      className="text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04]"
+                      className="text-a-red hover:text-a-red hover:bg-a-error-tint"
                     />
                   )}
                 </div>
@@ -916,7 +916,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
   return (
     <div className="sm:hidden space-y-3">
       {items.map((inv) => (
-        <div key={inv.id} className="border border-white/[0.06] bg-[#0a0a0a] p-4">
+        <div key={inv.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
           <div className="flex items-start justify-between mb-2">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -927,12 +927,12 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
               <div className="min-w-0">
                 <button
                   onClick={() => onView(inv)}
-                  className="text-sm font-medium text-white/80 hover:text-[#EAEFFF] transition-colors text-left"
+                  className="text-sm font-medium text-a-text hover:text-a-accent transition-colors text-left"
                 >
                   {inv.invoice_number}
                 </button>
                 {inv.client && (
-                  <p className="text-xs text-white/35 mt-0.5">{inv.client.name}{inv.client.company ? ` \u2022 ${inv.client.company}` : ""}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{inv.client.name}{inv.client.company ? ` \u2022 ${inv.client.company}` : ""}</p>
                 )}
               </div>
             </div>
@@ -944,10 +944,10 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
             />
           </div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-sm text-white/60 tabular-nums font-medium">{getCurrencySymbol(inv.currency)}{Number(inv.total).toFixed(2)}</span>
-            <span className="text-[10px] text-white/30 tabular-nums">{formatDate(inv.created_at)}</span>
+            <span className="text-sm text-a-text-muted tabular-nums font-medium">{getCurrencySymbol(inv.currency)}{Number(inv.total).toFixed(2)}</span>
+            <span className="text-[10px] text-a-text-muted tabular-nums">{formatDate(inv.created_at)}</span>
           </div>
-          <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-white/[0.04]">
+          <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-a-border">
             <IconButton onClick={() => onView(inv)} icon={Eye} label="View details" />
             <IconButton onClick={() => window.open(`/preview/invoice/${inv.id}`, "_blank")} icon={Printer} label="Print / PDF" />
             {inv.client?.phone && (
@@ -962,7 +962,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                 }
                 icon={MessageCircle}
                 label="Share via WhatsApp"
-                className="text-emerald-400/30 hover:text-emerald-400/60 hover:bg-emerald-500/[0.04]"
+                className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
               />
             )}
             {(inv.status === "draft" || inv.status === "sent") && (
@@ -974,7 +974,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                 disabled={sending === inv.id}
                 icon={Send}
                 label="Send invoice"
-                className="text-[#EAEFFF]/30 hover:text-[#EAEFFF]/60 hover:bg-[#EAEFFF]/[0.04]"
+                className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
               />
             )}
             {inv.status === "draft" && (
@@ -982,7 +982,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                 onClick={() => onDelete(inv.id)}
                 icon={Trash2}
                 label="Delete invoice"
-                className="text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04]"
+                className="text-a-red hover:text-a-red hover:bg-a-error-tint"
               />
             )}
           </div>
@@ -1105,13 +1105,13 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
 
   return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div ref={(el) => { (trapRef as { current: HTMLDivElement | null }).current = el; scrollRef.current = el }} onWheel={handleWheel} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-white/[0.08] bg-[#0c0c0c] shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#0c0c0c] px-6 py-4">
-          <h2 id="invoice-form-title" className="text-lg font-semibold tracking-tight text-white/90">{title}</h2>
+      <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
+      <div ref={(el) => { (trapRef as { current: HTMLDivElement | null }).current = el; scrollRef.current = el }} onWheel={handleWheel} className="relative w-full max-w-2xl max-h-full overflow-y-auto border border-a-border bg-a-card shadow-a-float rounded-a-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
+          <h2 id="invoice-form-title" className="text-lg font-semibold tracking-tight text-a-text">{title}</h2>
           <button
             onClick={onClose}
-            className="p-1.5 text-white/30 hover:text-white/50 transition-colors hover:bg-white/[0.04]"
+            className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
             aria-label="Close dialog"
           >
             <X size={16} />
@@ -1122,32 +1122,32 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FormField label="Invoice Number" name="invoice_number" placeholder="Auto-generated" defaultValue={invoice?.invoice_number || ""} disabled />
               <div>
-                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-currency" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Currency
                 </label>
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setCurrencyOpen(!currencyOpen)}
-                    className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 text-left flex items-center justify-between transition-all focus:border-[#EAEFFF]/20 outline-none"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text text-left flex items-center justify-between transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                     style={{ colorScheme: "dark" }}
                   >
                     <span className="flex items-center gap-2">
-                      <span className="text-white/40">{currencySymbol}</span>
+                      <span className="text-a-text-muted">{currencySymbol}</span>
                       <span>{currency}</span>
                     </span>
-                    <span className="text-white/20 text-xs">▾</span>
+                    <span className="text-a-text-muted text-xs">▾</span>
                   </button>
                   {currencyOpen && (
-                    <div className="absolute top-full left-0 mt-1 w-full bg-[#151515] border border-white/[0.06] overflow-hidden z-20">
+                    <div className="absolute top-full left-0 mt-1 w-full bg-a-card border border-a-border overflow-hidden z-20 rounded-a-md">
                       {CURRENCIES.map((c) => (
                         <button
                           key={c.label}
                           type="button"
                           onClick={() => { setCurrency(c.label); setCurrencyOpen(false); }}
-                          className={`w-full px-3.5 py-2 text-left flex items-center gap-2 text-sm transition-colors ${currency === c.label ? "bg-white/5 text-white" : "text-white/60 hover:bg-white/[0.03] hover:text-white/80"}`}
+                          className={`w-full px-3.5 py-2 text-left flex items-center gap-2 text-sm transition-colors ${currency === c.label ? "bg-a-pressed-fill text-a-text" : "text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text"}`}
                         >
-                          <span className="text-white/40">{c.symbol}</span>
+                          <span className="text-a-text-muted">{c.symbol}</span>
                           <span>{c.label}</span>
                         </button>
                       ))}
@@ -1156,7 +1156,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 </div>
               </div>
               <div>
-                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-client_id" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Client
                 </label>
                 <select
@@ -1164,7 +1164,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                   name="client_id"
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >
                   <option value="">No client linked</option>
@@ -1176,23 +1176,23 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             </div>
 
             <div>
-              <label className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-3">
+              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-3">
                 Line Items
               </label>
               <div className="space-y-2">
-                <div className="hidden sm:grid sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 text-[10px] font-semibold tracking-wider text-white/25 uppercase px-3">
+                <div className="hidden sm:grid sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase px-3">
                   <span>Description</span>
                   <span className="text-right">Qty</span>
                   <span className="text-right">Rate</span>
                   <span className="text-right">Amount</span>
                 </div>
                 {items.map((item, i) => (
-                  <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 items-center border border-white/[0.04] bg-black/40 p-2.5">
+                  <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_80px_100px_80px_32px] gap-2 items-center border border-a-border bg-a-input-fill p-2.5 rounded-a-md">
                     <input
                       value={item.description}
                       onChange={(e) => updateItem(i, "description", e.target.value)}
                       placeholder="Item description"
-                      className="w-full bg-transparent text-sm text-white placeholder-white/20 outline-none"
+                      className="w-full bg-transparent text-sm text-a-text placeholder-a-text-faint outline-none"
                     />
                     <input
                       type="number"
@@ -1200,7 +1200,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                       step="1"
                       value={item.quantity}
                       onChange={(e) => updateItem(i, "quantity", Number(e.target.value))}
-                      className="w-full bg-transparent text-sm text-white/80 text-right outline-none"
+                      className="w-full bg-transparent text-sm text-a-text text-right outline-none"
                     />
                     <input
                       type="number"
@@ -1208,16 +1208,16 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                       step="0.01"
                       value={item.rate}
                       onChange={(e) => updateItem(i, "rate", Number(e.target.value))}
-                      className="w-full bg-transparent text-sm text-white/80 text-right outline-none"
+                      className="w-full bg-transparent text-sm text-a-text text-right outline-none"
                     />
-                    <span className="text-sm text-white/60 text-right tabular-nums">
+                    <span className="text-sm text-a-text-muted text-right tabular-nums">
                       {currencySymbol}{((Number(item.quantity) || 0) * (Number(item.rate) || 0)).toFixed(2)}
                     </span>
                     {items.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeItem(i)}
-                        className="p-1 text-red-400/40 hover:text-red-400/70 transition-colors text-right"
+                        className="p-1 text-a-red hover:text-a-red transition-colors text-right"
                         aria-label="Remove item"
                       >
                         <X size={14} />
@@ -1228,7 +1228,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 <button
                   type="button"
                   onClick={addItem}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#EAEFFF]/50 hover:text-[#EAEFFF]/80 transition-colors px-3 py-1.5"
+                  className="inline-flex items-center gap-1.5 text-xs text-a-accent hover:text-a-accent transition-colors px-3 py-1.5"
                 >
                   <PlusCircle size={13} />
                   Add item
@@ -1236,13 +1236,13 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1.5 border-t border-white/[0.06] pt-3">
+            <div className="flex flex-col items-end gap-1.5 border-t border-a-border pt-3">
               <div className="flex items-center gap-4 text-sm">
-                <span className="text-xs text-white/30">Subtotal</span>
-                <span className="text-white/60 w-28 text-right tabular-nums">{currencySymbol}{subtotal.toFixed(2)}</span>
+                <span className="text-xs text-a-text-muted">Subtotal</span>
+                <span className="text-a-text-muted w-28 text-right tabular-nums">{currencySymbol}{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex items-center gap-4 text-sm">
-                <span className="text-xs text-white/30">Tax</span>
+                <span className="text-xs text-a-text-muted">Tax</span>
                 <div className="relative w-28">
                   <input
                     type="number"
@@ -1252,23 +1252,23 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                     value={taxRate || ""}
                     onChange={(e) => setTaxRate(Number(e.target.value))}
                     placeholder="0"
-                    className="w-full bg-transparent text-sm text-white/80 text-right outline-none border-b border-white/[0.06] pr-5"
+                    className="w-full bg-transparent text-sm text-a-text text-right outline-none border-b border-a-border pr-5"
                   />
-                  <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-white/30">%</span>
+                  <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-a-text-muted">%</span>
                 </div>
                 {taxAmount > 0 && (
-                  <span className="text-xs text-white/25 tabular-nums w-20 text-right">{currencySymbol}{taxAmount.toFixed(2)}</span>
+                  <span className="text-xs text-a-text-muted tabular-nums w-20 text-right">{currencySymbol}{taxAmount.toFixed(2)}</span>
                 )}
               </div>
-              <div className="flex items-center gap-4 text-sm font-semibold border-t border-white/[0.06] pt-1.5">
-                <span className="text-xs text-white/50">Total</span>
-                <span className="text-white/90 w-28 text-right tabular-nums">{currencySymbol}{total.toFixed(2)}</span>
+              <div className="flex items-center gap-4 text-sm font-semibold border-t border-a-border pt-1.5">
+                <span className="text-xs text-a-text-muted">Total</span>
+                <span className="text-a-text w-28 text-right tabular-nums">{currencySymbol}{total.toFixed(2)}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="field-due_date" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-due_date" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Due Date
                 </label>
                 <input
@@ -1276,18 +1276,18 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                   name="due_date"
                   type="date"
                   defaultValue={invoice?.due_date || ""}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 />
               </div>
               <div>
-                <label htmlFor="field-project" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-project" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Project
                 </label>
                 <select
                   id="field-project"
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >
                   <option value="">No project linked</option>
@@ -1299,14 +1299,14 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 </select>
               </div>
               <div>
-                <label htmlFor="field-bank_account" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="field-bank_account" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Bank Account
                 </label>
                 <select
                   id="field-bank_account"
                   value={bankAccountId}
                   onChange={(e) => setBankAccountId(e.target.value)}
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white/80 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >
                   <option value="">No bank account</option>
@@ -1320,7 +1320,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
             </div>
 
             <div>
-              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-notes" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Notes
               </label>
               <textarea
@@ -1329,12 +1329,12 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 rows={2}
                 placeholder="Payment instructions, thank you note, etc."
                 defaultValue={invoice?.notes || ""}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
             <div>
-              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+              <label htmlFor="field-terms" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                 Terms & Conditions
               </label>
               <textarea
@@ -1343,7 +1343,7 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
                 rows={2}
                 placeholder="Payment terms, late fees, etc."
                 defaultValue={invoice?.terms || ""}
-                className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none resize-none"
+                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none rounded-a-md"
               />
             </div>
 
@@ -1351,14 +1351,14 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
               >
                 {submitting ? "Saving..." : invoice ? "Save Changes" : "Create Invoice"}
               </button>
@@ -1417,7 +1417,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60"
+            className="fixed inset-0 z-40 bg-a-overlay-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -1426,19 +1426,19 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-white/[0.06] bg-[#0a0a0a] shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-2xl border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="invoice-detail-title"
             onWheel={handleWheel}
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-white/[0.06] bg-[#0a0a0a] px-6 py-4 z-10">
-              <h2 id="invoice-detail-title" className="text-base font-semibold tracking-tight text-white/90">
+            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
+              <h2 id="invoice-detail-title" className="text-base font-semibold tracking-tight text-a-text">
                 {invoice.invoice_number}
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 text-white/30 hover:text-white/60 transition-colors hover:bg-white/[0.04]"
+                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
                 aria-label="Close panel"
               >
                 <X size={18} />
@@ -1451,7 +1451,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   {statusList.find((s) => s.value === invoice.status)?.label || invoice.status}
                 </span>
                 {invoice.sent_at && (
-                  <span className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+                  <span className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                     <Send size={11} />
                     Sent {formatDate(invoice.sent_at)}
                   </span>
@@ -1459,51 +1459,51 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
               </div>
 
               {invoice.client && (
-                <div className="flex items-center gap-3 pb-4 border-b border-white/[0.06]">
-                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 text-[#EAEFFF]/70">
+                <div className="flex items-center gap-3 pb-4 border-b border-a-border">
+                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
                     {invoice.client.name?.charAt(0)?.toUpperCase() || "?"}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-white/80">{invoice.client.name}</p>
+                    <p className="text-sm font-medium text-a-text">{invoice.client.name}</p>
                     {invoice.client.email && (
-                      <a href={`mailto:${invoice.client.email}`} className="text-xs text-white/40 hover:text-[#EAEFFF] transition-colors">
+                      <a href={`mailto:${invoice.client.email}`} className="text-xs text-a-text-muted hover:text-a-accent transition-colors">
                         {invoice.client.email}
                       </a>
                     )}
                     {invoice.client.company && (
-                      <span className="block text-xs text-white/25">{invoice.client.company}</span>
+                      <span className="block text-xs text-a-text-muted">{invoice.client.company}</span>
                     )}
                   </div>
                 </div>
               )}
 
               {invoice.proposal && (
-                <div className="flex items-center gap-3 pb-4 border-b border-white/[0.06]">
-                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 text-[#EAEFFF]/70">
+                <div className="flex items-center gap-3 pb-4 border-b border-a-border">
+                  <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
                     <FileText size={16} />
                   </div>
                   <div>
-                    <p className="text-xs text-white/30">From Proposal</p>
-                    <p className="text-sm font-medium text-white/80">{invoice.proposal.title || `Proposal #${invoice.proposal.id}`}</p>
+                    <p className="text-xs text-a-text-muted">From Proposal</p>
+                    <p className="text-sm font-medium text-a-text">{invoice.proposal.title || `Proposal #${invoice.proposal.id}`}</p>
                   </div>
                 </div>
               )}
 
               {invoice.items && invoice.items.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-3">Line Items</p>
-                  <div className="border border-white/[0.06] divide-y divide-white/[0.04]">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Line Items</p>
+                  <div className="border border-a-border divide-y divide-a-border rounded-a-md">
                     {invoice.items.map((item, i) => {
                       const amount = (Number(item.quantity) || 0) * (Number(item.rate) || 0);
                       return (
                         <div key={i} className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm text-white/70">{item.description}</p>
-                            <p className="text-xs text-white/30 tabular-nums mt-0.5">
+                            <p className="text-sm text-a-text">{item.description}</p>
+                            <p className="text-xs text-a-text-muted tabular-nums mt-0.5">
                               {item.quantity} &times; {drawerCurrency}{Number(item.rate).toFixed(2)}
                             </p>
                           </div>
-                          <span className="text-sm text-white/60 tabular-nums shrink-0 ml-4">
+                          <span className="text-sm text-a-text-muted tabular-nums shrink-0 ml-4">
                             {drawerCurrency}{amount.toFixed(2)}
                           </span>
                         </div>
@@ -1512,67 +1512,67 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   </div>
                   <div className="flex flex-col items-end gap-1 mt-3 text-sm">
                     <div className="flex items-center gap-6">
-                      <span className="text-xs text-white/30">Subtotal</span>
-                      <span className="text-white/50 w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.subtotal || 0).toFixed(2)}</span>
+                      <span className="text-xs text-a-text-muted">Subtotal</span>
+                      <span className="text-a-text-muted w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.subtotal || 0).toFixed(2)}</span>
                     </div>
                     {Number(invoice.tax) > 0 && (
                       <div className="flex items-center gap-6">
-                        <span className="text-xs text-white/30">Tax</span>
-                        <span className="text-white/50 w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.tax).toFixed(2)}</span>
+                        <span className="text-xs text-a-text-muted">Tax</span>
+                        <span className="text-a-text-muted w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.tax).toFixed(2)}</span>
                       </div>
                     )}
-                    <div className="flex items-center gap-6 font-semibold border-t border-white/[0.06] pt-1.5">
-                      <span className="text-xs text-white/50">Total</span>
-                      <span className="text-white/90 w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.total || 0).toFixed(2)}</span>
+                    <div className="flex items-center gap-6 font-semibold border-t border-a-border pt-1.5">
+                      <span className="text-xs text-a-text-muted">Total</span>
+                      <span className="text-a-text w-24 text-right tabular-nums">{drawerCurrency}{Number(invoice.total || 0).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
               )}
 
               {invoice.due_date && (
-                <div className="flex items-center gap-2 text-[10px] text-white/30 tabular-nums">
+                <div className="flex items-center gap-2 text-[10px] text-a-text-muted tabular-nums">
                   <Calendar size={11} />
                   Due: {invoice.due_date}
                 </div>
               )}
 
               {invoice.paid_at && (
-                <div className="flex items-center gap-2 text-[10px] text-emerald-400/60 tabular-nums">
+                <div className="flex items-center gap-2 text-[10px] text-a-emerald tabular-nums">
                   <CheckCircle size={11} />
                   Paid {formatDate(invoice.paid_at)}
                 </div>
               )}
 
               {invoice.notes && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Notes</p>
-                  <p className="text-sm text-white/50 whitespace-pre-wrap">{invoice.notes}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Notes</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{invoice.notes}</p>
                 </div>
               )}
 
               {invoice.terms && (
-                <div className="border border-white/[0.06] bg-white/[0.015] p-4">
-                  <p className="text-[10px] font-semibold tracking-wider text-white/25 uppercase mb-1">Terms & Conditions</p>
-                  <p className="text-sm text-white/50 whitespace-pre-wrap">{invoice.terms}</p>
+                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-1">Terms & Conditions</p>
+                  <p className="text-sm text-a-text-muted whitespace-pre-wrap">{invoice.terms}</p>
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(invoice.created_at)}
               </div>
 
-              <div className="flex items-center gap-2 border-t border-white/[0.06] pt-4">
+              <div className="flex items-center gap-2 border-t border-a-border pt-4">
                 <button
                   onClick={() => window.open(`/preview/invoice/${invoice.id}`, "_blank")}
-                  className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   <Printer size={13} />
                   Print / PDF
                 </button>
                 <button
                   onClick={() => window.open(`/api/documents/invoice/${invoice.id}`, "_blank")}
-                  className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   <FileText size={13} />
                   PDF
@@ -1580,7 +1580,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                 {(invoice.status === "partial" || invoice.status === "paid") && (
                   <button
                     onClick={() => window.open(`/api/documents/receipt/${invoice.id}`, "_blank")}
-                    className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                    className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                   >
                     <Receipt size={13} />
                     Receipt
@@ -1596,7 +1596,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                         : `Hi ${invoice.client!.name}!\n\nInvoice ${invoice.invoice_number} has been issued\nAmount: ${drawerCurrency}${Number(invoice.total).toFixed(2)}\n\nPlease review at:\n${pdfUrl || "Check your email for the PDF."}\n\nLet me know if you have any questions!`;
                       window.open(`https://wa.me/${invoice.client!.phone!.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(waMsg)}`, "_blank")}
                     }
-                    className="inline-flex items-center gap-2 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/70 transition-all hover:bg-emerald-500/[0.06]"
+                    className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint"
                   >
                     <MessageCircle size={13} />
                     WhatsApp
@@ -1605,7 +1605,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                 {(invoice.status === "draft" || invoice.status === "sent") && (
                   <button
                     onClick={() => onEdit(invoice)}
-                    className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+                    className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
                   >
                     <Pencil size={13} />
                     Edit
@@ -1615,7 +1615,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={() => onSend(invoice.id)}
                     disabled={sending === invoice.id}
-                    className="inline-flex items-center gap-2 border border-[#EAEFFF]/20 px-4 py-2.5 text-xs font-semibold text-[#EAEFFF]/60 transition-all hover:bg-[#EAEFFF]/[0.04] disabled:opacity-40"
+                    className="inline-flex items-center gap-2 border border-a-accent/30 px-4 py-2.5 text-xs font-semibold text-a-accent transition-all hover:bg-a-accent/[0.04] disabled:opacity-40"
                   >
                     <Send size={13} />
                     {sending === invoice.id ? "Sending..." : "Send to Client"}
@@ -1625,7 +1625,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={() => onRecordPayment(invoice.id, Number(invoice.total))}
                     disabled={!!actionLoading}
-                    className="inline-flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] px-4 py-2.5 text-xs font-semibold text-white/70 transition-all hover:bg-white/[0.08] active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 bg-a-pressed-fill border border-a-border px-4 py-2.5 text-xs font-semibold text-a-text transition-all hover:bg-a-overlay active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none rounded-a-md"
                   >
                     {actionLoading === "payment" ? "Saving..." : "Record payment"}
                   </button>
@@ -1634,10 +1634,10 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={() => onMarkAsPaid(invoice.id)}
                     disabled={!!actionLoading}
-                    className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/80 transition-all hover:bg-emerald-500/20 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 bg-a-success-tint border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {actionLoading === "paid" ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                      <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                     ) : (
                       <CheckCircle size={13} />
                     )}
@@ -1648,10 +1648,10 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={() => onSendConfirmation(invoice.id)}
                     disabled={!!actionLoading}
-                    className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-400/20 px-4 py-2.5 text-xs font-semibold text-emerald-400/80 transition-all hover:bg-emerald-500/20 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 bg-a-success-tint border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {actionLoading === "confirm" ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                      <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                     ) : (
                       <CheckCircle size={13} />
                     )}
@@ -1662,10 +1662,10 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={() => onMarkAsOverdue(invoice.id)}
                     disabled={!!actionLoading}
-                    className="inline-flex items-center gap-2 border border-amber-400/20 px-4 py-2.5 text-xs font-semibold text-amber-400/70 transition-all hover:bg-amber-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-amber/30 px-4 py-2.5 text-xs font-semibold text-a-amber transition-all hover:bg-a-amber-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {actionLoading === "overdue" ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                      <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                     ) : (
                       <Clock size={13} />
                     )}
@@ -1676,10 +1676,10 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                   <button
                     onClick={onCancel}
                     disabled={!!actionLoading}
-                    className="inline-flex items-center gap-2 border border-red-400/20 px-4 py-2.5 text-xs font-semibold text-red-400/70 transition-all hover:bg-red-500/[0.06] disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
                   >
                     {actionLoading === "cancel" ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+                      <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
                     ) : (
                       <XCircle size={13} />
                     )}
@@ -1689,7 +1689,7 @@ function InvoiceDetailDrawer({ invoice, onClose, onEdit, onSend, onMarkAsPaid, o
                 {invoice.status === "draft" && (
                   <button
                     onClick={() => { onDelete(invoice.id); onClose(); }}
-                    className="ml-auto inline-flex items-center gap-2 border border-red-500/10 bg-red-500/5 px-4 py-2.5 text-xs font-medium text-red-400/60 transition-all hover:bg-red-500/10 hover:text-red-400"
+                    className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
                   >
                     <Trash2 size={13} />
                     Delete

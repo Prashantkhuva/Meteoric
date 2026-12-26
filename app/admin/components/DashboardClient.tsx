@@ -118,14 +118,14 @@ export default function DashboardClient({ stats, conversionRate, monthlyLeadData
     <div>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
             {greeting}, {userName || "Admin"}
           </h1>
-          <p className="mt-1 text-sm text-white/35">{dateStr}</p>
+          <p className="mt-1 text-sm text-a-text-muted">{dateStr}</p>
         </div>
         <button
           onClick={() => setShowAddLead(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <Plus size={15} />
           Add Lead
@@ -183,23 +183,23 @@ function ConversionCard({ total, conversionRate, funnel }: { total: number; conv
   const max = Math.max(...stages.map((s) => s.value), 1);
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a] p-5 transition-all duration-300 hover:border-white/[0.10]">
-      <p className="text-[11px] font-semibold tracking-wider text-white/35 uppercase mb-3">Conversion</p>
+    <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
+      <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Conversion</p>
       <div className="flex items-baseline gap-1.5">
-        <span className="text-[30px] font-bold tracking-tight text-[#EAEFFF] tabular-nums">{conversionRate}%</span>
-        <span className="text-xs text-white/35">rate</span>
+        <span className="text-[30px] font-bold tracking-tight text-a-accent tabular-nums">{conversionRate}%</span>
+        <span className="text-xs text-a-text-muted">rate</span>
       </div>
-      <p className="mt-2 text-xs text-white/35">{total} client{total !== 1 ? "s" : ""}</p>
+      <p className="mt-2 text-xs text-a-text-muted">{total} client{total !== 1 ? "s" : ""}</p>
       <div className="mt-4 space-y-2.5">
         {stages.map((s) => (
           <div key={s.key}>
             <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="text-white/40">{s.label}</span>
-              <span className="text-white/70 tabular-nums">{s.value}</span>
+              <span className="text-a-text-muted">{s.label}</span>
+              <span className="text-a-text tabular-nums">{s.value}</span>
             </div>
-            <div className="h-1.5 bg-white/[0.04]">
+            <div className="h-1.5 bg-a-pressed-fill">
               <div
-                className="h-full bg-[#EAEFFF]/50 transition-all duration-500"
+                className="h-full bg-a-accent-soft transition-all duration-500"
                 style={{ width: `${(s.value / max) * 100}%` }}
               />
             </div>
@@ -213,17 +213,17 @@ function ConversionCard({ total, conversionRate, funnel }: { total: number; conv
 function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count?: number }) {
   if (!invoices || invoices.length === 0) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a] p-5 transition-all duration-300 hover:border-white/[0.10]">
-        <p className="text-[11px] font-semibold tracking-wider text-white/35 uppercase mb-3">Overdue Invoices</p>
-        <p className="text-sm text-white/25">No overdue invoices — all clear</p>
+      <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
+        <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Overdue Invoices</p>
+        <p className="text-sm text-a-text-muted">No overdue invoices — all clear</p>
       </div>
     );
   }
   return (
-    <div className="border border-red-500/15 bg-[#0a0a0a] p-5 transition-all duration-300 hover:border-red-500/25">
+    <div className="border border-a-red/30 bg-a-card p-5 transition-all duration-300 hover:border-a-red/30">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-[11px] font-semibold tracking-wider text-red-400/70 uppercase">Overdue Invoices</p>
-        <span className="flex items-center gap-1 text-[11px] font-semibold text-red-400 tabular-nums">
+        <p className="text-[11px] font-semibold tracking-wider text-a-red uppercase">Overdue Invoices</p>
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-a-red tabular-nums">
           <AlertTriangle size={11} />
           {count}
         </span>
@@ -233,15 +233,15 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
           <Link
             key={inv.id}
             href="/admin/invoices"
-            className="group flex items-center justify-between gap-2 border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 transition-all hover:border-red-500/20 hover:bg-red-500/[0.03]"
+            className="group flex items-center justify-between gap-2 border border-a-border bg-a-pressed-fill px-3 py-2.5 transition-all hover:border-a-red/30 hover:bg-a-error-tint rounded-a-md"
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium text-white/70 truncate">{inv.client?.name || "Unknown client"}</p>
-              <p className="text-[10px] text-white/30 tabular-nums mt-0.5">
+              <p className="text-xs font-medium text-a-text truncate">{inv.client?.name || "Unknown client"}</p>
+              <p className="text-[10px] text-a-text-muted tabular-nums mt-0.5">
                 {inv.invoice_number} · due {formatShort(inv.due_date)}
               </p>
             </div>
-            <span className="text-xs font-semibold text-red-400/90 tabular-nums shrink-0">
+            <span className="text-xs font-semibold text-a-red tabular-nums shrink-0">
               {getCurrencySymbol(inv.currency)}{Number(inv.total).toLocaleString(undefined, { maximumFractionDigits: 0 })}
             </span>
           </Link>
@@ -253,43 +253,43 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
 
 function QuickLinksCard({ onAddLead }: { onAddLead: () => void }) {
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a] p-5 transition-all duration-300 hover:border-white/[0.10]">
-      <p className="text-[11px] font-semibold tracking-wider text-white/35 uppercase mb-3">Quick Actions</p>
+    <div className="border border-a-border bg-a-card p-5 transition-all duration-300 hover:border-a-border rounded-a-md">
+      <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Quick Actions</p>
       <div className="space-y-2">
         <button
           onClick={onAddLead}
-          className="group flex w-full items-center justify-between border border-[#EAEFFF]/15 bg-[#EAEFFF]/5 px-3.5 py-2.5 text-xs text-[#EAEFFF]/70 transition-all hover:border-[#EAEFFF]/30 hover:text-[#EAEFFF]"
+          className="group flex w-full items-center justify-between border border-a-accent/30 bg-a-accent-soft px-3.5 py-2.5 text-xs text-a-accent transition-all hover:border-a-accent/30 hover:text-a-accent"
         >
           Add new lead
-          <Plus size={12} className="text-[#EAEFFF]/25 group-hover:text-[#EAEFFF]/40 transition-colors" />
+          <Plus size={12} className="text-a-accent group-hover:text-a-accent transition-colors" />
         </button>
         <Link
           href="/admin/leads"
-          className="group flex items-center justify-between border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-xs text-white/45 transition-all hover:border-white/[0.10] hover:text-white/70"
+          className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View all leads
-          <ArrowRight size={12} className="text-white/25 group-hover:text-white/40 transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/clients"
-          className="group flex items-center justify-between border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-xs text-white/45 transition-all hover:border-white/[0.10] hover:text-white/70"
+          className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           Manage clients
-          <ArrowRight size={12} className="text-white/25 group-hover:text-white/40 transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/invoices"
-          className="group flex items-center justify-between border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-xs text-white/45 transition-all hover:border-white/[0.10] hover:text-white/70"
+          className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View invoices
-          <ArrowRight size={12} className="text-white/25 group-hover:text-white/40 transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
         <Link
           href="/admin/projects"
-          className="group flex items-center justify-between border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-xs text-white/45 transition-all hover:border-white/[0.10] hover:text-white/70"
+          className="group flex items-center justify-between border border-a-border bg-a-pressed-fill px-3.5 py-2.5 text-xs text-a-text-muted transition-all hover:border-a-border hover:text-a-text rounded-a-md"
         >
           View projects
-          <ArrowRight size={12} className="text-white/25 group-hover:text-white/40 transition-colors" />
+          <ArrowRight size={12} className="text-a-text-muted group-hover:text-a-text-faint transition-colors" />
         </Link>
       </div>
     </div>
@@ -299,45 +299,45 @@ function QuickLinksCard({ onAddLead }: { onAddLead: () => void }) {
 function RecentLeadsTable({ leads }: { leads?: RecentLeadRow[] }) {
   if (!leads || leads.length === 0) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a]">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-          <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Leads</h3>
-          <Link href="/admin/leads" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+      <div className="border border-a-border bg-a-card rounded-a-md">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+          <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Leads</h3>
+          <Link href="/admin/leads" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-white/25">No leads yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No leads yet</div>
       </div>
     );
   }
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]">
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-        <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Leads</h3>
-        <Link href="/admin/leads" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+    <div className="border border-a-border bg-a-card rounded-a-md">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+        <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Leads</h3>
+        <Link href="/admin/leads" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
           View all
         </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-white/[0.06]">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Name</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Status</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Date</th>
+            <tr className="border-b border-a-border">
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Name</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Status</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Date</th>
             </tr>
           </thead>
           <tbody>
             {leads.map((lead) => (
-              <tr key={lead.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+              <tr key={lead.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
                 <td className="px-5 py-3">
-                  <span className="text-xs text-white/60">{lead.name || lead.email || "\u2014"}</span>
+                  <span className="text-xs text-a-text-muted">{lead.name || lead.email || "\u2014"}</span>
                 </td>
                 <td className="px-5 py-3">
                   <StatusBadge status={lead.status} />
                 </td>
-                <td className="px-5 py-3 text-[10px] text-white/35 tabular-nums">
+                <td className="px-5 py-3 text-[10px] text-a-text-muted tabular-nums">
                   {lead.created_at
                     ? new Date(lead.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                     : "\u2014"}
@@ -354,43 +354,43 @@ function RecentLeadsTable({ leads }: { leads?: RecentLeadRow[] }) {
 function RecentClientsTable({ clients }: { clients?: RecentClientRow[] }) {
   if (!clients || clients.length === 0) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a]">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-          <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Clients</h3>
-          <Link href="/admin/clients" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+      <div className="border border-a-border bg-a-card rounded-a-md">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+          <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Clients</h3>
+          <Link href="/admin/clients" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-white/25">No clients yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No clients yet</div>
       </div>
     );
   }
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]">
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-        <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Clients</h3>
-        <Link href="/admin/clients" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+    <div className="border border-a-border bg-a-card rounded-a-md">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+        <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Clients</h3>
+        <Link href="/admin/clients" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
           View all
         </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-white/[0.06]">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Name</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Company</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Date</th>
+            <tr className="border-b border-a-border">
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Name</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Company</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Date</th>
             </tr>
           </thead>
           <tbody>
             {clients.map((client) => (
-              <tr key={client.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+              <tr key={client.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
                 <td className="px-5 py-3">
-                  <span className="text-xs text-white/60">{client.name || client.email || "\u2014"}</span>
+                  <span className="text-xs text-a-text-muted">{client.name || client.email || "\u2014"}</span>
                 </td>
-                <td className="px-5 py-3 text-xs text-white/35">{client.company || "\u2014"}</td>
-                <td className="px-5 py-3 text-[10px] text-white/35 tabular-nums">
+                <td className="px-5 py-3 text-xs text-a-text-muted">{client.company || "\u2014"}</td>
+                <td className="px-5 py-3 text-[10px] text-a-text-muted tabular-nums">
                   {client.created_at
                     ? new Date(client.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                     : "\u2014"}
@@ -407,42 +407,42 @@ function RecentClientsTable({ clients }: { clients?: RecentClientRow[] }) {
 function RecentInvoicesTable({ invoices }: { invoices?: RecentInvoiceRow[] }) {
   if (!invoices || invoices.length === 0) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a]">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-          <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Invoices</h3>
-          <Link href="/admin/invoices" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+      <div className="border border-a-border bg-a-card rounded-a-md">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+          <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Invoices</h3>
+          <Link href="/admin/invoices" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
             View all
           </Link>
         </div>
-        <div className="px-5 py-10 text-center text-sm text-white/25">No invoices yet</div>
+        <div className="px-5 py-10 text-center text-sm text-a-text-muted">No invoices yet</div>
       </div>
     );
   }
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]">
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
-        <h3 className="text-xs font-semibold tracking-tight text-white/70">Recent Invoices</h3>
-        <Link href="/admin/invoices" className="text-[11px] text-white/35 hover:text-white/50 transition-colors">
+    <div className="border border-a-border bg-a-card rounded-a-md">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-a-border">
+        <h3 className="text-xs font-semibold tracking-tight text-a-text">Recent Invoices</h3>
+        <Link href="/admin/invoices" className="text-[11px] text-a-text-faint hover:text-a-text-muted transition-colors">
           View all
         </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-white/[0.06]">
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Invoice</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Client</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Amount</th>
-              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-white/30 uppercase">Status</th>
+            <tr className="border-b border-a-border">
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Invoice</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Client</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Amount</th>
+              <th className="px-5 py-3 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Status</th>
             </tr>
           </thead>
           <tbody>
             {invoices.map((inv) => (
-              <tr key={inv.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
-                <td className="px-5 py-3 text-xs text-white/60 tabular-nums">{inv.invoice_number}</td>
-                <td className="px-5 py-3 text-xs text-white/45">{inv.client?.name || "\u2014"}</td>
-                <td className="px-5 py-3 text-xs text-white/60 tabular-nums">
+              <tr key={inv.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
+                <td className="px-5 py-3 text-xs text-a-text-muted tabular-nums">{inv.invoice_number}</td>
+                <td className="px-5 py-3 text-xs text-a-text-muted">{inv.client?.name || "\u2014"}</td>
+                <td className="px-5 py-3 text-xs text-a-text-muted tabular-nums">
                   {getCurrencySymbol(inv.currency)}{Number(inv.total).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </td>
                 <td className="px-5 py-3">

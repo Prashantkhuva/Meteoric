@@ -11,7 +11,7 @@ export default function Error({ error, reset }: ErrorProps) {
       <p className="text-a-red text-sm font-mono max-w-xl text-center break-words">
         {error.message || "An unexpected error occurred"}
       </p>
-      <p className="text-xs text-a-text-faint font-mono">
+      <p className="text-xs text-a-text-muted font-mono">
         Digest: {error.digest}
       </p>
       <button

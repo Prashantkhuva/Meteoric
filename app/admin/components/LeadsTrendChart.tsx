@@ -32,16 +32,16 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   const convRate = leads > 0 ? ((won / leads) * 100).toFixed(0) : "—";
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]/95 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[130px]">
-      <p className="mb-2 font-medium text-white/70">{label}</p>
+    <div className="border border-a-border bg-a-card px-3.5 py-2.5 text-xs shadow-a-float backdrop-blur min-w-[130px] rounded-a-md">
+      <p className="mb-2 font-medium text-a-text">{label}</p>
       {payload.map((entry, i) => (
-        <p key={i} className="tabular-nums text-white/50 leading-5">
+        <p key={i} className="tabular-nums text-a-text-muted leading-5">
           <span className="inline-block mr-1.5 w-1.5 h-1.5 rounded-full align-middle" style={{ backgroundColor: entry.color }} />
-          {entry.name}: <span className="text-white/80">{entry.value}</span>
+          {entry.name}: <span className="text-a-text">{entry.value}</span>
         </p>
       ))}
-      <div className="mt-1.5 pt-1.5 border-t border-white/[0.06] text-white/35">
-        Conversion: <span className="text-white/80">{convRate}%</span>
+      <div className="mt-1.5 pt-1.5 border-t border-a-border text-a-text-muted">
+        Conversion: <span className="text-a-text">{convRate}%</span>
       </div>
     </div>
   );
@@ -63,10 +63,10 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
 
   if (!data || data.length === 0 || !stats) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
-        <h2 className="text-sm font-semibold text-white">Lead Trends</h2>
-        <p className="mt-1 text-xs text-white/35">Monthly lead volume</p>
-        <div className="flex items-center justify-center h-48 text-white/15 text-sm mt-4">
+      <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+        <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
+        <p className="mt-1 text-xs text-a-text-muted">Monthly lead volume</p>
+        <div className="flex items-center justify-center h-48 text-a-text-muted text-sm mt-4">
           No lead data yet
         </div>
       </div>
@@ -76,14 +76,14 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
   const momUp = (stats.momChange ?? 0) >= 0;
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
+    <div className="border border-a-border bg-a-card p-6 rounded-a-md">
       <div className="flex items-start justify-between mb-1">
         <div>
-          <h2 className="text-sm font-semibold text-white">Lead Trends</h2>
-          <p className="text-xs text-white/35">Monthly lead volume &amp; conversions</p>
+          <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
+          <p className="text-xs text-a-text-muted">Monthly lead volume &amp; conversions</p>
         </div>
         {stats.momChange !== null && (
-          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-[#81c784]" : "text-[#e57373]"}`}>
+          <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-a-emerald" : "text-a-red"}`}>
             <span>{momUp ? "+" : ""}{stats.momChange.toFixed(1)}%</span>
             <span>{momUp ? "\u25B2" : "\u25BC"}</span>
           </div>
@@ -98,13 +98,13 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           >
             <defs>
               <linearGradient id="leadsGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#EAEFFF" stopOpacity={0.15} />
-                <stop offset="100%" stopColor="#EAEFFF" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--a-accent)" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="var(--a-accent)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid
               vertical={false}
-              stroke="rgba(255,255,255,0.04)"
+              stroke="var(--a-border-soft)"
               strokeDasharray="3 3"
             />
             <XAxis
@@ -112,57 +112,57 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11, fontWeight: 500 }}
+              tick={{ fill: "var(--a-text-muted)", fontSize: 11, fontWeight: 500 }}
               interval="equidistantPreserveStart"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: "rgba(255,255,255,0.2)", fontSize: 10, fontWeight: 400 }}
+              tick={{ fill: "var(--a-text-faint)", fontSize: 10, fontWeight: 400 }}
               width={24}
               allowDecimals={false}
             />
             <Tooltip
-              cursor={{ stroke: "rgba(255,255,255,0.08)", strokeWidth: 1 }}
+              cursor={{ stroke: "var(--a-border)", strokeWidth: 1 }}
               content={<CustomTooltip />}
             />
             <Area
               dataKey="leads"
               type="natural"
               fill="url(#leadsGradient)"
-              stroke="#EAEFFF"
+              stroke="var(--a-accent)"
               strokeWidth={2}
-              dot={{ fill: "#EAEFFF", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#EAEFFF", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-accent)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-accent)", strokeWidth: 0, r: 5 }}
               name="Leads"
             />
             <Line
               dataKey="won"
               type="natural"
-              stroke="#81c784"
+              stroke="var(--a-emerald)"
               strokeWidth={2}
-              dot={{ fill: "#81c784", strokeWidth: 0, r: 3 }}
-              activeDot={{ fill: "#81c784", strokeWidth: 0, r: 5 }}
+              dot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 3 }}
+              activeDot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 5 }}
               name="Won"
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/35">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-muted">
         <span>
-          Total leads: <span className="text-white/70 font-medium tabular-nums">{stats.totalLeads}</span>
+          Total leads: <span className="text-a-text font-medium tabular-nums">{stats.totalLeads}</span>
         </span>
         <span>
-          Won: <span className="text-[#81c784] font-medium tabular-nums">{stats.totalWon}</span>
+          Won: <span className="text-a-emerald font-medium tabular-nums">{stats.totalWon}</span>
         </span>
         <span>
-          Avg conv: <span className="text-white/70 font-medium tabular-nums">{stats.avgConv}%</span>
+          Avg conv: <span className="text-a-text font-medium tabular-nums">{stats.avgConv}%</span>
         </span>
         <span>
-          Best month: <span className="text-white/70 font-medium">{stats.bestMonth.month}</span>
-          <span className="text-white/50 tabular-nums ml-1">({stats.bestMonth.leads})</span>
+          Best month: <span className="text-a-text font-medium">{stats.bestMonth.month}</span>
+          <span className="text-a-text-muted tabular-nums ml-1">({stats.bestMonth.leads})</span>
         </span>
       </div>
     </div>

@@ -8,10 +8,10 @@ import { useToast } from "../components/ToastContext";
 import { formatDate } from "@/lib/supabase/admin";
 
 const qualityStyles: Record<string, string> = {
-  hot: "bg-emerald-500/10 border-emerald-500/25 text-emerald-400",
-  warm: "bg-amber-500/10 border-amber-500/25 text-amber-400",
-  cold: "bg-sky-500/10 border-sky-500/25 text-sky-400",
-  spam: "bg-red-500/10 border-red-500/25 text-red-400",
+  hot: "bg-a-success-tint border-a-emerald/30 text-a-emerald",
+  warm: "bg-a-amber-tint border-a-amber/30 text-a-amber",
+  cold: "bg-a-sky-tint border-a-sky/30 text-a-sky",
+  spam: "bg-a-error-tint border-a-red/30 text-a-red",
 };
 
 const REASONS = [
@@ -23,10 +23,10 @@ const REASONS = [
 ] as const;
 
 const barColors: Record<string, string> = {
-  hot: "bg-emerald-400",
-  warm: "bg-amber-400",
-  cold: "bg-sky-400",
-  spam: "bg-red-400",
+  hot: "bg-a-success-tint",
+  warm: "bg-a-amber-tint",
+  cold: "bg-a-sky-tint",
+  spam: "bg-a-error-tint",
 };
 
 interface QualityBadgeProps {
@@ -48,25 +48,25 @@ interface DistributionBarProps {
 
 function DistributionBar({ quality, probabilities }: DistributionBarProps) {
   if (!probabilities || typeof probabilities !== "object") {
-    return <span className="text-xs text-white/20">—</span>;
+    return <span className="text-xs text-a-text-muted">—</span>;
   }
   const entries = ["hot", "warm", "cold", "spam"]
     .map((k) => [k, typeof probabilities[k] === "number" ? probabilities[k] : 0] as const)
     .filter(([, v]) => v > 0);
-  if (entries.length === 0) return <span className="text-xs text-white/20">—</span>;
+  if (entries.length === 0) return <span className="text-xs text-a-text-muted">—</span>;
   return (
     <div className="w-full max-w-[120px] space-y-1">
-      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-a-pressed-fill">
         {entries.map(([k, v]) => (
           <div
             key={k}
-            className={`${barColors[k] || "bg-white/30"} h-full`}
+            className={`${barColors[k] || "bg-a-overlay"} h-full`}
             style={{ width: `${Math.min(Math.max(v, 0), 1) * 100}%` }}
             title={`${k}: ${Math.round(v * 100)}%`}
           />
         ))}
       </div>
-      <span className="text-[10px] text-white/30 capitalize">
+      <span className="text-[10px] text-a-text-muted capitalize">
         {quality} · {Math.round((probabilities[quality] ?? 0) * 100)}%
       </span>
     </div>
@@ -79,12 +79,12 @@ interface VerdictBadgeProps {
 }
 
 function VerdictBadge({ verdict, verdictReason }: VerdictBadgeProps) {
-  if (!verdict) return <span className="text-xs text-white/30">Unreviewed</span>;
+  if (!verdict) return <span className="text-xs text-a-text-muted">Unreviewed</span>;
   if (verdict === "agree") {
-    return <span className="inline-flex items-center gap-1 text-xs text-emerald-400"><ThumbsUp size={12} /> Agree</span>;
+    return <span className="inline-flex items-center gap-1 text-xs text-a-emerald"><ThumbsUp size={12} /> Agree</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-red-400">
+    <span className="inline-flex items-center gap-1 text-xs text-a-red">
       <ThumbsDown size={12} /> Disagree{verdictReason ? ` · ${verdictReason.replace(/_/g, " ")}` : ""}
     </span>
   );
@@ -95,11 +95,11 @@ interface FactorsListProps {
 }
 
 function FactorsList({ factors }: FactorsListProps) {
-  if (!factors || factors.length === 0) return <span className="text-xs text-white/20">—</span>;
+  if (!factors || factors.length === 0) return <span className="text-xs text-a-text-muted">—</span>;
   return (
     <ul className="space-y-0.5">
       {factors.map((f, i) => (
-        <li key={i} className="text-[11px] leading-snug text-white/45">{f}</li>
+        <li key={i} className="text-[11px] leading-snug text-a-text-muted">{f}</li>
       ))}
     </ul>
   );
@@ -188,25 +188,25 @@ export default function DecisionsPage() {
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Decisions</h1>
-          <p className="mt-1 text-sm text-white/40">
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Decisions</h1>
+          <p className="mt-1 text-sm text-a-text-muted">
             Shadow-mode AI lead triage — nothing changes automatically.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAEFFF]/20 bg-[#EAEFFF]/8 px-3 py-1 text-xs text-[#EAEFFF]/70">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-a-accent/30 bg-a-accent-soft px-3 py-1 text-xs text-a-accent">
           <Brain size={13} /> Jev · typesafe/jev-1.13
         </span>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="animate-spin text-white/40" size={24} />
+          <Loader2 className="animate-spin text-a-text-muted" size={24} />
         </div>
       ) : rows.length === 0 && !accuracy?.total ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] px-6 py-14 text-center">
-          <Brain className="mx-auto text-white/20" size={28} />
-          <p className="mt-3 text-sm text-white/50">No decisions yet.</p>
-          <p className="mt-1 text-xs text-white/30">
+        <div className="border border-a-border bg-a-card px-6 py-14 text-center rounded-a-md">
+          <Brain className="mx-auto text-a-text-muted" size={28} />
+          <p className="mt-3 text-sm text-a-text-muted">No decisions yet.</p>
+          <p className="mt-1 text-xs text-a-text-muted">
             Enable AI_DECISIONS_ENABLED and create a lead to start collecting shadow decisions.
           </p>
         </div>
@@ -227,10 +227,10 @@ export default function DecisionsPage() {
             />
           </div>
 
-          <div className="border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+          <div className="border border-a-border bg-a-card overflow-x-auto rounded-a-md">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/[0.06] text-left text-xs uppercase tracking-wider text-white/40">
+                <tr className="border-b border-a-border text-left text-xs uppercase tracking-wider text-a-text-muted">
                   <th className="px-4 py-3 font-medium">Lead</th>
                   <th className="px-4 py-3 font-medium">Quality</th>
                   <th className="px-4 py-3 font-medium">Distribution</th>
@@ -249,34 +249,34 @@ export default function DecisionsPage() {
                   const r = row.result || {};
                   const isRules = row.source === "rules";
                   return (
-                    <tr key={row.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
-                      <td className="px-4 py-3 text-white/70">#{row.entity_id}</td>
+                    <tr key={row.id} className="border-b border-a-border last:border-0 hover:bg-a-pressed-fill">
+                      <td className="px-4 py-3 text-a-text">#{row.entity_id}</td>
                       <td className="px-4 py-3"><QualityBadge quality={r.quality ?? "cold"} /></td>
                       <td className="px-4 py-3">
                         <DistributionBar quality={r.quality ?? "cold"} probabilities={r.probabilities?.quality} />
                       </td>
-                      <td className="px-4 py-3 text-white/60 capitalize">{r.suggested_next_status || "—"}</td>
-                      <td className="px-4 py-3 text-white/60 uppercase">{r.service_category || "—"}</td>
-                      <td className="px-4 py-3 tabular-nums text-white/60">{Math.round((row.confidence ?? 0) * 100)}%</td>
+                      <td className="px-4 py-3 text-a-text-muted capitalize">{r.suggested_next_status || "—"}</td>
+                      <td className="px-4 py-3 text-a-text-muted uppercase">{r.service_category || "—"}</td>
+                      <td className="px-4 py-3 tabular-nums text-a-text-muted">{Math.round((row.confidence ?? 0) * 100)}%</td>
                       <td className="px-4 py-3 max-w-[220px]"><FactorsList factors={r.factors} /></td>
                       <td className="px-4 py-3">
                         {isRules ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-400">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-[11px] text-a-amber">
                             <ShieldAlert size={11} /> Rules
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#EAEFFF]/20 bg-[#EAEFFF]/8 px-2 py-0.5 text-[11px] text-[#EAEFFF]/60">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-a-accent/30 bg-a-accent-soft px-2 py-0.5 text-[11px] text-a-accent">
                             <Sparkles size={11} /> Jev
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-3"><VerdictBadge verdict={row.verdict} verdictReason={row.verdict_reason} /></td>
-                      <td className="px-4 py-3 text-white/50 whitespace-nowrap">{formatDate(row.created_at)}</td>
+                      <td className="px-4 py-3 text-a-text-muted whitespace-nowrap">{formatDate(row.created_at)}</td>
                       <td className="px-4 py-3">
                         {row.verdict ? (
                           <button
                             onClick={() => handleReview(row.id, row.verdict === "agree" ? "disagree" : "agree")}
-                            className="text-xs text-white/40 hover:text-white/70 transition-colors"
+                            className="text-xs text-a-text-muted hover:text-a-text transition-colors"
                           >
                             Change
                           </button>
@@ -285,10 +285,10 @@ export default function DecisionsPage() {
                             <select
                               value={reasonDraft}
                               onChange={(e) => setReasonDraft(e.target.value)}
-                              className="rounded border border-white/10 bg-white/5 px-1.5 py-1 text-[11px] text-white/70 outline-none"
+                              className="rounded border border-a-border bg-a-pressed-fill px-1.5 py-1 text-[11px] text-a-text outline-none"
                             >
                               {REASONS.map((rs) => (
-                                <option key={rs.value} value={rs.value} className="bg-[#0a0a0a]">
+                                <option key={rs.value} value={rs.value} className="bg-a-card">
                                   {rs.label}
                                 </option>
                               ))}
@@ -296,13 +296,13 @@ export default function DecisionsPage() {
                             <button
                               onClick={() => handleReview(row.id, "disagree", reasonDraft)}
                               disabled={reviewingId === row.id}
-                              className="rounded-full border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-400 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                              className="rounded-full border border-a-red/30 bg-a-error-tint px-2 py-1 text-[11px] text-a-red transition-colors hover:bg-a-error-tint disabled:opacity-50"
                             >
                               Confirm
                             </button>
                             <button
                               onClick={() => setDisagreeId(null)}
-                              className="text-[11px] text-white/30 hover:text-white/60"
+                              className="text-[11px] text-a-text-faint hover:text-a-text-muted"
                             >
                               Cancel
                             </button>
@@ -312,14 +312,14 @@ export default function DecisionsPage() {
                             <button
                               onClick={() => handleReview(row.id, "agree")}
                               disabled={reviewingId === row.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-400 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-full border border-a-emerald/30 bg-a-success-tint px-2.5 py-1 text-xs text-a-emerald transition-colors hover:bg-a-success-tint disabled:opacity-50"
                             >
                               <ThumbsUp size={11} /> Agree
                             </button>
                             <button
                               onClick={() => setDisagreeId(row.id)}
                               disabled={reviewingId === row.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-full border border-a-red/30 bg-a-error-tint px-2.5 py-1 text-xs text-a-red transition-colors hover:bg-a-error-tint disabled:opacity-50"
                             >
                               <ThumbsDown size={11} /> Disagree
                             </button>

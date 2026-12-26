@@ -241,8 +241,8 @@ export default function ClientsPage() {
   if (loading && !hasLoaded) {
     return (
       <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-white/40">
-          <div className="h-4 w-4 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60" />
+        <div className="flex items-center gap-3 text-a-text-muted">
+          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
           <span className="text-sm">Loading clients...</span>
         </div>
       </div>
@@ -252,8 +252,8 @@ export default function ClientsPage() {
   if (error) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="border border-red-500/10 bg-red-500/5 p-6 text-center">
-          <p className="text-sm text-red-400/80">{error}</p>
+        <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
+          <p className="text-sm text-a-red">{error}</p>
         </div>
       </div>
     );
@@ -265,12 +265,12 @@ export default function ClientsPage() {
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-white leading-tight">Clients</h1>
-          <p className="mt-1 text-sm text-white/35 tabular-nums">{total} client{total !== 1 ? "s" : ""}</p>
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Clients</h1>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} client{total !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
         >
           <Plus size={15} />
           Add Client
@@ -281,10 +281,10 @@ export default function ClientsPage() {
         <button
           onClick={handleExportCSV}
           disabled={exporting}
-          className="rounded-full border border-white/[0.06] bg-transparent px-3 py-1 text-xs text-white/40 hover:text-white/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
           aria-label="Export CSV"
         >
-          {exporting ? <span className="h-3 w-3 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60 inline-block mr-1" /> : <Download size={12} className="inline mr-1" />}
+          {exporting ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block mr-1" /> : <Download size={12} className="inline mr-1" />}
           {exporting ? "Exporting..." : "CSV"}
         </button>
         <ClearFiltersButton onClick={() => setFilters({ search: "", status: "all", page: 1 })} visible={hasFilters} />
@@ -307,14 +307,14 @@ export default function ClientsPage() {
       </Toolbar>
 
       {clients.length === 0 && !loading ? (
-        <div className="border border-white/[0.06] bg-[#0a0a0a] p-12 text-center">
-          <p className="text-sm text-white/25">
+        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
+          <p className="text-sm text-a-text-muted">
             {hasFilters ? "No clients match your filters" : "No clients yet \u2014 add your first client to get started"}
           </p>
           {!hasFilters && (
             <button
               onClick={() => setShowAdd(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97]"
+              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
             >
               <Plus size={15} />
               Add Client
@@ -391,9 +391,9 @@ export default function ClientsPage() {
 function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
   if (col !== column) return null;
   return dir === "asc" ? (
-    <ChevronUp size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
   ) : (
-    <ChevronDown size={11} className="inline ml-0.5 text-[#EAEFFF]" />
+    <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />
   );
 }
 
@@ -413,10 +413,10 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
   const allSelected = clients.length > 0 && selected.size === clients.length;
 
   return (
-    <div className="hidden sm:block border border-white/[0.06] bg-[#0a0a0a] overflow-x-auto">
+    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
       <table className="w-full text-left text-sm min-w-max">
           <thead>
-            <tr className="border-b border-white/[0.06]">
+            <tr className="border-b border-a-border">
               <th className="px-5 py-3.5 w-10">
                 <Checkbox
                   checked={allSelected}
@@ -424,16 +424,16 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                   label="Select all"
                 />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("name")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
                 Name<SortIcon column="name" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("email")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("email")}>
                 Email<SortIcon column="email" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("status")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
                 Status<SortIcon column="status" col={col} dir={dir} />
               </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-white/30 uppercase cursor-pointer select-none hover:text-white/50 transition-colors" onClick={() => onColSort("created_at")}>
+              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
                 Created<SortIcon column="created_at" col={col} dir={dir} />
               </th>
               <th className="px-5 py-3.5" />
@@ -441,7 +441,7 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
           </thead>
           <tbody>
             {clients.map((client) => (
-              <tr key={client.id} className="border-b border-white/[0.02] transition-colors hover:bg-white/[0.015] last:border-0">
+              <tr key={client.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
                 <td className="px-5 py-3.5">
                   <Checkbox
                     checked={selected.has(client.id)}
@@ -452,17 +452,17 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                 <td className="px-5 py-4">
                   <button
                     onClick={() => onView(client)}
-                    className="text-left text-sm text-white/80 font-medium transition-colors hover:text-[#EAEFFF]"
+                    className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
                   >
                     {client.name || client.company || "\u2014"}
                   </button>
                   {client.company && client.name && (
-                    <span className="block text-xs text-white/25">{client.company}</span>
+                    <span className="block text-xs text-a-text-muted">{client.company}</span>
                   )}
                 </td>
                 <td className="px-5 py-4">
                   {client.email ? (
-                    <a href={`mailto:${client.email}`} className="text-xs text-white/45 transition-colors hover:text-[#EAEFFF]">
+                    <a href={`mailto:${client.email}`} className="text-xs text-a-text-muted transition-colors hover:text-a-accent">
                       {client.email}
                     </a>
                   ) : "\u2014"}
@@ -475,16 +475,16 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                     options={clientStatusList}
                   />
                 </td>
-                <td className="px-5 py-4 text-xs text-white/30 tabular-nums">
+                <td className="px-5 py-4 text-xs text-a-text-muted tabular-nums">
                   <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-white/30" />
+                    <Calendar size={11} className="text-a-text-muted" />
                     {formatDate(client.created_at)}
                   </span>
                 </td>
                 <td className="px-5 py-4 text-right">
                   <button
                     onClick={() => onDelete(client.id)}
-                    className="p-2 text-red-400/20 transition-all hover:bg-red-500/[0.04] hover:text-red-400/50"
+                    className="p-2 text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
                     aria-label={`Delete ${client.name || "client"}`}
                   >
                     <Trash2 size={14} />
@@ -510,7 +510,7 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
   return (
     <div className="sm:hidden space-y-3">
       {clients.map((client) => (
-        <div key={client.id} className="border border-white/[0.06] bg-[#0a0a0a] p-4">
+        <div key={client.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -521,12 +521,12 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
               <div className="min-w-0">
                 <button
                   onClick={() => onView(client)}
-                  className="text-sm font-medium text-white/80 hover:text-[#EAEFFF] transition-colors text-left"
+                  className="text-sm font-medium text-a-text hover:text-a-accent transition-colors text-left"
                 >
                   {client.name || client.company || "\u2014"}
                 </button>
                 {client.company && client.name && (
-                  <p className="text-xs text-white/25 mt-0.5">{client.company}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">{client.company}</p>
                 )}
               </div>
             </div>
@@ -537,16 +537,16 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
               options={clientStatusList}
             />
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-white/30 mb-3">
+          <div className="flex flex-wrap gap-2 text-xs text-a-text-muted mb-3">
             {client.email && <span>{client.email}</span>}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-white/30 tabular-nums">
+            <span className="text-[10px] text-a-text-muted tabular-nums">
               {formatDate(client.created_at)}
             </span>
             <button
               onClick={() => onDelete(client.id)}
-              className="p-2 text-red-400/20 hover:text-red-400/50 hover:bg-red-500/[0.04] transition-all"
+              className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
             >
               <Trash2 size={14} />
             </button>
@@ -592,72 +592,72 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
           aria-modal="true"
           aria-labelledby="add-client-title"
         >
-          <div className="absolute inset-0 bg-black/70" onClick={onClose} />
+          <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
           <motion.div
             ref={trapRef}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-white/[0.08] bg-[#0c0c0c] p-6 shadow-2xl"
+            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 p-1.5 text-white/30 hover:text-white/50 transition-colors hover:bg-white/[0.04]"
+              className="absolute right-4 top-4 p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
               aria-label="Close dialog"
             >
               <X size={16} />
             </button>
-            <h2 id="add-client-title" className="text-lg font-semibold tracking-tight text-white/90 mb-6">{isEdit ? "Edit Client" : "Add Client"}</h2>
+            <h2 id="add-client-title" className="text-lg font-semibold tracking-tight text-a-text mb-6">{isEdit ? "Edit Client" : "Add Client"}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               {isEdit && <input type="hidden" name="id" value={client?.id} />}
               <div>
-                <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
-                  Name <span className="text-red-400/60">*</span>
+                <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                  Name <span className="text-a-red">*</span>
                 </label>
                 <input
                   id="client-name"
                   name="name"
                   required
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="John Doe"
                   defaultValue={client?.name || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-email" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="client-email" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Email
                 </label>
                 <input
                   id="client-email"
                   name="email"
                   type="email"
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="john@example.com"
                   defaultValue={client?.email || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-phone" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="client-phone" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Phone / WhatsApp
                 </label>
                 <input
                   id="client-phone"
                   name="phone"
                   type="tel"
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="+1 555 123 4567"
                   defaultValue={client?.phone || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-company" className="block text-xs font-medium tracking-wider text-white/40 uppercase mb-1.5">
+                <label htmlFor="client-company" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
                   Company
                 </label>
                 <input
                   id="client-company"
                   name="company"
-                  className="w-full border border-white/[0.06] bg-black/60 px-3.5 py-2.5 text-sm text-white placeholder-white/20 transition-all focus:border-[#EAEFFF]/20 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   placeholder="Acme Inc."
                   defaultValue={client?.company || ""}
                 />
@@ -666,14 +666,14 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 bg-[#EAEFFF] px-4 py-2.5 text-xs font-semibold text-[#121212] transition-all hover:bg-[#EAEFFF]/90 active:scale-[0.97] disabled:opacity-50"
+                  className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : isEdit ? "Save Changes" : "Add Client"}
                 </button>
@@ -766,7 +766,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60"
+            className="fixed inset-0 z-40 bg-a-overlay-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -775,18 +775,18 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-white/[0.06] bg-[#0a0a0a] shadow-2xl overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="client-detail-title"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-white/[0.06] bg-[#0a0a0a] px-6 py-4 z-10">
-              <h2 id="client-detail-title" className="text-base font-semibold tracking-tight text-white/90">
+            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
+              <h2 id="client-detail-title" className="text-base font-semibold tracking-tight text-a-text">
                 Client Details
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 text-white/30 hover:text-white/60 transition-colors hover:bg-white/[0.04]"
+                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
                 aria-label="Close panel"
               >
                 <X size={18} />
@@ -795,19 +795,19 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
 
             <div className="p-6 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 text-[#EAEFFF]/70">
+                <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
                   {(client.name || client.company || "?").charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-white/90">{client.name || client.company || "Unnamed"}</h3>
+                  <h3 className="text-sm font-semibold text-a-text">{client.name || client.company || "Unnamed"}</h3>
                   <StatusBadge status={client.status} className="mt-0.5" />
                 </div>
               </div>
 
               {(healthLoading || health) && (
-                <div className="border border-white/[0.06] bg-black/20 p-4 space-y-2">
+                <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">
+                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                       Health
                     </span>
                     {health && (
@@ -817,17 +817,17 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                     )}
                   </div>
                   {healthLoading && !health ? (
-                    <div className="h-1.5 w-full bg-white/[0.06] overflow-hidden">
-                      <div className="h-full w-1/3 bg-[#EAEFFF]/40 animate-pulse" />
+                    <div className="h-1.5 w-full bg-a-pressed-fill overflow-hidden">
+                      <div className="h-full w-1/3 bg-a-accent-soft animate-pulse" />
                     </div>
                   ) : health ? (
                     <>
-                      <div className="h-1.5 w-full bg-white/[0.06] overflow-hidden">
+                      <div className="h-1.5 w-full bg-a-pressed-fill overflow-hidden">
                         <div
                           className={`h-full transition-all duration-500 ${
-                            health.band === "healthy" ? "bg-emerald-400/70" :
-                            health.band === "watch" ? "bg-amber-400/70" :
-                            health.band === "at_risk" ? "bg-red-400/70" : "bg-white/30"
+                            health.band === "healthy" ? "bg-a-success-tint" :
+                            health.band === "watch" ? "bg-a-amber-tint" :
+                            health.band === "at_risk" ? "bg-a-error-tint" : "bg-a-overlay"
                           }`}
                           style={{ width: `${health.score}%` }}
                         />
@@ -835,8 +835,8 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                       {health.reasons.length > 0 && (
                         <ul className="space-y-1">
                           {health.reasons.map((r) => (
-                            <li key={r} className="flex items-start gap-1.5 text-[11px] text-white/45">
-                              <span className="mt-1.5 h-1 w-1 shrink-0 bg-white/20" />
+                            <li key={r} className="flex items-start gap-1.5 text-[11px] text-a-text-muted">
+                              <span className="mt-1.5 h-1 w-1 shrink-0 bg-a-overlay" />
                               {r}
                             </li>
                           ))}
@@ -848,12 +848,12 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
               )}
 
               {checklist.length > 0 && (
-                <div className="border border-white/[0.06] bg-black/20 p-4 space-y-2">
+                <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">
+                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                       Onboarding
                     </span>
-                    <span className="text-[10px] text-white/30 tabular-nums">
+                    <span className="text-[10px] text-a-text-muted tabular-nums">
                       {checklist.filter((c) => c.done).length}/{checklist.length}
                     </span>
                   </div>
@@ -877,13 +877,13 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${
                               item.done
-                                ? "border-[#EAEFFF]/60 bg-[#EAEFFF]/20 text-[#EAEFFF]"
-                                : "border-white/20 bg-transparent text-transparent"
+                                ? "border-a-accent/30 bg-a-accent-soft text-a-accent"
+                                : "border-a-border bg-transparent text-transparent"
                             }`}
                           >
                             <Check size={10} />
                           </span>
-                          <span className={`text-[12px] transition-colors ${item.done ? "text-white/35 line-through" : "text-white/60"}`}>
+                          <span className={`text-[12px] transition-colors ${item.done ? "text-a-text-faint line-through" : "text-a-text-muted"}`}>
                             {item.title}
                           </span>
                         </button>
@@ -903,33 +903,33 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                   if (!f.value) return null;
                   const Icon = f.icon;
                   return (
-                    <div key={f.label} className="flex items-center gap-3 border-b border-white/[0.04] py-3 last:border-0">
-                      <Icon size={13} className="text-white/30 shrink-0" />
-                      <span className="text-[10px] font-semibold tracking-wider text-white/25 uppercase w-16 shrink-0">
+                    <div key={f.label} className="flex items-center gap-3 border-b border-a-border py-3 last:border-0">
+                      <Icon size={13} className="text-a-text-muted shrink-0" />
+                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase w-16 shrink-0">
                         {f.label}
                       </span>
                       {f.href ? (
-                        <a href={f.href} className="text-sm text-white/60 transition-colors hover:text-[#EAEFFF]">
+                        <a href={f.href} className="text-sm text-a-text-muted transition-colors hover:text-a-accent">
                           {f.value}
                         </a>
                       ) : (
-                        <span className="text-sm text-white/60">{f.value}</span>
+                        <span className="text-sm text-a-text-muted">{f.value}</span>
                       )}
                     </div>
                   );
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5 text-[10px] text-white/30 tabular-nums">
+              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(client.created_at)}
               </div>
 
-              <div className="border-t border-white/[0.06] pt-4 space-y-3">
+              <div className="border-t border-a-border pt-4 space-y-3">
                 <button
                   onClick={loadDraft}
                   disabled={draftBusy}
-                  className="inline-flex items-center gap-1.5 border border-[#EAEFFF]/20 bg-[#EAEFFF]/5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#EAEFFF]/70 transition-all hover:bg-[#EAEFFF]/10 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 border border-a-accent/30 bg-a-accent-soft px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-accent transition-all hover:bg-a-accent-soft disabled:opacity-40"
                 >
                   {draftBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                   {draftBusy ? "Drafting…" : "AI Draft Update"}
@@ -937,50 +937,50 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                 {draftData && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold tracking-wider text-white/40 uppercase">
+                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                         Draft {draftData.source === "template" ? "· template" : draftData.model ? `· ${draftData.model.split("/").pop()}` : ""}
                       </span>
                       <button
                         onClick={() => setDraftData(null)}
-                        className="text-[10px] text-white/30 hover:text-white/60"
+                        className="text-[10px] text-a-text-faint hover:text-a-text-muted"
                       >
                         Clear
                       </button>
                     </div>
-                    <div className="border border-white/[0.06] bg-black/30 p-3 space-y-1">
+                    <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-white/40 uppercase tracking-wider">WhatsApp</span>
+                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">WhatsApp</span>
                         <button
                           onClick={() => copyText("wa", draftData.whatsapp)}
-                          className="inline-flex items-center gap-1 text-[10px] text-white/40 hover:text-white/70"
+                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                         >
                           {copiedKey === "wa" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
                           {copiedKey === "wa" ? "Copied" : "Copy"}
                         </button>
                       </div>
-                      <p className="text-[11px] text-white/60 whitespace-pre-wrap leading-relaxed">{draftData.whatsapp}</p>
+                      <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.whatsapp}</p>
                     </div>
-                    <div className="border border-white/[0.06] bg-black/30 p-3 space-y-1">
+                    <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-white/40 uppercase tracking-wider">Email · {draftData.subject}</span>
+                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">Email · {draftData.subject}</span>
                         <button
                           onClick={() => copyText("em", draftData.email)}
-                          className="inline-flex items-center gap-1 text-[10px] text-white/40 hover:text-white/70"
+                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                         >
                           {copiedKey === "em" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
                           {copiedKey === "em" ? "Copied" : "Copy"}
                         </button>
                       </div>
-                      <p className="text-[11px] text-white/60 whitespace-pre-wrap leading-relaxed">{draftData.email}</p>
+                      <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.email}</p>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 border-t border-white/[0.06] pt-4">
+              <div className="flex items-center gap-2 border-t border-a-border pt-4">
                 <button
                   onClick={() => onEdit(client)}
-                  className="inline-flex items-center gap-2 border border-white/[0.08] px-4 py-2.5 text-xs font-medium text-white/45 transition-all hover:bg-white/[0.04] hover:text-white/70"
+                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   <Pencil size={13} />
                   Edit
@@ -996,9 +996,9 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                     }
                   }}
                   disabled={deleteLoading}
-                  className="ml-auto inline-flex items-center gap-2 border border-red-500/10 bg-red-500/5 px-4 py-2.5 text-xs font-medium text-red-400/60 transition-all hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40 disabled:pointer-events-none"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red disabled:opacity-40 disabled:pointer-events-none"
                 >
-                  {deleteLoading ? <span className="h-3 w-3 animate-spin rounded-full border border-white/20 border-t-[#EAEFFF]/60 inline-block" /> : <Trash2 size={13} />}
+                  {deleteLoading ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block" /> : <Trash2 size={13} />}
                   {deleteLoading ? "Deleting..." : "Delete"}
                 </button>
               </div>

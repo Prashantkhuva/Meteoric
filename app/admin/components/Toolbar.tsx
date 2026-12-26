@@ -40,7 +40,7 @@ export function Toolbar({ search, onSearchChange, children, resultCount, searchR
         {children}
       </div>
       {resultCount !== undefined && (
-        <p className="text-xs text-a-text-faint tabular-nums sm:ml-auto">{resultCount} result{resultCount !== 1 ? "s" : ""}</p>
+        <p className="text-xs text-a-text-muted tabular-nums sm:ml-auto">{resultCount} result{resultCount !== 1 ? "s" : ""}</p>
       )}
     </div>
   );
@@ -89,7 +89,7 @@ export function SortDropdown({ value, onChange, options, label }: SortDropdownPr
         <Select.Icon>
           <ChevronDown
             size={12}
-            className="shrink-0 transition-transform duration-200 text-a-text-faint data-[state=open]:rotate-180 data-[state=open]:text-a-accent"
+            className="shrink-0 transition-transform duration-200 text-a-text-muted data-[state=open]:rotate-180 data-[state=open]:text-a-accent"
           />
         </Select.Icon>
       </Select.Trigger>
@@ -127,7 +127,7 @@ export function ClearFiltersButton({ onClick, visible }: { onClick?: MouseEventH
   return (
     <button
       onClick={onClick}
-      className="h-8 shrink-0 rounded-full px-2.5 text-xs text-a-text-faint underline-offset-4 transition-colors hover:text-a-text hover:underline"
+      className="h-8 shrink-0 rounded-full px-2.5 text-xs text-a-text-muted underline-offset-4 transition-colors hover:text-a-text hover:underline"
     >
       Clear filters
     </button>

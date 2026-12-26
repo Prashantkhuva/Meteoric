@@ -125,6 +125,18 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
     [pathname]
   );
 
+  // Opening a page always reveals its own group so the active link is never hidden.
+  useEffect(() => {
+    const idx = sections.findIndex((sec) => sec.label && sec.items.some((item) => pathname === item.href));
+    if (idx === -1) return;
+    setClosedSections((prev) => {
+      if (!prev.has(idx)) return prev;
+      const next = new Set(prev);
+      next.delete(idx);
+      return next;
+    });
+  }, [pathname]);
+
   useEffect(() => { savePref(SECTIONS_KEY, [...closedSections]); }, [closedSections]);
 
   function toggleSection(index: number) {
@@ -344,7 +356,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-a-text-muted truncate leading-tight">{userName || "Admin"}</p>
-              <p className="text-[10px] text-a-text-faint truncate leading-tight mt-0.5">{userEmail || ""}</p>
+              <p className="text-[10px] text-a-text-muted truncate leading-tight mt-0.5">{userEmail || ""}</p>
             </div>
           </div>
           <form action={signOut} className="mt-1">
@@ -376,7 +388,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-a-overlay-scrim backdrop-blur-sm lg:hidden"
               onClick={onMobileClose}
             />
             <motion.aside
@@ -390,7 +402,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               <div className="flex items-center justify-end h-14 px-4 border-b border-a-border">
                 <button
                   onClick={onMobileClose}
-                  className="rounded-lg p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
+                  className="rounded-lg p-1.5 text-a-text-muted hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
                   aria-label="Close menu"
                 >
                   <X size={18} />
