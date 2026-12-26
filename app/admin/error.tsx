@@ -1,7 +1,5 @@
 "use client";
 
-import type { ErrorInfo, ReactNode } from "react";
-
 interface ErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -10,13 +8,15 @@ interface ErrorProps {
 export default function Error({ error, reset }: ErrorProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-8">
-      <p className="text-red-400 text-sm font-mono max-w-xl text-center">
+      <p className="text-a-red text-sm font-mono max-w-xl text-center break-words">
         {error.message || "An unexpected error occurred"}
       </p>
-      <p className="text-xs text-white/30 font-mono">Digest: {error.digest}</p>
+      <p className="text-xs text-a-text-faint font-mono">
+        Digest: {error.digest}
+      </p>
       <button
         onClick={reset}
-        className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/[0.04] hover:text-white/80 transition-colors"
+        className="rounded-a-md border border-a-border bg-a-card px-4 py-2 text-sm text-a-text-muted shadow-a-card transition-colors hover:text-a-text"
       >
         Try again
       </button>

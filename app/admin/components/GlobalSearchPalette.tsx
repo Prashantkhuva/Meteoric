@@ -172,22 +172,22 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
       aria-modal="true"
       aria-label="Global search"
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0a0a0a] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-white/[0.06] px-4">
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-a-border bg-a-card shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-a-border px-4">
           {loading ? (
-            <Loader2 size={16} className="shrink-0 animate-spin text-white/40" />
+            <Loader2 size={16} className="shrink-0 animate-spin text-a-text-faint" />
           ) : (
-            <Search size={16} className="shrink-0 text-white/40" />
+            <Search size={16} className="shrink-0 text-a-text-faint" />
           )}
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search leads, clients, invoices, bookings..."
-            className="h-12 w-full bg-transparent text-sm text-white/85 outline-none placeholder:text-white/30"
+            className="h-12 w-full bg-transparent text-sm text-a-text outline-none placeholder:text-a-text-faint"
             aria-label="Search everything"
           />
-          <kbd className="hidden shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-white/50 sm:inline-flex">
+          <kbd className="hidden shrink-0 items-center justify-center rounded-md border border-a-border bg-a-pressed-fill px-1.5 py-0.5 text-[10px] font-medium text-a-text-muted sm:inline-flex">
             Esc
           </kbd>
         </div>
@@ -195,11 +195,11 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
         <div className="max-h-[55vh] overflow-y-auto">
           {showRecents && (
             <div>
-              <div className="flex items-center justify-between px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">
+              <div className="flex items-center justify-between px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-a-text-faint">
                 <span>Recent searches</span>
                 <button
                   type="button"
-                  className="font-medium normal-case tracking-normal text-white/30 transition-colors hover:text-white/60"
+                  className="font-medium normal-case tracking-normal text-a-text-faint transition-colors hover:text-a-text-muted"
                   onClick={() => {
                     try {
                       window.localStorage.removeItem(RECENTS_KEY);
@@ -217,9 +217,9 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
                   key={r}
                   type="button"
                   onClick={() => setQuery(r)}
-                  className="flex w-full items-center gap-3 px-4 py-2 text-left text-[13px] text-white/60 transition-colors hover:bg-white/[0.04] hover:text-white/85"
+                  className="flex w-full items-center gap-3 px-4 py-2 text-left text-[13px] text-a-text-muted transition-colors hover:bg-a-pressed-fill hover:text-a-text"
                 >
-                  <History size={13} className="shrink-0 text-white/30" />
+                  <History size={13} className="shrink-0 text-a-text-faint" />
                   <span className="truncate">{r}</span>
                 </button>
               ))}
@@ -227,13 +227,13 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
           )}
 
           {trimmed.length < 2 && !showRecents && (
-            <p className="px-4 py-8 text-center text-xs text-white/35">
+            <p className="px-4 py-8 text-center text-xs text-a-text-faint">
               Type at least 2 characters to search everything.
             </p>
           )}
 
           {trimmed.length >= 2 && !loading && groups.length === 0 && (
-            <p className="px-4 py-8 text-center text-xs text-white/35">
+            <p className="px-4 py-8 text-center text-xs text-a-text-faint">
               No results for &ldquo;{trimmed}&rdquo;.
             </p>
           )}
@@ -245,16 +245,16 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
                 <button
                   type="button"
                   onClick={() => open(group.href)}
-                  className="sticky top-0 z-10 flex w-full items-center justify-between border-t border-white/[0.05] bg-[#0a0a0a]/95 px-4 pb-1.5 pt-3 backdrop-blur"
+                  className="sticky top-0 z-10 flex w-full items-center justify-between border-t border-a-border bg-a-card px-4 pb-1.5 pt-3 backdrop-blur"
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-white/35">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-a-text-faint">
                     {group.label}
-                    <span className="ml-2 font-normal normal-case tracking-normal text-white/25">
+                    <span className="ml-2 font-normal normal-case tracking-normal text-a-text-faint">
                       {group.count}
                       {group.count > group.items.length ? "+" : ""} matches
                     </span>
                   </span>
-                  <span className="text-[10px] text-white/30 transition-colors group-hover:text-white/60">
+                  <span className="text-[10px] text-a-text-faint transition-colors group-hover:text-a-text-muted">
                     view all →
                   </span>
                 </button>
@@ -280,30 +280,30 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
                         )
                       }
                       className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                        isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"
+                        isActive ? "bg-a-pressed-fill" : "hover:bg-a-pressed-fill"
                       }`}
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-white/50">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-a-border bg-a-pressed-fill text-a-text-muted">
                         <Icon size={13} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-white/85">
+                        <span className="block truncate text-[13px] font-medium text-a-text">
                           {item.title}
                         </span>
-                        <span className="block truncate text-[11px] text-white/40">
+                        <span className="block truncate text-[11px] text-a-text-faint">
                           {item.subtitle}
                           {matchedLabel && (
-                            <span className="text-white/25"> · {matchedLabel}</span>
+                            <span className="text-a-text-faint"> · {matchedLabel}</span>
                           )}
                         </span>
                       </span>
                       {item.meta && (
-                        <span className="shrink-0 rounded-full border border-white/[0.08] px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/45">
+                        <span className="shrink-0 rounded-full border border-a-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-a-text-muted">
                           {item.meta}
                         </span>
                       )}
                       {isActive && (
-                        <CornerDownLeft size={12} className="shrink-0 text-white/40" />
+                        <CornerDownLeft size={12} className="shrink-0 text-a-text-faint" />
                       )}
                     </button>
                   );
@@ -314,7 +314,7 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
         </div>
 
         {flat.length > 0 && (
-          <div className="flex items-center justify-between border-t border-white/[0.06] px-4 py-2 text-[10px] text-white/35">
+          <div className="flex items-center justify-between border-t border-a-border px-4 py-2 text-[10px] text-a-text-faint">
             <span className="flex items-center gap-1">
               <ArrowUp size={11} /> <ArrowDown size={11} /> navigate
             </span>

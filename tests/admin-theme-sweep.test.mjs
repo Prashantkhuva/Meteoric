@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Files already migrated to the light admin theme. Each redesign task appends its files.
+const MIGRATED = [
+  "app/admin/admin-shell.tsx",
+  "app/admin/layout.tsx",
+  "app/admin/loading.tsx",
+  "app/admin/error.tsx",
+  "app/admin/components/Sidebar.tsx",
+  "app/admin/components/TopBar.tsx",
+  "app/admin/components/GlobalSearchPalette.tsx",
+  "app/admin/components/ShortcutsModal.tsx",
+  "app/admin/components/Toast.tsx",
+];
+
+const LEGACY =
+  /#EAEFFF|#0a0a0a|#121212|#0c0c0c|#070707|#151515|text-white|bg-white\/|border-white|ring-white|divide-white|text-black|(?:text|bg|border)-(?:emerald|red|sky|amber|blue|yellow|orange)-\d{3}/i;
+
+const TOKENS = [
+  "background",
+  "card",
+  "card-raised",
+  "overlay",
+  "border",
+  "border-soft",
+  "border-faint",
+  "text",
+  "text-muted",
+  "text-faint",
+  "accent",
+  "accent-soft",
+  "tint",
+  "navy-deep",
+  "on-accent",
+  "emerald",
+  "amber",
+  "red",
+  "sky",
+  "violet",
+  "star-gold",
+  "input-fill",
+  "pressed-fill",
+  "overlay-scrim",
+  "shimmer-base",
+  "shimmer-highlight",
+  "success-tint",
+  "error-tint",
+  "info-tint",
+  "amber-tint",
+  "sky-tint",
+  "violet-tint",
+  "r-sm",
+  "r-md",
+  "r-lg",
+  "r-xl",
+  "r-sheet",
+  "shadow-card",
+  "shadow-float",
+];
+
+for (const file of MIGRATED) {
+  test(`no legacy dark classes in ${file}`, () => {
+    const src = readFileSync(file, "utf8");
+    const hits = src
+      .split("\n")
+      .flatMap((line, i) =>
+        LEGACY.test(line) ? [`${i + 1}: ${line.trim()}`] : [],
+      );
+    assert.deepEqual(hits, []);
+  });
+}
+
+test("index.css defines scoped --a-* admin tokens", () => {
+  const css = readFileSync("src/index.css", "utf8");
+  assert.match(css, /\[data-admin\]/);
+  for (const t of TOKENS)
+    assert.ok(css.includes(`--a-${t}:`), `missing --a-${t}`);
+  assert.match(css, /@theme inline/);
+});
+
+test("layout scopes tokens with data-admin and loads admin fonts", () => {
+  const src = readFileSync("app/admin/layout.tsx", "utf8");
+  assert.match(src, /data-admin/);
+  assert.match(src, /Satoshi/);
+  assert.match(src, /ClashDisplay/);
+});
