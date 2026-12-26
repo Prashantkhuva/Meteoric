@@ -48,10 +48,10 @@ export function productionNotifyDeps(
     render: async (type, id, payment) => {
       const r = await renderDocument(db, type, id, payment ?? null);
       if (!r.ok) return { ok: false, error: r.message };
-      return storeForWhatsapp(db, r.buffer, r.filename, "auto");
+      return storeForWhatsapp(db, r.buffer, r.filename);
     },
     store: (content, filename) =>
-      storeForWhatsapp(db, content, filename, "auto", mimeFor(filename)),
+      storeForWhatsapp(db, content, filename, mimeFor(filename)),
   };
 }
 

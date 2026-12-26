@@ -60,10 +60,9 @@ export function createWriteDeps(token: string) {
     return s;
   };
   // Renders the PDF as the caller (RLS applies), stores it in a private bucket and returns a 10-minute link
-  // for Meta to fetch. shortcut: stored files are never deleted; add a cleanup job when volume grows.
+  // for Meta to fetch. Old stored files are pruned by storeForWhatsapp.
   const prepareDocument = async (
     doc: DocumentRef,
-    userId: string,
   ): Promise<PreparedDocument> => {
     const rendered = await renderDocument(
       client(),
@@ -72,12 +71,7 @@ export function createWriteDeps(token: string) {
       doc.payment ?? null,
     );
     if (!rendered.ok) return { ok: false, error: rendered.message };
-    return storeForWhatsapp(
-      service(),
-      rendered.buffer,
-      rendered.filename,
-      userId,
-    );
+    return storeForWhatsapp(service(), rendered.buffer, rendered.filename);
   };
   const contractDeps = {
     sendContract: (projectId: number, email: string | null) =>
@@ -163,7 +157,7 @@ export function createWriteDeps(token: string) {
           },
           send: (payload) => sendWhatsapp(payload),
           now: () => new Date(),
-          prepareDocument: (doc) => prepareDocument(doc, userId),
+          prepareDocument: (doc) => prepareDocument(doc),
           template: {
             name: process.env.WHATSAPP_TEMPLATE_NAME || "hello_world",
             language: process.env.WHATSAPP_TEMPLATE_LANG || "en_US",
