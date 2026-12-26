@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
-import { verifyRazorpayWebhook, fetchRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
+import {
+  verifyRazorpayWebhook,
+  fetchRazorpayOrder,
+  isRazorpayConfigured,
+} from "@/lib/razorpay";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendPaymentConfirmation } from "@/lib/email/email";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
+import { invoicePaidMessage } from "@/lib/whatsapp/messages";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
 import type { NextRequest } from "next/server";
 
@@ -31,7 +36,9 @@ async function markInvoicePaid(orderId: string, paymentId: string) {
     .eq("invoice_number", invoiceNumber)
     .maybeSingle();
   if (!invoice) {
-    console.error(`[razorpay:webhook] no invoice matching receipt "${invoiceNumber}"`);
+    console.error(
+      `[razorpay:webhook] no invoice matching receipt "${invoiceNumber}"`,
+    );
     return;
   }
 
@@ -49,7 +56,9 @@ async function markInvoicePaid(orderId: string, paymentId: string) {
 
   const { data: full } = await supabase
     .from("invoices")
-    .select("*, client:clients(name, email, phone), bank_account:bank_accounts(*)")
+    .select(
+      "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+    )
     .eq("id", invoice.id)
     .single();
 
@@ -61,11 +70,14 @@ async function markInvoicePaid(orderId: string, paymentId: string) {
           kind: "document",
           type: "invoice",
           id: invoice.id,
-          caption: `Hi ${full.client.name || "there"}, payment received for invoice ${full.invoice_number}. Thank you! The paid invoice is attached.`,
+          caption: invoicePaidMessage(full.client.name, full),
         },
       ]);
     } catch (err) {
-      console.error("[razorpay:webhook] confirmation email failed:", (err as Error).message);
+      console.error(
+        "[razorpay:webhook] confirmation email failed:",
+        (err as Error).message,
+      );
     }
   }
 
@@ -81,12 +93,17 @@ async function markInvoicePaid(orderId: string, paymentId: string) {
     dedupeKey: `invoice_paid:${invoice.id}`,
   });
 
-  console.log(`[razorpay:webhook] invoice ${invoice.invoice_number} marked paid (payment ${paymentId})`);
+  console.log(
+    `[razorpay:webhook] invoice ${invoice.invoice_number} marked paid (payment ${paymentId})`,
+  );
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
   if (!isRazorpayConfigured()) {
-    return NextResponse.json({ error: "Payment not configured" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Payment not configured" },
+      { status: 500 },
+    );
   }
 
   const raw = await request.text();
@@ -116,7 +133,10 @@ export async function POST(request: NextRequest): Promise<Response> {
     return ack();
   } catch (err) {
     // 5xx makes Razorpay retry — transient failures get a second chance.
-    console.error("[razorpay:webhook] processing failed:", (err as Error).message);
+    console.error(
+      "[razorpay:webhook] processing failed:",
+      (err as Error).message,
+    );
     return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
 }

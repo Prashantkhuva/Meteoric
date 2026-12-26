@@ -6,6 +6,11 @@ import { getSiteUrl } from "@/config/site-url";
 import { sendMail } from "@/lib/email/resend";
 import { pushToAllDevices } from "@/lib/notifications";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
+import {
+  contractCompletedMessage,
+  contractInviteMessage,
+  contractSignedMessage,
+} from "@/lib/whatsapp/messages";
 import { generateProjectDocPdf } from "@/lib/pdf/generate";
 import {
   CODE_MAX_SENDS,
@@ -210,7 +215,7 @@ The link works for ${LINK_DAYS} days. If you did not expect this email, ignore i
     [
       {
         kind: "text",
-        text: `Hi${client?.name ? ` ${client.name}` : ""}, Meteoric has sent you ${title} to review and sign: ${link}\nThe link works for ${LINK_DAYS} days. We have also emailed it to you.`,
+        text: contractInviteMessage(client?.name, title, link, LINK_DAYS),
       },
     ],
   );
@@ -456,7 +461,7 @@ export async function signContract(
         kind: "file",
         filename: "signed-agreement.pdf",
         content: Buffer.from(signed),
-        caption: `Thank you, ${name}. Your signed copy of ${contract.title} is attached. Meteoric will countersign it next.`,
+        caption: contractSignedMessage(name, contract.title),
       },
     ],
   );
@@ -604,7 +609,7 @@ export async function countersignContract(
         kind: "file",
         filename: "completed-agreement.pdf",
         content: Buffer.from(completed),
-        caption: `${contract.title} is signed by both sides. The completed copy is attached. We have also emailed it to you.`,
+        caption: contractCompletedMessage(contract.signer_name, contract.title),
       },
     ],
   );
