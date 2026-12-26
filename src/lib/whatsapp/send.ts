@@ -1,5 +1,6 @@
 import { normalizePhone } from "@/lib/phone";
 import {
+  documentPayload,
   inServiceWindow,
   templatePayload,
   textPayload,
@@ -7,6 +8,7 @@ import {
 import type { SendResult } from "@/lib/whatsapp/client";
 
 export const MAX_TEXT = 1000;
+export const MAX_CAPTION = 500;
 
 export type OutboundRow = {
   wa_message_id: string;
@@ -18,17 +20,36 @@ export type OutboundRow = {
   sent_by: string;
 };
 
+export type DocumentRef = {
+  type:
+    | "invoice"
+    | "receipt"
+    | "proposal"
+    | "agreement"
+    | "welcome"
+    | "acceptance";
+  id: number;
+  payment?: number;
+};
+
+export type PreparedDocument =
+  | { ok: true; link: string; filename: string }
+  | { ok: false; error: string };
+
 export type SendDeps = {
   lastInboundAt(waId: string): Promise<string | null>;
   insertOutbound(row: OutboundRow): Promise<void>;
   send(payload: Record<string, unknown>): Promise<SendResult>;
   now(): Date;
+  // Renders the PDF and returns a short-lived download link. Only called for kind "document".
+  prepareDocument?(doc: DocumentRef): Promise<PreparedDocument>;
   template: { name: string; language: string };
 };
 
 export type SendInput =
   | { to: string; kind: "text"; text: string }
-  | { to: string; kind: "template"; consent: boolean };
+  | { to: string; kind: "template"; consent: boolean }
+  | { to: string; kind: "document"; document: DocumentRef; caption?: string };
 
 export type SendOutcome =
   | { ok: true; waId: string; waMessageId: string; logged: boolean }
@@ -40,6 +61,7 @@ export type SendOutcome =
         | "invalid_text"
         | "window_closed"
         | "no_consent"
+        | "document_failed"
         | "send_failed";
     };
 
@@ -63,7 +85,31 @@ export async function sendWhatsappMessage(
   let payload: Record<string, unknown>;
   let messageType: string;
   let body: string;
-  if (input.kind === "text") {
+  if (input.kind === "document") {
+    const caption = input.caption?.trim();
+    if (caption && caption.length > MAX_CAPTION)
+      return {
+        ok: false,
+        code: "invalid_text",
+        error: `Caption must be at most ${MAX_CAPTION} characters.`,
+      };
+    const last = await deps.lastInboundAt(waId);
+    if (!inServiceWindow(last, deps.now()))
+      return {
+        ok: false,
+        code: "window_closed",
+        error:
+          "24-hour window is closed. The customer must message first before a document can be sent.",
+      };
+    const doc = deps.prepareDocument
+      ? await deps.prepareDocument(input.document)
+      : ({ ok: false, error: "Documents are not available." } as const);
+    if (!doc.ok)
+      return { ok: false, code: "document_failed", error: doc.error };
+    payload = documentPayload(waId, doc.link, doc.filename, caption);
+    messageType = "document";
+    body = `[document: ${doc.filename}]${caption ? ` ${caption}` : ""}`;
+  } else if (input.kind === "text") {
     const text = input.text.trim();
     if (!text || text.length > MAX_TEXT)
       return {

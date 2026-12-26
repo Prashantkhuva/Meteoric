@@ -181,3 +181,102 @@ test("groupConversations keeps the newest message per customer, newest conversat
   assert.equal(out[1].lastBody, "[template]");
   assert.deepEqual(groupConversations([]), []);
 });
+
+test("document inside the window renders, sends a document payload and logs it", async () => {
+  const prepared = [];
+  const d = deps({
+    prepareDocument: async (doc) => {
+      prepared.push(doc);
+      return {
+        ok: true,
+        link: "https://files.example/a.pdf",
+        filename: "Welcome.pdf",
+      };
+    },
+  });
+  const r = await sendWhatsappMessage(
+    {
+      to: "9876543210",
+      kind: "document",
+      document: { type: "welcome", id: 7 },
+      caption: " Welcome aboard ",
+    },
+    "user-1",
+    d,
+  );
+  assert.equal(r.ok, true);
+  assert.deepEqual(prepared, [{ type: "welcome", id: 7 }]);
+  assert.deepEqual(d.calls.send[0].document, {
+    link: "https://files.example/a.pdf",
+    filename: "Welcome.pdf",
+    caption: "Welcome aboard",
+  });
+  assert.equal(d.calls.insert[0].message_type, "document");
+  assert.equal(
+    d.calls.insert[0].body,
+    "[document: Welcome.pdf] Welcome aboard",
+  );
+});
+
+test("document with a closed window never renders or sends", async () => {
+  let rendered = 0;
+  const d = deps({
+    lastInboundAt: async () => hoursAgo(30),
+    prepareDocument: async () => {
+      rendered++;
+      return { ok: true, link: "x", filename: "x.pdf" };
+    },
+  });
+  const r = await sendWhatsappMessage(
+    {
+      to: "9876543210",
+      kind: "document",
+      document: { type: "invoice", id: 1 },
+    },
+    "user-1",
+    d,
+  );
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "window_closed");
+  assert.equal(rendered, 0);
+  assert.equal(d.calls.send.length, 0);
+});
+
+test("document render failure and missing prepareDocument are refused", async () => {
+  for (const prepareDocument of [
+    async () => ({ ok: false, error: "Not found" }),
+    undefined,
+  ]) {
+    const d = deps({ prepareDocument });
+    const r = await sendWhatsappMessage(
+      {
+        to: "9876543210",
+        kind: "document",
+        document: { type: "invoice", id: 9 },
+      },
+      "user-1",
+      d,
+    );
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "document_failed");
+    assert.equal(d.calls.send.length, 0);
+  }
+});
+
+test("document caption over 500 characters is refused", async () => {
+  const d = deps({
+    prepareDocument: async () => ({ ok: true, link: "x", filename: "x.pdf" }),
+  });
+  const r = await sendWhatsappMessage(
+    {
+      to: "9876543210",
+      kind: "document",
+      document: { type: "invoice", id: 1 },
+      caption: "a".repeat(501),
+    },
+    "user-1",
+    d,
+  );
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "invalid_text");
+});
