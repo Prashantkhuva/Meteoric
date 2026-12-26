@@ -2737,15 +2737,35 @@ export async function sendCustomEmailAction(data: CustomEmailPayload) {
       );
     }
 
-    // WhatsApp copy: only for a single recipient tied to a lead or client. Message only, or message plus the
-    // attached files. Skipped when the 24h window is closed.
-    if (to.length === 1 && (leadId || clientId)) {
-      const { data: contact } = await supabase
-        .from(clientId ? "clients" : "leads")
-        .select("phone")
-        .eq("id", clientId || leadId)
-        .maybeSingle();
-      await notifyWhatsappAuto(contact?.phone, [
+    // WhatsApp copy: only for a single recipient that is a known client or lead. Message only, or message plus
+    // the attached files. Skipped when the 24h window is closed.
+    if (to.length === 1) {
+      let phone: string | null = null;
+      if (leadId || clientId) {
+        const { data: contact } = await supabase
+          .from(clientId ? "clients" : "leads")
+          .select("phone")
+          .eq("id", clientId || leadId)
+          .maybeSingle();
+        phone = contact?.phone ?? null;
+      } else {
+        // The Compose page sends no ids, so find the contact by email: client first, then lead. Two matches in
+        // one table is ambiguous, so nothing is sent.
+        const email = String(to[0]).trim().toLowerCase();
+        for (const table of ["clients", "leads"]) {
+          const { data: rows } = await supabase
+            .from(table)
+            .select("phone")
+            .eq("email", email)
+            .limit(2);
+          if (rows?.length === 1) {
+            phone = rows[0].phone ?? null;
+            break;
+          }
+          if (rows && rows.length > 1) break;
+        }
+      }
+      await notifyWhatsappAuto(phone, [
         { kind: "text", text: plainText(`${subject}\n\n${safeBody}`) },
         ...attachmentBuffers.map((a) => ({
           kind: "file" as const,
