@@ -61,7 +61,7 @@ export function TopBar({ title, onMenuClick, onShortcuts, onSearch }: TopBarProp
             <span className="absolute inline-flex h-full w-full rounded-full bg-a-emerald opacity-75 animate-ping" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-a-emerald" />
           </span>
-          <span className="text-[10px] font-semibold text-a-emerald tracking-wider uppercase">Live</span>
+          <span className="text-[10px] font-semibold text-a-emerald-text tracking-wider uppercase">Live</span>
         </div>
       </div>
     </header>

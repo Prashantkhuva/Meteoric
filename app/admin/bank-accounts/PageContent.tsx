@@ -359,7 +359,7 @@ export default function BankAccountsPage() {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-a-text truncate">{account.label}</p>
                     {account.is_default && (
-                      <span className="flex items-center gap-1 text-[10px] font-semibold text-a-amber bg-a-amber-tint px-1.5 py-0.5 border border-a-amber/30">
+                      <span className="flex items-center gap-1 text-[10px] font-semibold text-a-amber-text bg-a-amber-tint px-1.5 py-0.5 border border-a-amber/30">
                         <Star size={9} /> Default
                       </span>
                     )}
@@ -383,7 +383,7 @@ export default function BankAccountsPage() {
                 </button>
                 <button
                   onClick={() => setDeleteTarget(account)}
-                  className="p-1.5 text-a-text-muted hover:text-a-red transition-colors hover:bg-a-pressed-fill"
+                  className="p-1.5 text-a-text-muted hover:text-a-red-text transition-colors hover:bg-a-pressed-fill"
                   aria-label="Delete"
                 >
                   <Trash2 size={13} />

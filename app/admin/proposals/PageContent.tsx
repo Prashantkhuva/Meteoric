@@ -153,10 +153,10 @@ interface ProposalDetailDrawerProps {
 function statusColor(status: string | null | undefined) {
   const map: Record<string, string> = {
     draft: "text-a-text-faint bg-a-pressed-fill border-a-border",
-    sent: "text-a-sky bg-a-sky-tint border-a-sky/30",
-    viewed: "text-a-amber bg-a-amber-tint border-a-amber/30",
-    accepted: "text-a-emerald bg-a-success-tint border-a-emerald/30",
-    rejected: "text-a-red bg-a-error-tint border-a-red/30",
+    sent: "text-a-sky-text bg-a-sky-tint border-a-sky/30",
+    viewed: "text-a-amber-text bg-a-amber-tint border-a-amber/30",
+    accepted: "text-a-emerald-text bg-a-success-tint border-a-emerald/30",
+    rejected: "text-a-red-text bg-a-error-tint border-a-red/30",
   };
   return map[status || ""] || "text-a-text-faint bg-a-pressed-fill border-a-border";
 }
@@ -407,7 +407,7 @@ export default function ProposalsPage() {
     return (
       <div className="p-6 lg:p-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
-          <p className="text-sm text-a-red">{error}</p>
+          <p className="text-sm text-a-red-text">{error}</p>
         </div>
       </div>
     );
@@ -674,7 +674,7 @@ onClick={async () => {
               }
                       icon={MessageCircle}
                       label="Share via WhatsApp"
-                      className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
+                      className="text-a-emerald-text hover:text-a-emerald-text hover:bg-a-success-tint"
                     />
                   )}
                   <IconButton onClick={() => window.open(`/preview/proposal/${p.id}`, "_blank")} icon={Printer} label="Print / PDF" className="text-a-text-faint hover:text-a-text-muted" />
@@ -697,7 +697,7 @@ onClick={async () => {
                     onClick={() => onDelete(p.id)}
                     icon={Trash2}
                     label="Delete proposal"
-                    className="text-a-red hover:text-a-red hover:bg-a-error-tint"
+                    className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
                   />
                 </div>
               </td>
@@ -753,7 +753,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                   }
                   icon={MessageCircle}
                   label="Share via WhatsApp"
-                  className="text-a-emerald hover:text-a-emerald hover:bg-a-success-tint"
+                  className="text-a-emerald-text hover:text-a-emerald-text hover:bg-a-success-tint"
                 />
               )}
               <IconButton onClick={() => window.open(`/preview/proposal/${p.id}`, "_blank")} icon={Printer} label="Print / PDF" />
@@ -771,7 +771,7 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
                 onClick={() => onDelete(p.id)}
                 icon={Trash2}
                 label="Delete proposal"
-                className="text-a-red hover:text-a-red hover:bg-a-error-tint"
+                className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
               />
             </div>
           </div>
@@ -978,7 +978,7 @@ function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: 
                     <button
                       type="button"
                       onClick={() => removeItem(i)}
-                      className="shrink-0 p-2 text-a-text-muted hover:text-a-red transition-colors"
+                      className="shrink-0 p-2 text-a-text-muted hover:text-a-red-text transition-colors"
                     >
                       <X size={13} />
                     </button>
@@ -1207,7 +1207,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                       const pdfUrl = t ? `${getSiteUrl()}/api/pdf/proposal/${proposal.id}?token=${t}` : "";
                       window.open(`https://wa.me/${proposal.lead!.phone!.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hi ${proposal.lead!.name}!\n\nI've sent you a proposal: ${proposal.title}\n\nView proposal:\n${pdfUrl || "Check your email for the PDF."}\n\nLet me know if you have any questions!`)}`, "_blank")}
                     }
-                    className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint"
+                    className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald-text transition-all hover:bg-a-success-tint"
                   >
                     <MessageCircle size={13} />
                     WhatsApp
@@ -1248,7 +1248,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                         setStatusLoading(false);
                       }}
                       disabled={statusLoading}
-                      className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald transition-all hover:bg-a-success-tint disabled:opacity-40 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-2 border border-a-emerald/30 px-4 py-2.5 text-xs font-semibold text-a-emerald-text transition-all hover:bg-a-success-tint disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {statusLoading ? (
                         <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
@@ -1264,7 +1264,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                         setStatusLoading(false);
                       }}
                       disabled={statusLoading}
-                      className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-2 border border-a-red/30 px-4 py-2.5 text-xs font-semibold text-a-red-text transition-all hover:bg-a-error-tint disabled:opacity-40 disabled:pointer-events-none"
                     >
                       {statusLoading ? (
                         <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
@@ -1277,7 +1277,7 @@ function ProposalDetailDrawer({ proposal, onClose, onEdit, onSend, onDelete, onC
                 )}
                 <button
                   onClick={() => { onDelete(proposal.id); onClose(); }}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
                 >
                   <Trash2 size={13} />
                   Delete

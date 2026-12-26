@@ -35,7 +35,7 @@ export function BulkActionBar({ selectedCount, onClear, onDelete, onStatusChange
           <button
             onClick={onDelete}
             disabled={loading}
-            className="rounded-lg bg-a-error-tint border border-a-red/30 px-3 py-1.5 text-xs text-a-red hover:bg-a-error-tint transition-colors disabled:opacity-40 disabled:pointer-events-none"
+            className="rounded-lg bg-a-error-tint border border-a-red/30 px-3 py-1.5 text-xs text-a-red-text hover:bg-a-error-tint transition-colors disabled:opacity-40 disabled:pointer-events-none"
           >
             <Trash2 size={12} className="inline mr-1" />
             Delete

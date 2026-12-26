@@ -23,7 +23,7 @@ export function KPICard({ label, value, accent, subtext, trend }: KPICardProps) 
       )}
       {trend !== undefined && (
         <div className="mt-2 flex items-center gap-1.5">
-          <span className={cn("text-xs font-medium tabular-nums", trend >= 0 ? "text-a-emerald" : "text-a-red")}>
+          <span className={cn("text-xs font-medium tabular-nums", trend >= 0 ? "text-a-emerald-text" : "text-a-red-text")}>
             {trend >= 0 ? "+" : ""}{trend}%
           </span>
           <span className="text-xs text-a-text-muted">vs last period</span>

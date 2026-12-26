@@ -40,7 +40,7 @@ function Stars({ count }: { count: number }) {
   return (
     <span className="inline-flex gap-0.5">
       {[1, 2, 3, 4, 5].map((s) => (
-        <Star key={s} size={12} className={s <= count ? "text-a-amber fill-amber-400" : "text-a-text-faint"} />
+        <Star key={s} size={12} className={s <= count ? "text-a-amber-text fill-amber-400" : "text-a-text-faint"} />
       ))}
     </span>
   );
@@ -209,14 +209,14 @@ export default function ReviewsPageContent() {
                         <>
                           <button
                             onClick={() => handleStatusChange(r.id, "approved")}
-                            className="p-1.5 rounded-lg text-a-emerald hover:text-a-emerald hover:bg-a-success-tint transition-colors"
+                            className="p-1.5 rounded-lg text-a-emerald-text hover:text-a-emerald-text hover:bg-a-success-tint transition-colors"
                             title="Approve"
                           >
                             <Check size={14} />
                           </button>
                           <button
                             onClick={() => handleStatusChange(r.id, "rejected")}
-                            className="p-1.5 rounded-lg text-a-red hover:text-a-red hover:bg-a-error-tint transition-colors"
+                            className="p-1.5 rounded-lg text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-colors"
                             title="Reject"
                           >
                             <X size={14} />
@@ -226,7 +226,7 @@ export default function ReviewsPageContent() {
                       {r.status === "approved" && (
                         <button
                           onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-a-amber hover:text-a-amber hover:bg-a-amber-tint transition-colors text-xs"
+                          className="p-1.5 rounded-lg text-a-amber-text hover:text-a-amber-text hover:bg-a-amber-tint transition-colors text-xs"
                           title="Revoke approval"
                         >
                           Undo
@@ -235,7 +235,7 @@ export default function ReviewsPageContent() {
                       {r.status === "rejected" && (
                         <button
                           onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-a-amber hover:text-a-amber hover:bg-a-amber-tint transition-colors text-xs"
+                          className="p-1.5 rounded-lg text-a-amber-text hover:text-a-amber-text hover:bg-a-amber-tint transition-colors text-xs"
                           title="Reconsider"
                         >
                           Undo
@@ -250,7 +250,7 @@ export default function ReviewsPageContent() {
                       </button>
                       <button
                         onClick={() => setConfirmDelete(r.id)}
-                        className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red hover:bg-a-error-tint transition-colors"
+                        className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red-text hover:bg-a-error-tint transition-colors"
                         title="Delete"
                       >
                         <Trash2 size={14} />
@@ -304,23 +304,23 @@ export default function ReviewsPageContent() {
               <div className="flex items-center gap-2 pt-2 border-t border-a-border">
                 {r.status === "pending" && (
                   <>
-                    <button onClick={() => handleStatusChange(r.id, "approved")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-success-tint text-a-emerald text-xs font-medium hover:bg-a-success-tint transition-colors">
+                    <button onClick={() => handleStatusChange(r.id, "approved")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-success-tint text-a-emerald-text text-xs font-medium hover:bg-a-success-tint transition-colors">
                       <Check size={12} /> Approve
                     </button>
-                    <button onClick={() => handleStatusChange(r.id, "rejected")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-error-tint text-a-red text-xs font-medium hover:bg-a-error-tint transition-colors">
+                    <button onClick={() => handleStatusChange(r.id, "rejected")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-error-tint text-a-red-text text-xs font-medium hover:bg-a-error-tint transition-colors">
                       <X size={12} /> Reject
                     </button>
                   </>
                 )}
                 {(r.status === "approved" || r.status === "rejected") && (
-                  <button onClick={() => handleStatusChange(r.id, "pending")} className="px-3 py-1.5 rounded-lg bg-a-amber-tint text-a-amber text-xs font-medium hover:bg-a-amber-tint transition-colors">
+                  <button onClick={() => handleStatusChange(r.id, "pending")} className="px-3 py-1.5 rounded-lg bg-a-amber-tint text-a-amber-text text-xs font-medium hover:bg-a-amber-tint transition-colors">
                     Reset to Pending
                   </button>
                 )}
                 <button onClick={() => handleVerifiedToggle(r.id, r.is_verified)} className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`} title={r.is_verified ? "Remove verification" : "Mark as verified"}>
                   <BadgeCheck size={14} />
                 </button>
-                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red hover:bg-a-error-tint transition-colors">
+                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red-text hover:bg-a-error-tint transition-colors">
                   <Trash2 size={14} />
                 </button>
               </div>

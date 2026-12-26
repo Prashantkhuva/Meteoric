@@ -8,7 +8,7 @@ interface ErrorProps {
 export default function Error({ error, reset }: ErrorProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-8">
-      <p className="text-a-red text-sm font-mono max-w-xl text-center break-words">
+      <p className="text-a-red-text text-sm font-mono max-w-xl text-center break-words">
         {error.message || "An unexpected error occurred"}
       </p>
       <p className="text-xs text-a-text-muted font-mono">

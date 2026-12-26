@@ -475,7 +475,7 @@ export default function LeadsPage() {
     return (
       <div className="p-6 lg:p-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
-          <p className="text-sm text-a-red">{error}</p>
+          <p className="text-sm text-a-red-text">{error}</p>
         </div>
       </div>
     );
@@ -760,7 +760,7 @@ function DesktopTable({ leads, onView, onConvert, onStatusChange, onDelete, edit
                       onClick={() => onDelete(lead.id)}
                       icon={Trash2}
                       label="Delete lead"
-                      className="text-a-red hover:text-a-red hover:bg-a-error-tint"
+                      className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
                     />
                   </div>
                 </td>
@@ -828,7 +828,7 @@ function MobileCards({ leads, onView, onConvert, onStatusChange, onDelete, editi
                 onClick={() => onDelete(lead.id)}
                 icon={Trash2}
                 label="Delete lead"
-                className="text-a-red hover:text-a-red hover:bg-a-error-tint"
+                className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
               />
             </div>
           </div>
@@ -1065,7 +1065,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     <div key={f.key} className="flex items-center gap-3">
                       <label className="w-28 shrink-0 text-xs text-a-text-muted">
                         {f.label}
-                        {f.required && <span className="text-a-red ml-0.5">*</span>}
+                        {f.required && <span className="text-a-red-text ml-0.5">*</span>}
                       </label>
                       <select
                         value={mapping[f.key] || ""}
@@ -1103,14 +1103,14 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
             {step === "preview" && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1 border border-a-emerald/30 bg-a-success-tint px-2 py-0.5 text-a-emerald">
+                  <span className="inline-flex items-center gap-1 border border-a-emerald/30 bg-a-success-tint px-2 py-0.5 text-a-emerald-text">
                     <CheckCircle2 size={11} /> {validCount} ready
                   </span>
-                  <span className="inline-flex items-center gap-1 border border-a-red/30 bg-a-error-tint px-2 py-0.5 text-a-red">
+                  <span className="inline-flex items-center gap-1 border border-a-red/30 bg-a-error-tint px-2 py-0.5 text-a-red-text">
                     <XCircle size={11} /> {errorCount} invalid
                   </span>
                   {duplicateCount > 0 && (
-                    <span className="inline-flex items-center gap-1 border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-a-amber">
+                    <span className="inline-flex items-center gap-1 border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-a-amber-text">
                       <AlertTriangle size={11} /> {duplicateCount} duplicates in file
                     </span>
                   )}
@@ -1133,11 +1133,11 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                           <td className="px-3 py-2 text-a-text-muted truncate max-w-[180px]">{r.email || "\u2014"}</td>
                           <td className="px-3 py-2">
                             {r.state === "valid" ? (
-                              <span className="text-a-emerald">{r.reason || "Ready"}</span>
+                              <span className="text-a-emerald-text">{r.reason || "Ready"}</span>
                             ) : r.state === "duplicate" ? (
-                              <span className="text-a-amber">{r.reason}</span>
+                              <span className="text-a-amber-text">{r.reason}</span>
                             ) : (
-                              <span className="text-a-red">{r.reason}</span>
+                              <span className="text-a-red-text">{r.reason}</span>
                             )}
                           </td>
                         </tr>
@@ -1181,12 +1181,12 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="border border-a-emerald/30 bg-a-success-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-emerald tabular-nums">{result.imported || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-emerald mt-1">Imported</p>
+                    <p className="text-2xl font-bold text-a-emerald-text tabular-nums">{result.imported || 0}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-a-emerald-text mt-1">Imported</p>
                   </div>
                   <div className="border border-a-amber/30 bg-a-amber-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-amber tabular-nums">{result.skipped || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-amber mt-1">Skipped</p>
+                    <p className="text-2xl font-bold text-a-amber-text tabular-nums">{result.skipped || 0}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-a-amber-text mt-1">Skipped</p>
                   </div>
                 </div>
                 {(result.errors || []).length > 0 && (
@@ -1202,7 +1202,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                         {(result.errors || []).slice(0, 50).map((e, i) => (
                           <tr key={i} className="border-b border-a-border last:border-0">
                             <td className="px-3 py-2 text-a-text-muted tabular-nums">{e.row || "\u2014"}</td>
-                            <td className="px-3 py-2 text-a-red">{e.reason}</td>
+                            <td className="px-3 py-2 text-a-red-text">{e.reason}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1242,11 +1242,11 @@ function AiScoreBadge({ score, category, size = "sm" }: AiScoreBadgeProps) {
     "border-a-red/30 bg-a-error-tint";
 
   const textColor =
-    score >= 70 ? "text-a-emerald" :
-    score >= 40 ? "text-a-amber" :
-    "text-a-red";
+    score >= 70 ? "text-a-emerald-text" :
+    score >= 40 ? "text-a-amber-text" :
+    "text-a-red-text";
 
-  const catClass = category === "spam" ? "text-a-red" : "text-a-text-faint";
+  const catClass = category === "spam" ? "text-a-red-text" : "text-a-text-faint";
   const isLg = size === "lg";
 
   return (
@@ -1263,9 +1263,9 @@ function AiScoreBadge({ score, category, size = "sm" }: AiScoreBadgeProps) {
 }
 
 const FOLLOW_UP_STATUS_META: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "border-a-amber/30 bg-a-amber-tint text-a-amber" },
-  completed: { label: "Completed", className: "border-a-emerald/30 bg-a-success-tint text-a-emerald" },
-  rescheduled: { label: "Rescheduled", className: "border-a-sky/30 bg-a-sky-tint text-a-sky" },
+  pending: { label: "Pending", className: "border-a-amber/30 bg-a-amber-tint text-a-amber-text" },
+  completed: { label: "Completed", className: "border-a-emerald/30 bg-a-success-tint text-a-emerald-text" },
+  rescheduled: { label: "Rescheduled", className: "border-a-sky/30 bg-a-sky-tint text-a-sky-text" },
   skipped: { label: "Skipped", className: "border-a-border bg-a-pressed-fill text-a-text-faint" },
 };
 
@@ -1486,10 +1486,10 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   </div>
                   <div className="flex items-start gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                     <span>
-                      <span className={followUpOverdue ? "font-semibold text-a-red" : undefined}>
+                      <span className={followUpOverdue ? "font-semibold text-a-red-text" : undefined}>
                         {formatShort(`${lead.follow_up_at}T00:00:00`)}{followUpTimeLabel}
                       </span>
-                      {followUpOverdue && <span className="ml-1.5 font-semibold text-a-red uppercase">Overdue</span>}
+                      {followUpOverdue && <span className="ml-1.5 font-semibold text-a-red-text uppercase">Overdue</span>}
                     </span>
                   </div>
                   {lead.follow_up_note && (
@@ -1501,7 +1501,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                         <button
                           onClick={() => setFollowUp("completed")}
                           disabled={followUpBusy}
-                          className="inline-flex items-center gap-1.5 border border-a-emerald/30 bg-a-success-tint px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-emerald transition-all hover:bg-a-success-tint disabled:opacity-40"
+                          className="inline-flex items-center gap-1.5 border border-a-emerald/30 bg-a-success-tint px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-emerald-text transition-all hover:bg-a-success-tint disabled:opacity-40"
                         >
                           <CheckCircle2 size={11} />
                           Done
@@ -1643,7 +1643,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                 )}
                 <button
                   onClick={() => { onDelete(lead.id); onClose(); }}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
                 >
                   <Trash2 size={13} />
                   Delete

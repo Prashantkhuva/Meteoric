@@ -299,7 +299,7 @@ export default function ComposePageContent() {
                           <p className="text-xs text-a-text-muted truncate">{r.email}</p>
                         </div>
                         <span className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                          r.type === "lead" ? "bg-a-sky-tint text-a-sky" : "bg-a-success-tint text-a-emerald"
+                          r.type === "lead" ? "bg-a-sky-tint text-a-sky-text" : "bg-a-success-tint text-a-emerald-text"
                         }`}>
                           {r.type}
                         </span>
@@ -370,7 +370,7 @@ export default function ComposePageContent() {
                   <button
                     type="button"
                     onClick={() => removeFile(i)}
-                    className="text-a-text-muted hover:text-a-red transition-colors shrink-0"
+                    className="text-a-text-muted hover:text-a-red-text transition-colors shrink-0"
                   >
                     <X size={13} />
                   </button>

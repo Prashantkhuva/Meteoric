@@ -253,7 +253,7 @@ export default function ClientsPage() {
     return (
       <div className="p-6 lg:p-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
-          <p className="text-sm text-a-red">{error}</p>
+          <p className="text-sm text-a-red-text">{error}</p>
         </div>
       </div>
     );
@@ -484,7 +484,7 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                 <td className="px-5 py-4 text-right">
                   <button
                     onClick={() => onDelete(client.id)}
-                    className="p-2 text-a-red transition-all hover:bg-a-error-tint hover:text-a-red"
+                    className="p-2 text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
                     aria-label={`Delete ${client.name || "client"}`}
                   >
                     <Trash2 size={14} />
@@ -546,7 +546,7 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
             </span>
             <button
               onClick={() => onDelete(client.id)}
-              className="p-2 text-a-red hover:text-a-red hover:bg-a-error-tint transition-all"
+              className="p-2 text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-all"
             >
               <Trash2 size={14} />
             </button>
@@ -613,7 +613,7 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
               {isEdit && <input type="hidden" name="id" value={client?.id} />}
               <div>
                 <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
-                  Name <span className="text-a-red">*</span>
+                  Name <span className="text-a-red-text">*</span>
                 </label>
                 <input
                   id="client-name"
@@ -996,7 +996,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                     }
                   }}
                   disabled={deleteLoading}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red transition-all hover:bg-a-error-tint hover:text-a-red disabled:opacity-40 disabled:pointer-events-none"
+                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text disabled:opacity-40 disabled:pointer-events-none"
                 >
                   {deleteLoading ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block" /> : <Trash2 size={13} />}
                   {deleteLoading ? "Deleting..." : "Delete"}

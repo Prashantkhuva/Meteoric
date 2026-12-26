@@ -39,7 +39,7 @@ export default function FollowUpsPage() {
     return <p className="text-sm text-a-text-muted">Loading follow-ups...</p>;
   if (res.error)
     return (
-      <p className="text-sm text-a-red">
+      <p className="text-sm text-a-red-text">
         Follow-ups could not load: {res.error}
       </p>
     );

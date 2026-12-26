@@ -187,7 +187,7 @@ export default function PageContent() {
                   minLength={6}
                 />
                 {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                  <p className="mt-1.5 text-xs text-a-red">Passwords do not match</p>
+                  <p className="mt-1.5 text-xs text-a-red-text">Passwords do not match</p>
                 )}
               </div>
 
@@ -300,7 +300,7 @@ export default function PageContent() {
                 required
               />
               {email !== user?.email && (
-                <p className="mt-1.5 text-xs text-a-amber">A confirmation link will be sent to the new email address.</p>
+                <p className="mt-1.5 text-xs text-a-amber-text">A confirmation link will be sent to the new email address.</p>
               )}
             </div>
             <button
@@ -379,7 +379,7 @@ export default function PageContent() {
                   minLength={6}
                 />
                 {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                  <p className="mt-1.5 text-xs text-a-red">Passwords do not match</p>
+                  <p className="mt-1.5 text-xs text-a-red-text">Passwords do not match</p>
                 )}
               </div>
               <button

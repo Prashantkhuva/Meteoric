@@ -218,8 +218,8 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
   return (
     <div className="border border-a-red/30 bg-a-card p-5 transition-all duration-300 hover:border-a-red/30">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-[11px] font-semibold tracking-wider text-a-red uppercase">Overdue Invoices</p>
-        <span className="flex items-center gap-1 text-[11px] font-semibold text-a-red tabular-nums">
+        <p className="text-[11px] font-semibold tracking-wider text-a-red-text uppercase">Overdue Invoices</p>
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-a-red-text tabular-nums">
           <AlertTriangle size={11} />
           {count}
         </span>
@@ -237,7 +237,7 @@ function OverdueCard({ invoices, count }: { invoices?: RecentInvoiceRow[]; count
                 {inv.invoice_number} · due {formatShort(inv.due_date)}
               </p>
             </div>
-            <span className="text-xs font-semibold text-a-red tabular-nums shrink-0">
+            <span className="text-xs font-semibold text-a-red-text tabular-nums shrink-0">
               {getCurrencySymbol(inv.currency)}{Number(inv.total).toLocaleString(undefined, { maximumFractionDigits: 0 })}
             </span>
           </Link>
