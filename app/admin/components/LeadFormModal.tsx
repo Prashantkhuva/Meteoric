@@ -92,7 +92,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl"
+            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-2xl rounded-a-md"
           >
             <button
               onClick={onClose}
@@ -133,7 +133,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                     id="field-follow_up_status"
                     name="follow_up_status"
                     defaultValue={lead?.follow_up_status || "pending"}
-                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none"
+                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   >
                     <option value="pending">Pending</option>
                     <option value="completed">Completed</option>
@@ -158,7 +158,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   id="field-timeline"
                   name="timeline"
                   defaultValue={lead?.timeline || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 >
                   {timelineList.map((t) => (
                     <option key={t.value} value={t.value}>{t.label}</option>
@@ -173,7 +173,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   id="field-source"
                   name="source"
                   defaultValue={lead?.source || "manual"}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none"
+                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 >
                   {sourceList.map((s) => (
                     <option key={s.value} value={s.value}>{s.label}</option>
@@ -184,7 +184,7 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text"
+                  className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
                 >
                   Cancel
                 </button>

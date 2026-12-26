@@ -13,9 +13,9 @@ export default async function SearchPage() {
 
   if (!canRunSearch(caller.role)) {
     return (
-      <div className="p-6 text-white/80">
-        <h1 className="text-lg font-semibold tracking-tight text-white/90">Not allowed</h1>
-        <p className="mt-2 text-sm text-white/40">Lead search is for superadmin and admin accounts only.</p>
+      <div className="p-6 text-a-text">
+        <h1 className="text-lg font-semibold tracking-tight text-a-text">Not allowed</h1>
+        <p className="mt-2 text-sm text-a-text-faint">Lead search is for superadmin and admin accounts only.</p>
       </div>
     );
   }

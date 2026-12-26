@@ -119,7 +119,7 @@ export function RichEditor({ content, onChange, placeholder = "Start writing..."
   if (!editor) return null;
 
   return (
-    <div className="border border-a-border bg-a-card">
+    <div className="border border-a-border bg-a-card rounded-a-md">
       <Toolbar editor={editor} />
       <div className="max-h-[300px] overflow-y-auto">
         <EditorContent editor={editor} />

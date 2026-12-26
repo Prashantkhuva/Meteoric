@@ -376,7 +376,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-a-overlay-scrim backdrop-blur-sm lg:hidden"
               onClick={onMobileClose}
             />
             <motion.aside

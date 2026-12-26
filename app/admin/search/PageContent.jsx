@@ -19,9 +19,9 @@ import {
 } from "@/lib/lead-hunter/search";
 
 const BAR_COLOR = {
-  ok: "bg-[#EAEFFF]",
-  warning: "bg-amber-400",
-  blocked: "bg-red-500",
+  ok: "bg-a-accent",
+  warning: "bg-a-amber-tint",
+  blocked: "bg-a-error-tint",
 };
 const SUGGEST_DEBOUNCE_MS = 200;
 
@@ -95,7 +95,7 @@ function SuggestField({
 
   return (
     <div className="relative grid gap-1 text-sm">
-      <label htmlFor={id} className="text-white/60">
+      <label htmlFor={id} className="text-a-text-muted">
         {label}
       </label>
       <input
@@ -115,13 +115,13 @@ function SuggestField({
         maxLength={80}
         required
         placeholder={placeholder}
-        className="rounded-md border border-white/10 bg-[#0a0a0a] px-3 py-2 text-white/90"
+        className="rounded-md border border-a-border bg-a-card px-3 py-2 text-a-text"
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-md border border-white/10 bg-[#0a0a0a] py-1 shadow-lg"
+          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-md border border-a-border bg-a-card py-1 shadow-lg"
         >
           {options.map((option, i) => (
             <li
@@ -132,7 +132,7 @@ function SuggestField({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(option)}
               onMouseEnter={() => setIndex(i)}
-              className={`cursor-pointer px-3 py-2 ${i === index ? "bg-white/10 text-white/95" : "text-white/70"}`}
+              className={`cursor-pointer px-3 py-2 ${i === index ? "bg-a-overlay text-a-text" : "text-a-text"}`}
             >
               {labelOf(option)}
             </li>
@@ -176,36 +176,36 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
   }
 
   return (
-    <div className="p-6 space-y-8 text-white/80">
+    <div className="p-6 space-y-8 text-a-text">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight text-white/90">Run lead search</h1>
-        <p className="mt-1 text-sm text-white/40">
+        <h1 className="text-lg font-semibold tracking-tight text-a-text">Run lead search</h1>
+        <p className="mt-1 text-sm text-a-text-faint">
           Finds businesses on Google Maps and stores them as new prospects. Nothing is sent to anyone.
         </p>
       </div>
 
       <section className="max-w-xl">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-white/60">
+          <span className="text-a-text-muted">
             This month&apos;s SerpAPI searches
           </span>
-          <span className="text-white/50">
+          <span className="text-a-text-muted">
             {usage?.used ?? 0} / {SEARCH_MONTHLY_LIMIT}
           </span>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/5">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-a-pressed-fill">
           <div
             className={`h-full ${BAR_COLOR[usage?.level ?? "ok"]}`}
             style={{ width: `${usage?.percent ?? 0}%` }}
           />
         </div>
         {usage?.level === "warning" && (
-          <p className="mt-2 text-sm text-amber-400">
+          <p className="mt-2 text-sm text-a-amber">
             80% se zyada use ho gaya hai.
           </p>
         )}
         {blocked && (
-          <p className="mt-2 text-sm text-red-400">
+          <p className="mt-2 text-sm text-a-red">
             Is mahine ki limit khatam ho gayi hai. Agle mahine try karein.
           </p>
         )}
@@ -235,7 +235,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
         />
 
         <label className="grid gap-1 text-sm">
-          <span className="text-white/60">
+          <span className="text-a-text-muted">
             Max results ({MAX_RESULTS_MIN}–{MAX_RESULTS_MAX})
           </span>
           <input
@@ -245,7 +245,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
             step={1}
             value={maxResults}
             onChange={(e) => setMaxResults(e.target.value)}
-            className="rounded-md border border-white/10 bg-[#0a0a0a] px-3 py-2 text-white/90"
+            className="rounded-md border border-a-border bg-a-card px-3 py-2 text-a-text"
           />
         </label>
 
@@ -255,7 +255,7 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
             checked={forceRefresh}
             onChange={(e) => setForceRefresh(e.target.checked)}
           />
-          <span className="text-white/60">
+          <span className="text-a-text-muted">
             Force refresh (cache ignore karein; ye bhi budget mein ginta hai)
           </span>
         </label>
@@ -264,12 +264,12 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
           <button
             type="submit"
             disabled={pending || blocked}
-            className="rounded-md bg-[#EAEFFF] px-4 py-2 text-sm font-medium text-black disabled:opacity-50"
+            className="rounded-md bg-a-accent px-4 py-2 text-sm font-medium text-a-on-accent disabled:opacity-50"
           >
             {pending ? "Requesting..." : "Run search"}
           </button>
           {message && (
-            <span className={message.type === "error" ? "text-sm text-red-400" : "text-sm text-emerald-400"}>
+            <span className={message.type === "error" ? "text-sm text-a-red" : "text-sm text-a-emerald"}>
               {message.text}
             </span>
           )}
@@ -277,17 +277,17 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
       </form>
 
       <section>
-        <h2 className="text-sm font-medium text-white/70">Recent searches</h2>
+        <h2 className="text-sm font-medium text-a-text">Recent searches</h2>
         {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-white/40">No searches yet.</p>
+          <p className="mt-2 text-sm text-a-text-faint">No searches yet.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-white/5 rounded-md border border-white/5">
+          <ul className="mt-3 divide-y divide-a-border rounded-md border border-a-border">
             {jobs.map((job) => (
               <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <span className="text-white/80">
+                <span className="text-a-text">
                   {job.category} · {job.city}
                 </span>
-                <span className="text-white/50">
+                <span className="text-a-text-muted">
                   {jobStatusLabel(job.status)}
                   {typeof job.result_count === "number" ? ` · ${job.result_count} results` : ""}
                   {job.from_cache ? " · from cache" : ""}

@@ -25,6 +25,19 @@ const MIGRATED = [
   "app/admin/components/BulkActionBar.tsx",
   "app/admin/components/LeadFormModal.tsx",
   "app/admin/components/RichEditor.tsx",
+  "app/admin/leads/page.tsx",
+  "app/admin/leads/PageContent.tsx",
+  "app/admin/follow-ups/page.tsx",
+  "app/admin/follow-ups/PageContent.tsx",
+  "app/admin/funnel/page.jsx",
+  "app/admin/funnel/PageContent.jsx",
+  "app/admin/search/page.jsx",
+  "app/admin/search/PageContent.jsx",
+  "app/admin/decisions/page.tsx",
+  "app/admin/decisions/PageContent.tsx",
+  "app/admin/cal-bookings/page.tsx",
+  "app/admin/cal-bookings/PageContent.tsx",
+  "app/admin/components/LeadOutcome.tsx",
 ];
 
 const LEGACY =

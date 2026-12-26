@@ -30,12 +30,12 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]/95 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[140px]">
-      <p className="mb-2 font-medium text-white/70">{label}</p>
+    <div className="border border-a-border bg-a-card px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[140px] rounded-a-md">
+      <p className="mb-2 font-medium text-a-text">{label}</p>
       {payload.map((entry, i) => (
-        <p key={i} className="tabular-nums text-white/50 leading-5">
+        <p key={i} className="tabular-nums text-a-text-muted leading-5">
           <span className="inline-block mr-1.5 w-1.5 h-1.5 rounded-full align-middle" style={{ backgroundColor: entry.color }} />
-          {entry.name}: <span className="text-white/80">{formatMoney(entry.value)}</span>
+          {entry.name}: <span className="text-a-text">{formatMoney(entry.value)}</span>
         </p>
       ))}
     </div>
@@ -56,10 +56,10 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
 
   if (!data || data.length === 0 || !stats) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
-        <h2 className="text-sm font-semibold text-white">Revenue Trends</h2>
-        <p className="mt-1 text-xs text-white/35">Monthly paid vs outstanding (USD)</p>
-        <div className="flex items-center justify-center h-48 text-white/15 text-sm mt-4">
+      <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+        <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
+        <p className="mt-1 text-xs text-a-text-faint">Monthly paid vs outstanding (USD)</p>
+        <div className="flex items-center justify-center h-48 text-a-text-faint text-sm mt-4">
           No invoice data yet
         </div>
       </div>
@@ -69,11 +69,11 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
   const momUp = (stats.momChange ?? 0) >= 0;
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
+    <div className="border border-a-border bg-a-card p-6 rounded-a-md">
       <div className="flex items-start justify-between mb-1">
         <div>
-          <h2 className="text-sm font-semibold text-white">Revenue Trends</h2>
-          <p className="text-xs text-white/35">Monthly paid vs outstanding (USD)</p>
+          <h2 className="text-sm font-semibold text-a-text">Revenue Trends</h2>
+          <p className="text-xs text-a-text-faint">Monthly paid vs outstanding (USD)</p>
         </div>
         {stats.momChange !== null && (
           <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-[#81c784]" : "text-[#e57373]"}`}>
@@ -144,7 +144,7 @@ export function RevenueTrendChart({ data }: { data?: RevenueTrendPoint[] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/35">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-faint">
         <span>
           Paid (6 mo): <span className="text-[#81c784] font-medium tabular-nums">{formatMoney(stats.totalPaid)}</span>
         </span>

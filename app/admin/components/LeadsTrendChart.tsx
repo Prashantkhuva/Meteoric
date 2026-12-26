@@ -32,16 +32,16 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   const convRate = leads > 0 ? ((won / leads) * 100).toFixed(0) : "—";
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a]/95 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[130px]">
-      <p className="mb-2 font-medium text-white/70">{label}</p>
+    <div className="border border-a-border bg-a-card px-3.5 py-2.5 text-xs shadow-xl backdrop-blur min-w-[130px] rounded-a-md">
+      <p className="mb-2 font-medium text-a-text">{label}</p>
       {payload.map((entry, i) => (
-        <p key={i} className="tabular-nums text-white/50 leading-5">
+        <p key={i} className="tabular-nums text-a-text-muted leading-5">
           <span className="inline-block mr-1.5 w-1.5 h-1.5 rounded-full align-middle" style={{ backgroundColor: entry.color }} />
-          {entry.name}: <span className="text-white/80">{entry.value}</span>
+          {entry.name}: <span className="text-a-text">{entry.value}</span>
         </p>
       ))}
-      <div className="mt-1.5 pt-1.5 border-t border-white/[0.06] text-white/35">
-        Conversion: <span className="text-white/80">{convRate}%</span>
+      <div className="mt-1.5 pt-1.5 border-t border-a-border text-a-text-faint">
+        Conversion: <span className="text-a-text">{convRate}%</span>
       </div>
     </div>
   );
@@ -63,10 +63,10 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
 
   if (!data || data.length === 0 || !stats) {
     return (
-      <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
-        <h2 className="text-sm font-semibold text-white">Lead Trends</h2>
-        <p className="mt-1 text-xs text-white/35">Monthly lead volume</p>
-        <div className="flex items-center justify-center h-48 text-white/15 text-sm mt-4">
+      <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+        <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
+        <p className="mt-1 text-xs text-a-text-faint">Monthly lead volume</p>
+        <div className="flex items-center justify-center h-48 text-a-text-faint text-sm mt-4">
           No lead data yet
         </div>
       </div>
@@ -76,11 +76,11 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
   const momUp = (stats.momChange ?? 0) >= 0;
 
   return (
-    <div className="border border-white/[0.06] bg-[#0a0a0a] p-6">
+    <div className="border border-a-border bg-a-card p-6 rounded-a-md">
       <div className="flex items-start justify-between mb-1">
         <div>
-          <h2 className="text-sm font-semibold text-white">Lead Trends</h2>
-          <p className="text-xs text-white/35">Monthly lead volume &amp; conversions</p>
+          <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
+          <p className="text-xs text-a-text-faint">Monthly lead volume &amp; conversions</p>
         </div>
         {stats.momChange !== null && (
           <div className={`flex items-center gap-1 text-xs font-medium tabular-nums ${momUp ? "text-[#81c784]" : "text-[#e57373]"}`}>
@@ -150,19 +150,19 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/35">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-a-text-faint">
         <span>
-          Total leads: <span className="text-white/70 font-medium tabular-nums">{stats.totalLeads}</span>
+          Total leads: <span className="text-a-text font-medium tabular-nums">{stats.totalLeads}</span>
         </span>
         <span>
           Won: <span className="text-[#81c784] font-medium tabular-nums">{stats.totalWon}</span>
         </span>
         <span>
-          Avg conv: <span className="text-white/70 font-medium tabular-nums">{stats.avgConv}%</span>
+          Avg conv: <span className="text-a-text font-medium tabular-nums">{stats.avgConv}%</span>
         </span>
         <span>
-          Best month: <span className="text-white/70 font-medium">{stats.bestMonth.month}</span>
-          <span className="text-white/50 tabular-nums ml-1">({stats.bestMonth.leads})</span>
+          Best month: <span className="text-a-text font-medium">{stats.bestMonth.month}</span>
+          <span className="text-a-text-muted tabular-nums ml-1">({stats.bestMonth.leads})</span>
         </span>
       </div>
     </div>

@@ -163,7 +163,7 @@ export function GlobalSearchPalette({ onClose }: GlobalSearchPaletteProps) {
   return (
     <div
       ref={trapRef}
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/70 p-4 pt-[12vh]"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-a-overlay-scrim p-4 pt-[12vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

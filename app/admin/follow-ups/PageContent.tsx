@@ -36,10 +36,10 @@ export default function FollowUpsPage() {
   }, [load]);
 
   if (!res)
-    return <p className="text-sm text-white/50">Loading follow-ups...</p>;
+    return <p className="text-sm text-a-text-muted">Loading follow-ups...</p>;
   if (res.error)
     return (
-      <p className="text-sm text-red-400">
+      <p className="text-sm text-a-red">
         Follow-ups could not load: {res.error}
       </p>
     );
@@ -55,34 +55,34 @@ export default function FollowUpsPage() {
 
   return (
     <div className="space-y-6 p-4">
-      <h1 className="text-lg font-medium text-white/85">Follow-ups</h1>
-      <p className="text-xs text-white/50">
+      <h1 className="text-lg font-medium text-a-text">Follow-ups</h1>
+      <p className="text-xs text-a-text-muted">
         IST today {today}, window to {res.until}
       </p>
       {groups.map(([title, list]) => (
         <section
           key={title}
-          className="rounded-xl border border-white/10 p-4"
+          className="rounded-xl border border-a-border p-4"
           aria-label={title}
         >
-          <h2 className="mb-2 text-sm font-medium text-white/85">
+          <h2 className="mb-2 text-sm font-medium text-a-text">
             {title} ({list.length})
           </h2>
           {list.length === 0 ? (
-            <p className="text-sm text-white/40">None.</p>
+            <p className="text-sm text-a-text-faint">None.</p>
           ) : (
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-a-border">
               {list.map((l) => (
                 <li
                   key={l.id}
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                 >
-                  <span className="text-white/85">
+                  <span className="text-a-text">
                     {l.name || "Lead"}
                     {l.company ? (
-                      <span className="text-white/50"> · {l.company}</span>
+                      <span className="text-a-text-muted"> · {l.company}</span>
                     ) : null}
-                    <span className="ml-2 text-white/40">
+                    <span className="ml-2 text-a-text-faint">
                       {l.follow_up_at} {l.follow_up_time ?? ""} ·{" "}
                       {l.follow_up_status ?? "no status"}
                     </span>
@@ -91,7 +91,7 @@ export default function FollowUpsPage() {
                     <button
                       type="button"
                       onClick={() => setActive(l)}
-                      className="rounded-md border border-white/15 px-2 py-1 text-xs text-white/80 hover:bg-white/5"
+                      className="rounded-md border border-a-border px-2 py-1 text-xs text-a-text hover:bg-a-pressed-fill"
                     >
                       Log outcome
                     </button>
