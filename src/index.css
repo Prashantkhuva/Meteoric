@@ -596,3 +596,94 @@ input[type="number"]:hover::-webkit-outer-spin-button {
 :is(h2, h3)[id] {
   scroll-margin-top: 5.5rem;
 }
+
+/* ── Admin light theme ──
+   Names mirror AppPalette.light in mobile/lib/core/theme.dart (see docs/admin-tokens.md).
+   Scoped to [data-admin] so marketing tokens above are untouched. */
+[data-admin] {
+  --a-background: #f4f5f7;
+  --a-card: #ffffff;
+  --a-card-raised: #fafafb;
+  --a-overlay: #eef0f3;
+  --a-border: rgba(16, 24, 40, 0.08);
+  --a-border-soft: rgba(16, 24, 40, 0.05);
+  --a-border-faint: rgba(16, 24, 40, 0.03);
+  --a-text: #101423;
+  --a-text-muted: #5d6372;
+  --a-text-faint: #9ba1ad;
+  --a-accent: #37477c;
+  --a-accent-soft: rgba(55, 71, 124, 0.08);
+  --a-tint: #eef1f8;
+  --a-navy-deep: #232e52;
+  --a-on-accent: #ffffff;
+  --a-emerald: #0f9f6e;
+  --a-amber: #c27803;
+  --a-red: #d63b3b;
+  --a-sky: #2f6fdb;
+  --a-violet: #6e56cf;
+  --a-star-gold: #b7791f;
+  --a-input-fill: #f1f2f5;
+  --a-pressed-fill: rgba(16, 24, 40, 0.04);
+  --a-overlay-scrim: rgba(10, 14, 28, 0.42);
+  --a-shimmer-base: #eceef1;
+  --a-shimmer-highlight: #f7f8fa;
+  --a-success-tint: rgba(15, 159, 110, 0.1);
+  --a-error-tint: rgba(214, 59, 59, 0.1);
+  --a-info-tint: rgba(55, 71, 124, 0.1);
+  --a-amber-tint: rgba(194, 120, 3, 0.11);
+  --a-sky-tint: rgba(47, 111, 219, 0.1);
+  --a-violet-tint: rgba(110, 86, 207, 0.1);
+  --a-r-sm: 8px;
+  --a-r-md: 12px;
+  --a-r-lg: 16px;
+  --a-r-xl: 20px;
+  --a-r-sheet: 24px;
+  --a-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --a-shadow-float: 0 8px 24px rgba(16, 24, 40, 0.1), 0 2px 6px rgba(16, 24, 40, 0.06);
+  color: var(--a-text);
+  font-family: var(--font-satoshi), system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-a-background: var(--a-background);
+  --color-a-card: var(--a-card);
+  --color-a-card-raised: var(--a-card-raised);
+  --color-a-overlay: var(--a-overlay);
+  --color-a-border: var(--a-border);
+  --color-a-border-soft: var(--a-border-soft);
+  --color-a-border-faint: var(--a-border-faint);
+  --color-a-text: var(--a-text);
+  --color-a-text-muted: var(--a-text-muted);
+  --color-a-text-faint: var(--a-text-faint);
+  --color-a-accent: var(--a-accent);
+  --color-a-accent-soft: var(--a-accent-soft);
+  --color-a-tint: var(--a-tint);
+  --color-a-navy-deep: var(--a-navy-deep);
+  --color-a-on-accent: var(--a-on-accent);
+  --color-a-emerald: var(--a-emerald);
+  --color-a-amber: var(--a-amber);
+  --color-a-red: var(--a-red);
+  --color-a-sky: var(--a-sky);
+  --color-a-violet: var(--a-violet);
+  --color-a-star-gold: var(--a-star-gold);
+  --color-a-input-fill: var(--a-input-fill);
+  --color-a-pressed-fill: var(--a-pressed-fill);
+  --color-a-overlay-scrim: var(--a-overlay-scrim);
+  --color-a-shimmer-base: var(--a-shimmer-base);
+  --color-a-shimmer-highlight: var(--a-shimmer-highlight);
+  --color-a-success-tint: var(--a-success-tint);
+  --color-a-error-tint: var(--a-error-tint);
+  --color-a-info-tint: var(--a-info-tint);
+  --color-a-amber-tint: var(--a-amber-tint);
+  --color-a-sky-tint: var(--a-sky-tint);
+  --color-a-violet-tint: var(--a-violet-tint);
+  --radius-a-sm: var(--a-r-sm);
+  --radius-a-md: var(--a-r-md);
+  --radius-a-lg: var(--a-r-lg);
+  --radius-a-xl: var(--a-r-xl);
+  --radius-a-sheet: var(--a-r-sheet);
+  --shadow-a-card: var(--a-shadow-card);
+  --shadow-a-float: var(--a-shadow-float);
+  --font-a-body: var(--font-satoshi), system-ui, sans-serif;
+  --font-a-display: var(--font-clash), system-ui, sans-serif;
+}

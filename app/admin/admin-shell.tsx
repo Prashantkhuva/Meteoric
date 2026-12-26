@@ -140,18 +140,22 @@ export function AdminShell({ children }: AdminShellProps) {
     }).finally(() => setChecking(false));
   }, [router, pathname]);
 
-  // Lock body scroll on admin pages
+  // Lock body scroll on admin pages; tag body so portaled modals inherit the admin tokens.
   useEffect(() => {
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
+    document.body.setAttribute("data-admin", "");
+    return () => {
+      document.body.style.overflow = "";
+      document.body.removeAttribute("data-admin");
+    };
   }, []);
 
   if (checking) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#070707]">
+      <div className="flex min-h-dvh items-center justify-center bg-a-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#EAEFFF] border-t-transparent" />
-          <p className="text-sm text-white/40">Loading...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-a-accent border-t-transparent" />
+          <p className="text-sm text-a-text-muted">Loading...</p>
         </div>
       </div>
     );
@@ -159,17 +163,7 @@ export function AdminShell({ children }: AdminShellProps) {
 
   return (
     <ToastProvider>
-      <div className="hide-scrollbar flex h-dvh min-h-0 overflow-hidden bg-[#070707]">
-        <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
-          <div
-            className="absolute inset-0 opacity-[0.025]"
-            style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0)`,
-              backgroundSize: "40px 40px",
-            }}
-          />
-        </div>
-
+      <div className="hide-scrollbar flex h-dvh min-h-0 overflow-hidden bg-a-background text-a-text">
         {!isOnboarding && (
           <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobile} userName={userName} userEmail={userEmail ?? undefined} />
         )}

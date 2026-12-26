@@ -62,12 +62,8 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       exit={{ opacity: 0, y: -8, scale: 0.95 }}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className={cn(
-        "flex items-center gap-3 rounded-2xl border px-4 py-3 pr-3 shadow-lg backdrop-blur-sm min-w-[280px] max-w-sm",
-        isError
-          ? "border-red-500/20 bg-red-500/10 text-red-400"
-          : isInfo
-          ? "border-blue-500/20 bg-blue-500/10 text-blue-400"
-          : "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+        "flex items-center gap-3 rounded-a-lg border border-a-border bg-a-card px-4 py-3 pr-3 shadow-a-float min-w-[280px] max-w-sm",
+        isError ? "text-a-red" : isInfo ? "text-a-accent" : "text-a-emerald"
       )}
       role="status"
     >
@@ -78,10 +74,10 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       ) : (
         <CheckCircle2 size={18} className="shrink-0" />
       )}
-      <span className="text-sm font-medium flex-1">{toast.message}</span>
+      <span className="text-sm font-medium flex-1 text-a-text">{toast.message}</span>
       <button
         onClick={onDismiss}
-        className="p-1 rounded-lg opacity-50 hover:opacity-100 transition-opacity hover:bg-white/[0.06]"
+        className="p-1 rounded-lg opacity-50 hover:opacity-100 transition-opacity hover:bg-a-pressed-fill"
         aria-label="Dismiss notification"
       >
         <X size={14} />

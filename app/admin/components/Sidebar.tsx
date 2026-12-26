@@ -31,7 +31,8 @@ import Logo from "@/components/sections/Logo";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 
-const SECTIONS_KEY = "meteo_sections";
+// v2: sections were regrouped, so old collapsed-index state would hide the wrong groups.
+const SECTIONS_KEY = "meteo_sections_v2";
 
 const sections = [
   {
@@ -39,19 +40,18 @@ const sections = [
     items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }],
   },
   {
-    label: "CRM",
+    label: "Pipeline",
     items: [
       { href: "/admin/leads", label: "Leads", icon: Users },
       { href: "/admin/follow-ups", label: "Follow-ups", icon: CalendarClock },
       { href: "/admin/funnel", label: "Lead Hunter funnel", icon: Filter },
       { href: "/admin/search", label: "Run lead search", icon: Search },
       { href: "/admin/decisions", label: "Decisions", icon: Brain },
-      { href: "/admin/clients", label: "Clients", icon: Briefcase },
-      { href: "/admin/reviews", label: "Reviews", icon: Star },
+      { href: "/admin/cal-bookings", label: "Bookings", icon: Calendar },
     ],
   },
   {
-    label: "Sales",
+    label: "Money",
     items: [
       { href: "/admin/proposals", label: "Proposals", icon: FileText },
       { href: "/admin/invoices", label: "Invoices", icon: Receipt },
@@ -59,14 +59,15 @@ const sections = [
     ],
   },
   {
-    label: "Work",
+    label: "Delivery",
     items: [
       { href: "/admin/projects", label: "Projects", icon: FolderKanban },
-      { href: "/admin/cal-bookings", label: "Bookings", icon: Calendar },
+      { href: "/admin/clients", label: "Clients", icon: Briefcase },
+      { href: "/admin/reviews", label: "Reviews", icon: Star },
     ],
   },
   {
-    label: "Email",
+    label: "Comms",
     items: [
       { href: "/admin/compose", label: "Compose", icon: PenSquare },
       { href: "/admin/sent-emails", label: "Sent Emails", icon: Mail },
@@ -145,9 +146,9 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
   const nav = (
     <nav className="flex flex-col h-full min-h-0">
       {/* Header */}
-      <div className="flex items-center h-14 px-5 border-b border-white/[0.04] shrink-0">
+      <div className="flex items-center h-14 px-5 border-b border-a-border shrink-0">
         <Link href="/admin" className="flex items-center" aria-label="Meteoric Admin">
-          <Logo className="!block w-[100px]" />
+          <Logo light className="!block w-[100px]" />
         </Link>
       </div>
 
@@ -172,12 +173,12 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
                       className={cn(
                         "group flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-all duration-150 relative",
                         linkActive
-                          ? "bg-[#EAEFFF]/[0.07] text-[#EAEFFF]"
-                          : "text-white/35 hover:text-white/60 hover:bg-white/[0.03]"
+                          ? "bg-a-accent/[0.07] text-a-accent"
+                          : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
                       )}
                     >
                       {linkActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-[#EAEFFF]" />
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-a-accent" />
                       )}
                       <Icon size={15} strokeWidth={linkActive ? 2 : 1.5} className="shrink-0" />
                       <span>{link.label}</span>
@@ -194,7 +195,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
                 onClick={() => toggleSection(si)}
                 className={cn(
                   "w-full flex items-center justify-between px-3 py-[5px] text-[10px] font-semibold uppercase tracking-[0.12em] rounded-md transition-colors",
-                  active ? "text-[#EAEFFF]/40 hover:text-[#EAEFFF]/60" : "text-white/15 hover:text-white/30 hover:bg-white/[0.015]"
+                  active ? "text-a-accent hover:text-a-accent" : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
                 )}
               >
                 <span>{section.label}</span>
@@ -227,12 +228,12 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
                             className={cn(
                               "group flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-all duration-150 relative",
                               linkActive
-                                ? "bg-[#EAEFFF]/[0.07] text-[#EAEFFF]"
-                                : "text-white/35 hover:text-white/60 hover:bg-white/[0.03]"
+                                ? "bg-a-accent/[0.07] text-a-accent"
+                                : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
                             )}
                           >
                             {linkActive && (
-                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-[#EAEFFF]" />
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-a-accent" />
                             )}
                             <Icon size={15} strokeWidth={linkActive ? 2 : 1.5} className="shrink-0" />
                             <span className="truncate">{link.label}</span>
@@ -254,8 +255,8 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               className={cn(
                 "w-full flex items-center justify-between px-3 py-[5px] text-[10px] font-semibold uppercase tracking-[0.12em] rounded-md transition-colors",
                 pathname === "/admin/users"
-                  ? "text-[#EAEFFF]/40 hover:text-[#EAEFFF]/60"
-                  : "text-white/15 hover:text-white/30 hover:bg-white/[0.015]"
+                  ? "text-a-accent hover:text-a-accent"
+                  : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
               )}
             >
               <span>Team</span>
@@ -287,12 +288,12 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
                           className={cn(
                             "group flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-all duration-150 relative",
                             linkActive
-                              ? "bg-[#EAEFFF]/[0.07] text-[#EAEFFF]"
-                              : "text-white/35 hover:text-white/60 hover:bg-white/[0.03]"
+                              ? "bg-a-accent/[0.07] text-a-accent"
+                              : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
                           )}
                         >
                           {linkActive && (
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-[#EAEFFF]" />
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-a-accent" />
                           )}
                           <Icon size={15} strokeWidth={linkActive ? 2 : 1.5} className="shrink-0" />
                           <span className="truncate">Users</span>
@@ -308,7 +309,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
       </div>
 
       {/* Bottom */}
-      <div className="border-t border-white/[0.04] shrink-0">
+      <div className="border-t border-a-border shrink-0">
         <div className="p-2.5 space-y-0.5">
           {bottomLinks.map((link) => {
             const active = pathname === link.href;
@@ -321,12 +322,12 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
                 className={cn(
                   "group flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-all duration-150 relative",
                   active
-                    ? "bg-[#EAEFFF]/[0.07] text-[#EAEFFF]"
-                    : "text-white/35 hover:text-white/60 hover:bg-white/[0.03]"
+                    ? "bg-a-accent/[0.07] text-a-accent"
+                    : "text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill"
                 )}
               >
                 {active && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-[#EAEFFF]" />
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-a-accent" />
                 )}
                 <Icon size={15} strokeWidth={active ? 2 : 1.5} className="shrink-0" />
                 <span>{link.label}</span>
@@ -337,19 +338,19 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
 
         {/* User info */}
         <div className="px-2.5 pb-3">
-          <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-            <div className="h-7 w-7 rounded-full bg-[#EAEFFF] flex items-center justify-center text-[10px] font-bold text-[#121212] shrink-0">
+          <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-a-pressed-fill border border-a-border">
+            <div className="h-7 w-7 rounded-full bg-a-accent flex items-center justify-center text-[10px] font-bold text-a-on-accent shrink-0">
               {(userName || "A").charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white/60 truncate leading-tight">{userName || "Admin"}</p>
-              <p className="text-[10px] text-white/30 truncate leading-tight mt-0.5">{userEmail || ""}</p>
+              <p className="text-xs font-medium text-a-text-muted truncate leading-tight">{userName || "Admin"}</p>
+              <p className="text-[10px] text-a-text-faint truncate leading-tight mt-0.5">{userEmail || ""}</p>
             </div>
           </div>
           <form action={signOut} className="mt-1">
             <button
               type="submit"
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-[7px] text-[12px] text-white/30 hover:text-white/55 hover:bg-white/[0.025] transition-all"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-[7px] text-[12px] text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill transition-all"
             >
               <LogOut size={14} />
               Sign out
@@ -363,7 +364,7 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-56 xl:w-60 h-full min-h-0 overflow-hidden border-r border-white/[0.04] bg-[#070707] shrink-0">
+      <aside className="hidden lg:flex lg:flex-col lg:w-56 xl:w-60 h-full min-h-0 overflow-hidden border-r border-a-border bg-a-card shrink-0">
         {nav}
       </aside>
 
@@ -384,12 +385,12 @@ export function Sidebar({ mobileOpen, onMobileClose, userName, userEmail }: Side
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed left-0 top-0 z-50 h-full w-72 border-r border-white/[0.04] bg-[#070707] lg:hidden"
+              className="fixed left-0 top-0 z-50 h-full w-72 border-r border-a-border bg-a-card lg:hidden"
             >
-              <div className="flex items-center justify-end h-14 px-4 border-b border-white/[0.04]">
+              <div className="flex items-center justify-end h-14 px-4 border-b border-a-border">
                 <button
                   onClick={onMobileClose}
-                  className="rounded-lg p-1.5 text-white/30 hover:bg-white/[0.04] hover:text-white/60 transition-colors"
+                  className="rounded-lg p-1.5 text-a-text-faint hover:bg-a-pressed-fill hover:text-a-text-muted transition-colors"
                   aria-label="Close menu"
                 >
                   <X size={18} />
