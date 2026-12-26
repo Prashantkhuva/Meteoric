@@ -2,6 +2,9 @@
 
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Line } from "recharts"
 import { useMemo } from "react"
+import { TrendingUp } from "lucide-react"
+import { Card } from "./Card"
+import { EmptyState } from "./EmptyState"
 
 interface TooltipPayloadItem {
   dataKey?: string;
@@ -63,20 +66,18 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
 
   if (!data || data.length === 0 || !stats) {
     return (
-      <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+      <Card className="p-6">
         <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
         <p className="mt-1 text-xs text-a-text-muted">Monthly lead volume</p>
-        <div className="flex items-center justify-center h-48 text-a-text-muted text-sm mt-4">
-          No lead data yet
-        </div>
-      </div>
+        <EmptyState icon={TrendingUp} title="No lead data yet" hint="Leads will chart here once you add some." />
+      </Card>
     )
   }
 
   const momUp = (stats.momChange ?? 0) >= 0;
 
   return (
-    <div className="border border-a-border bg-a-card p-6 rounded-a-md">
+    <Card className="p-6">
       <div className="flex items-start justify-between mb-1">
         <div>
           <h2 className="text-sm font-semibold text-a-text">Lead Trends</h2>
@@ -129,7 +130,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
             />
             <Area
               dataKey="leads"
-              type="natural"
+              type="monotone"
               fill="url(#leadsGradient)"
               stroke="var(--a-accent)"
               strokeWidth={2}
@@ -139,7 +140,7 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
             />
             <Line
               dataKey="won"
-              type="natural"
+              type="monotone"
               stroke="var(--a-emerald)"
               strokeWidth={2}
               dot={{ fill: "var(--a-emerald)", strokeWidth: 0, r: 3 }}
@@ -165,6 +166,6 @@ export function LeadsTrendChart({ data }: { data?: LeadTrendPoint[] }) {
           <span className="text-a-text-muted tabular-nums ml-1">({stats.bestMonth.leads})</span>
         </span>
       </div>
-    </div>
+    </Card>
   )
 }

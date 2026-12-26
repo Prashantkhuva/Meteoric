@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, AlertTriangle } from "lucide-react";
 import { KPICard } from "./KPICard";
+import { PageHeader } from "./PageHeader";
+import { Button } from "./Button";
 import { StatusBadge } from "./StatusBadge";
 import { LeadsTrendChart } from "./LeadsTrendChart";
 import { RevenueTrendChart } from "./RevenueTrendChart";
@@ -116,21 +118,15 @@ export default function DashboardClient({ stats, conversionRate, monthlyLeadData
 
   return (
     <div>
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
-            {greeting}, {userName || "Admin"}
-          </h1>
-          <p className="mt-1 text-sm text-a-text-muted">{dateStr}</p>
-        </div>
-        <button
-          onClick={() => setShowAddLead(true)}
-          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-        >
-          <Plus size={15} />
-          Add Lead
-        </button>
-      </div>
+      <PageHeader
+        title={`${greeting}, ${userName || "Admin"}`}
+        subtitle={dateStr}
+        actions={
+          <Button icon={Plus} onClick={() => setShowAddLead(true)}>
+            Add Lead
+          </Button>
+        }
+      />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KPICard label="Total Leads" value={stats.totalLeads} subtext="All time" trend={leadsMomChange != null ? Math.round(leadsMomChange * 10) / 10 : undefined} />
