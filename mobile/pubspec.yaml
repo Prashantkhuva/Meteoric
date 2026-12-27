@@ -1,7 +1,7 @@
 name: meteoric_admin
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.26.3+40
+version: 0.26.4+41
 
 environment:
   sdk: ^3.13.0
