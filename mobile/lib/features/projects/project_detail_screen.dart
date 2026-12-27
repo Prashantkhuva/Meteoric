@@ -205,8 +205,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   Future<void> _edit() async {
     final changed = await Navigator.of(context)
-        .push<bool>(AppMotion.page(ProjectFormScreen(project: _project)));
-    if (changed == true && mounted) setState(() => _changed = true);
+        .push<Object?>(AppMotion.page(ProjectFormScreen(project: _project)));
+    if (changed is Map<String, dynamic> && mounted) {
+      setState(() {
+        _project = {..._project, ...changed};
+        _changed = true;
+      });
+    }
   }
 
   void _openStatusSheet() => showStatusSheet(

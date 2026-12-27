@@ -196,7 +196,11 @@ export const bankAccountSchema = z.object({
   upi_id: z.string().max(100).optional().or(z.literal("")).transform((v) => v?.trim() || null),
   currency: z.string().max(10).optional().default("USD"),
   country: z.string().max(50).optional().or(z.literal("")).transform((v) => v?.trim() || null),
-  is_default: z.coerce.boolean().optional().default(false),
+  // FormData sends booleans as strings; Boolean("false") is true, so map them explicitly.
+  is_default: z
+    .preprocess((v) => (v === "false" || v === "0" || v === "" ? false : v), z.coerce.boolean())
+    .optional()
+    .default(false),
 });
 
 export const projectSchema = z.object({

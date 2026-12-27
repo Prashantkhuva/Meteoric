@@ -388,7 +388,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   Future<void> _edit() async {
     final changed = await Navigator.of(context)
         .push<bool>(AppMotion.page(ClientFormScreen(client: _client)));
-    if (changed == true && mounted) setState(() {});
+    if (changed == true && mounted) await _loadSummary();
   }
 
   /// Client status is not a pipeline: any status can follow any other.
