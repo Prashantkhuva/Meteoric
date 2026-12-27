@@ -4,15 +4,15 @@ import { Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 export * from "./doc-utils";
 
 // Document style shared by invoice, receipt, proposal, agreement, welcome and acceptance PDFs:
-// white paper, ink text, a bronze accent for labels, Playfair Display italic titles.
+// white paper, black text, black accents for labels, Playfair Display italic titles.
 // Units are PDF points (A4 = 595 x 842).
 export const doc = {
   paper: "#FFFFFF",
-  ink: "#17150F",
-  muted: "#6F685C",
-  accent: "#9A7748", // bronze; labels and the title rule only
-  rule: "#D9D1C2", // hairlines; react-pdf borders ignore rgba
-  band: "#F3F4F6", // total row background
+  ink: "#000000",
+  muted: "#555555",
+  accent: "#000000", // black; labels and the title rule only
+  rule: "#D4D4D4", // hairlines; react-pdf borders ignore rgba
+  band: "#F2F2F2", // total row background
   padX: 48,
   padTop: 44,
   padBottom: 72, // room for the fixed footer
