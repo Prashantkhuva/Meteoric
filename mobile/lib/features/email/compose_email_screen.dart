@@ -229,7 +229,10 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
   @override
   Widget build(BuildContext context) {
     final sender = _senders.firstWhere((s) => s.$1 == _from);
-    final showSuggest = _toFocus.hasFocus || _search.text.trim().isNotEmpty;
+    // Once a recipient is chosen the panel only shows while typing a query;
+    // otherwise it stays open over Subject/body and swallows taps meant for them.
+    final showSuggest =
+        _search.text.trim().isNotEmpty || (_toFocus.hasFocus && _to.isEmpty);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
