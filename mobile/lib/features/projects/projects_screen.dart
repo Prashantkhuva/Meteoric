@@ -439,9 +439,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Future<void> _openForm({Map<String, dynamic>? project}) async {
     final changed = await Navigator.of(context)
-        .push<bool>(AppMotion.page(ProjectFormScreen(project: project)));
+        .push<Object?>(AppMotion.page(ProjectFormScreen(project: project)));
     if (!mounted) return;
-    if (changed == true) _load(silent: true);
+    if (changed != null) _load(silent: true);
   }
 }
 

@@ -147,7 +147,13 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       }
       if (!mounted) return;
       _snack(_isEdit ? 'Project updated' : 'Project created');
-      Navigator.of(context).pop(true);
+      Map<String, dynamic>? client;
+      for (final c in _clients) {
+        if ('${c['id']}' == _clientId) client = c;
+      }
+      // Detail screen merges this so it shows the edit without a refetch.
+      Navigator.of(context)
+          .pop(<String, dynamic>{...payload, 'client': client});
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
     } finally {

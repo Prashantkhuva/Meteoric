@@ -160,12 +160,26 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
                   label: 'Email',
                   hint: 'name@company.com',
                   keyboard: TextInputType.emailAddress,
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return null;
+                    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)
+                        ? null
+                        : 'Enter a valid email';
+                  },
                 ),
                 LabeledTextField(
                   controller: _phone,
                   label: 'Phone',
                   hint: '+91',
                   keyboard: TextInputType.phone,
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return null;
+                    return RegExp(r'^[\d\s\-+().]{6,20}$').hasMatch(t)
+                        ? null
+                        : 'Enter a valid phone number';
+                  },
                 ),
                 LabeledTextField(
                   controller: _company,

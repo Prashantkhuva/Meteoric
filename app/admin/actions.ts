@@ -1338,7 +1338,8 @@ export async function updateProposal(formData: FormData) {
       .update({
         lead_id: data.lead_id,
         title: data.title,
-        status: data.status || "draft",
+        // Keep the current status when the caller (mobile) sends none.
+        ...(data.status ? { status: data.status } : {}),
         content,
         pricing,
         currency: data.currency || "USD",
@@ -1559,7 +1560,8 @@ export async function updateInvoice(formData: FormData) {
         proposal_id: data.proposal_id,
         bank_account_id: data.bank_account_id,
         project_id: data.project_id,
-        status: data.status || "draft",
+        // Keep the current status when the caller (mobile) sends none.
+        ...(data.status ? { status: data.status } : {}),
         items: data.items,
         subtotal,
         tax: data.tax,
@@ -2079,7 +2081,8 @@ export async function updateProject(formData: FormData) {
         client_id: data.client_id,
         name: data.name,
         description: data.description,
-        status: data.status || "planning",
+        // Keep the current status when the caller (mobile) sends none.
+        ...(data.status ? { status: data.status } : {}),
         start_date: data.start_date,
         deadline: data.deadline,
         budget: data.budget,

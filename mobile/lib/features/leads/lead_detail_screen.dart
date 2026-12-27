@@ -513,8 +513,12 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     final followUpNote = '${_lead['follow_up_note'] ?? ''}';
     final followUpTarget = _followUpTarget(followUp, followUpTime);
     final followUpStatus = '${_lead['follow_up_status'] ?? 'pending'}';
+    // Closed leads (completed/lost) take no follow-up actions; same rule as web.
+    final leadClosed =
+        _lead['status'] == 'lost' || _lead['status'] == 'completed';
     final followUpActive =
-        followUpStatus == 'pending' || followUpStatus == 'rescheduled';
+        !leadClosed &&
+        (followUpStatus == 'pending' || followUpStatus == 'rescheduled');
     final followUpOverdue =
         followUpActive &&
         followUpTarget != null &&
