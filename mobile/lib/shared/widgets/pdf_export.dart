@@ -12,14 +12,14 @@ class PdfExport {
   PdfExport._();
 
   // ── Design tokens (mirror of web preview CSS) ───────────────────────────
-  static const _bg = PdfColor.fromInt(0xFFF6F2EA);
-  static const _card = PdfColor.fromInt(0xFFFBF8F2);
-  static const _border = PdfColor.fromInt(0xFFD9D1C2);
-  static const _borderSoft = PdfColor.fromInt(0xFFECE5D7);
-  static const _text = PdfColor.fromInt(0xFF17150F);
-  static const _textMuted = PdfColor.fromInt(0xFF6F685C);
-  static const _textFaint = PdfColor.fromInt(0xFF9A9284);
-  static const _heading = PdfColor.fromInt(0xFF17150F);
+  static const _bg = PdfColor.fromInt(0xFFFFFFFF);
+  static const _card = PdfColor.fromInt(0xFFFFFFFF);
+  static const _border = PdfColor.fromInt(0xFFD4D4D4);
+  static const _borderSoft = PdfColor.fromInt(0xFFE8E8E8);
+  static const _text = PdfColor.fromInt(0xFF000000);
+  static const _textMuted = PdfColor.fromInt(0xFF555555);
+  static const _textFaint = PdfColor.fromInt(0xFF888888);
+  static const _heading = PdfColor.fromInt(0xFF000000);
 
   static const Map<String, String> _currencySymbols = {
     'USD': '\$',
@@ -83,26 +83,26 @@ class PdfExport {
   static pw.Widget _statusBadge(String status) {
     final meta = switch (status.toLowerCase()) {
       'paid' || 'accepted' => (
-        color: PdfColor.fromInt(0xFF16A34A),
-        bg: PdfColor.fromInt(0xFFF0FDF4),
-        border: PdfColor.fromInt(0xFFBBF7D0),
+        color: PdfColor.fromInt(0xFF000000),
+        bg: PdfColor.fromInt(0xFFF2F2F2),
+        border: PdfColor.fromInt(0xFFD4D4D4),
         label: 'Paid',
       ),
       'overdue' => (
-        color: PdfColor.fromInt(0xFFDC2626),
-        bg: PdfColor.fromInt(0xFFFEF2F2),
-        border: PdfColor.fromInt(0xFFFECACA),
+        color: PdfColor.fromInt(0xFF000000),
+        bg: PdfColor.fromInt(0xFFF2F2F2),
+        border: PdfColor.fromInt(0xFFD4D4D4),
         label: 'Overdue',
       ),
       'sent' => (
-        color: PdfColor.fromInt(0xFF9A7748),
-        bg: PdfColor.fromInt(0xFFF3ECE0),
-        border: PdfColor.fromInt(0xFFE0D2BB),
+        color: PdfColor.fromInt(0xFF000000),
+        bg: PdfColor.fromInt(0xFFF2F2F2),
+        border: PdfColor.fromInt(0xFFD4D4D4),
         label: 'Sent',
       ),
       _ => (
         color: _textFaint,
-        bg: PdfColor.fromInt(0xFFF9FAFB),
+        bg: PdfColor.fromInt(0xFFF2F2F2),
         border: _border,
         label: sanitize(status.isEmpty ? 'Draft' : status),
       ),
@@ -258,7 +258,7 @@ class PdfExport {
                             dateLine(
                               'Paid:',
                               invoice['paid_at'],
-                              color: PdfColor.fromInt(0xFF16A34A),
+                              color: PdfColor.fromInt(0xFF000000),
                             ),
                         ],
                       ),
@@ -405,7 +405,7 @@ class PdfExport {
                           decoration: const pw.BoxDecoration(
                             border: pw.Border(
                               top: pw.BorderSide(
-                                color: PdfColor.fromInt(0xFFE5E7EB),
+                                color: PdfColor.fromInt(0xFFE0E0E0),
                               ),
                             ),
                           ),
@@ -551,7 +551,7 @@ class PdfExport {
                               fontWeight: pw.FontWeight.bold,
                               letterSpacing: 1,
                               color: status == 'sent'
-                                  ? PdfColor.fromInt(0xFF16A34A)
+                                  ? PdfColor.fromInt(0xFF000000)
                                   : _textFaint,
                             ),
                           ),
@@ -785,7 +785,7 @@ class PdfExport {
             decoration: const pw.BoxDecoration(
               border: pw.Border(
                 left: pw.BorderSide(
-                  color: PdfColor.fromInt(0xFF9A7748),
+                  color: PdfColor.fromInt(0xFF000000),
                   width: 2,
                 ),
               ),
@@ -842,7 +842,7 @@ class PdfExport {
                     marker,
                     style: pw.TextStyle(
                       fontSize: 10,
-                      color: PdfColor.fromInt(0xFF9A7748),
+                      color: PdfColor.fromInt(0xFF000000),
                     ),
                   ),
                 ),

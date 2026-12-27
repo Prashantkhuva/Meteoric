@@ -13,8 +13,8 @@ export interface Certificate {
   events: { event: string; at: string }[];
 }
 
-const INK = rgb(0.09, 0.082, 0.059); // #17150F, matches the document PDFs
-const PAPER = rgb(0.965, 0.949, 0.918); // #F6F2EA
+const INK = rgb(0, 0, 0); // #000000, matches the document PDFs
+const PAPER = rgb(1, 1, 1); // #FFFFFF
 
 // The built-in PDF font only encodes Latin-1; anything else would throw.
 const latin = (s: string) => s.replace(/[^\x20-\x7e\xa0-\xff]/g, "?");
