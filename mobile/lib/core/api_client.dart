@@ -651,27 +651,4 @@ class ApiClient {
   // ── Onboarding ─────────────────────────────────────────────────
   Future<Map<String, dynamic>> onboardComplete() =>
       _post('/api/admin/users', {'action': 'onboard-complete'});
-
-  // ── Razorpay ───────────────────────────────────────────────────
-  Future<Map<String, dynamic>> razorpayCreateOrder({
-    required num amount,
-    required String currency,
-    required String receipt,
-  }) => _post('/api/razorpay/create-order', {
-    'amount': amount,
-    'currency': currency,
-    'receipt': receipt,
-  });
-
-  Future<Map<String, dynamic>> razorpayVerifyPayment({
-    required String orderId,
-    required String paymentId,
-    required String signature,
-    int? invoiceId,
-  }) => _post('/api/razorpay/verify-payment', {
-    'razorpay_order_id': orderId,
-    'razorpay_payment_id': paymentId,
-    'razorpay_signature': signature,
-    'invoice_id': invoiceId,
-  });
 }

@@ -6,7 +6,6 @@ import '../../core/config.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/native.dart';
-import '../../core/razorpay_service.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
@@ -39,33 +38,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   void initState() {
     super.initState();
     _invoice = widget.invoice;
-    RazorpayService.instance.init(
-      onSuccess: _onPaymentSuccess,
-      onError: (msg) {
-        if (mounted) {
-          setState(() => _busy = false);
-          Toast.error(context, msg);
-        }
-      },
-    );
   }
 
   @override
   void dispose() {
-    RazorpayService.instance.dispose();
     super.dispose();
-  }
-
-  void _onPaymentSuccess() async {
-    await _reload();
-    if (mounted) {
-      setState(() {
-        _invoice = {..._invoice, 'status': 'paid'};
-        _changed = true;
-        _busy = false;
-      });
-      Toast.success(context, 'Payment received');
-    }
   }
 
   Map<String, dynamic>? get _client {
@@ -222,25 +199,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  void _payNow() {
-    if (!mounted) return;
-    setState(() => _busy = true);
-
-    final client = _client;
-    final total = (_invoice['total'] as num?) ?? _total;
-
-    RazorpayService.instance.pay(
-      context: context,
-      invoiceId: (_invoice['id'] as num).toInt(),
-      invoiceNumber: _invoice['invoice_number'] ?? '',
-      amount: total,
-      currency: _currency,
-      customerName: client?['name'] ?? '',
-      customerEmail: client?['email'],
-      customerPhone: client?['phone'],
-    );
   }
 
   Future<void> _resendReceipt() async {
@@ -423,8 +381,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     final status = _invoice['status'];
     final (due, late) = invoiceDueLabel(_invoice);
     final dueDate = _invoice['due_date'] as String?;
-    final payable =
-        status == 'sent' || status == 'overdue' || status == 'partial';
     final tax = (_invoice['tax'] as num?)?.toDouble() ?? 0;
     final items = parseJsonList(_invoice['items']);
     TextStyle sat(
@@ -523,8 +479,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 MenuAction('Invoice PDF', LucideIcons.file_text, _invoicePdf),
                 if (status == 'partial' || status == 'paid')
                   MenuAction('Receipt PDF', LucideIcons.receipt, _receiptPdf),
-                if (payable && _currency == 'INR')
-                  MenuAction('Pay now link', LucideIcons.credit_card, _payNow),
                 if (status == 'paid')
                   MenuAction(
                     'Resend receipt',

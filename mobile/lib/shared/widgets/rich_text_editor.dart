@@ -120,6 +120,7 @@ class _InlineRichEditorState extends State<InlineRichEditor> {
         child: QuillSimpleToolbar(
           controller: _controller,
           config: QuillSimpleToolbarConfig(
+            color: AppColors.card,
             multiRowsDisplay: false,
             showDividers: true,
             dialogTheme: editorDialogTheme(context),

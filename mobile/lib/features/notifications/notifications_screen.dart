@@ -93,6 +93,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 InvoiceDetailScreen(invoice: invoice.cast<String, dynamic>()),
           ),
         );
+      } else if (mounted) {
+        Toast.error(context, 'This invoice no longer exists.');
       }
     } catch (_) {
       if (mounted) Toast.error(context, "Couldn't open the invoice.");

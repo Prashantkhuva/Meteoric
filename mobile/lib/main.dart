@@ -54,6 +54,14 @@ class MeteoricAdminApp extends StatelessWidget {
         FlutterQuillLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en')],
+      // Dense dashboard/nav layouts break past ~1.3x; keep accessibility scaling up to that.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.3),
+        ),
+        child: child!,
+      ),
       home: const AuthGate(),
     );
   }
