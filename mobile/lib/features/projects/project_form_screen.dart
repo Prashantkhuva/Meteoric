@@ -13,9 +13,12 @@ import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 
 class ProjectFormScreen extends StatefulWidget {
-  const ProjectFormScreen({super.key, this.project});
+  const ProjectFormScreen({super.key, this.project, this.initialClientId});
 
   final Map<String, dynamic>? project;
+
+  /// Start a new project for this client, e.g. from the client page.
+  final String? initialClientId;
 
   @override
   State<ProjectFormScreen> createState() => _ProjectFormScreenState();
@@ -53,7 +56,8 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
   @override
   void initState() {
     super.initState();
-    _clientId = widget.project?['client_id']?.toString();
+    _clientId =
+        widget.project?['client_id']?.toString() ?? widget.initialClientId;
     _currency = widget.project?['currency']?.toString() ?? 'INR';
     _startDate = widget.project?['start_date']?.toString();
     _deadline = widget.project?['deadline']?.toString();

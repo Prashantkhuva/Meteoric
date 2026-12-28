@@ -10,9 +10,13 @@ import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
+import '../email/compose_email_screen.dart';
 import '../invoices/invoice_detail_screen.dart';
+import '../invoices/invoice_form_screen.dart';
 import '../invoices/invoices_screen.dart';
 import '../projects/project_detail_screen.dart';
+import '../projects/project_form_screen.dart';
+import '../proposals/proposal_form_screen.dart';
 import '../projects/projects_screen.dart';
 import 'client_form_screen.dart';
 
@@ -158,6 +162,9 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   List<Map<String, dynamic>> _journeys = const [];
   Map<String, dynamic>? _rollup;
 
+  /// The lead with this client's email: proposals start from a lead.
+  String? _leadId;
+
   /// E-signature contracts of this client's projects, newest first.
   List<Map<String, dynamic>> _contracts = const [];
 
@@ -190,6 +197,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
         _checklist = rows(res['checklist']);
         _journeys = rows(res['journeys']);
         _rollup = (res['rollup'] as Map?)?.cast<String, dynamic>();
+        _leadId = res['lead_id']?.toString();
       });
       await _loadContracts();
     } catch (_) {
@@ -250,6 +258,72 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
         _loadSummary();
       }
     }
+  }
+
+  /// Create things for this client without leaving the page; each form starts with the client filled in.
+  Widget _quickActions(String email) {
+    final id = '${_client['id']}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          AppChip(
+            label: 'Project',
+            icon: LucideIcons.plus,
+            onTap: () => _open(ProjectFormScreen(initialClientId: id)),
+          ),
+          AppChip(
+            label: 'Proposal',
+            icon: LucideIcons.plus,
+            onTap: () => _open(ProposalFormScreen(initialLeadId: _leadId)),
+          ),
+          AppChip(
+            label: 'Invoice',
+            icon: LucideIcons.plus,
+            onTap: () => _open(InvoiceFormScreen(initialClientId: id)),
+          ),
+          if (email.isNotEmpty)
+            AppChip(
+              label: 'Email',
+              icon: LucideIcons.mail,
+              onTap: () => _open(ComposeEmailScreen(initialTo: email)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The next step of a journey opens where it is done: the project, a new invoice, or an existing one.
+  void _openNextStep(Map<String, dynamic> journey) {
+    final projectId = (journey['project_id'] as num).toInt();
+    final next = (journey['next'] as Map?)?.cast<String, dynamic>();
+    final action = next?['action'];
+    if (action == 'new_invoice') {
+      _open(
+        InvoiceFormScreen(
+          initialClientId: '${_client['id']}',
+          initialProjectId: '$projectId',
+        ),
+      );
+      return;
+    }
+    if (action == 'invoice') {
+      final inv = _invoices.firstWhere(
+        (i) => i['id'] == next?['invoice_id'],
+        orElse: () => const {},
+      );
+      if (inv.isNotEmpty) {
+        _open(InvoiceDetailScreen(invoice: inv));
+        return;
+      }
+    }
+    final p = _projects.firstWhere(
+      (p) => p['id'] == projectId,
+      orElse: () => const {},
+    );
+    if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
   }
 
   Future<void> _open(Widget page) async {
@@ -518,16 +592,11 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
           ],
           ?_moneyTiles(),
           ?_delayRow(),
+          _quickActions(email),
           JourneySection(
             journeys: _journeys,
             rollup: _rollup,
-            onOpenProject: (id) {
-              final p = _projects.firstWhere(
-                (p) => p['id'] == id,
-                orElse: () => const {},
-              );
-              if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
-            },
+            onAction: _openNextStep,
           ),
           if (_projects.isNotEmpty) ...[
             const SectionHead('Projects'),

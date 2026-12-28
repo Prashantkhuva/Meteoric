@@ -2297,6 +2297,17 @@ export async function getClientSummary(id: number | string) {
     contracts: contracts || [],
     invoices: invoices.data || [],
   });
+  // Proposals hang off leads, so the lead with this client's email is what "New proposal" starts from.
+  const email = (client.data?.email || "").trim();
+  const { data: lead } = email
+    ? await supabase
+        .from("leads")
+        .select("id")
+        .ilike("email", email.replace(/[%_\\]/g, "\\$&"))
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
   return {
     client: client.data,
     invoices: invoices.data || [],
@@ -2305,6 +2316,7 @@ export async function getClientSummary(id: number | string) {
     checklist: checklist.data || [],
     journeys,
     rollup,
+    lead_id: lead?.id ?? null,
   };
 }
 
@@ -2325,7 +2337,7 @@ export async function getClientRollups(ids: unknown) {
     projectIds.length
       ? supabase.from("contracts").select("project_id, status").in("project_id", projectIds)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from("invoices").select("project_id, status, client_id").in("client_id", clientIds),
+    supabase.from("invoices").select("id, project_id, status, client_id").in("client_id", clientIds),
   ]);
   if (contracts.error || invoices.error) return { error: (contracts.error || invoices.error)!.message };
   const rollups: Record<number, ReturnType<typeof buildJourneys>["rollup"]> = {};

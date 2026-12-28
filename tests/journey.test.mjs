@@ -8,18 +8,18 @@ const run = (projects, contracts = [], invoices = []) => buildJourneys({ project
 test("new project: next is sending the contract, your move", () => {
   const { journeys } = run([P(1, "Site")]);
   assert.equal(journeys[0].done, 1);
-  assert.deepEqual(journeys[0].next, { label: "Send the contract", turn: "you" });
+  assert.deepEqual(journeys[0].next, { label: "Send the contract", turn: "you", action: "project" });
   assert.equal(journeys[0].steps[1].state, "current");
 });
 
 test("contract sent but unsigned: waiting on the client", () => {
   const { journeys } = run([P(1, "Site")], [{ project_id: 1, status: "viewed" }]);
-  assert.deepEqual(journeys[0].next, { label: "Waiting for the client to sign", turn: "client" });
+  assert.deepEqual(journeys[0].next, { label: "Waiting for the client to sign", turn: "client", action: "project" });
 });
 
 test("signed contract: you countersign next", () => {
   const { journeys } = run([P(1, "Site")], [{ project_id: 1, status: "signed" }]);
-  assert.deepEqual(journeys[0].next, { label: "Countersign the contract", turn: "you" });
+  assert.deepEqual(journeys[0].next, { label: "Countersign the contract", turn: "you", action: "project" });
 });
 
 test("a voided contract does not count; the furthest live one does", () => {
@@ -76,4 +76,14 @@ test("no projects: no journey and no text", () => {
   const { journeys, rollup } = run([]);
   assert.equal(journeys.length, 0);
   assert.equal(rollupText(rollup), "");
+});
+
+test("next step points at where it is done: new invoice, a draft, or the unpaid one", () => {
+  const done = [{ project_id: 1, status: "completed" }];
+  let n = run([P(1, "Site")], done).journeys[0].next;
+  assert.deepEqual([n.action, n.invoice_id], ["new_invoice", undefined]);
+  n = run([P(1, "Site")], done, [{ id: 7, project_id: 1, status: "draft" }]).journeys[0].next;
+  assert.deepEqual([n.action, n.invoice_id], ["invoice", 7]);
+  n = run([P(1, "Site")], done, [{ id: 8, project_id: 1, status: "paid" }, { id: 9, project_id: 1, status: "sent" }]).journeys[0].next;
+  assert.deepEqual([n.action, n.invoice_id], ["invoice", 9]);
 });

@@ -727,7 +727,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
   const [healthLoading, setHealthLoading] = useState(false);
   const [checklist, setChecklist] = useState<Array<{ id: number; title: string; done: boolean }>>([]);
   const [checklistBusyId, setChecklistBusyId] = useState<number | null>(null);
-  const [journey, setJourney] = useState<{ journeys: ProjectJourney[]; rollup: ClientRollup } | null>(null);
+  const [journey, setJourney] = useState<{ journeys: ProjectJourney[]; rollup: ClientRollup; leadId: number | null } | null>(null);
   const trapRef = useFocusTrap(!!client);
 
   useEffect(() => {
@@ -738,8 +738,8 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
     setJourney(null);
     getClientSummary(client.id).then((res) => {
       if (cancelled) return;
-      const r = res as { journeys?: ProjectJourney[]; rollup?: ClientRollup };
-      if (r.journeys && r.rollup) setJourney({ journeys: r.journeys, rollup: r.rollup });
+      const r = res as { journeys?: ProjectJourney[]; rollup?: ClientRollup; lead_id?: number | null };
+      if (r.journeys && r.rollup) setJourney({ journeys: r.journeys, rollup: r.rollup, leadId: r.lead_id ?? null });
     });
     getClientHealth(client.id).then((res) => {
       if (cancelled) return;
@@ -832,7 +832,20 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                 </div>
               </div>
 
-              {journey && <JourneyPanel journeys={journey.journeys} rollup={journey.rollup} />}
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { label: "New project", href: `/admin/projects?new=1&clientId=${client.id}` },
+                  { label: "New proposal", href: `/admin/proposals?new=1${journey?.leadId ? `&leadId=${journey.leadId}` : ""}` },
+                  { label: "New invoice", href: `/admin/invoices?new=1&clientId=${client.id}` },
+                  ...(client.email ? [{ label: "Email client", href: `mailto:${client.email}` }] : []),
+                ].map((a) => (
+                  <a key={a.label} href={a.href} className="border border-a-border bg-a-input-fill px-3 py-2.5 text-center text-xs font-semibold text-a-text rounded-a-md transition-colors hover:border-a-accent/30 hover:text-a-accent">
+                    {a.label}
+                  </a>
+                ))}
+              </div>
+
+              {journey && <JourneyPanel clientId={client.id} journeys={journey.journeys} rollup={journey.rollup} />}
 
               {(healthLoading || health) && (
                 <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">

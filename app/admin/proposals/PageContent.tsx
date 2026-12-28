@@ -137,6 +137,7 @@ interface ProposalFormModalProps {
   leads: LeadRow[];
   proposal?: ProposalRow | null;
   title: string;
+  initialLeadId?: string;
 }
 
 interface ProposalDetailDrawerProps {
@@ -197,7 +198,9 @@ export default function ProposalsPage() {
     return () => { cancelled = true; };
   }, [searchParams]);
   const [editingProposal, setEditingProposal] = useState<ProposalRow | null>(null);
-  const [showNewProposal, setShowNewProposal] = useState(false);
+  // From a client page: ?new=1&leadId= opens the form with the client's lead chosen.
+  const [showNewProposal, setShowNewProposal] = useState(() => searchParams.get("new") === "1");
+  const [newLeadId] = useState(() => searchParams.get("leadId") || "");
   const [formResetKey, setFormResetKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -532,6 +535,7 @@ export default function ProposalsPage() {
         onClose={() => { setShowNewProposal(false); setFormResetKey(k => k + 1); }}
         onSubmit={handleCreate}
         leads={leads}
+        initialLeadId={newLeadId}
         title="New Proposal"
       />
 
@@ -781,14 +785,14 @@ function MobileCards({ items, onView, onEdit, onSend, onDelete, onStatusChange, 
   );
 }
 
-function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title }: ProposalFormModalProps) {
+function ProposalFormModal({ open, onClose, onSubmit, leads, proposal, title, initialLeadId }: ProposalFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [content, setContent] = useState(proposal?.content ?? null);
   const [titleVal, setTitleVal] = useState(proposal?.title || "");
   const [timelineVal, setTimelineVal] = useState(proposal?.timeline || "");
   const [termsVal, setTermsVal] = useState(proposal?.terms || "");
-  const [leadId, setLeadId] = useState<string | number>(proposal?.lead_id || "");
+  const [leadId, setLeadId] = useState<string | number>(proposal?.lead_id || initialLeadId || "");
   const [items, setItems] = useState<LineItem[]>(
     proposal?.pricing
       ? ((typeof proposal.pricing === "string" ? JSON.parse(proposal.pricing) : proposal.pricing) as PricingLine[]).map((p) => ({

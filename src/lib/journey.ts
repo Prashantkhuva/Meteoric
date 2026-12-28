@@ -4,6 +4,8 @@
 export type StepState = "done" | "current" | "todo";
 /** "you" = Meteoric has to act; "client" = waiting on the client; "none" = nothing left. */
 export type Turn = "you" | "client" | "none";
+/** Where the next step is done: the project (contract, delivery), a new invoice for it, or an existing invoice. */
+export type NextAction = "project" | "new_invoice" | "invoice";
 
 export interface JourneyStep {
   key: string;
@@ -19,7 +21,7 @@ export interface ProjectJourney {
   done: number;
   total: number;
   /** What happens next on this project, or null when it is finished. */
-  next: { label: string; turn: Turn } | null;
+  next: { label: string; turn: Turn; action: NextAction; invoice_id?: number } | null;
 }
 
 export interface ClientRollup {
@@ -42,6 +44,7 @@ interface ContractRow {
   status: string;
 }
 interface InvoiceRow {
+  id?: number;
   project_id: number | null;
   status: string;
 }
@@ -78,17 +81,22 @@ export function buildJourneys(input: {
     const allPaid = sent.length > 0 && paid.length === sent.length;
     const delivered = p.status === "completed";
 
-    const raw: { key: string; label: string; done: boolean; turn: Turn; todo: string; detail?: string }[] = [
-      { key: "project", label: "Project set up", done: true, turn: "you", todo: "" },
-      { key: "contract_sent", label: "Contract sent", done: rank >= 1, turn: "you", todo: "Send the contract" },
-      { key: "signed", label: "Signed by client", done: rank >= 2, turn: "client", todo: "Waiting for the client to sign" },
-      { key: "countersigned", label: "Countersigned", done: rank >= 3, turn: "you", todo: "Countersign the contract" },
+    // The invoice the next step is about: a draft to send, else the oldest one still unpaid.
+    const draft = invoices.find((i) => i.status === "draft");
+    const unpaid = sent.find((i) => i.status !== "paid");
+    const raw: { key: string; label: string; done: boolean; turn: Turn; todo: string; detail?: string; action: NextAction; invoice?: number }[] = [
+      { key: "project", label: "Project set up", done: true, turn: "you", todo: "", action: "project" },
+      { key: "contract_sent", label: "Contract sent", done: rank >= 1, turn: "you", todo: "Send the contract", action: "project" },
+      { key: "signed", label: "Signed by client", done: rank >= 2, turn: "client", todo: "Waiting for the client to sign", action: "project" },
+      { key: "countersigned", label: "Countersigned", done: rank >= 3, turn: "you", todo: "Countersign the contract", action: "project" },
       {
         key: "invoiced",
         label: "Invoice sent",
         done: sent.length > 0,
         turn: "you",
         todo: invoices.length ? "Send the invoice" : "Create and send an invoice",
+        action: draft ? "invoice" : "new_invoice",
+        invoice: draft?.id,
       },
       {
         key: "paid",
@@ -97,8 +105,10 @@ export function buildJourneys(input: {
         turn: "client",
         todo: overdue ? "Payment overdue, follow up" : "Waiting for payment",
         detail: sent.length > 1 ? `${paid.length} of ${sent.length} invoices` : undefined,
+        action: "invoice",
+        invoice: unpaid?.id,
       },
-      { key: "delivered", label: "Delivered", done: delivered, turn: "you", todo: "Mark the project delivered" },
+      { key: "delivered", label: "Delivered", done: delivered, turn: "you", todo: "Mark the project delivered", action: "project" },
     ];
 
     const firstOpen = raw.findIndex((s) => !s.done);
@@ -115,7 +125,7 @@ export function buildJourneys(input: {
       steps,
       done: raw.length - raw.filter((s) => !s.done).length,
       total: raw.length,
-      next: open ? { label: open.todo, turn: open.turn } : null,
+      next: open ? { label: open.todo, turn: open.turn, action: open.action, ...(open.invoice ? { invoice_id: open.invoice } : {}) } : null,
     });
   }
 

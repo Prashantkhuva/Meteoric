@@ -15,7 +15,10 @@ import '../../shared/widgets/rich_text_editor.dart';
 import 'sent_emails_screen.dart' show FileCard;
 
 class ComposeEmailScreen extends StatefulWidget {
-  const ComposeEmailScreen({super.key});
+  const ComposeEmailScreen({super.key, this.initialTo});
+
+  /// Start with this address already in the To list, e.g. from the client page.
+  final String? initialTo;
 
   @override
   State<ComposeEmailScreen> createState() => _ComposeEmailScreenState();
@@ -51,12 +54,14 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
   @override
   void initState() {
     super.initState();
+    final to = widget.initialTo?.trim();
+    if (to != null && to.isNotEmpty) _to.add(to);
     _loadRecipients();
     _toFocus.addListener(() => setState(() {}));
   }
 
   bool get _dirty =>
-      _to.isNotEmpty ||
+      _to.length > (widget.initialTo?.trim().isNotEmpty == true ? 1 : 0) ||
       _subject.text.trim().isNotEmpty ||
       _body.isNotEmpty ||
       _files.isNotEmpty;
