@@ -68,10 +68,17 @@ section.done h2 b{background:var(--ink);color:#FFFFFF;transform:scale(1.06)}
 .drop small{font-size:14px;line-height:1.45;color:var(--muted);max-width:300px}
 .drop .cta{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;padding:0 22px;border-radius:10px;background:var(--ink);color:#FFFFFF;font:600 14px Inter,system-ui,sans-serif;transition:transform .2s var(--spring)}
 .drop:hover .cta{transform:translateY(-1px)}
-#s3:has(#photo:focus-visible) .cta{outline:2px solid var(--ink);outline-offset:3px}
+#s2:has(#photo:focus-visible) .cta{outline:2px solid var(--ink);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-#s3[data-mode=draw] .drop,#s3.has-photo .drop,#s3[data-mode=photo] .pad>span,#s3[data-mode=draw] .only-photo,#s3[data-mode=photo] .only-draw,#s3:not(.has-photo) .only-photo{display:none}
-#s3[data-mode=photo] canvas{pointer-events:none}
+#s2[data-mode=draw] .drop,#s2.has-photo .drop,#s2[data-mode=photo] .pad>span,#s2[data-mode=draw] .only-photo,#s2[data-mode=photo] .only-draw,#s2:not(.has-photo) .only-photo,#s2.has-photo .pad{display:none}
+#s2[data-mode=photo] canvas{pointer-events:none}
+/* Preview: the signature as it will sit on the agreement, above a signature line with the typed name */
+.preview{margin-top:14px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:12px;background:#FFFFFF}
+.preview[hidden]{display:none}
+.preview .cap{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.preview .sig{display:flex;align-items:flex-end;justify-content:center;min-height:96px;padding:10px 0 6px}
+.preview img{display:block;max-width:100%;max-height:96px;width:auto;height:auto}
+.preview .line{border-top:1px solid var(--ink);padding-top:6px;font-size:13px;color:var(--muted);min-height:26px}
 /* One-time code: six boxes drawn over one real input, so paste and autofill still work. Springs
    move them (script below): a digit drops in with a bounce, the active box lights up, and a full
    code pulls the boxes together into one gray strip that says the code is in (tinted, not solid,
@@ -81,7 +88,7 @@ section.done h2 b{background:var(--ink);color:#FFFFFF;transform:scale(1.06)}
 .reveal{display:none}
 .reveal.open{display:block;animation:reveal .55s var(--ease) both}
 @keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-#s4:not(.sent) .post,#s4.sent .pre{display:none}
+#s3:not(.sent) .post,#s3.sent .pre{display:none}
 .otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;z-index:2;cursor:text;caret-color:transparent}
 .bx{position:absolute;top:0;height:58px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--rule);display:grid;place-items:center;font:600 22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .bx i{font-style:normal;display:block}
@@ -156,18 +163,15 @@ export async function GET(
 <h1 class="rise" style="--d:40ms">${esc(contract.title)}</h1>
 <p class="rise intro" style="--d:110ms">Sent to ${esc(maskEmail(contract.signer_email))}</p>
 
-<section id="s1" class="rise" style="--d:180ms">
-<h2><b>1</b>Read the agreement</h2>
-<a class="doc" id="open" href="${base}/document" target="_blank" rel="noopener">Open agreement (PDF)</a>
-</section>
+<p class="rise hint" style="--d:150ms;margin-top:4px"><a href="${base}/document" target="_blank" rel="noopener" style="color:var(--ink)">View the agreement (PDF)</a></p>
 
-<section id="s2" class="rise" style="--d:240ms">
-<h2><b>2</b>Your full name</h2>
+<section id="s1" class="rise" style="--d:210ms">
+<h2><b>1</b>Your full name</h2>
 <input type="text" id="name" autocomplete="name" aria-label="Your full name" value="${esc(contract.signer_name || "")}">
 </section>
 
-<section id="s3" class="rise" style="--d:300ms" data-mode="photo">
-<h2 id="pad-label"><b>3</b>Add your signature</h2>
+<section id="s2" class="rise" style="--d:270ms" data-mode="photo">
+<h2 id="pad-label"><b>2</b>Add your signature</h2>
 <div class="seg" role="group" aria-label="How to add your signature">
 <button type="button" data-mode="photo" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Upload photo</button>
 <button type="button" data-mode="draw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Draw</button>
@@ -178,17 +182,18 @@ export async function GET(
 <label class="drop" id="drop" for="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><strong>Photo of your signature</strong><small>Sign on plain white paper with a dark pen, then take a clear photo in good light.</small><span class="cta">Choose photo</span></label></div>
 <div class="row"><button class="small only-draw" type="button" id="undo">Undo</button><button class="small only-draw" type="button" id="clear">Clear</button><label class="doc only-photo" for="photo">Choose another photo</label><button class="small only-photo" type="button" id="remove">Remove</button></div>
 <p id="photo-note" class="hint" role="status"></p>
+<div class="preview" id="prev" hidden><div class="cap">How it will look</div><div class="sig"><img id="prev-img" alt="Preview of your signature"></div><div class="line" id="prev-name"></div></div>
 </section>
 
-<section id="s4" class="rise" style="--d:360ms">
-<h2><b>4</b>Confirm your email</h2>
+<section id="s3" class="rise" style="--d:330ms">
+<h2><b>3</b>Confirm your email</h2>
 <div class="row"><button class="small" type="button" id="send">Email me a code</button></div>
 <p class="hint" style="margin-top:14px"><span class="pre">We will email a 6 digit code to</span><span class="post">Enter the 6 digit code we sent to</span> <b style="color:var(--ink);font-weight:600">${esc(maskEmail(contract.signer_email))}</b></p>
 <p class="hint" id="code-note" role="status"></p>
 <div class="reveal" id="entry"><div><div class="otp" id="otp"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 digit code" disabled></div></div></div>
 </section>
 
-<div class="rise" style="--d:420ms">
+<div class="rise" style="--d:390ms">
 <label class="check"><input type="checkbox" id="agree"><span>${esc(CONSENT_TEXT)}</span></label>
 <button class="primary" type="button" id="sign">Sign agreement</button>
 <p id="msg" role="status"></p>
@@ -208,7 +213,8 @@ export async function GET(
   const MAX_W = 3.2, MIN_W = 1.1, SPEED_MIN = 1800, TIP_K = 2600, TIP_D = 78, STEP = 1 / 240, MIN_GAP = 0.6, TAPER = 7;
   let strokes = [], photo = null;
   const tip = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, w: MAX_W, held: false, stroke: null, drawn: 0, raf: 0, last: 0, carry: 0 };
-  const opened = { value: ${contract.status === "viewed" ? "true" : "false"} };
+  // Size of the pad in CSS pixels, read once: the pad is hidden in photo mode once a photo is in.
+  const CW = canvas.clientWidth, CH = canvas.clientHeight;
   const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function segment(a, b) {
     ctx.lineWidth = (a.w + b.w) / 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -230,13 +236,14 @@ export async function GET(
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (photo) {
       // Fit the signature inside the pad without stretching it.
-      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      const cw = CW, ch = CH;
       const k = Math.min((cw * 0.92) / photo.width, (ch * 0.86) / photo.height);
       const dw = photo.width * k, dh = photo.height * k;
       ctx.drawImage(photo, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
     } else strokes.forEach(drawStroke); // with a photo, strokes holds only a marker that ink is present
     $("padbox").classList.toggle("inked", strokes.length > 0);
     steps();
+    if (!tip.stroke) preview();
   }
   function stepTip() {
     const ax = (tip.tx - tip.x) * TIP_K - tip.vx * TIP_D, ay = (tip.ty - tip.y) * TIP_K - tip.vy * TIP_D;
@@ -261,7 +268,7 @@ export async function GET(
     // Lifted and caught up: the stroke is finished.
     if (!tip.held && Math.hypot(tip.tx - tip.x, tip.ty - tip.y) < 0.3 && speed < 5) {
       tip.stroke = null; tip.drawn = 0; tip.last = 0; tip.carry = 0;
-      steps();
+      steps(); preview();
       return;
     }
     tip.raf = requestAnimationFrame(tick);
@@ -299,7 +306,7 @@ export async function GET(
     strokes.pop();
     redraw();
   };
-  const s3 = $("s3");
+  const s3 = $("s2");
   function reset() {
     settleNow();
     strokes = []; photo = null; s3.classList.remove("has-photo"); $("photo-note").textContent = ""; redraw();
@@ -349,16 +356,32 @@ export async function GET(
       settleNow();
       photo = c; strokes = [[{ x: 0, y: 0, w: 1 }, { x: 1, y: 1, w: 1 }]];
       s3.classList.add("has-photo");
-      $("photo-note").textContent = "✓ Signature added. Check the preview above: only your signature should show.";
+      $("photo-note").textContent = "✓ Signature added. Check the preview: only your signature should show. If it looks wrong, choose another photo.";
       redraw();
     };
     img.onerror = () => { URL.revokeObjectURL(img.src); $("photo-note").textContent = "That file is not a picture we can read. Use a JPG or PNG."; };
     img.src = URL.createObjectURL(file);
   }
 
+  // The signature as it will sit on the agreement: cropped to the ink, above a line with the typed name.
+  function preview() {
+    const box = $("prev"), w = canvas.width, h = canvas.height;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    if (strokes.some((s) => s.length > 1)) {
+      const d = ctx.getImageData(0, 0, w, h).data;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) { box.hidden = true; return; }
+    const m = Math.round(6 * ratio);
+    x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+    const c = document.createElement("canvas"); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+    c.getContext("2d").drawImage(canvas, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    $("prev-img").src = c.toDataURL("image/png");
+    $("prev-name").textContent = $("name").value.trim();
+    box.hidden = false;
+  }
   function steps() {
     const done = [
-      opened.value,
       $("name").value.trim().length >= 2,
       strokes.some((s) => s.length > 1),
       /^\\d{6}$/.test($("code").value),
@@ -446,8 +469,7 @@ export async function GET(
   inp.addEventListener("blur", () => { focused = false; wake(); });
   addEventListener("resize", render);
   $("code").addEventListener("input", code);
-  $("name").addEventListener("input", steps);
-  $("open").addEventListener("click", () => { opened.value = true; steps(); });
+  $("name").addEventListener("input", () => { steps(); if (!$("prev").hidden) $("prev-name").textContent = $("name").value.trim(); });
   code();
 
   const say = (text) => ($("msg").textContent = text);
@@ -471,7 +493,7 @@ export async function GET(
     btn.disabled = true; btn.textContent = "Sending..."; note.textContent = "";
     try { await post("${base}/code"); }
     catch (err) { note.textContent = err.message; btn.textContent = first ? "Email me a code" : "Resend code"; btn.disabled = false; return; }
-    $("s4").classList.add("sent");
+    $("s3").classList.add("sent");
     inp.disabled = false;
     $("entry").classList.add("open");
     note.textContent = first ? "Code sent. It can take a minute to arrive." : "New code sent. Use the latest one.";
@@ -490,11 +512,10 @@ export async function GET(
   $("sign").onclick = async () => {
     clearFlags(); say("");
     const missing = (text, el, host, before) => { flag(text, host, before); el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); if (el.focus) el.focus({ preventScroll: true }); return false; };
-    if (!opened.value && !missing("Open the agreement first, then come back here", $("open"), $("s1"))) return;
-    if ($("name").value.trim().length < 2 && !missing("Type your full name", $("name"), $("s2"))) return;
-    if (!strokes.some((s) => s.length > 1) && !missing("Add your signature", $("pad"), $("s3"))) return;
-    if (inp.disabled && !missing("Tap Email me a code to get your code", $("send"), $("s4"))) return;
-    if (!/^\\d{6}$/.test(inp.value) && !missing("Enter the 6 digit code", inp, $("s4"))) return;
+    if ($("name").value.trim().length < 2 && !missing("Type your full name", $("name"), $("s1"))) return;
+    if (!strokes.some((s) => s.length > 1) && !missing("Add your signature", $("padbox"), $("s2"))) return;
+    if (inp.disabled && !missing("Tap Email me a code to get your code", $("send"), $("s3"))) return;
+    if (!/^\\d{6}$/.test(inp.value) && !missing("Enter the 6 digit code", inp, $("s3"))) return;
     if (!$("agree").checked && !missing("Tick the box to agree", $("agree"), $("sign").parentElement, $("sign"))) return;
     $("sign").disabled = true; $("sign").classList.add("busy"); say("Signing...");
     try {

@@ -235,7 +235,7 @@ export async function findByToken(
   return (data as Contract) ?? null;
 }
 
-/** Marks the first time the signer opens the document. Signing is only allowed after this. */
+/** Marks the first time the signer opens the document. Not required to sign: the page lets them sign without opening it. */
 export async function markViewed(
   service: SupabaseClient,
   contract: Contract,
@@ -315,8 +315,6 @@ export async function signContract(
 ): Promise<Result> {
   if (!isSignable(contract))
     return { ok: false, error: "This link can no longer be signed" };
-  if (contract.status !== "viewed")
-    return { ok: false, error: "Open and read the agreement first" };
   const name = cleanName(input.name);
   if (!name) return { ok: false, error: "Type your full name" };
   if (input.consent !== true)
@@ -418,7 +416,7 @@ export async function signContract(
       updated_at: signedAt.toISOString(),
     })
     .eq("id", contract.id)
-    .eq("status", "viewed")
+    .in("status", ["sent", "viewed"])
     .select("id");
   if (!updated?.length)
     return { ok: false, error: "This link can no longer be signed" };
