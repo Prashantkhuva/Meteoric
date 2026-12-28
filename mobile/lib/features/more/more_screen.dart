@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../../core/api_client.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../shared/widgets/list_kit.dart';
@@ -27,11 +28,22 @@ class MoreScreen extends StatefulWidget {
 class _MoreScreenState extends State<MoreScreen> {
   bool _canManageUsers = false;
   bool _canSearchLeads = false;
+  bool? _signatureSaved;
 
   @override
   void initState() {
     super.initState();
     _loadRole();
+    _loadSignature();
+  }
+
+  Future<void> _loadSignature() async {
+    try {
+      final saved = await ApiClient.instance.signatureSaved();
+      if (mounted) setState(() => _signatureSaved = saved);
+    } catch (_) {
+      // Leave the status blank when the check fails; the screen itself still opens.
+    }
   }
 
   Future<void> _loadRole() async {
@@ -47,9 +59,10 @@ class _MoreScreenState extends State<MoreScreen> {
     }
   }
 
-  void _open(Widget screen) {
+  Future<void> _open(Widget screen) async {
     Haptic.tap();
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    if (mounted) _loadSignature();
   }
 
   @override
@@ -99,6 +112,11 @@ class _MoreScreenState extends State<MoreScreen> {
           'My signature',
           LucideIcons.pen_line,
           () => const SignatureScreen(),
+          subtitle: switch (_signatureSaved) {
+            true => 'Uploaded',
+            false => 'Not uploaded yet',
+            null => null,
+          },
         ),
         if (_canManageUsers)
           _Item('Team', LucideIcons.users_round, () => const UsersScreen()),
@@ -155,6 +173,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     ListRow(
                       leading: IconTile(item.icon),
                       title: item.label,
+                      subtitle: item.subtitle,
                       chevron: true,
                       onTap: () => _open(item.screen()),
                     ),
@@ -174,8 +193,9 @@ class _Group {
 }
 
 class _Item {
-  const _Item(this.label, this.icon, this.screen);
+  const _Item(this.label, this.icon, this.screen, {this.subtitle});
   final String label;
+  final String? subtitle;
   final IconData icon;
   final Widget Function() screen;
 }

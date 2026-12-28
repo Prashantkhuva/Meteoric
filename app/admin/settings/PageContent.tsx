@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 import { createClient } from "@/lib/supabase/client";
 import { onboardUserComplete } from "../actions";
-import { ShieldCheck, Lock, ChevronDown, Pencil, X, ListTodo, BookOpen, GitBranch, MessageSquare } from "lucide-react";
+import { ourSignatureSaved } from "../projects/contract-actions";
+import { ShieldCheck, Lock, ChevronDown, Pencil, X, ListTodo, BookOpen, GitBranch, MessageSquare, PenLine } from "lucide-react";
 import { useToast } from "../components/ToastContext";
 
 export default function PageContent() {
@@ -21,6 +22,14 @@ export default function PageContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const [signatureSaved, setSignatureSaved] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void ourSignatureSaved()
+      .then((r) => setSignatureSaved(r.saved))
+      .catch(() => setSignatureSaved(null));
+  }, []);
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [editingPassword, setEditingPassword] = useState(false);
@@ -396,6 +405,24 @@ export default function PageContent() {
             </form>
           </div>
         </div>
+      </div>
+
+      {/* ── Signature ───────────────────────────────────────── */}
+      <SectionHeader label="SIGNATURE" />
+      <div className="border border-a-border bg-a-card shadow-a-card divide-y divide-a-border rounded-a-lg">
+        <IntegrationRow
+          icon={PenLine}
+          name="Countersignature"
+          desc="Stamped on contracts you countersign. Draw it in any project's E-signature panel or in the mobile app (More → My signature)."
+          right={
+            signatureSaved === null ? null : (
+              <StatusPill
+                text={signatureSaved ? "Uploaded" : "Not uploaded"}
+                color={signatureSaved ? "var(--a-emerald)" : "var(--a-red)"}
+              />
+            )
+          }
+        />
       </div>
 
       {/* ── Integrations ────────────────────────────────────── */}
