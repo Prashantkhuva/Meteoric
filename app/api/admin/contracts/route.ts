@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import {
   countersignContract,
   createContract,
+  getCountersignaturePreview,
   hasCountersignature,
   saveCountersignature,
 } from "@/lib/contracts/service";
@@ -22,7 +23,11 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
   const { action } = body;
   const need =
-    action === "list" || action === "signature_status" ? "view" : "write";
+    action === "list" ||
+    action === "signature_status" ||
+    action === "signature_preview"
+      ? "view"
+      : "write";
   const denied = await denyUnless(auth, need);
   if (denied) return denied;
 
@@ -92,6 +97,11 @@ export async function POST(request: NextRequest): Promise<Response> {
       success: true,
       saved: await hasCountersignature(service),
     });
+  }
+
+  if (action === "signature_preview") {
+    const preview = await getCountersignaturePreview(service);
+    return Response.json({ success: true, saved: !!preview, ...preview });
   }
 
   if (action === "save_signature") {

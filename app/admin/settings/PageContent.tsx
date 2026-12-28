@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 import { createClient } from "@/lib/supabase/client";
 import { onboardUserComplete } from "../actions";
-import { ourSignatureSaved } from "../projects/contract-actions";
+import { ourSignaturePreview } from "../projects/contract-actions";
 import { ShieldCheck, Lock, ChevronDown, Pencil, X, ListTodo, BookOpen, GitBranch, MessageSquare, PenLine } from "lucide-react";
 import { useToast } from "../components/ToastContext";
 
@@ -23,12 +23,14 @@ export default function PageContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [signatureSaved, setSignatureSaved] = useState<boolean | null>(null);
+  // undefined = still checking, null = nothing saved.
+  const [signature, setSignature] = useState<{ image: string; updatedAt: string | null } | null | undefined>(undefined);
+  const signatureSaved = signature === undefined ? null : signature !== null;
 
   useEffect(() => {
-    void ourSignatureSaved()
-      .then((r) => setSignatureSaved(r.saved))
-      .catch(() => setSignatureSaved(null));
+    void ourSignaturePreview()
+      .then((r) => setSignature(r))
+      .catch(() => setSignature(undefined));
   }, []);
 
   const [editingProfile, setEditingProfile] = useState(false);
@@ -423,6 +425,21 @@ export default function PageContent() {
             )
           }
         />
+        {signature && (
+          <div className="flex items-center gap-4 px-5 py-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={signature.image}
+              alt="Your saved countersignature"
+              className="h-20 max-w-[260px] rounded-a-md border border-a-border bg-white object-contain p-2"
+            />
+            {signature.updatedAt && (
+              <span className="text-xs text-a-text-muted">
+                Saved {new Date(signature.updatedAt).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Integrations ────────────────────────────────────── */}

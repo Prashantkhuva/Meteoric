@@ -29,6 +29,8 @@ class _SignatureScreenState extends State<SignatureScreen> {
   Size _padSize = Size.zero;
   ui.Image? _photo;
   bool? _saved;
+  Uint8List? _savedPng;
+  DateTime? _savedAt;
   bool _saving = false;
   bool _reading = false;
 
@@ -36,8 +38,15 @@ class _SignatureScreenState extends State<SignatureScreen> {
   void initState() {
     super.initState();
     ApiClient.instance
-        .signatureSaved()
-        .then((v) => mounted ? setState(() => _saved = v) : null)
+        .signaturePreview()
+        .then((p) {
+          if (!mounted) return;
+          setState(() {
+            _saved = p != null;
+            _savedPng = p?.png;
+            _savedAt = p?.updatedAt;
+          });
+        })
         .catchError((_) => null);
   }
 
@@ -189,6 +198,30 @@ class _SignatureScreenState extends State<SignatureScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(status, style: TextStyle(color: AppColors.textMuted)),
+          if (_savedPng != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              height: 110,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Image.memory(
+                _savedPng!,
+                fit: BoxFit.contain,
+                semanticLabel: 'Your saved signature',
+              ),
+            ),
+            if (_savedAt != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Saved ${_savedAt!.day}/${_savedAt!.month}/${_savedAt!.year}',
+                style: TextStyle(color: AppColors.textFaint, fontSize: 12),
+              ),
+            ],
+          ],
           const SizedBox(height: 16),
           AspectRatio(
             aspectRatio: 3,

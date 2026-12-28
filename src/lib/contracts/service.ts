@@ -520,6 +520,25 @@ export async function hasCountersignature(
   return (data || []).some((f) => f.name === "meteoric.png");
 }
 
+/** The saved signature as a PNG data URL (for a preview) and when it was last saved, or null when none. */
+export async function getCountersignaturePreview(
+  service: SupabaseClient,
+): Promise<{ image: string; updatedAt: string | null } | null> {
+  const { data: file } = await service.storage
+    .from(BUCKET)
+    .download(ADMIN_SIGNATURE_PATH);
+  if (!file) return null;
+  const { data: meta } = await service.storage
+    .from(BUCKET)
+    .list("_countersign", { search: "meteoric.png" });
+  const row = (meta || []).find((f) => f.name === "meteoric.png");
+  const png = Buffer.from(await file.arrayBuffer());
+  return {
+    image: `data:image/png;base64,${png.toString("base64")}`,
+    updatedAt: row?.updated_at ?? null,
+  };
+}
+
 /** Staff action. `db` is the caller (RLS applies); the signed bytes are read with the service client. */
 export async function countersignContract(
   db: SupabaseClient,

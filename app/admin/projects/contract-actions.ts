@@ -4,6 +4,7 @@ import { z } from "zod";
 import { assertCan } from "@/lib/admin-permissions";
 import {
   countersignContract,
+  getCountersignaturePreview,
   hasCountersignature,
   saveCountersignature,
 } from "@/lib/contracts/service";
@@ -116,6 +117,13 @@ export async function ourSignatureSaved() {
   if (denied) return { saved: false };
   const { service } = await clients();
   return { saved: await hasCountersignature(service) };
+}
+
+export async function ourSignaturePreview() {
+  const denied = await assertCan("view");
+  if (denied) return null;
+  const { service } = await clients();
+  return getCountersignaturePreview(service);
 }
 
 export async function saveOurSignature(dataUrl: string) {
