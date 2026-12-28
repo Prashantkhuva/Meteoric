@@ -365,6 +365,10 @@ class ApiClient {
   Future<Map<String, dynamic>> clientSummary(int id) =>
       _post('/api/admin/clients', {'action': 'summary', 'id': id});
 
+  /// Journey roll-up (done / total, whose move, next step) per client id, for the list rows.
+  Future<Map<String, dynamic>> clientRollups(List<int> ids) =>
+      _post('/api/admin/clients', {'action': 'rollups', 'ids': ids});
+
   Future<Map<String, dynamic>> clientDelete(int id) =>
       _post('/api/admin/clients', {'action': 'delete', 'id': id});
 

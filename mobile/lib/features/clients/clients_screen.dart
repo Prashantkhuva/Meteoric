@@ -18,6 +18,7 @@ import '../../shared/widgets/filter_bar.dart';
 import '../../shared/widgets/list_kit.dart';
 import 'client_detail_screen.dart';
 import 'client_form_screen.dart';
+import 'journey_widgets.dart';
 
 class ClientsScreen extends StatefulWidget {
   const ClientsScreen({super.key});
@@ -41,6 +42,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
   Timer? _debounce;
 
   List<Map<String, dynamic>> _clients = [];
+
+  /// Journey roll-up per client id; filled after the list shows, so a slow or failed call costs nothing.
+  Map<int, Map<String, dynamic>> _rollups = {};
   int _total = 0;
   int _page = 1;
   String _status = 'all';
@@ -105,6 +109,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
           _selected.clear();
           _loading = false;
         });
+        _loadRollups();
       }
     } catch (err) {
       if (mounted) {
@@ -113,6 +118,24 @@ class _ClientsScreenState extends State<ClientsScreen> {
           _loading = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadRollups() async {
+    final ids = [for (final c in _clients) _id(c)];
+    if (ids.isEmpty) return;
+    try {
+      final res = await ApiClient.instance.clientRollups(ids);
+      final map = (res['rollups'] as Map?) ?? const {};
+      if (!mounted) return;
+      setState(() {
+        _rollups = {
+          for (final e in map.entries)
+            int.parse('${e.key}'): (e.value as Map).cast<String, dynamic>(),
+        };
+      });
+    } catch (_) {
+      // Extra context only; the rows still work without it.
     }
   }
 
@@ -389,6 +412,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   index: i,
                   child: _ClientRow(
                     client: client,
+                    rollup: _rollups[id],
                     selected: isSelected,
                     selecting: _selecting,
                     onTap: () {
@@ -433,11 +457,13 @@ class _ClientRow extends StatelessWidget {
     required this.client,
     required this.onTap,
     required this.onLongPress,
+    this.rollup,
     this.selected = false,
     this.selecting = false,
   });
 
   final Map<String, dynamic> client;
+  final Map<String, dynamic>? rollup;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final bool selected;
@@ -450,6 +476,7 @@ class _ClientRow extends StatelessWidget {
     final email = '${client['email'] ?? ''}'.trim();
     final status = Status.get(Status.clients, client['status']);
     final sub = company.isNotEmpty && company != name ? company : email;
+    final progress = rollupSummary(rollup);
 
     return ListRow(
       semanticLabel: 'Client: $name, ${status.label}',
@@ -458,7 +485,8 @@ class _ClientRow extends StatelessWidget {
       onLongPress: onLongPress,
       leading: selecting ? CheckMark(checked: selected) : Avatar(name),
       title: name,
-      subtitle: sub.isEmpty ? null : sub,
+      subtitle: [sub, progress].where((s) => s.isNotEmpty).join('\n'),
+      subtitleMaxLines: 2,
       trailing: RowEnd(
         top: StatusBadge(meta: status),
         caption: 'Added ${Fmt.timeAgo(client['created_at'] as String?)}',

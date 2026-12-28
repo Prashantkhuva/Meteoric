@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildJourneys, rollupText } from "../src/lib/journey.ts";
+
+const P = (id, name, status = "active") => ({ id, name, status });
+const run = (projects, contracts = [], invoices = []) => buildJourneys({ projects, contracts, invoices });
+
+test("new project: next is sending the contract, your move", () => {
+  const { journeys } = run([P(1, "Site")]);
+  assert.equal(journeys[0].done, 1);
+  assert.deepEqual(journeys[0].next, { label: "Send the contract", turn: "you" });
+  assert.equal(journeys[0].steps[1].state, "current");
+});
+
+test("contract sent but unsigned: waiting on the client", () => {
+  const { journeys } = run([P(1, "Site")], [{ project_id: 1, status: "viewed" }]);
+  assert.deepEqual(journeys[0].next, { label: "Waiting for the client to sign", turn: "client" });
+});
+
+test("signed contract: you countersign next", () => {
+  const { journeys } = run([P(1, "Site")], [{ project_id: 1, status: "signed" }]);
+  assert.deepEqual(journeys[0].next, { label: "Countersign the contract", turn: "you" });
+});
+
+test("a voided contract does not count; the furthest live one does", () => {
+  const { journeys } = run([P(1, "Site")], [
+    { project_id: 1, status: "voided" },
+    { project_id: 1, status: "completed" },
+  ]);
+  assert.equal(journeys[0].steps.find((s) => s.key === "countersigned").state, "done");
+});
+
+test("draft invoice is not sent; overdue changes the wording", () => {
+  const done = [{ project_id: 1, status: "completed" }];
+  let j = run([P(1, "Site")], done, [{ project_id: 1, status: "draft" }]).journeys[0];
+  assert.equal(j.next.label, "Send the invoice");
+  j = run([P(1, "Site")], done, [{ project_id: 1, status: "overdue" }]).journeys[0];
+  assert.equal(j.next.label, "Payment overdue, follow up");
+});
+
+test("several invoices: paid only when all sent ones are paid, with a count", () => {
+  const done = [{ project_id: 1, status: "completed" }];
+  const j = run([P(1, "Site")], done, [
+    { project_id: 1, status: "paid" },
+    { project_id: 1, status: "sent" },
+  ]).journeys[0];
+  const paid = j.steps.find((s) => s.key === "paid");
+  assert.equal(paid.state, "current");
+  assert.equal(paid.detail, "1 of 2 invoices");
+});
+
+test("finished project has no next step; cancelled projects are left out", () => {
+  const { journeys, rollup } = run(
+    [P(1, "Site", "completed"), P(2, "Old", "cancelled")],
+    [{ project_id: 1, status: "completed" }],
+    [{ project_id: 1, status: "paid" }],
+  );
+  assert.equal(journeys.length, 1);
+  assert.equal(journeys[0].next, null);
+  assert.equal(rollup.finished, 1);
+  assert.equal(rollupText(rollup), "All 1 done");
+});
+
+test("roll-up prefers a project where it is your move", () => {
+  const { rollup } = run(
+    [P(1, "Waiting one"), P(2, "Mine")],
+    [{ project_id: 1, status: "sent" }],
+  );
+  assert.equal(rollup.yourMove, 1);
+  assert.equal(rollup.waiting, 1);
+  assert.equal(rollup.next.project, "Mine");
+  assert.equal(rollupText(rollup), "0/2 done · Your move: Send the contract");
+});
+
+test("no projects: no journey and no text", () => {
+  const { journeys, rollup } = run([]);
+  assert.equal(journeys.length, 0);
+  assert.equal(rollupText(rollup), "");
+});

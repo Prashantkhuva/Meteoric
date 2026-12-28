@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
+import 'journey_widgets.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
@@ -153,6 +154,10 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   /// Onboarding checklist rows (id, title, done, position).
   List<Map<String, dynamic>> _checklist = const [];
 
+  /// Per-project journey and the client roll-up, worked out on the server.
+  List<Map<String, dynamic>> _journeys = const [];
+  Map<String, dynamic>? _rollup;
+
   /// E-signature contracts of this client's projects, newest first.
   List<Map<String, dynamic>> _contracts = const [];
 
@@ -183,6 +188,8 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
         _projects = rows(res['projects']);
         _payments = rows(res['payments']);
         _checklist = rows(res['checklist']);
+        _journeys = rows(res['journeys']);
+        _rollup = (res['rollup'] as Map?)?.cast<String, dynamic>();
       });
       await _loadContracts();
     } catch (_) {
@@ -511,6 +518,17 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
           ],
           ?_moneyTiles(),
           ?_delayRow(),
+          JourneySection(
+            journeys: _journeys,
+            rollup: _rollup,
+            onOpenProject: (id) {
+              final p = _projects.firstWhere(
+                (p) => p['id'] == id,
+                orElse: () => const {},
+              );
+              if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
+            },
+          ),
           if (_projects.isNotEmpty) ...[
             const SectionHead('Projects'),
             ListGroup(
