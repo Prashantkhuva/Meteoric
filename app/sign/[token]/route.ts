@@ -163,7 +163,7 @@ export async function GET(
 <h1 class="rise" style="--d:40ms">${esc(contract.title)}</h1>
 <p class="rise intro" style="--d:110ms">Sent to ${esc(maskEmail(contract.signer_email))}</p>
 
-<p class="rise hint" style="--d:150ms;margin-top:4px"><a href="${base}/document" target="_blank" rel="noopener" style="color:var(--ink)">View the agreement (PDF)</a></p>
+<p class="rise" style="--d:150ms;margin-top:16px"><a class="doc" href="${base}/document" target="_blank" rel="noopener">View the agreement (PDF)</a><span class="hint" style="display:block;margin-top:8px">Optional. You can sign without opening it.</span></p>
 
 <section id="s1" class="rise" style="--d:210ms">
 <h2><b>1</b>Your full name</h2>
