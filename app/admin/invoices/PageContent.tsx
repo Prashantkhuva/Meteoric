@@ -164,7 +164,9 @@ export default function InvoicesPage() {
     return () => { cancelled = true; };
   }, [searchParams]);
   const [editingInvoice, setEditingInvoice] = useState<InvoiceRow | null>(null);
-  const [showNewInvoice, setShowNewInvoice] = useState(() => searchParams.has("proposalId"));
+  // From a client page: ?new=1&clientId=&projectId= opens the form already filled in.
+  const [showNewInvoice, setShowNewInvoice] = useState(() => searchParams.has("proposalId") || searchParams.get("new") === "1");
+  const [prefill, setPrefill] = useState(() => ({ clientId: searchParams.get("clientId") || "", projectId: searchParams.get("projectId") || "" }));
   const [formResetKey, setFormResetKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -680,8 +682,10 @@ export default function InvoicesPage() {
       <InvoiceFormModal
         key={formResetKey}
         open={showNewInvoice}
-        onClose={() => { setShowNewInvoice(false); setFormResetKey(k => k + 1); window.history.replaceState(null, "", "/admin/invoices"); }}
+        onClose={() => { setShowNewInvoice(false); setPrefill({ clientId: "", projectId: "" }); setFormResetKey(k => k + 1); window.history.replaceState(null, "", "/admin/invoices"); }}
         onSubmit={handleCreate}
+        initialClientId={prefill.clientId}
+        initialProjectId={prefill.projectId}
         clients={clients}
         bankAccounts={bankAccounts}
         projects={projects}
@@ -1002,9 +1006,11 @@ interface InvoiceFormModalProps {
   invoice?: InvoiceRow | null;
   title: string;
   proposalId?: string | null;
+  initialClientId?: string;
+  initialProjectId?: string;
 }
 
-function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, projects, invoice, title, proposalId }: InvoiceFormModalProps) {
+function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, projects, invoice, title, proposalId, initialClientId, initialProjectId }: InvoiceFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [items, setItems] = useState<InvoiceLineItem[]>(
     invoice?.items?.length ? invoice.items : [{ description: "", quantity: 1, rate: 0 }]
@@ -1019,8 +1025,8 @@ function InvoiceFormModal({ open, onClose, onSubmit, clients, bankAccounts, proj
   const [currency, setCurrency] = useState(invoice?.currency || "USD");
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [bankAccountId, setBankAccountId] = useState(invoice?.bank_account_id || "");
-  const [projectId, setProjectId] = useState(String((invoice as { project_id?: number | null } | null)?.project_id ?? ""));
-  const [clientId, setClientId] = useState<string | number>(invoice?.client_id || "");
+  const [projectId, setProjectId] = useState(String((invoice as { project_id?: number | null } | null)?.project_id ?? initialProjectId ?? ""));
+  const [clientId, setClientId] = useState<string | number>(invoice?.client_id || initialClientId || "");
   const trapRef = useFocusTrap(open);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const addToast = useToast();

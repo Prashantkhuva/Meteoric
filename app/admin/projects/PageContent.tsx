@@ -123,7 +123,9 @@ export default function ProjectsPage() {
     return () => { cancelled = true; };
   }, [searchParams]);
   const [editingProject, setEditingProject] = useState<ProjectRow | null>(null);
-  const [showNew, setShowNew] = useState(false);
+  // From a client page: ?new=1&clientId= opens the form with the client chosen.
+  const [showNew, setShowNew] = useState(() => searchParams.get("new") === "1");
+  const [newClientId] = useState(() => searchParams.get("clientId") || "");
   const [formResetKey, setFormResetKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -425,6 +427,7 @@ export default function ProjectsPage() {
         onClose={() => { setShowNew(false); setFormResetKey(k => k + 1); }}
         onSubmit={handleCreate}
         clients={clients}
+        initialClientId={newClientId}
         title="New Project"
       />
 
@@ -645,7 +648,8 @@ function MobileCards({ items, onView, onEdit, onDelete, onStatusChange, editingS
   );
 }
 
-function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: {
+function ProjectFormModal({ open, onClose, onSubmit, clients, project, title, initialClientId }: {
+  initialClientId?: string;
   open: boolean;
   onClose: () => void;
   onSubmit: (formData: FormData) => Promise<void>;
@@ -700,7 +704,7 @@ function ProjectFormModal({ open, onClose, onSubmit, clients, project, title }: 
                 <select
                   id="field-client_id"
                   name="client_id"
-                  defaultValue={project?.client_id || ""}
+                  defaultValue={project?.client_id || initialClientId || ""}
                   className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                   style={{ colorScheme: "dark" }}
                 >

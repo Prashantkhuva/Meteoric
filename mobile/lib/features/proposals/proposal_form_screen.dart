@@ -12,9 +12,12 @@ import '../../shared/widgets/rich_text_editor_screen.dart';
 import '../../shared/widgets/skeleton.dart';
 
 class ProposalFormScreen extends StatefulWidget {
-  const ProposalFormScreen({super.key, this.proposal});
+  const ProposalFormScreen({super.key, this.proposal, this.initialLeadId});
 
   final Map<String, dynamic>? proposal;
+
+  /// Start a new proposal for this lead, e.g. from the client page.
+  final String? initialLeadId;
 
   @override
   State<ProposalFormScreen> createState() => _ProposalFormScreenState();
@@ -49,7 +52,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
   void initState() {
     super.initState();
     final rawLeadId = widget.proposal?['lead_id'];
-    _leadId = rawLeadId?.toString();
+    _leadId = rawLeadId?.toString() ?? widget.initialLeadId;
     _currency = widget.proposal?['currency']?.toString() ?? 'INR';
     _content = widget.proposal?['content'];
     final raw = widget.proposal?['pricing'];

@@ -23,12 +23,14 @@ class JourneySection extends StatelessWidget {
     super.key,
     required this.journeys,
     required this.rollup,
-    required this.onOpenProject,
+    required this.onAction,
   });
 
   final List<Map<String, dynamic>> journeys;
   final Map<String, dynamic>? rollup;
-  final void Function(int projectId) onOpenProject;
+
+  /// Called with the journey whose next-step button was tapped.
+  final void Function(Map<String, dynamic> journey) onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +55,7 @@ class JourneySection extends StatelessWidget {
         for (final j in journeys)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _JourneyCard(
-              journey: j,
-              onTap: () => onOpenProject((j['project_id'] as num).toInt()),
-            ),
+            child: _JourneyCard(journey: j, onTap: () => onAction(j)),
           ),
       ],
     );
@@ -145,14 +144,34 @@ class _JourneyCard extends StatelessWidget {
                       color: mine ? AppColors.tint : AppColors.inputFill,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
-                    child: Text(
-                      '${mine ? 'Your move' : 'Waiting on client'}: ${next['label']}',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Satoshi',
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${mine ? 'Your move' : 'Waiting on client'}: ${next['label']}',
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Satoshi',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          switch (next['action']) {
+                            'new_invoice' => 'Create invoice',
+                            'invoice' => 'Open invoice',
+                            _ => 'Open project',
+                          },
+                          style: TextStyle(
+                            color: AppColors.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Satoshi',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

@@ -13,9 +13,18 @@ import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
 
 class InvoiceFormScreen extends StatefulWidget {
-  const InvoiceFormScreen({super.key, this.invoice});
+  const InvoiceFormScreen({
+    super.key,
+    this.invoice,
+    this.initialClientId,
+    this.initialProjectId,
+  });
 
   final Map<String, dynamic>? invoice;
+
+  /// Start a new invoice for this client (and project), e.g. from the client page.
+  final String? initialClientId;
+  final String? initialProjectId;
 
   @override
   State<InvoiceFormScreen> createState() => _InvoiceFormScreenState();
@@ -57,10 +66,12 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   @override
   void initState() {
     super.initState();
-    _clientId = widget.invoice?['client_id']?.toString();
+    _clientId =
+        widget.invoice?['client_id']?.toString() ?? widget.initialClientId;
     _proposalId = widget.invoice?['proposal_id']?.toString();
     _bankAccountId = widget.invoice?['bank_account_id']?.toString();
-    _projectId = widget.invoice?['project_id']?.toString();
+    _projectId =
+        widget.invoice?['project_id']?.toString() ?? widget.initialProjectId;
     _currency = widget.invoice?['currency']?.toString() ?? 'INR';
     _dueDate = widget.invoice?['due_date']?.toString();
     final items = widget.invoice?['items'];

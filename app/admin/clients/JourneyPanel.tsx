@@ -1,8 +1,16 @@
+import Link from "next/link";
 import { CheckCircle2, Circle, CircleDot } from "lucide-react";
 import { rollupText, type ClientRollup, type ProjectJourney } from "@/lib/journey";
 
+function nextHref(j: ProjectJourney, clientId: number) {
+  const n = j.next!;
+  if (n.action === "new_invoice") return `/admin/invoices?new=1&clientId=${clientId}&projectId=${j.project_id}`;
+  if (n.action === "invoice" && n.invoice_id) return `/admin/invoices?id=${n.invoice_id}`;
+  return `/admin/projects?id=${j.project_id}`;
+}
+
 /** What is done and what is left on each of a client's projects, with the next move highlighted. */
-export default function JourneyPanel({ journeys, rollup }: { journeys: ProjectJourney[]; rollup: ClientRollup | undefined }) {
+export default function JourneyPanel({ clientId, journeys, rollup }: { clientId: number; journeys: ProjectJourney[]; rollup: ClientRollup | undefined }) {
   if (journeys.length === 0) return null;
   const summary = rollupText(rollup);
   return (
@@ -40,9 +48,14 @@ export default function JourneyPanel({ journeys, rollup }: { journeys: ProjectJo
               ))}
             </ul>
             {j.next && (
-              <p className={`mt-3 rounded-a-md px-3 py-2 text-xs font-semibold text-a-text ${mine ? "bg-a-tint" : "bg-a-overlay"}`}>
-                {mine ? "Your move" : "Waiting on client"}: {j.next.label}
-              </p>
+              <div className={`mt-3 flex items-center justify-between gap-3 rounded-a-md px-3 py-2 ${mine ? "bg-a-tint" : "bg-a-overlay"}`}>
+                <p className="text-xs font-semibold text-a-text">
+                  {mine ? "Your move" : "Waiting on client"}: {j.next.label}
+                </p>
+                <Link href={nextHref(j, clientId)} className="shrink-0 text-xs font-semibold text-a-accent hover:underline">
+                  {j.next.action === "new_invoice" ? "Create invoice" : j.next.action === "invoice" ? "Open invoice" : "Open project"}
+                </Link>
+              </div>
             )}
           </div>
         );
