@@ -49,7 +49,7 @@ import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
 import { normalizePhone, samePhone } from "@/lib/phone";
 import { istDate, istTime } from "@/lib/ist";
 import { addDaysIst } from "@/lib/lead-followup";
-import { buildJourneys } from "@/lib/journey";
+import { buildJourneys, buildNeedsMove } from "@/lib/journey";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -2351,6 +2351,38 @@ export async function getClientRollups(ids: unknown) {
     }).rollup;
   }
   return { rollups };
+}
+
+/** Open steps across every client, your moves first. Three batched queries, capped at 500 projects. */
+export async function getNeedsMove() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const { data: projects, error: pErr } = await supabase
+    .from("projects")
+    .select("id, name, status, client_id")
+    .not("client_id", "is", null)
+    .neq("status", "cancelled")
+    .order("id", { ascending: false })
+    .limit(500);
+  if (pErr) return { error: pErr.message };
+  const rows = projects || [];
+  if (!rows.length) return { items: [], you: 0, waiting: 0 };
+  const projectIds = rows.map((p) => p.id);
+  const clientIds = [...new Set(rows.map((p) => p.client_id as number))];
+  const [clients, contracts, invoices] = await Promise.all([
+    supabase.from("clients").select("id, name").in("id", clientIds),
+    supabase.from("contracts").select("project_id, status").in("project_id", projectIds),
+    supabase.from("invoices").select("id, project_id, status, client_id").in("project_id", projectIds),
+  ]);
+  const err = clients.error || contracts.error || invoices.error;
+  if (err) return { error: err.message };
+  return buildNeedsMove({
+    clients: clients.data || [],
+    projects: rows,
+    contracts: contracts.data || [],
+    invoices: invoices.data || [],
+  });
 }
 
 export async function getClientsPaginated(params: unknown) {

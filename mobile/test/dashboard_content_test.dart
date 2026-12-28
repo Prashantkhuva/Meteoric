@@ -106,6 +106,7 @@ Future<void> _pump(
   Map<String, dynamic> data, {
   double textScale = 1,
   List<Map<String, dynamic>> followUps = const [],
+  List<Map<String, dynamic>> needsMove = const [],
 }) async {
   tester.view.physicalSize = const Size(720, 1640);
   tester.view.devicePixelRatio = 2;
@@ -122,6 +123,7 @@ Future<void> _pump(
           body: DashboardContent(
             data: data,
             followUps: followUps,
+            needsMove: needsMove,
             canSearchLeads: true,
             unread: 3,
             profileName: 'Prashant Khuva',
@@ -202,5 +204,43 @@ void main() {
     expect(find.text('All clear'), findsOneWidget);
     expect(find.text('Lead pipeline'), findsNothing);
     expect(find.text('Activity'), findsNothing);
+  });
+
+  testWidgets(
+    'needs-your-move card lists your moves and counts the waiting ones',
+    (tester) async {
+      await _pump(
+        tester,
+        _fixture(),
+        needsMove: const [
+          {
+            'client_id': 1,
+            'client_name': 'Asha',
+            'project': 'Site',
+            'label': 'Countersign the contract',
+            'turn': 'you',
+          },
+          {
+            'client_id': 2,
+            'client_name': 'Ravi',
+            'project': 'App',
+            'label': 'Waiting for the client to sign',
+            'turn': 'client',
+          },
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Needs your move'), findsOneWidget);
+      expect(find.text('Asha · Site'), findsOneWidget);
+      expect(find.text('Ravi · App'), findsNothing);
+      expect(find.text('1 waiting on clients'), findsOneWidget);
+    },
+  );
+
+  testWidgets('no needs-your-move card when nothing is yours to do', (
+    tester,
+  ) async {
+    await _pump(tester, _fixture());
+    expect(find.text('Needs your move'), findsNothing);
   });
 }

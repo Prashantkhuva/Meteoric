@@ -2,6 +2,7 @@ import { authGuard, denyUnless, jsonToFormData, fail } from "../_lib/helpers";
 import {
   getClientsPaginated,
   getClientRollups,
+  getNeedsMove,
   getClientSummary,
   getClients,
   addClient,
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     simple: "view",
     summary: "view",
     rollups: "view",
+    needs_move: "view",
     add: "write",
     update: "write",
     status: "write",
@@ -47,6 +49,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         return Response.json({ data: await getClients() });
       case "summary":
         return Response.json(await getClientSummary(payload.id));
+      case "needs_move":
+        return Response.json(await getNeedsMove());
       case "rollups":
         return Response.json(await getClientRollups(payload.ids));
       case "add":
