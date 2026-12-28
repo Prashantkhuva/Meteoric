@@ -49,6 +49,7 @@ import { scoreClientHealth, type ClientHealth } from "@/lib/clients/health";
 import { normalizePhone, samePhone } from "@/lib/phone";
 import { istDate, istTime } from "@/lib/ist";
 import { addDaysIst } from "@/lib/lead-followup";
+import { buildJourneys } from "@/lib/journey";
 
 const DEFAULT_ONBOARDING_CHECKLIST = [
   "Welcome call booked",
@@ -2283,13 +2284,61 @@ export async function getClientSummary(id: number | string) {
         .order("paid_at", { ascending: false })
     : { data: [], error: null };
   if (payErr) return { error: payErr.message };
+  const projectIds = (projects.data || []).map((p) => p.id);
+  const { data: contracts, error: conErr } = projectIds.length
+    ? await supabase
+        .from("contracts")
+        .select("project_id, status")
+        .in("project_id", projectIds)
+    : { data: [], error: null };
+  if (conErr) return { error: conErr.message };
+  const { journeys, rollup } = buildJourneys({
+    projects: projects.data || [],
+    contracts: contracts || [],
+    invoices: invoices.data || [],
+  });
   return {
     client: client.data,
     invoices: invoices.data || [],
     projects: projects.data || [],
     payments: payments || [],
     checklist: checklist.data || [],
+    journeys,
+    rollup,
   };
+}
+
+/** Journey roll-up for a page of clients at once (three queries, whatever the page size), for the list rows. */
+export async function getClientRollups(ids: unknown) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const clientIds = z.array(idSchema).max(100).parse(ids);
+  if (!clientIds.length) return { rollups: {} };
+  const supabase = await getSupabase();
+  const { data: projects, error: pErr } = await supabase
+    .from("projects")
+    .select("id, name, status, client_id")
+    .in("client_id", clientIds);
+  if (pErr) return { error: pErr.message };
+  const projectIds = (projects || []).map((p) => p.id);
+  const [contracts, invoices] = await Promise.all([
+    projectIds.length
+      ? supabase.from("contracts").select("project_id, status").in("project_id", projectIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("invoices").select("project_id, status, client_id").in("client_id", clientIds),
+  ]);
+  if (contracts.error || invoices.error) return { error: (contracts.error || invoices.error)!.message };
+  const rollups: Record<number, ReturnType<typeof buildJourneys>["rollup"]> = {};
+  for (const id of clientIds) {
+    const mine = (projects || []).filter((p) => p.client_id === id);
+    const mineIds = new Set(mine.map((p) => p.id));
+    rollups[id] = buildJourneys({
+      projects: mine,
+      contracts: (contracts.data || []).filter((c) => mineIds.has(c.project_id)),
+      invoices: (invoices.data || []).filter((i) => i.client_id === id),
+    }).rollup;
+  }
+  return { rollups };
 }
 
 export async function getClientsPaginated(params: unknown) {

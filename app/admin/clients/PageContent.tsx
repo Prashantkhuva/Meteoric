@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { updateClientStatus, addClient, updateClient, deleteClient, getClientsPaginated, getClientById, draftClientUpdateMessage, getClientHealth, getClientChecklist, toggleChecklistItem } from "../actions";
+import { updateClientStatus, addClient, updateClient, deleteClient, getClientsPaginated, getClientById, draftClientUpdateMessage, getClientHealth, getClientChecklist, toggleChecklistItem, getClientSummary, getClientRollups } from "../actions";
+import JourneyPanel from "./JourneyPanel";
+import { rollupText, type ClientRollup, type ProjectJourney } from "@/lib/journey";
 import { HEALTH_BAND_LABEL, HEALTH_BAND_COLOR, type ClientHealth } from "@/lib/clients/health";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -63,6 +65,7 @@ export default function ClientsPage() {
   const { filters, setFilters, toggleColSort } = useFilters();
   const { search, status: statusFilter, sort, page, col, dir } = filters;
   const [viewClient, setViewClient] = useState<ClientRow | null>(null);
+  const [rollups, setRollups] = useState<Record<number, ClientRollup>>({});
   const searchParams = useSearchParams();
   const deepLinkRef = useRef<string | null>(null);
 
@@ -113,7 +116,15 @@ export default function ClientsPage() {
     const result = (await getClientsPaginated({ page, pageSize: PAGE_SIZE, search, status: statusFilter, col, dir, sort })) as unknown as { error?: string; data: ClientRow[]; total: number };
     if (fetchId !== fetchIdRef.current) return;
     if (result.error) { setError(result.error); }
-    else { setClients(result.data); setTotal(result.total); }
+    else {
+      setClients(result.data);
+      setTotal(result.total);
+      // Extra context for the rows: filled in after the list shows, so a failure costs nothing.
+      getClientRollups(result.data.map((c) => c.id)).then((r) => {
+        const got = (r as { rollups?: Record<number, ClientRollup> }).rollups;
+        if (got && fetchId === fetchIdRef.current) setRollups(got);
+      });
+    }
     setHasLoaded(true);
     setLoading(false);
   }
@@ -327,6 +338,7 @@ export default function ClientsPage() {
             <div className={`relative transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}>
               <DesktopTable
                 clients={clients}
+                rollups={rollups}
                 onView={setViewClient}
                 onStatusChange={handleStatusChange}
                 onDelete={setDeleteTarget}
@@ -340,6 +352,7 @@ export default function ClientsPage() {
               />
               <MobileCards
                 clients={clients}
+                rollups={rollups}
                 onView={setViewClient}
                 onStatusChange={handleStatusChange}
                 onDelete={setDeleteTarget}
@@ -397,8 +410,9 @@ function SortIcon({ column, col, dir }: { column: string; col: string; dir: stri
   );
 }
 
-function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect, onToggleSelectAll, col, dir, onColSort }: {
+function DesktopTable({ clients, rollups, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect, onToggleSelectAll, col, dir, onColSort }: {
   clients: ClientRow[];
+  rollups: Record<number, ClientRollup>;
   onView: (client: ClientRow) => void;
   onStatusChange: (id: number, status: string) => void;
   onDelete: (id: number) => void;
@@ -459,6 +473,9 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
                   {client.company && client.name && (
                     <span className="block text-xs text-a-text-muted">{client.company}</span>
                   )}
+                  {rollupText(rollups[client.id]) && (
+                    <span className="block text-xs text-a-text-muted">{rollupText(rollups[client.id])}</span>
+                  )}
                 </td>
                 <td className="px-5 py-4">
                   {client.email ? (
@@ -498,8 +515,9 @@ function DesktopTable({ clients, onView, onStatusChange, onDelete, editingStatus
   );
 }
 
-function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect }: {
+function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect }: {
   clients: ClientRow[];
+  rollups: Record<number, ClientRollup>;
   onView: (client: ClientRow) => void;
   onStatusChange: (id: number, status: string) => void;
   onDelete: (id: number) => void;
@@ -527,6 +545,9 @@ function MobileCards({ clients, onView, onStatusChange, onDelete, editingStatus,
                 </button>
                 {client.company && client.name && (
                   <p className="text-xs text-a-text-muted mt-0.5">{client.company}</p>
+                )}
+                {rollupText(rollups[client.id]) && (
+                  <p className="text-xs text-a-text-muted mt-0.5">{rollupText(rollups[client.id])}</p>
                 )}
               </div>
             </div>
@@ -706,6 +727,7 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
   const [healthLoading, setHealthLoading] = useState(false);
   const [checklist, setChecklist] = useState<Array<{ id: number; title: string; done: boolean }>>([]);
   const [checklistBusyId, setChecklistBusyId] = useState<number | null>(null);
+  const [journey, setJourney] = useState<{ journeys: ProjectJourney[]; rollup: ClientRollup } | null>(null);
   const trapRef = useFocusTrap(!!client);
 
   useEffect(() => {
@@ -713,6 +735,12 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
     let cancelled = false;
     setHealthLoading(true);
     setHealth(null);
+    setJourney(null);
+    getClientSummary(client.id).then((res) => {
+      if (cancelled) return;
+      const r = res as { journeys?: ProjectJourney[]; rollup?: ClientRollup };
+      if (r.journeys && r.rollup) setJourney({ journeys: r.journeys, rollup: r.rollup });
+    });
     getClientHealth(client.id).then((res) => {
       if (cancelled) return;
       const r = res as { data?: ClientHealth };
@@ -803,6 +831,8 @@ function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
                   <StatusBadge status={client.status} className="mt-0.5" />
                 </div>
               </div>
+
+              {journey && <JourneyPanel journeys={journey.journeys} rollup={journey.rollup} />}
 
               {(healthLoading || health) && (
                 <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">

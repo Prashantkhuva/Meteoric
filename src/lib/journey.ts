@@ -1,0 +1,143 @@
+// Client journey: one place to see what is done and what is left, per project, worked out from the records
+// that already exist (contracts, invoices, project status). Nothing is stored, so it cannot go stale.
+
+export type StepState = "done" | "current" | "todo";
+/** "you" = Meteoric has to act; "client" = waiting on the client; "none" = nothing left. */
+export type Turn = "you" | "client" | "none";
+
+export interface JourneyStep {
+  key: string;
+  label: string;
+  state: StepState;
+  detail?: string;
+}
+
+export interface ProjectJourney {
+  project_id: number;
+  name: string;
+  steps: JourneyStep[];
+  done: number;
+  total: number;
+  /** What happens next on this project, or null when it is finished. */
+  next: { label: string; turn: Turn } | null;
+}
+
+export interface ClientRollup {
+  projects: number;
+  finished: number;
+  /** Projects where Meteoric has the next move. */
+  yourMove: number;
+  /** Projects waiting on the client. */
+  waiting: number;
+  next: { project: string; label: string; turn: Turn } | null;
+}
+
+interface ProjectRow {
+  id: number;
+  name: string;
+  status: string;
+}
+interface ContractRow {
+  project_id: number;
+  status: string;
+}
+interface InvoiceRow {
+  project_id: number | null;
+  status: string;
+}
+
+/** The contract that counts for a project: the furthest along among those not cancelled. */
+const CONTRACT_RANK: Record<string, number> = {
+  sent: 1,
+  viewed: 1,
+  signed: 2,
+  completed: 3,
+};
+
+export function buildJourneys(input: {
+  projects: ProjectRow[];
+  contracts: ContractRow[];
+  invoices: InvoiceRow[];
+}): { journeys: ProjectJourney[]; rollup: ClientRollup } {
+  const journeys: ProjectJourney[] = [];
+
+  for (const p of input.projects) {
+    if (p.status === "cancelled") continue;
+    const rank = Math.max(
+      0,
+      ...input.contracts
+        .filter((c) => c.project_id === p.id)
+        .map((c) => CONTRACT_RANK[c.status] ?? 0),
+    );
+    const invoices = input.invoices.filter(
+      (i) => i.project_id === p.id && i.status !== "cancelled",
+    );
+    const sent = invoices.filter((i) => i.status !== "draft");
+    const paid = sent.filter((i) => i.status === "paid");
+    const overdue = sent.some((i) => i.status === "overdue");
+    const allPaid = sent.length > 0 && paid.length === sent.length;
+    const delivered = p.status === "completed";
+
+    const raw: { key: string; label: string; done: boolean; turn: Turn; todo: string; detail?: string }[] = [
+      { key: "project", label: "Project set up", done: true, turn: "you", todo: "" },
+      { key: "contract_sent", label: "Contract sent", done: rank >= 1, turn: "you", todo: "Send the contract" },
+      { key: "signed", label: "Signed by client", done: rank >= 2, turn: "client", todo: "Waiting for the client to sign" },
+      { key: "countersigned", label: "Countersigned", done: rank >= 3, turn: "you", todo: "Countersign the contract" },
+      {
+        key: "invoiced",
+        label: "Invoice sent",
+        done: sent.length > 0,
+        turn: "you",
+        todo: invoices.length ? "Send the invoice" : "Create and send an invoice",
+      },
+      {
+        key: "paid",
+        label: "Paid",
+        done: allPaid,
+        turn: "client",
+        todo: overdue ? "Payment overdue, follow up" : "Waiting for payment",
+        detail: sent.length > 1 ? `${paid.length} of ${sent.length} invoices` : undefined,
+      },
+      { key: "delivered", label: "Delivered", done: delivered, turn: "you", todo: "Mark the project delivered" },
+    ];
+
+    const firstOpen = raw.findIndex((s) => !s.done);
+    const steps: JourneyStep[] = raw.map((s, i) => ({
+      key: s.key,
+      label: s.label,
+      state: s.done ? "done" : i === firstOpen ? "current" : "todo",
+      ...(s.detail && !s.done ? { detail: s.detail } : {}),
+    }));
+    const open = firstOpen === -1 ? null : raw[firstOpen];
+    journeys.push({
+      project_id: p.id,
+      name: p.name,
+      steps,
+      done: raw.length - raw.filter((s) => !s.done).length,
+      total: raw.length,
+      next: open ? { label: open.todo, turn: open.turn } : null,
+    });
+  }
+
+  const pending = journeys.filter((j) => j.next);
+  const mine = pending.filter((j) => j.next!.turn === "you");
+  const pick = mine[0] ?? pending[0];
+  return {
+    journeys,
+    rollup: {
+      projects: journeys.length,
+      finished: journeys.length - pending.length,
+      yourMove: mine.length,
+      waiting: pending.length - mine.length,
+      next: pick ? { project: pick.name, label: pick.next!.label, turn: pick.next!.turn } : null,
+    },
+  };
+}
+
+/** One line for a client's roll-up, e.g. "2/3 done · Your move: Countersign the contract". Empty without projects. */
+export function rollupText(r: ClientRollup | undefined): string {
+  if (!r || r.projects === 0) return "";
+  if (!r.next) return `All ${r.projects} done`;
+  const who = r.next.turn === "you" ? "Your move" : "Waiting";
+  return `${r.finished}/${r.projects} done · ${who}: ${r.next.label}`;
+}
