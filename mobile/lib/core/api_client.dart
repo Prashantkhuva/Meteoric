@@ -262,6 +262,10 @@ class ApiClient {
   Future<Map<String, dynamic>> leadsList(Map<String, dynamic> params) =>
       _post('/api/admin/leads', {'action': 'list', ...params});
 
+  /// One lead by id (data is null when it no longer exists).
+  Future<Map<String, dynamic>> leadGet(int id) =>
+      _post('/api/admin/leads', {'action': 'get', 'id': id});
+
   Future<Map<String, dynamic>> leadsSimple() =>
       _post('/api/admin/leads', {'action': 'simple'});
 

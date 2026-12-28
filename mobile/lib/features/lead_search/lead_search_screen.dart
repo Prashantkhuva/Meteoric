@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
+import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/list_kit.dart';
@@ -33,6 +34,7 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
     text: '$leadSearchDefaultMaxResults',
   );
   bool _forceRefresh = false;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -63,6 +65,7 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
     _city.dispose();
     _category.dispose();
     _maxResults.dispose();
+    _scroll.dispose();
     if (_ownsController) _controller.dispose();
     super.dispose();
   }
@@ -74,6 +77,25 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
       category: _category.text,
       maxResultsText: _maxResults.text,
       forceRefresh: _forceRefresh,
+    );
+  }
+
+  /// Tapping a recent search fills the form with its city and business type, ready to run again.
+  /// It does not start a search, so nothing counts toward the monthly budget.
+  void _useRecent(SearchJob job) {
+    Haptic.tap();
+    _city.text = job.city;
+    _category.text = job.category;
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    Toast.info(
+      context,
+      'Filled in from the recent search. Tap Search to run it.',
     );
   }
 
@@ -130,6 +152,7 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
           return RefreshIndicator(
             onRefresh: c.refresh,
             child: ListView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 _BudgetBar(budget: c.budget, loading: c.loading),
@@ -216,7 +239,11 @@ class _LeadSearchScreenState extends State<LeadSearchScreen>
                 ],
                 const SizedBox(height: 8),
                 const SectionHead('Recent searches'),
-                _RecentList(jobs: c.jobs, loadError: c.loadError),
+                _RecentList(
+                  jobs: c.jobs,
+                  loadError: c.loadError,
+                  onUse: _useRecent,
+                ),
               ],
             ),
           );
@@ -364,10 +391,15 @@ class _BudgetBar extends StatelessWidget {
 }
 
 class _RecentList extends StatelessWidget {
-  const _RecentList({required this.jobs, required this.loadError});
+  const _RecentList({
+    required this.jobs,
+    required this.loadError,
+    required this.onUse,
+  });
 
   final List<SearchJob> jobs;
   final Object? loadError;
+  final void Function(SearchJob job) onUse;
 
   @override
   Widget build(BuildContext context) {
@@ -380,14 +412,19 @@ class _RecentList extends StatelessWidget {
         ),
       );
     }
-    return ListGroup(children: [for (final job in jobs) _JobRow(job: job)]);
+    return ListGroup(
+      children: [
+        for (final job in jobs) _JobRow(job: job, onTap: () => onUse(job)),
+      ],
+    );
   }
 }
 
 class _JobRow extends StatelessWidget {
-  const _JobRow({required this.job});
+  const _JobRow({required this.job, required this.onTap});
 
   final SearchJob job;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -417,6 +454,9 @@ class _JobRow extends StatelessWidget {
       title: '${job.category} · ${job.city}',
       subtitle: subtitle,
       subtitleMaxLines: 2,
+      semanticLabel:
+          'Recent search ${job.category} in ${job.city}. Fill the form with it',
+      onTap: onTap,
       leading: job.status == 'running'
           ? SizedBox(
               width: 36,

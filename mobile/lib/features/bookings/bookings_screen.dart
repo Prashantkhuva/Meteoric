@@ -322,8 +322,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
     if (_sameDay(d, now)) return 'Today';
     if (_sameDay(d, now.add(const Duration(days: 1)))) return 'Tomorrow';
     if (_sameDay(d, now.subtract(const Duration(days: 1)))) return 'Yesterday';
-    return DateFormat(d.year == now.year ? 'EEE, d MMM' : 'EEE, d MMM yyyy')
-        .format(d);
+    return DateFormat('EEE, d MMM yyyy').format(d);
   }
 
   Widget _buildList() {

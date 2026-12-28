@@ -108,6 +108,7 @@ class LabeledTextField extends StatelessWidget {
     this.onTap,
     this.suffix,
     this.prefix,
+    this.prefixConstraints,
     this.enabled = true,
     this.onChanged,
   });
@@ -125,6 +126,9 @@ class LabeledTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? suffix;
   final Widget? prefix;
+
+  /// Overrides the 48 px minimum box around [prefix], e.g. a currency symbol that should sit next to the text.
+  final BoxConstraints? prefixConstraints;
   final bool enabled;
   final ValueChanged<String>? onChanged;
 
@@ -155,6 +159,7 @@ class LabeledTextField extends StatelessWidget {
           hintText: hint,
           suffixIcon: suffix,
           prefixIcon: prefix,
+          prefixIconConstraints: prefixConstraints,
           counterStyle: TextStyle(fontSize: 11, color: AppColors.textFaint),
         ),
       ),

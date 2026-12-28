@@ -4,6 +4,7 @@ import { leadsMobileToken } from "@/lib/admin-permissions";
 import {
   getLeadsPaginated,
   getLeadStatusCounts,
+  getLeadById,
   getLeads,
   addLead,
   updateLead,
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const ACTION_PERMS: Record<string, string> = {
     list: "view",
     simple: "view",
+    get: "view",
     add: "write",
     update: "write",
     status: "write",
@@ -71,6 +73,11 @@ export async function POST(request: NextRequest): Promise<Response> {
           if (!payload.withCounts || (page as { error?: unknown }).error) return respond(page);
           const counts = await getLeadStatusCounts(typeof payload.search === "string" ? payload.search : undefined);
           return respond({ ...page, statusCounts: "counts" in counts ? counts.counts : null });
+        }
+        case "get": {
+          const id = validId(payload.id);
+          if (!id) return fail("Invalid id");
+          return Response.json({ data: await getLeadById(id) });
         }
         case "simple": {
           const data = await getLeads();
