@@ -2357,7 +2357,10 @@ export async function getClientRollups(ids: unknown) {
 export async function getNeedsMove() {
   const denied = await assertCan("view");
   if (denied) return denied;
-  const supabase = await getSupabase();
+  return loadNeedsMove(await getSupabase());
+}
+
+async function loadNeedsMove(supabase: Awaited<ReturnType<typeof getSupabase>>) {
   const { data: projects, error: pErr } = await supabase
     .from("projects")
     .select("id, name, status, client_id")
@@ -2397,7 +2400,15 @@ export async function getClientsPaginated(params: unknown) {
     query = query.or(
       `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
     );
-  if (status !== "all") query = query.eq("status", status);
+  // "move_you" / "move_client" are journey filters, not a client status: narrow to the clients that have such a step.
+  if (status === "move_you" || status === "move_client") {
+    const moves = await loadNeedsMove(supabase);
+    if ("error" in moves) return { data: [], total: 0, error: moves.error };
+    const turn = status === "move_you" ? "you" : "client";
+    const ids = [...new Set(moves.items.filter((i) => i.turn === turn).map((i) => i.client_id))];
+    if (!ids.length) return { data: [], total: 0 };
+    query = query.in("id", ids);
+  } else if (status !== "all") query = query.eq("status", status);
   const order = resolveOrder(col, dir, sort);
   query = query.order(order.column, { ascending: order.ascending });
   const from = (page - 1) * pageSize;
