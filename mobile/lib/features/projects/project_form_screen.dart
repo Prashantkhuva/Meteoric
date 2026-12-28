@@ -290,8 +290,12 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                   keyboard: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  prefixConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                   prefix: Padding(
-                    padding: const EdgeInsets.only(left: 14, right: 6),
+                    padding: const EdgeInsets.only(left: 16, right: 4),
                     child: Text(
                       Fmt.symbol(_currency),
                       style: TextStyle(

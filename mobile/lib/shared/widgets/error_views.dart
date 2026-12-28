@@ -33,12 +33,59 @@ class ErrorStateView extends StatelessWidget {
     if (e is ApiException && e.isAuthError) {
       return const SessionExpiredView();
     }
-    return AppErrorView(
-      title: title ?? (e is ApiException ? e.title : null),
-      message: e?.toString(),
+    return _AutoRetry(
       onRetry: onRetry,
+      child: AppErrorView(
+        title: title ?? (e is ApiException ? e.title : null),
+        message: e?.toString(),
+        onRetry: onRetry,
+      ),
     );
   }
+}
+
+/// Retries a failed load by itself, twice, a few seconds apart: the usual cause is the first request
+/// right after the connection came back. The cap is shared across screens and resets after a quiet
+/// minute, so a real server error shows the retry button instead of looping.
+class _AutoRetry extends StatefulWidget {
+  const _AutoRetry({required this.child, this.onRetry});
+
+  final Widget child;
+  final VoidCallback? onRetry;
+
+  @override
+  State<_AutoRetry> createState() => _AutoRetryState();
+}
+
+class _AutoRetryState extends State<_AutoRetry> {
+  static int _tries = 0;
+  static DateTime? _last;
+
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    if (_last == null || now.difference(_last!) > const Duration(minutes: 1)) {
+      _tries = 0;
+    }
+    if (widget.onRetry == null || _tries >= 2) return;
+    _tries++;
+    _last = now;
+    _timer = Timer(Duration(seconds: 3 * _tries), () {
+      if (mounted) widget.onRetry!();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Bordered square icon tile used across the error views — mirrors the web

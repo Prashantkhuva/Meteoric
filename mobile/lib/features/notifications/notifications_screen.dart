@@ -9,6 +9,7 @@ import '../../core/toast.dart';
 import '../../features/bookings/bookings_screen.dart';
 import '../../features/invoices/invoice_detail_screen.dart';
 import '../../features/home/home_tab.dart';
+import '../../features/leads/lead_detail_screen.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
@@ -78,6 +79,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             .push(MaterialPageRoute(builder: (_) => const BookingsScreen()));
       case 'payment_received' || 'invoice_overdue':
         _openInvoice(entityId);
+      case 'lead_follow_up':
+        _openLead(entityId);
+    }
+  }
+
+  Future<void> _openLead(int? leadId) async {
+    if (leadId == null) return;
+    try {
+      final res = await ApiClient.instance.leadGet(leadId);
+      final lead = res['data'];
+      if (lead is Map && mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                LeadDetailScreen(lead: lead.cast<String, dynamic>()),
+          ),
+        );
+      } else if (mounted) {
+        Toast.error(context, 'This lead no longer exists.');
+      }
+    } catch (_) {
+      if (mounted) Toast.error(context, "Couldn't open the lead.");
     }
   }
 
@@ -213,6 +236,7 @@ class _NotificationRow extends StatelessWidget {
     'new_booking' => (LucideIcons.calendar, AppColors.violet),
     'payment_received' => (LucideIcons.banknote, AppColors.emerald),
     'invoice_overdue' => (LucideIcons.clock_alert, AppColors.red),
+    'lead_follow_up' => (LucideIcons.phone_call, AppColors.amber),
     _ => (LucideIcons.bell, AppColors.textMuted),
   };
 
