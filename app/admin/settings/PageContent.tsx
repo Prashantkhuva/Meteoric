@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 import { createClient } from "@/lib/supabase/client";
 import { onboardUserComplete } from "../actions";
-import { ShieldCheck, Lock, ChevronDown, Pencil, X, ListTodo, BookOpen, GitBranch, MessageSquare } from "lucide-react";
+import { ourSignaturePreview } from "../projects/contract-actions";
+import { ShieldCheck, Lock, ChevronDown, Pencil, X, ListTodo, BookOpen, GitBranch, MessageSquare, PenLine } from "lucide-react";
 import { useToast } from "../components/ToastContext";
 
 export default function PageContent() {
@@ -21,6 +22,16 @@ export default function PageContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // undefined = still checking, null = nothing saved.
+  const [signature, setSignature] = useState<{ image: string; updatedAt: string | null } | null | undefined>(undefined);
+  const signatureSaved = signature === undefined ? null : signature !== null;
+
+  useEffect(() => {
+    void ourSignaturePreview()
+      .then((r) => setSignature(r))
+      .catch(() => setSignature(undefined));
+  }, []);
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [editingPassword, setEditingPassword] = useState(false);
@@ -396,6 +407,39 @@ export default function PageContent() {
             </form>
           </div>
         </div>
+      </div>
+
+      {/* ── Signature ───────────────────────────────────────── */}
+      <SectionHeader label="SIGNATURE" />
+      <div className="border border-a-border bg-a-card shadow-a-card divide-y divide-a-border rounded-a-lg">
+        <IntegrationRow
+          icon={PenLine}
+          name="Countersignature"
+          desc="Stamped on contracts you countersign. Draw it in any project's E-signature panel or in the mobile app (More → My signature)."
+          right={
+            signatureSaved === null ? null : (
+              <StatusPill
+                text={signatureSaved ? "Uploaded" : "Not uploaded"}
+                color={signatureSaved ? "var(--a-emerald)" : "var(--a-red)"}
+              />
+            )
+          }
+        />
+        {signature && (
+          <div className="flex items-center gap-4 px-5 py-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={signature.image}
+              alt="Your saved countersignature"
+              className="h-20 max-w-[260px] rounded-a-md border border-a-border bg-white object-contain p-2"
+            />
+            {signature.updatedAt && (
+              <span className="text-xs text-a-text-muted">
+                Saved {new Date(signature.updatedAt).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Integrations ────────────────────────────────────── */}

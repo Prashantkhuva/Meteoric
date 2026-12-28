@@ -523,6 +523,19 @@ class ApiClient {
     return res['saved'] == true;
   }
 
+  /// The saved countersignature as PNG bytes plus the save time, or null when none is saved.
+  Future<({Uint8List png, DateTime? updatedAt})?> signaturePreview() async {
+    final res = await _post('/api/admin/contracts', {
+      'action': 'signature_preview',
+    });
+    final image = res['image'];
+    if (image is! String || !image.contains(',')) return null;
+    return (
+      png: base64Decode(image.split(',').last),
+      updatedAt: DateTime.tryParse('${res['updatedAt'] ?? ''}')?.toLocal(),
+    );
+  }
+
   /// Saves the countersignature: a `data:image/png;base64,...` with a transparent background.
   Future<Map<String, dynamic>> signatureSave(String dataUrl) => _post(
     '/api/admin/contracts',
