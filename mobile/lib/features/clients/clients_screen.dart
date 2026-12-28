@@ -38,6 +38,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
     MapEntry('churned', 'Churned'),
   ];
 
+  /// Filter-only entries: journey filters the server works out, then the real statuses.
+  /// Kept apart from [_statusOptions], which the bulk "set status" sheet also uses.
+  static const _filterOptions = [
+    MapEntry('move_you', 'Your move'),
+    MapEntry('move_client', 'Waiting on client'),
+    ..._statusOptions,
+  ];
+
   final _search = TextEditingController();
   Timer? _debounce;
 
@@ -302,7 +310,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 FilterGroup(
                   key: 'status',
                   label: 'Status',
-                  options: _statusOptions,
+                  options: _filterOptions,
                 ),
                 FilterGroup(
                   key: 'sort',

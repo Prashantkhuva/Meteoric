@@ -191,6 +191,13 @@ export default function ClientsPage() {
       if (!supabase) return;
       let query = supabase.from("clients").select("*");
       if (search) { query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`); }
+      if (statusFilter.startsWith("move_")) {
+        // Journey filters are computed on the server; export up to 100 matching clients.
+        const res = (await getClientsPaginated({ page: 1, pageSize: 100, search, status: statusFilter })) as unknown as { data?: ClientRow[] };
+        downloadCSV(res.data || [], CSV_COLUMNS, `clients-${new Date().toISOString().slice(0, 10)}.csv`);
+        addToast("CSV exported", "success");
+        return;
+      }
       if (statusFilter !== "all") { query = query.eq("status", statusFilter); }
       const { data } = await query;
       downloadCSV(data || [], CSV_COLUMNS, `clients-${new Date().toISOString().slice(0, 10)}.csv`);
@@ -300,6 +307,8 @@ export default function ClientsPage() {
         </button>
         <ClearFiltersButton onClick={() => setFilters({ search: "", status: "all", page: 1 })} visible={hasFilters} />
         <FilterChip active={statusFilter === "all"} onClick={() => setFilters({ status: "all", page: 1 })}>All</FilterChip>
+        <FilterChip active={statusFilter === "move_you"} onClick={() => setFilters({ status: "move_you", page: 1 })}>Your move</FilterChip>
+        <FilterChip active={statusFilter === "move_client"} onClick={() => setFilters({ status: "move_client", page: 1 })}>Waiting on client</FilterChip>
         {clientStatusList.map((s) => (
           <FilterChip key={s.value} active={statusFilter === s.value} onClick={() => setFilters({ status: s.value, page: 1 })}>
             {s.label}
