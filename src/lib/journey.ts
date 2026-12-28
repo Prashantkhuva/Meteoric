@@ -151,3 +151,50 @@ export function rollupText(r: ClientRollup | undefined): string {
   const who = r.next.turn === "you" ? "Your move" : "Waiting";
   return `${r.finished}/${r.projects} done · ${who}: ${r.next.label}`;
 }
+
+export interface NeedsMoveItem {
+  client_id: number;
+  client_name: string;
+  project_id: number;
+  project: string;
+  label: string;
+  turn: Turn;
+  action: NextAction;
+  invoice_id?: number;
+}
+
+/** Every open step across all clients, your moves first, then what is waiting on clients. Client order is kept within each group. */
+export function buildNeedsMove(input: {
+  clients: { id: number; name: string }[];
+  projects: (ProjectRow & { client_id: number | null })[];
+  contracts: ContractRow[];
+  invoices: (InvoiceRow & { client_id: number | null })[];
+}): { items: NeedsMoveItem[]; you: number; waiting: number } {
+  const items: NeedsMoveItem[] = [];
+  for (const c of input.clients) {
+    const mine = input.projects.filter((p) => p.client_id === c.id);
+    if (!mine.length) continue;
+    const ids = new Set(mine.map((p) => p.id));
+    const { journeys } = buildJourneys({
+      projects: mine,
+      contracts: input.contracts.filter((k) => ids.has(k.project_id)),
+      invoices: input.invoices.filter((i) => i.client_id === c.id),
+    });
+    for (const j of journeys) {
+      if (!j.next) continue;
+      items.push({
+        client_id: c.id,
+        client_name: c.name,
+        project_id: j.project_id,
+        project: j.name,
+        label: j.next.label,
+        turn: j.next.turn,
+        action: j.next.action,
+        ...(j.next.invoice_id ? { invoice_id: j.next.invoice_id } : {}),
+      });
+    }
+  }
+  const you = items.filter((i) => i.turn === "you");
+  const waiting = items.filter((i) => i.turn !== "you");
+  return { items: [...you, ...waiting], you: you.length, waiting: waiting.length };
+}

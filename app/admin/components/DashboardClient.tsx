@@ -14,6 +14,7 @@ import { useToast } from "./ToastContext";
 import { addLead } from "../actions";
 import { formatShort } from "@/lib/supabase/admin";
 import { getCurrencySymbol } from "@/lib/utils";
+import type { NeedsMoveItem } from "@/lib/journey";
 
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -96,9 +97,10 @@ interface DashboardClientProps {
   overdueInvoices: RecentInvoiceRow[];
   recentInvoices: RecentInvoiceRow[];
   projectStats?: ProjectStats | null;
+  needsMove?: { items: NeedsMoveItem[]; you: number; waiting: number } | null;
 }
 
-export default function DashboardClient({ stats, conversionRate, monthlyLeadData, monthlyRevenue, userName, invoiceOutstanding, invoiceRevenue, overdueCount, invoiceCount, leadsMomChange, revenueMomChange, clientsMom, recentClients, overdueInvoices, recentInvoices, projectStats }: DashboardClientProps) {
+export default function DashboardClient({ stats, conversionRate, monthlyLeadData, monthlyRevenue, userName, invoiceOutstanding, invoiceRevenue, overdueCount, invoiceCount, leadsMomChange, revenueMomChange, clientsMom, recentClients, overdueInvoices, recentInvoices, projectStats, needsMove }: DashboardClientProps) {
   const now = new Date();
   const hour = now.getHours();
   const [greeting] = useState(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
@@ -149,6 +151,7 @@ export default function DashboardClient({ stats, conversionRate, monthlyLeadData
         </div>
         <div className="space-y-6">
           <ConversionCard total={stats.totalClients} conversionRate={conversionRate} funnel={stats} />
+          <NeedsMoveCard data={needsMove} />
           <OverdueCard invoices={overdueInvoices} count={overdueCount} />
           <QuickLinksCard onAddLead={() => setShowAddLead(true)} />
         </div>
@@ -202,6 +205,48 @@ function ConversionCard({ total, conversionRate, funnel }: { total: number; conv
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function NeedsMoveCard({ data }: { data?: DashboardClientProps["needsMove"] }) {
+  if (!data) return null;
+  const mine = data.items.filter((i) => i.turn === "you");
+  if (mine.length === 0) {
+    return (
+      <div className="border border-a-border bg-a-card p-5 rounded-a-md">
+        <p className="text-[11px] font-semibold tracking-wider text-a-text-muted uppercase mb-3">Needs your move</p>
+        <p className="text-sm text-a-text-muted">
+          Nothing to do right now{data.waiting ? ` · ${data.waiting} waiting on clients` : ""}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="border border-a-accent/30 bg-a-card p-5 rounded-a-md">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-[11px] font-semibold tracking-wider text-a-accent uppercase">Needs your move</p>
+        <span className="text-[11px] font-semibold text-a-accent tabular-nums">{mine.length}</span>
+      </div>
+      <div className="space-y-2.5">
+        {mine.slice(0, 5).map((m) => (
+          <Link
+            key={`${m.project_id}`}
+            href={`/admin/clients?id=${m.client_id}`}
+            className="flex items-center justify-between gap-2 border border-a-border bg-a-pressed-fill px-3 py-2.5 transition-all hover:border-a-accent/30 rounded-a-md"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-a-text truncate">{m.client_name} · {m.project}</p>
+              <p className="text-[10px] text-a-text-muted mt-0.5 truncate">{m.label}</p>
+            </div>
+            <ArrowRight size={12} className="text-a-accent shrink-0" />
+          </Link>
+        ))}
+      </div>
+      <p className="text-[10px] text-a-text-muted mt-3">
+        {mine.length > 5 ? `+${mine.length - 5} more · ` : ""}
+        {data.waiting} waiting on clients
+      </p>
     </div>
   );
 }

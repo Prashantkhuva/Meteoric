@@ -373,6 +373,10 @@ class ApiClient {
   Future<Map<String, dynamic>> clientRollups(List<int> ids) =>
       _post('/api/admin/clients', {'action': 'rollups', 'ids': ids});
 
+  /// Every open step across all clients, your moves first: {items, you, waiting}.
+  Future<Map<String, dynamic>> needsMove() =>
+      _post('/api/admin/clients', {'action': 'needs_move'});
+
   Future<Map<String, dynamic>> clientDelete(int id) =>
       _post('/api/admin/clients', {'action': 'delete', 'id': id});
 

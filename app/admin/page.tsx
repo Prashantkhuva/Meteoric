@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { backfillMissingRates } from "@/lib/exchange-rate";
 import DashboardClient from "./components/DashboardClient";
+import { getNeedsMove } from "./actions";
 
 async function getStats() {
   const supabase = await createClient();
@@ -217,6 +218,9 @@ export default async function AdminDashboard() {
     );
   }
 
+  const moves = await getNeedsMove();
+  const needsMove = "items" in moves ? moves : null;
+
   const conversionRate = stats.totalLeads > 0 ? ((stats.completedLeads / stats.totalLeads) * 100).toFixed(0) : "0";
 
   return (
@@ -237,6 +241,7 @@ export default async function AdminDashboard() {
         recentClients={stats.recentClients}
         overdueInvoices={stats.overdueInvoices}
         recentInvoices={stats.recentInvoices}
+        needsMove={needsMove}
         projectStats={{
           total: stats.totalProjects,
           planning: stats.planningProjects,

@@ -43,6 +43,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _data;
   List<Map<String, dynamic>> _followUps = const [];
+  List<Map<String, dynamic>> _needsMove = const [];
   bool _canSearchLeads = false;
   Object? _error;
   bool _loading = true;
@@ -112,11 +113,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onRevalidated: revalidate((f) => _followUps = _rows(f)),
             )
             .then((r) => r.$1),
+        // Extra card: a failure here must not take the dashboard down.
+        DataCache.instance
+            .getOrFetch(
+              key: 'needs_move',
+              fetch: () async {
+                try {
+                  return await ApiClient.instance.needsMove();
+                } catch (_) {
+                  return <String, dynamic>{'items': []};
+                }
+              },
+              ttl: const Duration(minutes: 3),
+              onRevalidated: revalidate((f) => _needsMove = _rows(f, 'items')),
+            )
+            .then((r) => r.$1),
       ]);
       if (mounted) {
         setState(() {
           _data = results[0] as Map<String, dynamic>;
           _followUps = _rows(results[1]);
+          _needsMove = _rows(results[2], 'items');
           _error = null;
           _loading = false;
         });
@@ -128,8 +145,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  static List<Map<String, dynamic>> _rows(Map<String, dynamic>? m) => [
-    for (final r in (m?['rows'] as List?) ?? const [])
+  static List<Map<String, dynamic>> _rows(
+    Map<String, dynamic>? m, [
+    String key = 'rows',
+  ]) => [
+    for (final r in (m?[key] as List?) ?? const [])
       (r as Map).cast<String, dynamic>(),
   ];
 
@@ -181,6 +201,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: DashboardContent(
                   data: _data!,
                   followUps: _followUps,
+                  needsMove: _needsMove,
                   canSearchLeads: _canSearchLeads,
                   unread: NotificationState.instance.unread,
                   profileName:
@@ -213,6 +234,7 @@ class DashboardContent extends StatelessWidget {
     required this.data,
     required this.followUps,
     required this.onOpen,
+    this.needsMove = const [],
     this.canSearchLeads = false,
     this.unread = 0,
     this.profileName,
@@ -223,6 +245,9 @@ class DashboardContent extends StatelessWidget {
 
   final Map<String, dynamic> data;
   final List<Map<String, dynamic>> followUps;
+
+  /// Open journey steps across clients ({client_id, client_name, project, label, turn}).
+  final List<Map<String, dynamic>> needsMove;
   final bool canSearchLeads;
   final int unread;
   final String? profileName;
@@ -303,6 +328,8 @@ class DashboardContent extends StatelessWidget {
         overdueCurrency: currency,
         onOpen: onOpen,
       ),
+      if (needsMove.any((m) => m['turn'] == 'you'))
+        _NeedsMoveSection(items: needsMove, onOpen: onOpen),
       if (((stats['totalLeads'] as num?) ?? 0) == 0 &&
           ((stats['totalClients'] as num?) ?? 0) == 0)
         _GetStarted(onOpen: onOpen),
@@ -1215,6 +1242,53 @@ class _TodaySection extends StatelessWidget {
           )
         else
           _ListCard(children: rows),
+      ],
+    );
+  }
+}
+
+// ── Needs your move ───────────────────────────────────────────────────────
+
+class _NeedsMoveSection extends StatelessWidget {
+  const _NeedsMoveSection({required this.items, required this.onOpen});
+
+  final List<Map<String, dynamic>> items;
+  final void Function(WidgetBuilder) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = items.where((m) => m['turn'] == 'you').toList();
+    final waiting = items.length - mine.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHead('Needs your move', badge: mine.length),
+        _ListCard(
+          children: [
+            for (final m in mine.take(5))
+              _Row(
+                leading: _IconTile(LucideIcons.arrow_right, AppColors.accent),
+                title: '${m['client_name']} · ${m['project']}',
+                subtitle: '${m['label']}',
+                onTap: () => onOpen(
+                  (_) => ClientDetailScreen(
+                    client: {'id': m['client_id'], 'name': m['client_name']},
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (mine.length > 5 || waiting > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
+            child: Text(
+              [
+                if (mine.length > 5) '+${mine.length - 5} more',
+                if (waiting > 0) '$waiting waiting on clients',
+              ].join(' · '),
+              style: _sat(12, color: AppColors.textMuted),
+            ),
+          ),
       ],
     );
   }

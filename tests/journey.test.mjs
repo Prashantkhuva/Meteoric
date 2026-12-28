@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildJourneys, rollupText } from "../src/lib/journey.ts";
+import { buildJourneys, rollupText, buildNeedsMove } from "../src/lib/journey.ts";
 
 const P = (id, name, status = "active") => ({ id, name, status });
 const run = (projects, contracts = [], invoices = []) => buildJourneys({ projects, contracts, invoices });
@@ -86,4 +86,18 @@ test("next step points at where it is done: new invoice, a draft, or the unpaid 
   assert.deepEqual([n.action, n.invoice_id], ["invoice", 7]);
   n = run([P(1, "Site")], done, [{ id: 8, project_id: 1, status: "paid" }, { id: 9, project_id: 1, status: "sent" }]).journeys[0].next;
   assert.deepEqual([n.action, n.invoice_id], ["invoice", 9]);
+});
+
+test("needs-move lists your moves before waiting, across clients, and skips finished ones", () => {
+  const P2 = (id, name, client_id, status = "active") => ({ id, name, status, client_id });
+  const out = buildNeedsMove({
+    clients: [{ id: 1, name: "Asha" }, { id: 2, name: "Ravi" }, { id: 3, name: "Done Co" }],
+    projects: [P2(1, "Site", 1), P2(2, "App", 2), P2(3, "Old", 3, "completed")],
+    contracts: [{ project_id: 1, status: "sent" }, { project_id: 3, status: "completed" }],
+    invoices: [{ id: 5, project_id: 3, status: "paid", client_id: 3 }],
+  });
+  assert.equal(out.you, 1);
+  assert.equal(out.waiting, 1);
+  assert.deepEqual(out.items.map((i) => [i.client_name, i.turn]), [["Ravi", "you"], ["Asha", "client"]]);
+  assert.equal(out.items[0].label, "Send the contract");
 });
