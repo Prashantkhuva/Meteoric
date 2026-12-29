@@ -275,6 +275,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final status = _project['status'] is String
         ? _project['status'] as String
         : null;
+    final closed = status == 'completed' || status == 'cancelled';
     final next = StatusFlow.nextStep(StatusFlow.projects, status);
     final due = projectDueLabel(_project);
     final description = '${_project['description'] ?? ''}'.trim();
@@ -424,36 +425,40 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ],
               ),
             ],
-            const SectionHead('E-signature'),
-            ListGroup(
-              children: [
-                for (final c in _contracts)
-                  ListRow(
-                    leading: Icon(
-                      _contractIcon('${c['status']}'),
-                      size: 18,
-                      color: AppColors.textMuted,
+            // A delivered or cancelled project has nothing left to sign; keep any contract history.
+            if (!closed || _contracts.isNotEmpty) ...[
+              const SectionHead('E-signature'),
+              ListGroup(
+                children: [
+                  for (final c in _contracts)
+                    ListRow(
+                      leading: Icon(
+                        _contractIcon('${c['status']}'),
+                        size: 18,
+                        color: AppColors.textMuted,
+                      ),
+                      title: 'Version ${c['version']} · ${_contractLabel(c)}',
+                      subtitle: '${c['signer_email'] ?? ''}',
+                      chevron: _contractActionable(c),
+                      onTap: _contractActionable(c)
+                          ? () => _contractAction(c)
+                          : null,
                     ),
-                    title: 'Version ${c['version']} · ${_contractLabel(c)}',
-                    subtitle: '${c['signer_email'] ?? ''}',
-                    chevron: _contractActionable(c),
-                    onTap: _contractActionable(c)
-                        ? () => _contractAction(c)
-                        : null,
-                  ),
-                ListRow(
-                  leading: Icon(
-                    LucideIcons.send,
-                    size: 18,
-                    color: AppColors.accent,
-                  ),
-                  title: 'Send for signature',
-                  subtitle: 'Emails the agreement to the client',
-                  chevron: true,
-                  onTap: _busy ? null : _sendContract,
-                ),
-              ],
-            ),
+                  if (!closed)
+                    ListRow(
+                      leading: Icon(
+                        LucideIcons.send,
+                        size: 18,
+                        color: AppColors.accent,
+                      ),
+                      title: 'Send for signature',
+                      subtitle: 'Emails the agreement to the client',
+                      chevron: true,
+                      onTap: _busy ? null : _sendContract,
+                    ),
+                ],
+              ),
+            ],
             if (description.isNotEmpty ||
                 services.isNotEmpty ||
                 notes.isNotEmpty) ...[

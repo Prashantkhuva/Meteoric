@@ -71,9 +71,7 @@ class _HomeShellState extends State<HomeShell>
     homeTab.addListener(_onTabOpened);
     NavOrder.load().then((taps) {
       if (mounted) {
-        setState(
-          () => _navOrder = NavOrder.byUsage(NavOrder.defaultOrder, taps),
-        );
+        setState(() => _navOrder = NavOrder.homeFirst(taps));
       }
     });
     FcmService.instance.init();

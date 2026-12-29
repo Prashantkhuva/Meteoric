@@ -18,6 +18,12 @@ class NavOrder {
     return [for (final e in indexed) e.$1];
   }
 
+  /// Home always stays first; the other tabs follow [byUsage].
+  static List<int> homeFirst(Map<int, int> taps) => [
+    defaultOrder.first,
+    ...byUsage(defaultOrder.sublist(1), taps),
+  ];
+
   static Map<int, int> decode(List<String>? raw) {
     final out = <int, int>{};
     for (final entry in raw ?? const <String>[]) {
