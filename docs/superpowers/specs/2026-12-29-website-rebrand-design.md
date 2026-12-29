@@ -1,6 +1,6 @@
 # Meteoric website rebrand: design
 
-Date: 2026-12-29. Status: awaiting approval. Branch: `rebrand`.
+Date: 2026-12-29. Status: approved by the owner 2026-12-29. Branch: `rebrand`.
 
 Items marked **(my call)** were not decided by the owner. Change any of them.
 
@@ -105,7 +105,7 @@ The approved draft is `.tmp/home/index.html`. Order:
 2. **Built for real businesses.** One large panel each for Max Kitchenware, Zeel Metal and Hotel Lee Platinum, with computer and phone views and links to the project page and live website.
 3. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
 4. **Who we build for.** Manufacturers, Hotels, Your business.
-5. **You talk to the person who builds it.** Talk, Design, Build, Launch.
+5. **You talk to the person who builds it.** Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
 6. **Good questions.** Cost, what we need, adding products, other businesses.
 7. **Ending.** "Tell us what you make.", WhatsApp us, Book a call, footer.
 
@@ -131,7 +131,7 @@ Max links to `max-kitchenware.vercel.app` and `max-kitchenware-shop.vercel.app`,
 ### WhatsApp button
 
 - One shared component opens `wa.me` with a short ready-made message naming the page the visitor came from.
-- The number is kept in one place, `src/data/organization.ts`.
+- The number is 94260 42923 (`wa.me/919426042923`), kept in one place, `src/data/organization.ts`.
 - Clicks are tracked as `whatsapp_click` with the button location, like the existing `booking_click` event.
 
 ## Logo in the rest of the product
@@ -174,11 +174,15 @@ The mobile app's login and lock screens and its app icon change last. A new app 
 
 The owner reviews the result after each step.
 
-## Needed from the owner
+## Promises on the site
 
-| What                                                                                                                                                  | Needed before |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| WhatsApp number for the website button                                                                                                                | Step 1        |
-| Are these true? "Full price in writing before we start", "You see the design before we build anything", "We help you write the text". If not, they go | Step 2        |
-| Remove the test product "aaaa" from the Max Kitchenware website                                                                                       | Step 3        |
-| Trademark check for the Crest logo. It is close to corbelAI's logo, and no check has been done                                                        | Launch        |
+Confirmed by the owner on 2026-12-29. Use this wording and promise nothing beyond it.
+
+- **Price:** "You get the full price in writing before we start. Extra work is priced separately."
+- **Review:** "You see a working preview and ask for changes before it goes live."
+- **Text:** "If the text is not ready, we write it for you." This is included in the price.
+
+## Still open
+
+- Before step 3: the owner removes the test product "aaaa" from the Max Kitchenware website.
+- Logo: the owner chose to go ahead with Crest for now. It is close to corbelAI's logo and no trademark check has been done.
