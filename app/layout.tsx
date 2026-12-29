@@ -3,14 +3,10 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import ClientLayout from "./client-layout";
-import { Inter } from "next/font/google";
-import localFont from "next/font/local";
+import { Bricolage_Grotesque } from "next/font/google";
 import ErrorBoundary from "@/components/sections/ErrorBoundary";
 import JsonLd from "@/components/seo/JsonLd";
-import {
-  buildOrganizationJsonLd,
-  buildWebSiteJsonLd,
-} from "@/lib/seo/jsonLd";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from "@/lib/seo/jsonLd";
 import {
   SITE_URL,
   SITE_NAME,
@@ -21,21 +17,12 @@ import {
   ogImage,
 } from "@/lib/seo/config";
 
-const inter = Inter({
+// Variable font: next/font only accepts the optical size axis without a fixed weight list.
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
+  axes: ["opsz"],
   display: "swap",
-  variable: "--font-inter",
-});
-
-const switzer = localFont({
-  src: [
-    { path: "../public/fonts/switzer-400.woff2", weight: "400", style: "normal" },
-    { path: "../public/fonts/switzer-500.woff2", weight: "500", style: "normal" },
-    { path: "../public/fonts/switzer-600.woff2", weight: "600", style: "normal" },
-    { path: "../public/fonts/switzer-700.woff2", weight: "700", style: "normal" },
-  ],
-  display: "swap",
-  variable: "--font-switzer",
+  variable: "--font-bricolage",
 });
 
 // No root-level canonical here: every indexable page declares its own
@@ -46,7 +33,10 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: TITLE_TEMPLATE },
   description: DEFAULT_DESCRIPTION,
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
@@ -72,15 +62,19 @@ export const metadata: Metadata = {
     images: [`${SITE_URL}/og.jpg`],
   },
   other: {
-    "theme-color": "#050505",
+    "theme-color": "#111111",
     referrer: "origin-when-cross-origin",
     "og:image:secure_url": `${SITE_URL}/og.jpg`,
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={`${inter.variable} ${switzer.variable}`} suppressHydrationWarning>
+    <html lang="en" className={bricolage.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

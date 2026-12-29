@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { waLink } from "../src/lib/wa-link.ts";
 import { homeProjects, homeSteps, homeAudiences } from "../src/data/home.ts";
 import { homeFaqs } from "../src/data/faqs.ts";
 
+const read = (path) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const text = (url) => new URL(url).searchParams.get("text");
 
 test("home link has a plain message", () => {
@@ -51,4 +54,14 @@ test("steps and answers use the confirmed promises", () => {
 test("audiences: hotels open the hotel project, others have no dead link", () => {
   assert.equal(homeAudiences[1].href, "/work/hotel-lee-platinum");
   assert.equal(homeAudiences[0].href, undefined);
+});
+
+test("brand: light only, new font, new logo", () => {
+  const css = read("src/index.css");
+  const layout = read("app/layout.tsx");
+  assert.match(css, /--ink:\s*#111111/);
+  assert.doesNotMatch(css, /\[data-theme="dark"\]/);
+  assert.match(layout, /Bricolage_Grotesque/);
+  assert.doesNotMatch(layout, /switzer|Inter\(/i);
+  assert.doesNotMatch(read("src/components/sections/Logo.tsx"), /new-meteoric/);
 });

@@ -14,7 +14,7 @@ import { socialProfiles } from "./social";
 
 export const organization: OrganizationDetails = {
   name: SITE_NAME,
-  logo: "/m.png",
+  logo: "/brand/meteoric-mark-512.png",
   image: "/og.jpg",
   description:
     "Meteoric is a web design and development studio that builds high-performance websites, landing pages, web apps, and SaaS MVPs for startups and growing businesses.",
