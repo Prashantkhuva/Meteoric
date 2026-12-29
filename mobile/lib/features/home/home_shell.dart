@@ -81,6 +81,25 @@ class _HomeShellState extends State<HomeShell>
     _tabFade.forward(from: 0);
   }
 
+  /// After the PIN or fingerprint: replay the dashboard's entrance (numbers,
+  /// charts, list) with the tab fade and rise, as when the app opens unlocked.
+  void _onUnlocked() {
+    _lastUnlockTime = DateTime.now();
+    setState(() {
+      _locked = false;
+      _epochs[homeTab.value]++;
+    });
+    if (AppMotion.reduce(context)) {
+      _tabFade.value = 1;
+    } else {
+      _tabFade.animateTo(
+        1,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   void _onTabOpened() => NavOrder.recordOpen(homeTab.value);
 
   @override
@@ -127,6 +146,9 @@ class _HomeShellState extends State<HomeShell>
       }
 
       if (mounted) {
+        // Hold the dashboard hidden behind the lock; it plays its entrance on
+        // unlock, the same as a normal open.
+        _tabFade.value = 0;
         setState(() => _locked = true);
       }
     } catch (e) {
@@ -268,10 +290,7 @@ class _HomeShellState extends State<HomeShell>
                         // home_shell already fired the biometric prompt on
                         // resume — auto-firing again stacks two scanner UIs.
                         autoBiometric: false,
-                        onUnlocked: () {
-                          _lastUnlockTime = DateTime.now();
-                          setState(() => _locked = false);
-                        },
+                        onUnlocked: _onUnlocked,
                       )
                     : const SizedBox.shrink(key: ValueKey('app-unlocked')),
               ),

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { runOverdueCheck } from "@/lib/overdue-invoices";
+import { runJourneyReminders } from "@/lib/journey-reminders-run";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +22,16 @@ export async function GET(request: NextRequest): Promise<Response> {
     const supabase = createServiceClient();
     if (!supabase) throw new Error("Supabase not configured");
     const result = await runOverdueCheck(supabase);
+    // Owner nudges ride the same daily run; a failure here must not hide the overdue result.
+    const nudges = await runJourneyReminders(supabase).catch((e: Error) => ({
+      sent: 0,
+      errors: [e.message],
+    }));
     return NextResponse.json({
       ok: true,
       sent: result.sent,
       errors: result.errors,
+      nudges,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

@@ -7,6 +7,7 @@ import '../../core/notification_state.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../features/bookings/bookings_screen.dart';
+import '../../features/clients/client_detail_screen.dart';
 import '../../features/invoices/invoice_detail_screen.dart';
 import '../../features/home/home_tab.dart';
 import '../../features/leads/lead_detail_screen.dart';
@@ -81,6 +82,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _openInvoice(entityId);
       case 'lead_follow_up':
         _openLead(entityId);
+      case 'contract_unsigned' || 'contract_countersign':
+        // The client screen shows the journey and the next step.
+        if (entityId != null) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ClientDetailScreen(client: {'id': entityId}),
+            ),
+          );
+        }
     }
   }
 
@@ -237,6 +247,8 @@ class _NotificationRow extends StatelessWidget {
     'payment_received' => (LucideIcons.banknote, AppColors.emerald),
     'invoice_overdue' => (LucideIcons.clock_alert, AppColors.red),
     'lead_follow_up' => (LucideIcons.phone_call, AppColors.amber),
+    'contract_unsigned' => (LucideIcons.pencil, AppColors.amber),
+    'contract_countersign' => (LucideIcons.pencil, AppColors.sky),
     _ => (LucideIcons.bell, AppColors.textMuted),
   };
 
