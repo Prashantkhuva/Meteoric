@@ -103,11 +103,12 @@ The approved draft is `.tmp/home/index.html`. Order:
 
 1. **Top.** "A website as solid as your business.", WhatsApp us, See our work, and the moving client screens. The screens always start below the buttons with a clear gap, on every screen height.
 2. **Built for real businesses.** One large panel each for Max Kitchenware, Zeel Metal and Hotel Lee Platinum, with computer and phone views and links to the project page and live website.
-3. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
-4. **Who we build for.** Manufacturers, Hotels, Your business.
-5. **You talk to the person who builds it.** Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
-6. **Good questions.** Cost, what we need, adding products, other businesses.
-7. **Ending.** "Tell us what you make.", WhatsApp us, Book a call, footer.
+3. **What clients say.** Real reviews, approved in the admin panel. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
+4. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
+5. **Who we build for.** Manufacturers, Hotels, Your business.
+6. **You talk to the person who builds it.** Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
+7. **Good questions.** Cost, what we need, adding products, other businesses.
+8. **Ending.** "Tell us what you make.", WhatsApp us, Book a call, footer.
 
 The Hotels card links to the Hotel Lee Platinum project until a hotels page exists.
 

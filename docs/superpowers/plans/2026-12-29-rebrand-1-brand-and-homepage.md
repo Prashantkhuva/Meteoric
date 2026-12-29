@@ -21,7 +21,7 @@
 - Colours: `#111111`, `#4a4a4a`, `#2b2b2b`, `#d9d9d9`, `#ececec`, `#f3f3f2`, `#ffffff`. Only client panels use other colours: Max `#0f2747`, Zeel `#dd7a3c`, Hotel `#f1e8da`.
 - Bricolage Grotesque through `next/font/google`, weights 400, 500, 600. Headings: 600, -0.035em, line height 1.03, sentence case. Body: 18px, 17px on phones, line height 1.5. New components use no text below 15px.
 - Radius: 28px panels, 14px screenshots, full for buttons. Page width 1360px; side space 32px, 18px on phones.
-- Only the confirmed promises in the spec may appear. No numbers, reviews or timelines.
+- Only the confirmed promises in the spec may appear. No numbers or timelines. Reviews come only from approved records in the admin panel and are never edited, invented or hard-coded.
 - WhatsApp number: `919426042923`. Main action label: `WhatsApp us`. Second: `Book a call`.
 - Light theme only. WCAG 2.2 AA. Main actions are at least 44px high.
 - `.env.local` may point at live services. Never submit a lead, review or booking form while testing.
@@ -36,16 +36,16 @@
 
 ## File Structure
 
-| File                                                                 | Responsibility                                                                                 |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/lib/wa-link.ts` (new)                                           | Builds the WhatsApp link                                                                       |
-| `src/data/home.ts` (new)                                             | Homepage projects, offers, audiences and steps                                                 |
-| `src/components/ui/WhatsAppButton.tsx` (new)                         | The one WhatsApp button, with click tracking                                                   |
-| `src/components/sections/home/*.tsx` (new)                           | `ClientRing`, `ProjectPanels`, `Offers`, `Audiences`, `Steps`, `Questions`                     |
-| `src/components/sections/Logo.tsx`                                   | Inline Crest logo                                                                              |
-| `src/components/layout/Navbar.tsx`, `Footer.tsx`, `RouteCurtain.tsx` | Rewritten looks; existing behaviour stays                                                      |
-| `tests/home-content.test.mjs` (new)                                  | Words, promises and WhatsApp link                                                              |
-| `tests/rig/rebrand-checks.mjs` (new)                                 | Browser checks: `node tests/rig/rebrand-checks.mjs [baseUrl]`, default `http://localhost:3000` |
+| File                                                                 | Responsibility                                                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/lib/wa-link.ts` (new)                                           | Builds the WhatsApp link                                                                             |
+| `src/data/home.ts` (new)                                             | Homepage projects, offers, audiences and steps                                                       |
+| `src/components/ui/WhatsAppButton.tsx` (new)                         | The one WhatsApp button, with click tracking                                                         |
+| `src/components/sections/home/*.tsx` (new)                           | `ClientRing`, `ProjectPanels`, `Offers`, `Audiences`, `Steps`, `Questions`, `Reviews`, `LeaveReview` |
+| `src/components/sections/Logo.tsx`                                   | Inline Crest logo                                                                                    |
+| `src/components/layout/Navbar.tsx`, `Footer.tsx`, `RouteCurtain.tsx` | Rewritten looks; existing behaviour stays                                                            |
+| `tests/home-content.test.mjs` (new)                                  | Words, promises and WhatsApp link                                                                    |
+| `tests/rig/rebrand-checks.mjs` (new)                                 | Browser checks: `node tests/rig/rebrand-checks.mjs [baseUrl]`, default `http://localhost:3000`       |
 
 ---
 
@@ -275,7 +275,7 @@ test("brand: light only, new font, new logo", () => {
 - Consumes: `homeProjects`, `homeOffers`, `homeAudiences`, `homeSteps`, `homeFaqs`, `WhatsAppButton`, `--header-h`
 
 - [ ] **Step 1: Write the failing checks.** Browser:
-  - Section headings appear in this order: `Built for real businesses`, `What your website can do`, `Who we build for`, `You talk to the person who builds it`, `Good questions`
+  - Section headings appear in this order: `Built for real businesses`, `What clients say` (when reviews exist), `What your website can do`, `Who we build for`, `You talk to the person who builds it`, `Good questions`
   - There are three panels. Each has `Visit website` opening in a new tab; only the hotel also has `See the project`
   - At 1440×900, scrolling to the third panel leaves the second one stuck below the header, and the header does not cover any panel heading
   - At 1366×600 panels are not sticky (`position: relative`), so the full panel can be read
@@ -288,13 +288,61 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 3: Implement.** Port `.case`, `.get`, `.who`, `.how` and `.qa` from the draft. Panels: `position: sticky` only at `(min-width: 861px) and (min-height: 700px)`, `top: calc(var(--header-h) + 12px + var(--n) * 14px)`, `min-height: min(620px, calc(100svh - var(--header-h) - 60px))`. Remove `PopularServices` and the page's old description from `app/(marketing)/page.tsx`; the footer still links to those pages. The question structured data keeps using `homeFaqs`.
 
-- [ ] **Step 4: Clean up.** Delete the listed files. Keep `TestimonialsSection` and `ReviewFormModal`: they leave the homepage, but Part 2 places the review form on the Work page. Confirm with `grep -rnE "@react-three|postprocessing|n8ao|from \"three" src app` that nothing is left, then uninstall `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `postprocessing`, `n8ao` and any `@types/three`.
+- [ ] **Step 4: Clean up.** Delete the listed files. Keep `TestimonialsSection` and `ReviewFormModal`; Task 7 handles them. Confirm with `grep -rnE "@react-three|postprocessing|n8ao|from \"three" src app` that nothing is left, then uninstall `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `postprocessing`, `n8ao` and any `@types/three`.
 
 - [ ] **Step 5: Run** the data test, browser checks, `npm run typecheck` and `npm run build`. Expected: all pass.
 
 - [ ] **Step 6: Commit** `feat: build the new homepage and remove the old sections`
 
-### Task 7: Final check of Part 1
+### Task 7: Client reviews
+
+**Files:**
+
+- Create: `src/components/sections/home/Reviews.tsx`, `src/components/sections/home/LeaveReview.tsx`, `tests/reviews.test.mjs`
+- Modify: `src/data/testimonials.ts`, `src/components/pages/Home.tsx`, `app/(marketing)/page.tsx`, `src/components/sections/ReviewFormModal.tsx` (look only)
+- Delete: `src/components/sections/TestimonialsSection.tsx`, and `FaqAccordion.tsx` if nothing else imports it
+- Test: `tests/rig/rebrand-checks.mjs`, `tests/rig/mock-server.mjs`
+
+**Interfaces:**
+
+- Consumes: `getApprovedReviews()` from `src/lib/actions.ts` (approved only, never returns emails), `mapReviewRow`, `ReviewFormModal({ open, onClose })`
+- Produces: `Reviews({ reviews: Testimonial[] })` (server), `LeaveReview()` (client)
+
+**Why the loading changes:** `getInitialReviews` in `Home.tsx` reads with the public key. On 2026-12-29 the live page carried `initialReviews: []` although three reviews were approved, so reviews appear only after JavaScript runs.
+
+- [ ] **Step 1: Write the failing tests.** In `tests/reviews.test.mjs`:
+
+```js
+const row = { name: "A", rating: 5, content: '"Great work."' };
+
+test("one pair of quote marks typed by the client is not shown twice", () => {
+  assert.equal(mapReviewRow(row).quote, "Great work.");
+});
+
+test("quote marks inside the text stay", () => {
+  const content = 'They said "yes" and did it.';
+  assert.equal(mapReviewRow({ ...row, content }).quote, content);
+});
+```
+
+Browser, using the mock server with reviews and without:
+
+- With three approved reviews, all three full texts are in the page with JavaScript off
+- With four, only the newest three show
+- With none, or when the database fails, the page loads and the heading `What clients say` is absent, but `Leave a review` is still there
+- A 900-character review does not overflow at 360px
+- No reviewer email appears anywhere in the page source
+- `Leave a review` opens the form, Escape closes it, focus returns to the button. Do not submit it
+
+- [ ] **Step 2: Run them.** Expected: FAIL.
+
+- [ ] **Step 3: Implement.** `Home.tsx` calls `getApprovedReviews()` on the server and the page sets `export const revalidate = 300`. Cards sit after the work panels: `mist` background, 28px radius, the quote at 22px, then name, role and company. The newest review is the wide card. No moving rows, repeated cards, star totals or badges. No review structured data, matching the rule in `src/lib/seo/jsonLd.ts:18`.
+
+- [ ] **Step 4: Run** all tests and browser checks. Expected: PASS.
+
+- [ ] **Step 5: Commit** `feat: show approved client reviews on the new homepage`
+
+### Task 8: Final check of Part 1
 
 - [ ] **Step 1:** Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Expected: nothing worse than the Task 1 baseline.
 - [ ] **Step 2:** Run `npm run start` and the browser checks against the production build. Expected: PASS.
@@ -307,7 +355,7 @@ test("brand: light only, new font, new logo", () => {
 
 | Part | Covers                                                       |
 | ---- | ------------------------------------------------------------ |
-| 2    | Work pages, Max and Zeel project pages, review form          |
+| 2    | Work pages, Max and Zeel project pages                       |
 | 3    | Manufacturers page and Services pages                        |
 | 4    | About, Contact, Booking                                      |
 | 5    | Blog, legal and error pages                                  |
