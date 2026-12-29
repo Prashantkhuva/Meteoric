@@ -11,7 +11,7 @@ Meteoric's current clients are small businesses, MSMEs and factories. The curren
 ## Goals
 
 - A factory or shop owner understands what Meteoric does within a few seconds, in plain words.
-- The three real client projects are the main proof.
+- Real client projects are the main proof: Max Kitchenware, Zeel Metal and Hotel Lee Platinum on the homepage, plus Let'em Know, the first client, on the Work page.
 - WhatsApp is the main action on every page. Booking a call is second.
 - One brand everywhere: website, admin, emails, PDFs and mobile app.
 - Existing Google pages keep working. Every removed page redirects.
@@ -103,7 +103,7 @@ The approved draft is `.tmp/home/index.html`. Order:
 
 1. **Top.** "A website as solid as your business.", WhatsApp us, See our work, and the moving client screens. The screens always start below the buttons with a clear gap, on every screen height.
 2. **Built for real businesses.** One large panel each for Max Kitchenware, Zeel Metal and Hotel Lee Platinum, with computer and phone views and links to the project page and live website.
-3. **What clients say.** Real reviews, approved in the admin panel. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
+3. **What clients say.** Real reviews, approved in the admin panel. The SS Creation review is not genuine and must never appear. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
 4. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
 5. **Who we build for.** Manufacturers, Hotels, Your business.
 6. **You talk to the person who builds it.** Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
@@ -114,18 +114,18 @@ The Hotels card links to the Hotel Lee Platinum project until a hotels page exis
 
 ### Other pages
 
-| Page                                                                                                                              | Plan                                                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/websites-for-manufacturers` (new)                                                                                               | What a factory website needs, Max and Zeel as proof, questions, WhatsApp. First niche page; later niches reuse its layout                            |
-| `/work`                                                                                                                           | Three client panels first. Then a small "Our own projects" list for Let'em Know, Habit Flow, MegaBlog and Mobile Preview Simulator, clearly labelled |
-| `/work/[slug]`                                                                                                                    | The need, what we built, screens, live link. Add Max Kitchenware and Zeel Metal. No results unless the client confirms them                          |
-| `/case-studies`                                                                                                                   | Removed. 308 redirect to `/work` **(my call)**                                                                                                       |
-| `/services`                                                                                                                       | Simple list in plain words: websites, product catalogues, landing pages, web apps                                                                    |
-| `/services/[slug]`, `/saas-mvp-development`, `/startup-landing-page-design`, `/web-app-development`, `/nextjs-development-agency` | URLs and search text stay. New look                                                                                                                  |
-| `/about`, `/author/prashant-khuva`                                                                                                | New look, founder photo, plain story                                                                                                                 |
-| `/contact`, `/booking`                                                                                                            | WhatsApp first, then form and calendar. Existing form logic, spam check and booking stay                                                             |
-| `/blog`, `/blog/[slug]`                                                                                                           | New look, easy reading width. Text and URLs unchanged                                                                                                |
-| Privacy, terms, editorial policy, 404, maintenance                                                                                | New look only                                                                                                                                        |
+| Page                                                                                                                              | Plan                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/websites-for-manufacturers` (new)                                                                                               | What a factory website needs, Max and Zeel as proof, questions, WhatsApp. First niche page; later niches reuse its layout                                       |
+| `/work`                                                                                                                           | Four client projects first, including Let'em Know. Then a small "Our own projects" list for Habit Flow, MegaBlog and Mobile Preview Simulator, clearly labelled |
+| `/work/[slug]`                                                                                                                    | The need, what we built, screens, live link. Add Max Kitchenware and Zeel Metal. No results unless the client confirms them                                     |
+| `/case-studies`                                                                                                                   | Removed. 308 redirect to `/work` **(my call)**                                                                                                                  |
+| `/services`                                                                                                                       | Simple list in plain words: websites, product catalogues, landing pages, web apps                                                                               |
+| `/services/[slug]`, `/saas-mvp-development`, `/startup-landing-page-design`, `/web-app-development`, `/nextjs-development-agency` | URLs and search text stay. New look                                                                                                                             |
+| `/about`, `/author/prashant-khuva`                                                                                                | New look, founder photo, plain story                                                                                                                            |
+| `/contact`, `/booking`                                                                                                            | WhatsApp first, then form and calendar. Existing form logic, spam check and booking stay                                                                        |
+| `/blog`, `/blog/[slug]`                                                                                                           | New look, easy reading width. Text and URLs unchanged                                                                                                           |
+| Privacy, terms, editorial policy, 404, maintenance                                                                                | New look only                                                                                                                                                   |
 
 Max links to `max-kitchenware.vercel.app` and `max-kitchenware-shop.vercel.app`, labelled "Under development", until its own domain is ready.
 

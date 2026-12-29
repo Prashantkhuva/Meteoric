@@ -276,6 +276,7 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 1: Write the failing checks.** Browser:
   - Section headings appear in this order: `Built for real businesses`, `What clients say` (when reviews exist), `What your website can do`, `Who we build for`, `You talk to the person who builds it`, `Good questions`
+  - The intro reads `Open their websites and try them.` with no client count, because there are more clients than panels
   - There are three panels. Each has `Visit website` opening in a new tab; only the hotel also has `See the project`
   - At 1440×900, scrolling to the third panel leaves the second one stuck below the header, and the header does not cover any panel heading
   - At 1366×600 panels are not sticky (`position: relative`), so the full panel can be read
