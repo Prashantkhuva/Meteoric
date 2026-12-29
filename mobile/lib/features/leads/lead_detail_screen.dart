@@ -6,6 +6,7 @@ import 'dart:async';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
+import '../../core/maps_link.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
@@ -504,7 +505,10 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
     final name = '${_lead['name'] ?? '—'}';
     final score = _lead['ai_score'];
     final summary = '${_lead['ai_summary'] ?? ''}';
-    final notes = '${_lead['notes'] ?? ''}';
+    // The scraper keeps the Google Maps link in the note; show it as a button instead.
+    final (url: mapsUrl, rest: notes) = splitMapsLink(
+      '${_lead['notes'] ?? ''}',
+    );
     final email = '${_lead['email'] ?? ''}'.trim();
     final phone = '${_lead['phone'] ?? ''}'.trim();
     final tel = phone.replaceAll(RegExp(r'[^\d+]'), '');
@@ -649,9 +653,9 @@ class _LeadDetailScreenState extends State<LeadDetailScreen> {
                 ),
               ],
             ),
-            if (tel.isNotEmpty || email.isNotEmpty) ...[
+            if (tel.isNotEmpty || email.isNotEmpty || mapsUrl != null) ...[
               const SizedBox(height: 16),
-              ContactButtons(phone: phone, email: email),
+              ContactButtons(phone: phone, email: email, mapsUrl: mapsUrl),
             ],
             const SizedBox(height: 14),
             PipelineProgress(

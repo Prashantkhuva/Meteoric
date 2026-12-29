@@ -817,10 +817,18 @@ class BarIcon extends StatelessWidget {
 
 /// Call / Email / WhatsApp buttons for a contact. Hidden pieces skip.
 class ContactButtons extends StatelessWidget {
-  const ContactButtons({super.key, this.phone = '', this.email = ''});
+  const ContactButtons({
+    super.key,
+    this.phone = '',
+    this.email = '',
+    this.mapsUrl,
+  });
 
   final String phone;
   final String email;
+
+  /// A Google Maps link; adds a Maps button that opens it in the Maps app.
+  final String? mapsUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -832,6 +840,7 @@ class ContactButtons extends StatelessWidget {
       if (mail.isNotEmpty) _button('Email', LucideIcons.mail, 'mailto:$mail'),
       if (wa.isNotEmpty)
         _button('WhatsApp', LucideIcons.message_circle, 'https://wa.me/$wa'),
+      if (mapsUrl != null) _button('Maps', LucideIcons.map_pin, mapsUrl!),
     ];
     if (buttons.isEmpty) return const SizedBox.shrink();
     return Row(
