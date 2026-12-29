@@ -65,16 +65,6 @@ class _Parts {
       c.codeUnitAt(0) >= 48 && c.codeUnitAt(0) <= 57;
 }
 
-/// ₹ is not in the main font, so its fallback glyph makes a taller line box and the Row centres it
-/// off the digit columns. Forcing the main font's line height keeps every glyph on one baseline.
-StrutStyle _strut(TextStyle s) => StrutStyle(
-  fontFamily: s.fontFamily,
-  fontSize: s.fontSize,
-  fontWeight: s.fontWeight,
-  height: s.height,
-  forceStrutHeight: true,
-);
-
 class _RollingNumberState extends State<RollingNumber> {
   late _Parts _parts = _Parts(widget.text);
 
@@ -106,11 +96,14 @@ class _RollingNumberState extends State<RollingNumber> {
     return Semantics(
       label: widget.text,
       excludeSemantics: true,
+      // Baseline, not centre: the ₹ comes from a fallback font with a taller line box, and centring
+      // that against the digit columns left it riding above them.
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          if (_parts.prefix.isNotEmpty)
-            Text(_parts.prefix, style: style, strutStyle: _strut(style)),
+          if (_parts.prefix.isNotEmpty) Text(_parts.prefix, style: style),
           for (var c = _cols - 1; c >= 0; c--) ...[
             _DigitColumn(
               key: ValueKey('c$c'),
@@ -125,15 +118,10 @@ class _RollingNumberState extends State<RollingNumber> {
               _Fold(
                 key: ValueKey('s$c'),
                 visible: _parts.seps.containsKey(c),
-                child: Text(
-                  _parts.seps[c] ?? _sepChars[c]!,
-                  style: style,
-                  strutStyle: _strut(style),
-                ),
+                child: Text(_parts.seps[c] ?? _sepChars[c]!, style: style),
               ),
           ],
-          if (_parts.suffix.isNotEmpty)
-            Text(_parts.suffix, style: style, strutStyle: _strut(style)),
+          if (_parts.suffix.isNotEmpty) Text(_parts.suffix, style: style),
         ],
       ),
     );
