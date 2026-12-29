@@ -101,3 +101,19 @@ test("needs-move lists your moves before waiting, across clients, and skips fini
   assert.deepEqual(out.items.map((i) => [i.client_name, i.turn]), [["Ravi", "you"], ["Asha", "client"]]);
   assert.equal(out.items[0].label, "Send the contract");
 });
+
+test("delivered project with no contract on file never asks for one", () => {
+  const { journeys } = run([P(1, "Site", "completed")], [], [{ id: 5, project_id: 1, status: "paid" }]);
+  assert.equal(journeys[0].next, null);
+});
+
+test("with one live project, an invoice not linked to a project counts for it", () => {
+  const { journeys } = run([P(1, "Site", "completed")], [], [{ id: 5, project_id: null, status: "paid" }]);
+  assert.equal(journeys[0].steps.find((s) => s.key === "paid").state, "done");
+  assert.equal(journeys[0].next, null);
+});
+
+test("with several projects, an unlinked invoice is not guessed onto any", () => {
+  const { journeys } = run([P(1, "A"), P(2, "B")], [], [{ id: 5, project_id: null, status: "paid" }]);
+  assert.equal(journeys[0].steps.find((s) => s.key === "invoiced").state, "todo");
+});

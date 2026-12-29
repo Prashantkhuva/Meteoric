@@ -91,7 +91,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (lower.contains('invalid login') ||
         lower.contains('invalid') ||
         lower.contains('credentials')) {
-      return 'Invalid email or password.';
+      // Supabase answers the same for a wrong email and a wrong password (so accounts cannot be probed).
+      return 'Email or password is incorrect. Check both, or tap Forgot password.';
     }
     if (lower.contains('email not confirmed')) {
       return 'Please confirm your email first.';

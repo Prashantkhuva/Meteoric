@@ -1268,7 +1268,9 @@ class _NeedsMoveSection extends StatelessWidget {
             for (final m in mine.take(5))
               _Row(
                 leading: _IconTile(LucideIcons.arrow_right, AppColors.accent),
-                title: '${m['client_name']} · ${m['project']}',
+                title: m['client_name'] == m['project']
+                    ? '${m['client_name']}'
+                    : '${m['client_name']} · ${m['project']}',
                 subtitle: '${m['label']}',
                 onTap: () => onOpen(
                   (_) => ClientDetailScreen(

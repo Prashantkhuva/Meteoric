@@ -2376,7 +2376,7 @@ async function loadNeedsMove(supabase: Awaited<ReturnType<typeof getSupabase>>) 
   const [clients, contracts, invoices] = await Promise.all([
     supabase.from("clients").select("id, name").in("id", clientIds),
     supabase.from("contracts").select("project_id, status").in("project_id", projectIds),
-    supabase.from("invoices").select("id, project_id, status, client_id").in("project_id", projectIds),
+    supabase.from("invoices").select("id, project_id, status, client_id").in("client_id", clientIds),
   ]);
   const err = clients.error || contracts.error || invoices.error;
   if (err) return { error: err.message };

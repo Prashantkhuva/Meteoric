@@ -236,7 +236,7 @@ function NeedsMoveCard({ data }: { data?: DashboardClientProps["needsMove"] }) {
             className="flex items-center justify-between gap-2 border border-a-border bg-a-pressed-fill px-3 py-2.5 transition-all hover:border-a-accent/30 rounded-a-md"
           >
             <div className="min-w-0">
-              <p className="text-xs font-medium text-a-text truncate">{m.client_name} · {m.project}</p>
+              <p className="text-xs font-medium text-a-text truncate">{m.client_name === m.project ? m.client_name : `${m.client_name} · ${m.project}`}</p>
               <p className="text-[10px] text-a-text-muted mt-0.5 truncate">{m.label}</p>
             </div>
             <ArrowRight size={12} className="text-a-accent shrink-0" />
