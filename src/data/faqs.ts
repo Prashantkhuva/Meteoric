@@ -2,35 +2,22 @@ import type { Faq } from "./types";
 
 export const homeFaqs: Faq[] = [
   {
-    question: "What's your typical development process?",
+    question: "How much will it cost?",
     answer:
-      "We start with a discovery call to understand your vision and requirements. Then we move through design direction, build phases, and launch. The entire process is transparent, with regular updates and a scope agreed up front.",
+      "It depends on the pages and features. You get the full price in writing before we start. Extra work is priced separately.",
   },
   {
-    question:
-      "How long does it take to build a website, landing page, or web app?",
+    question: "What do you need from me?",
     answer:
-      "Timelines depend on scope and complexity, and are estimated after the discovery call.",
+      "Your logo, product photos and a short call. If the text is not ready, we write it for you.",
   },
   {
-    question: "What technologies do you build with?",
-    answer:
-      "Our core stack is Next.js, React, Node.js, and Supabase, with Tailwind CSS for styling. We've also worked with Appwrite and various databases, and can adapt to your existing tech stack if needed.",
+    question: "Can I add products myself?",
+    answer: "Yes, if your site has an admin panel. We show you how to use it.",
   },
   {
-    question: "What happens after launch? Do you provide support?",
-    answer:
-      "Yes. Post-launch support for bug fixes, tweaks, and guidance is available, scoped in the proposal. We don't disappear after delivery — we treat every product as a long-term partnership.",
-  },
-  {
-    question: "How do I get started?",
-    answer:
-      "Book a free strategy call using the button below. We'll discuss your project, outline the scope and a price estimate, and if we're a good fit, we'll agree a start date.",
-  },
-  {
-    question: "What kinds of founders or businesses are a good fit?",
-    answer:
-      "Meteoric works best with founders and small teams who want direct access to the person building their product and a clearly scoped first version. It's a poor fit for engagements that need large teams, formal account management, or enterprise procurement processes.",
+    question: "My business is not a factory. Can you help?",
+    answer: "Yes. We also build for hotels and other businesses.",
   },
 ];
 

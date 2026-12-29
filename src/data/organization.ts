@@ -21,6 +21,7 @@ export const organization: OrganizationDetails = {
   foundingDate: "2026",
   areaServed: "Worldwide",
   contactEmail: "contact@withmeteoric.com",
+  whatsappNumber: "919426042923",
   wikidataUrl: "https://www.wikidata.org/wiki/Q140453413",
   knowsAbout: [
     "Web Design",

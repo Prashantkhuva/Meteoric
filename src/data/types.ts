@@ -352,6 +352,8 @@ export interface OrganizationDetails {
   foundingDate: string;
   areaServed: string;
   contactEmail: string;
+  /** Agency WhatsApp Business number, digits only with country code. */
+  whatsappNumber: string;
   wikidataUrl: string;
   knowsAbout: string[];
   /** Social profile URLs + Wikidata entry (Organization sameAs). */
@@ -365,6 +367,33 @@ export interface FounderDetails {
   /** Personal GitHub profile (distinct from the company github profile). */
   githubUrl: string;
   knowsAbout: string[];
+}
+
+/* ────────────────────────── Homepage ────────────────────────── */
+
+export interface HomeProject {
+  id: "max" | "zeel" | "hotel";
+  name: string;
+  kind: string;
+  text: string;
+  features: string[];
+  url: string;
+  status: "Live" | "Under development";
+  /** Case study path, once the page exists. */
+  caseHref?: string;
+  /** Card colours. */
+  background: string;
+  color: string;
+}
+
+export interface HomeCard {
+  title: string;
+  text: string;
+}
+
+export interface HomeAudience extends HomeCard {
+  /** No href means the card opens WhatsApp. */
+  href?: string;
 }
 
 /* ────────────────────────── Navigation ────────────────────────── */
