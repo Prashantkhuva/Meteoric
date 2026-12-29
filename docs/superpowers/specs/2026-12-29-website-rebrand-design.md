@@ -1,0 +1,184 @@
+# Meteoric website rebrand: design
+
+Date: 2026-12-29. Status: awaiting approval. Branch: `rebrand`.
+
+Items marked **(my call)** were not decided by the owner. Change any of them.
+
+## Intent
+
+Meteoric's current clients are small businesses, MSMEs and factories. The current site talks to SaaS founders and startups: it never mentions manufacturing and has no WhatsApp button. The rebrand makes the site speak to business owners, shows real client work, and gives them one easy way to get in touch.
+
+## Goals
+
+- A factory or shop owner understands what Meteoric does within a few seconds, in plain words.
+- The three real client projects are the main proof.
+- WhatsApp is the main action on every page. Booking a call is second.
+- One brand everywhere: website, admin, emails, PDFs and mobile app.
+- Existing Google pages keep working. Every removed page redirects.
+
+## Non-goals
+
+- Admin layout and features. Only its logo changes; it was redesigned in December 2026.
+- Database, payments (Razorpay stays off), and email or WhatsApp automation.
+- Rewriting the 33 blog posts. They get the new look only.
+- A dark mode. The public site is light only **(my call)**.
+
+## Must not happen
+
+- Made-up numbers, reviews, timelines or results.
+- Personal or sample projects shown as client work.
+- Space or astronaut images. Huemor, an agency with a similar audience, already uses that theme.
+- An unfinished rebrand reaching `main`.
+
+## Approaches
+
+| Approach                                       | Good                                                     | Bad                                                          |
+| ---------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| **1. Replace pages in place on `rebrand`** ✔   | One codebase; URLs, forms, blog and admin stay connected | The branch must be kept up to date with `main`               |
+| 2. Build beside the old site, switch at launch | Old and new can be compared in the same app              | Two sets of components, then a large clean-up                |
+| 3. Start a new project                         | Clean start                                              | Forms, blog, SEO data and admin must all be moved or rebuilt |
+
+Approach 1 is used. The owner asked for all work to stay on a separate branch until the rebrand is complete.
+
+## Brand
+
+### Logo
+
+The owner chose Crest: a dome over a curved band. The finished files are in `.tmp/logo/final/` (git-ignored) and move into `public/brand/` in the first build step.
+
+- Use the outlined SVG logo. Use `meteoric-mark-small.svg` below 24px.
+- The browser tab icon needs a version that is visible on dark tabs. The plain black icon is not.
+- The curve is the brand's one repeated shape. It appears in the homepage top, the page ending and the page change.
+
+### Colour
+
+| Token      | Value     | Use                               |
+| ---------- | --------- | --------------------------------- |
+| `ink`      | `#111111` | Text, main buttons, dark sections |
+| `ink-soft` | `#4a4a4a` | Supporting text                   |
+| `on-dark`  | `#2b2b2b` | Shapes and second buttons on dark |
+| `line`     | `#d9d9d9` | Light dividers **(my call)**      |
+| `mist`     | `#ececec` | Cards, second buttons             |
+| `fog`      | `#f3f3f2` | Homepage top background           |
+| `paper`    | `#ffffff` | Page background                   |
+
+Colour comes only from client work, photos and video. Each project panel uses that client's colour: Max `#0f2747`, Zeel `#dd7a3c`, Hotel `#f1e8da`.
+
+### Type
+
+- Bricolage Grotesque from Google Fonts through `next/font`, weights 400, 500 and 600. It replaces Inter and Switzer on public pages. If the owner stops liking it, Clash Display is the fallback, so the font is set in one place.
+- Headings: weight 600, letter spacing -0.035em, line height 1.03, sentence case.
+- Body: 18px on desktop, 17px on phones, line height 1.5. No text below 15px.
+
+### Shape and space
+
+- Radius: 28px for panels and cards, 14px for screenshots, full for buttons.
+- Page width 1360px. Side space 32px on desktop, 18px on phones.
+- Space above each section: 88px to 160px, by screen width.
+
+## Motion
+
+| Where          | What happens                                                                |
+| -------------- | --------------------------------------------------------------------------- |
+| Homepage top   | Client website screens travel slowly around the logo's curve, 200s per turn |
+| Work panels    | Panels stick and stack while scrolling, on desktop only                     |
+| Page change    | A curved black sheet passes over the page, in under 0.7s                    |
+| Menu and links | Small hover changes                                                         |
+
+- The current first-visit loading screen is removed **(my call)**. The logo intro plays in the header without blocking the page.
+- The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.
+- With reduced motion on, everything is still and all content is visible.
+- Use CSS first and the installed GSAP where CSS is not enough. No new animation package. The 3D homepage scene is removed; the 3D packages are uninstalled only if nothing else uses them.
+
+## Pages
+
+### Menu
+
+- Header: Work, Services, About, Blog, and a **WhatsApp us** button. Phones get a full-screen menu, and the WhatsApp button stays visible in the header.
+- Footer: Manufacturers, all service pages, Company and Legal links. SaaS and startup pages stay linked here.
+
+### Homepage
+
+The approved draft is `.tmp/home/index.html`. Order:
+
+1. **Top.** "A website as solid as your business.", WhatsApp us, See our work, and the moving client screens. The screens always start below the buttons with a clear gap, on every screen height.
+2. **Built for real businesses.** One large panel each for Max Kitchenware, Zeel Metal and Hotel Lee Platinum, with computer and phone views and links to the project page and live website.
+3. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
+4. **Who we build for.** Manufacturers, Hotels, Your business.
+5. **You talk to the person who builds it.** Talk, Design, Build, Launch.
+6. **Good questions.** Cost, what we need, adding products, other businesses.
+7. **Ending.** "Tell us what you make.", WhatsApp us, Book a call, footer.
+
+The Hotels card links to the Hotel Lee Platinum project until a hotels page exists.
+
+### Other pages
+
+| Page                                                                                                                              | Plan                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/websites-for-manufacturers` (new)                                                                                               | What a factory website needs, Max and Zeel as proof, questions, WhatsApp. First niche page; later niches reuse its layout                            |
+| `/work`                                                                                                                           | Three client panels first. Then a small "Our own projects" list for Let'em Know, Habit Flow, MegaBlog and Mobile Preview Simulator, clearly labelled |
+| `/work/[slug]`                                                                                                                    | The need, what we built, screens, live link. Add Max Kitchenware and Zeel Metal. No results unless the client confirms them                          |
+| `/case-studies`                                                                                                                   | Removed. 308 redirect to `/work` **(my call)**                                                                                                       |
+| `/services`                                                                                                                       | Simple list in plain words: websites, product catalogues, landing pages, web apps                                                                    |
+| `/services/[slug]`, `/saas-mvp-development`, `/startup-landing-page-design`, `/web-app-development`, `/nextjs-development-agency` | URLs and search text stay. New look                                                                                                                  |
+| `/about`, `/author/prashant-khuva`                                                                                                | New look, founder photo, plain story                                                                                                                 |
+| `/contact`, `/booking`                                                                                                            | WhatsApp first, then form and calendar. Existing form logic, spam check and booking stay                                                             |
+| `/blog`, `/blog/[slug]`                                                                                                           | New look, easy reading width. Text and URLs unchanged                                                                                                |
+| Privacy, terms, editorial policy, 404, maintenance                                                                                | New look only                                                                                                                                        |
+
+Max links to `max-kitchenware.vercel.app` and `max-kitchenware-shop.vercel.app`, labelled "Under development", until its own domain is ready.
+
+### WhatsApp button
+
+- One shared component opens `wa.me` with a short ready-made message naming the page the visitor came from.
+- The number is kept in one place, `src/data/organization.ts`.
+- Clicks are tracked as `whatsapp_click` with the button location, like the existing `booking_click` event.
+
+## Logo in the rest of the product
+
+Change the logo in the admin sidebar, login and OAuth pages, email banner, PDF generator, invoice and proposal previews, favicons, web manifest, share images and search data. PDF and email layouts stay as they are.
+
+The mobile app's login and lock screens and its app icon change last. A new app icon needs a full app release, so it ships through the normal release flow after the website launch, not from this branch.
+
+## Search
+
+- Page titles, descriptions and structured data move from "startups" to small businesses and manufacturers on the homepage, About and Services. SaaS pages keep their own wording.
+- Every removed or renamed URL is logged in `docs/url-changes.md`. Redirects are added in one final pass: 308, straight to the final page, with a test in `tests/next-config-redirects.test.mjs`.
+- Update the sitemap, `public/llms.txt`, `public/llms-full.txt` and the IndexNow list in the same pass.
+
+## Quality bar
+
+- Works from 360px to 2560px wide and on short laptop screens (1366×650), with no sideways scroll or overlap.
+- WCAG 2.2 AA: contrast, keyboard use, visible focus, 44px touch targets on main actions.
+- Core Web Vitals targets on phones: LCP under 2.5s, CLS under 0.1, INP under 200ms. Screenshots go through `next/image`, and each one downloads once even though the ring repeats it.
+- `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass before each step is called finished.
+
+## Branch and launch
+
+- All rebrand work is committed to `rebrand`. Nothing merges to `main` until the whole rebrand is finished and the owner approves it.
+- Urgent fixes and mobile releases still go through `main`. `main` is merged into `rebrand` before each build step.
+- Before the first push, check what the Vercel preview connects to. A preview that uses the live database or email could create real leads, so test forms only after that is known.
+- Launch is one pull request, followed by checks of the live pages, redirects, forms and WhatsApp button.
+
+## Build order
+
+1. Brand base: tokens, font, logo files, buttons, header, footer, page change.
+2. Homepage.
+3. Work pages, including Max and Zeel.
+4. Manufacturers page and Services.
+5. About, Contact, Booking.
+6. Blog, legal and error pages.
+7. Logo in admin, emails and PDFs.
+8. Search text, redirects, full checks, launch.
+9. Mobile app logo, as its own release.
+
+The owner reviews the result after each step.
+
+## Needed from the owner
+
+| What                                                                                                                                                  | Needed before |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| WhatsApp number for the website button                                                                                                                | Step 1        |
+| Are these true? "Full price in writing before we start", "You see the design before we build anything", "We help you write the text". If not, they go | Step 2        |
+| Remove the test product "aaaa" from the Max Kitchenware website                                                                                       | Step 3        |
+| Trademark check for the Crest logo. It is close to corbelAI's logo, and no check has been done                                                        | Launch        |
