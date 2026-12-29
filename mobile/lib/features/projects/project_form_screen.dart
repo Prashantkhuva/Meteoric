@@ -298,11 +298,18 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                     padding: const EdgeInsets.only(left: 16, right: 4),
                     child: Text(
                       Fmt.symbol(_currency),
+                      // Same font and line height as the typed amount, so the symbol sits on its baseline.
+                      strutStyle: const StrutStyle(
+                        fontFamily: 'Satoshi',
+                        fontSize: 15,
+                        forceStrutHeight: true,
+                      ),
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Satoshi',
+                        fontFamilyFallback: AppText.fallback,
                       ),
                     ),
                   ),
