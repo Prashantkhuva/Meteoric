@@ -192,79 +192,91 @@ class _HomeShellState extends State<HomeShell>
           if (_shown >= 0) _epochs[index]++;
           _shown = index;
         }
-        return Scaffold(
-          body: Stack(
-            children: [
-              Column(
+        return Stack(
+          children: [
+            Scaffold(
+              body: Stack(
                 children: [
-                  Expanded(
-                    child: AnimatedBuilder(
-                      animation: _tabFade,
-                      builder: (context, child) => Transform.translate(
-                        offset: Offset(0, 12 * (1 - _tabFade.value)),
-                        child: child,
-                      ),
-                      child: FadeTransition(
-                        opacity: _tabFade,
-                        child: IndexedStack(
-                          index: index,
-                          children: [
-                            for (var i = 0; i < _tabs.length; i++)
-                              MotionEpoch(epoch: _epochs[i], child: _tabs[i]),
-                          ],
+                  Column(
+                    children: [
+                      Expanded(
+                        child: AnimatedBuilder(
+                          animation: _tabFade,
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(0, 12 * (1 - _tabFade.value)),
+                            child: child,
+                          ),
+                          child: FadeTransition(
+                            opacity: _tabFade,
+                            child: IndexedStack(
+                              index: index,
+                              children: [
+                                for (var i = 0; i < _tabs.length; i++)
+                                  MotionEpoch(
+                                    epoch: _epochs[i],
+                                    child: _tabs[i],
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      if (_updater.showShorebirdBanner) _buildShorebirdBanner(),
+                    ],
                   ),
-                  if (_updater.showShorebirdBanner) _buildShorebirdBanner(),
                 ],
               ),
-              if (_locked)
-                AppLockView(
-                  // home_shell already fired the biometric prompt on resume —
-                  // auto-firing again here stacks two scanner UIs.
-                  autoBiometric: false,
-                  onUnlocked: () {
-                    _lastUnlockTime = DateTime.now();
-                    setState(() => _locked = false);
-                  },
+              bottomNavigationBar: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  border: Border(top: BorderSide(color: AppColors.borderSoft)),
                 ),
-            ],
-          ),
-          bottomNavigationBar: _locked
-              ? null
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderSoft),
-                    ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                      child: Stack(
-                        children: [
-                          // Positioned: the pill expands to fill the Stack and
-                          // must not set the nav bar's height.
-                          Positioned.fill(child: _navPill(index)),
-                          Row(
-                            children: [
-                              for (final tab in _navOrder) _navSlot(index, tab),
-                              _navTab(
-                                index,
-                                4,
-                                LucideIcons.layout_grid,
-                                'More',
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    child: Stack(
+                      children: [
+                        // Positioned: the pill expands to fill the Stack and
+                        // must not set the nav bar's height.
+                        Positioned.fill(child: _navPill(index)),
+                        Row(
+                          children: [
+                            for (final tab in _navOrder) _navSlot(index, tab),
+                            _navTab(index, 4, LucideIcons.layout_grid, 'More'),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
+              ),
+            ),
+            // Covers the whole screen (nav bar included) and fades out on
+            // unlock so the dashboard eases in instead of snapping.
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: AppMotion.reduce(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                switchOutCurve: Curves.easeOut,
+                transitionBuilder: (child, anim) =>
+                    FadeTransition(opacity: anim, child: child),
+                child: _locked
+                    ? AppLockView(
+                        key: const ValueKey('app-lock'),
+                        // home_shell already fired the biometric prompt on
+                        // resume — auto-firing again stacks two scanner UIs.
+                        autoBiometric: false,
+                        onUnlocked: () {
+                          _lastUnlockTime = DateTime.now();
+                          setState(() => _locked = false);
+                        },
+                      )
+                    : const SizedBox.shrink(key: ValueKey('app-unlocked')),
+              ),
+            ),
+          ],
         );
       },
     );
