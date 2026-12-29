@@ -560,27 +560,31 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: 6),
-                    // Tap the status to change it.
-                    Semantics(
-                      button: true,
-                      label: 'Status ${status.label}. Change status',
-                      child: InkWell(
-                        onTap: _busy ? null : _openStatusSheet,
-                        borderRadius: AppRadius.pillAll,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            StatusBadge(meta: status),
-                            const SizedBox(width: 4),
-                            Icon(
-                              LucideIcons.chevron_down,
-                              size: 15,
-                              color: AppColors.textFaint,
-                            ),
-                          ],
+                    // Tap the status to change it. An id-only open has no status
+                    // until the summary loads; hold the space, no "Unknown".
+                    if (_client['status'] == null)
+                      const SizedBox(height: 28)
+                    else
+                      Semantics(
+                        button: true,
+                        label: 'Status ${status.label}. Change status',
+                        child: InkWell(
+                          onTap: _busy ? null : _openStatusSheet,
+                          borderRadius: AppRadius.pillAll,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              StatusBadge(meta: status),
+                              const SizedBox(width: 4),
+                              Icon(
+                                LucideIcons.chevron_down,
+                                size: 15,
+                                color: AppColors.textFaint,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
