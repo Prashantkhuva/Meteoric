@@ -22,7 +22,7 @@
 - Bricolage Grotesque through `next/font/google`, weights 400, 500, 600. Headings: 600, -0.035em, line height 1.03, sentence case. Body: 18px, 17px on phones, line height 1.5. New components use no text below 15px.
 - Radius: 28px panels, 14px screenshots, full for buttons. Page width 1360px; side space 32px, 18px on phones.
 - Only the confirmed promises in the spec may appear. No numbers or timelines. Reviews come only from approved records in the admin panel and are never edited, invented or hard-coded.
-- WhatsApp number: `919426042923`. Main action label: `WhatsApp us`. Second: `Book a call`.
+- WhatsApp number: `919426042923`. Main action: `Book a call` (Cal.com pop-up). Second: `Send an enquiry` (form). WhatsApp is only a small text link in the footer and on Contact, never a main button.
 - Light theme only. WCAG 2.2 AA. Main actions are at least 44px high.
 - `.env.local` may point at live services. Never submit a lead, review or booking form while testing.
 
@@ -40,7 +40,7 @@
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `src/lib/wa-link.ts` (new)                                           | Builds the WhatsApp link                                                                             |
 | `src/data/home.ts` (new)                                             | Homepage projects, offers, audiences and steps                                                       |
-| `src/components/ui/WhatsAppButton.tsx` (new)                         | The one WhatsApp button, with click tracking                                                         |
+| `src/components/ui/ContactActions.tsx` (new)                         | Book a call, Send an enquiry and the small WhatsApp link, with click tracking                        |
 | `src/components/sections/home/*.tsx` (new)                           | `ClientRing`, `ProjectPanels`, `Offers`, `Audiences`, `Steps`, `Questions`, `Reviews`, `LeaveReview` |
 | `src/components/sections/Logo.tsx`                                   | Inline Crest logo                                                                                    |
 | `src/components/layout/Navbar.tsx`, `Footer.tsx`, `RouteCurtain.tsx` | Rewritten looks; existing behaviour stays                                                            |
@@ -63,7 +63,7 @@
 - Produces: `homeProjects: HomeProject[]`, `homeOffers`, `homeAudiences`, `homeSteps` with
   `HomeProject = { id: "max" | "zeel" | "hotel"; name: string; kind: string; text: string; features: string[]; url: string; status: "Live" | "Under development"; caseHref?: string; background: string; color: string }`,
   `homeOffers: { title: string; text: string }[]`, `homeSteps` with the same shape, and
-  `homeAudiences: { title: string; text: string; href?: string }[]` (no `href` means it opens WhatsApp)
+  `homeAudiences: { title: string; text: string; href?: string }[]` (no `href` means it opens the enquiry form)
 
 - [ ] **Step 1: Record the baseline.** Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Tests were 708 passing on 2026-12-29. Note any existing lint, type or build failure so it is not blamed on this work.
 
@@ -173,26 +173,32 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 6: Commit** `feat: add rebrand colours, font, logo and icons`
 
-### Task 3: Header, footer and WhatsApp button
+### Task 3: Header, footer and contact buttons
 
 **Files:**
 
-- Create: `src/components/ui/WhatsAppButton.tsx`, `tests/rig/rebrand-checks.mjs`
+- Create: `src/components/ui/ContactActions.tsx`, `tests/rig/rebrand-checks.mjs`
 - Modify: `src/components/layout/Navbar.tsx`, `src/components/layout/Footer.tsx`, `src/data/navigation.ts`, `src/index.css` (remove `.pill-nav` and `body:has(#home) header` rules)
 
 **Interfaces:**
 
 - Consumes: `waLink`, `organization.whatsappNumber`, `Logo`, `.btn-brand`, `.wrap-page`
-- Produces: `WhatsAppButton({ location: string; className?: string; children?: ReactNode })`, a client link that opens in a new tab with `rel="noopener noreferrer"` and sends `trackEvent("whatsapp_click", { button_location: location })`
+- Produces, all taking `{ location: string; className?: string; children?: ReactNode }`:
+  - `BookCallButton`: link to `/booking` that opens the Cal.com pop-up with `openCalModal()` instead, and sends `booking_click` exactly once
+  - `EnquiryButton`: link to `/contact` that opens the form with `openRequestModal()` instead, and sends `enquiry_click`
+  - `WhatsAppLink`: text link from `waLink`, new tab, `rel="noopener noreferrer"`, sends `whatsapp_click`
+  - The first two carry `data-no-curtain` so the page change does not run, and leave Ctrl, Shift and middle clicks alone
+  - Default labels: `Book a call`, `Send an enquiry`, `WhatsApp`
 - Produces: header height variable `--header-h` (82px desktop, 72px phone), used by Task 6
 - Produces: browser script with a `check(name, fn)` helper; exits 1 when any check fails
 
 - [ ] **Step 1: Write the failing browser checks** for `/` and `/services` at 1440×900 and 390×844:
-  - `header a[href^="https://wa.me/919426042923"]` is visible and at least 44px high at both sizes
+  - `Book a call` in the header is visible and at least 44px high at both sizes; clicking it opens the Cal.com pop-up without leaving the page
+  - `Send an enquiry` (desktop header, phone menu) opens the form; Escape closes it. Never submit it
   - The desktop menu reads exactly `Work, Services, About, Blog`
   - The phone menu opens, moves focus inside, closes with Escape, and returns focus to its button
   - After scrolling 1500px the header is visible
-  - The footer has the heading `Tell us what you make.`, a WhatsApp link, a `Book a call` button that opens the calendar, and a link to `/saas-mvp-development`
+  - The footer has the heading `Tell us what you make.`, `Book a call`, `Send an enquiry`, a small WhatsApp link to `wa.me/919426042923`, and a link to `/saas-mvp-development`
   - `document.documentElement.scrollWidth <= innerWidth`
 
 - [ ] **Step 2: Run** `npm run dev`, then `node tests/rig/rebrand-checks.mjs`. Expected: FAIL.
@@ -203,7 +209,7 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 5: Run the checks again.** Expected: all pass.
 
-- [ ] **Step 6: Commit** `feat: add new header, footer and WhatsApp button`
+- [ ] **Step 6: Commit** `feat: add new header, footer and contact buttons`
 
 ### Task 4: Curved page change, no loading screen
 
@@ -242,7 +248,7 @@ test("brand: light only, new font, new logo", () => {
 
 **Interfaces:**
 
-- Consumes: `WhatsAppButton`
+- Consumes: `BookCallButton`, `EnquiryButton`
 - Produces: `HomeTop()` (server) and `ClientRing()` (client); `[data-ring]` holds the images
 
 - [ ] **Step 1: Write the failing browser checks** at 360×640, 390×844, 1024×768, 1366×650, 1440×900, 1512×730, 1890×913 and 2560×1300:
@@ -255,7 +261,7 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Port `.hero`, `.ring` and `.dome` from the draft exactly, including `--w`, `--h`, `--r`. Order of screens: max, zeel, shop, hotel, zeel-products, repeated four times. Do not use `max-products`; it shows a test product. The ring is `aria-hidden`; the pause button is outside it, at the bottom right. All 20 images use the same `sizes` so the browser reuses five files. Words: heading "A website as solid as your business."; text "We design and build websites for manufacturers, hotels and growing businesses, so buyers can see what you do and message you."; buttons `WhatsApp us` and `See our work` (to `#work`).
+- [ ] **Step 3: Implement.** Port `.hero`, `.ring` and `.dome` from the draft exactly, including `--w`, `--h`, `--r`. Order of screens: max, zeel, shop, hotel, zeel-products, repeated four times. Do not use `max-products`; it shows a test product. The ring is `aria-hidden`; the pause button is outside it, at the bottom right. All 20 images use the same `sizes` so the browser reuses five files. Words: heading "A website as solid as your business."; text "We design and build websites for manufacturers, hotels and growing businesses, so buyers can see what you do and message you."; buttons `Book a call` (black) and `Send an enquiry` (white).
 
 - [ ] **Step 4: Run all checks,** then look at screenshots of 390, 1366 and 1890 beside the draft. Expected: PASS and the same look.
 
@@ -272,7 +278,7 @@ test("brand: light only, new font, new logo", () => {
 
 **Interfaces:**
 
-- Consumes: `homeProjects`, `homeOffers`, `homeAudiences`, `homeSteps`, `homeFaqs`, `WhatsAppButton`, `--header-h`
+- Consumes: `homeProjects`, `homeOffers`, `homeAudiences`, `homeSteps`, `homeFaqs`, `EnquiryButton`, `--header-h`
 
 - [ ] **Step 1: Write the failing checks.** Browser:
   - Section headings appear in this order: `Built for real businesses`, `What clients say` (when reviews exist), `What your website can do`, `Who we build for`, `You talk to the person who builds it`, `Good questions`
@@ -280,7 +286,7 @@ test("brand: light only, new font, new logo", () => {
   - There are three panels. Each has `Visit website` opening in a new tab; only the hotel also has `See the project`
   - At 1440×900, scrolling to the third panel leaves the second one stuck below the header, and the header does not cover any panel heading
   - At 1366×600 panels are not sticky (`position: relative`), so the full panel can be read
-  - With JavaScript off, every section heading, client name, answer and WhatsApp link is present and visible. Only the first question is open; closed answers open with a click because they use `<details>`
+  - With JavaScript off, every section heading, client name and answer is present and visible, and `Book a call` and `Send an enquiry` are links to `/booking` and `/contact`. Only the first question is open; closed answers open with a click because they use `<details>`
   - The page has exactly one `h1`
 
   Data: `SITE_TITLE` is `Meteoric | Websites for manufacturers, hotels and small businesses`; `DEFAULT_DESCRIPTION` is `Meteoric designs and builds websites for manufacturers, hotels and small businesses. Show your products, get found on Google and get enquiries on WhatsApp.`
