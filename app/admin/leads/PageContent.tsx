@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Plus, ArrowRight, UserPlus, Trash2, Eye, Mail, Phone, Building2,
   FileText, Calendar, Download, ChevronUp, ChevronDown, Pencil,
-  Upload, FileUp, AlertTriangle, CheckCircle2, XCircle, Loader2, Tag, Clock, Sparkles, Copy,
+  Upload, FileUp, AlertTriangle, CheckCircle2, XCircle, Loader2, Tag, Clock, Sparkles, Copy, MapPin,
 } from "lucide-react";
 import { formatDate, formatShort } from "@/lib/supabase/admin";
 import { useToast } from "../components/ToastContext";
@@ -28,6 +28,7 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { downloadCSV } from "@/lib/csv-export";
 import { sanitizeSearch } from "@/lib/search";
+import { splitMapsLink } from "@/lib/maps-link";
 import { normalizeImportStatus } from "@/lib/admin-validation";
 import Checkbox from "../components/Checkbox";
 import { LeadFormModal } from "../components/LeadFormModal";
@@ -1421,6 +1422,7 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   { icon: Tag, label: "Source", value: lead.source ? (sourceList.find((s) => s.value === lead.source)?.label || lead.source) : null },
                   { icon: FileText, label: "Services", value: lead.services },
                   { icon: Clock, label: "Timeline", value: lead.timeline },
+                  { icon: MapPin, label: "Maps", value: splitMapsLink(lead.notes).url ? "Open in Maps" : null, href: splitMapsLink(lead.notes).url, external: true },
                 ].map((f) => {
                   if (!f.value) return null;
                   const Icon = f.icon;
@@ -1431,7 +1433,11 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                         {f.label}
                       </span>
                       {f.href ? (
-                        <a href={f.href} className="text-sm text-a-text-muted transition-colors hover:text-a-accent">
+                        <a
+                          href={f.href}
+                          {...("external" in f && f.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                          className="text-sm text-a-text-muted transition-colors hover:text-a-accent"
+                        >
                           {f.value}
                         </a>
                       ) : (
@@ -1449,10 +1455,10 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                 </div>
               )}
 
-              {lead.notes && (
+              {splitMapsLink(lead.notes).rest && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
                   <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Notes</p>
-                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{lead.notes}</p>
+                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{splitMapsLink(lead.notes).rest}</p>
                 </div>
               )}
 

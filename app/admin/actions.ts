@@ -2204,26 +2204,34 @@ export async function getLeadsPaginated(params: unknown) {
     sort,
   } = paginationSchema.parse(params);
 
-  let query = supabase.from("leads").select("*", { count: "exact" });
-  if (search)
-    query = query.or(
-      `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
-    );
-  if (status !== "all") query = query.eq("status", status);
-  if (source !== "all") query = query.eq("source", source);
-  if (scoreFilter === "hot") query = query.gte("ai_score", 70);
-  else if (scoreFilter === "warm")
-    query = query.gte("ai_score", 40).lt("ai_score", 70);
-  else if (scoreFilter === "cold")
-    query = query.gte("ai_score", 0).lt("ai_score", 40);
-  else if (scoreFilter === "scored") query = query.not("ai_score", "is", null);
-  else if (scoreFilter === "unscored") query = query.is("ai_score", null);
-  const order = resolveOrder(col, dir, sort);
-  query = query.order(order.column, { ascending: order.ascending });
-  const from = (page - 1) * pageSize;
-  query = query.range(from, from + pageSize - 1);
+  // Lost leads sort after the rest, whatever the chosen sort. is_lost comes from migration
+  // 20261230000002; until it is applied the first query fails on that column, so retry without it.
+  const run = (lostLast: boolean) => {
+    let query = supabase.from("leads").select("*", { count: "exact" });
+    if (search)
+      query = query.or(
+        `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
+      );
+    if (status !== "all") query = query.eq("status", status);
+    if (source !== "all") query = query.eq("source", source);
+    if (scoreFilter === "hot") query = query.gte("ai_score", 70);
+    else if (scoreFilter === "warm")
+      query = query.gte("ai_score", 40).lt("ai_score", 70);
+    else if (scoreFilter === "cold")
+      query = query.gte("ai_score", 0).lt("ai_score", 40);
+    else if (scoreFilter === "scored") query = query.not("ai_score", "is", null);
+    else if (scoreFilter === "unscored") query = query.is("ai_score", null);
+    const order = resolveOrder(col, dir, sort);
+    if (lostLast) query = query.order("is_lost", { ascending: true });
+    query = query.order(order.column, { ascending: order.ascending });
+    const from = (page - 1) * pageSize;
+    return query.range(from, from + pageSize - 1);
+  };
 
-  const { data, count, error } = await query;
+  let { data, count, error } = await run(true);
+  if (error && error.message.includes("is_lost")) {
+    ({ data, count, error } = await run(false));
+  }
   if (error) {
     console.error("getLeadsPaginated error:", error.message);
     return { data: [], total: 0, error: error.message };
