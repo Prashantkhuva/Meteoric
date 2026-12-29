@@ -399,7 +399,8 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: InlineRichEditor(
                   initialContent: _body,
-                  onChanged: (value) => _body = value,
+                  // The editor sends null when it is empty.
+                  onChanged: (value) => _body = (value as String?) ?? '',
                   outputFormat: 'html',
                   placeholder: 'Write your email...',
                   minHeight: 260,

@@ -2111,7 +2111,15 @@ export async function deleteProject(id: number | string) {
 
     const { error } = await supabase.from("projects").delete().eq("id", safeId);
 
-    if (error) return { error: error.message };
+    if (error) {
+      // 23503 = foreign key violation: contracts are signed records, so they block the delete on purpose.
+      if (error.code === "23503") {
+        return {
+          error: "This project has contracts, so it cannot be deleted. Mark it cancelled instead.",
+        };
+      }
+      return { error: error.message };
+    }
     revalidateAdmin("/admin/projects");
     return { success: true };
   } catch (err) {
