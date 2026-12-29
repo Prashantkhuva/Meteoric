@@ -63,23 +63,28 @@ export function buildJourneys(input: {
   invoices: InvoiceRow[];
 }): { journeys: ProjectJourney[]; rollup: ClientRollup } {
   const journeys: ProjectJourney[] = [];
+  // With a single live project, invoices not linked to any project can only belong to it.
+  const solo = input.projects.filter((p) => p.status !== "cancelled").length === 1;
 
   for (const p of input.projects) {
     if (p.status === "cancelled") continue;
-    const rank = Math.max(
-      0,
-      ...input.contracts
-        .filter((c) => c.project_id === p.id)
-        .map((c) => CONTRACT_RANK[c.status] ?? 0),
-    );
+    const delivered = p.status === "completed";
+    // A delivered project is past its contract: older work may have no contract on file, so never ask for one.
+    const rank = delivered
+      ? 3
+      : Math.max(
+          0,
+          ...input.contracts
+            .filter((c) => c.project_id === p.id)
+            .map((c) => CONTRACT_RANK[c.status] ?? 0),
+        );
     const invoices = input.invoices.filter(
-      (i) => i.project_id === p.id && i.status !== "cancelled",
+      (i) => (i.project_id === p.id || (solo && i.project_id == null)) && i.status !== "cancelled",
     );
     const sent = invoices.filter((i) => i.status !== "draft");
     const paid = sent.filter((i) => i.status === "paid");
     const overdue = sent.some((i) => i.status === "overdue");
     const allPaid = sent.length > 0 && paid.length === sent.length;
-    const delivered = p.status === "completed";
 
     // The invoice the next step is about: a draft to send, else the oldest one still unpaid.
     const draft = invoices.find((i) => i.status === "draft");
