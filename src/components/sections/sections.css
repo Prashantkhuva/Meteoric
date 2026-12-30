@@ -35,8 +35,10 @@
   --w: clamp(300px, min(42vw, 68svh), 720px);
   --h: calc(var(--w) * 0.625);
   --r: calc(var(--w) * 8.1);
-  overflow: hidden;
   text-align: center;
+}
+.home-top-stage {
+  overflow: hidden;
 }
 .home-top-copy {
   padding: clamp(36px, 7svh, 84px) 24px clamp(44px, 7svh, 76px);
@@ -62,6 +64,10 @@
   width: 0;
   height: calc(var(--h) + 34px);
   margin: auto;
+  transform-origin: 0 0;
+}
+.home-ring-spin {
+  transform-origin: 0 var(--r);
 }
 .home-ring-turn {
   position: absolute;
@@ -99,6 +105,49 @@
 @keyframes home-turn {
   to {
     transform: rotate(-360deg);
+  }
+}
+
+/* Opening: the words rise, then the screens swing in. Plain CSS, so it never waits for scripts. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-top-copy > *,
+  .page-head > * {
+    animation: rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .home-top-copy > :nth-child(2),
+  .page-head > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .home-top-copy > :nth-child(3),
+  .page-head > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .home-ring-area {
+    animation: swing-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transform-origin: 50% 400%;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+@keyframes swing-in {
+  from {
+    opacity: 0;
+    transform: translateY(90px) rotate(9deg);
+  }
+}
+/* The top holds still while scrolling grows one screen. Must match HOLDS in ClientRing. */
+@media (min-width: 861px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .home-top {
+    height: 250svh;
+  }
+  .home-top-stage {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
   }
 }
 

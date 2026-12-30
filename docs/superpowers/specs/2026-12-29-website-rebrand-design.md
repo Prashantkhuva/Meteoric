@@ -78,13 +78,16 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ## Motion
 
-| Where          | What happens                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Homepage top   | Large client website screens travel slowly along a wide curve, 520s per turn                                             |
-| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel |
-| Big statement  | Words turn from grey to ink while scrolling                                                                              |
-| Page change    | A curved black sheet passes over the page, in under 0.7s                                                                 |
-| Menu and links | Small hover changes                                                                                                      |
+| Where          | What happens                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homepage top   | Client screens travel along a wide curve, 520s per turn. Scrolling spins them past; on computers the top holds still while one screen grows to the page width |
+| Every page     | Headings rise line by line, rows and cards rise in turn, once, as they come into view                                                                         |
+| Project pages  | The phone slides up in front of the website                                                                                                                   |
+| Footer         | The curve flattens while scrolling                                                                                                                            |
+| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                      |
+| Big statement  | Words turn from grey to ink while scrolling                                                                                                                   |
+| Page change    | A curved black sheet passes over the page, in under 0.7s                                                                                                      |
+| Menu and links | Small hover changes                                                                                                                                           |
 
 - The current first-visit loading screen is removed **(my call)**. The logo intro plays in the header without blocking the page.
 - The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.

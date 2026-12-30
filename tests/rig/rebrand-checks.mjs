@@ -552,6 +552,111 @@ if (part("home")) {
   );
 }
 
+if (part("home")) {
+  await check("scrolling the top grows one screen to page width", async () => {
+    const page = await open("/", SIZES.desktop);
+    await page.waitForTimeout(1500);
+    const state = () =>
+      page.evaluate(() => {
+        const boxes = [...document.querySelectorAll("[data-ring] img")].map(
+          (img) => [img.getBoundingClientRect(), img.src],
+        );
+        const [box, src] = boxes.sort(
+          ([a], [b]) =>
+            Math.abs(a.left + a.width / 2 - innerWidth / 2) -
+            Math.abs(b.left + b.width / 2 - innerWidth / 2),
+        )[0];
+        const stage = document
+          .querySelector(".home-top-stage")
+          .getBoundingClientRect();
+        return {
+          width: box.width,
+          offCentre: Math.abs(box.left + box.width / 2 - innerWidth / 2),
+          inside: box.top >= stage.top && box.bottom <= stage.bottom + 1,
+          hotel: src.includes("hotel"),
+          copy: getComputedStyle(document.querySelector(".home-top-copy"))
+            .opacity,
+        };
+      });
+    const scrollTo = async (part) => {
+      await page.evaluate((k) => {
+        const top = document.querySelector(".home-top");
+        const stage = top.firstElementChild;
+        window.scrollTo({
+          top: (top.offsetHeight - stage.offsetHeight) * k,
+          behavior: "instant",
+        });
+      }, part);
+      await page.waitForTimeout(400);
+      return state();
+    };
+    const end = await scrollTo(1);
+    assert.ok(end.hotel && end.inside, JSON.stringify(end));
+    assert.ok(end.width > 1100 && end.offCentre < 2, JSON.stringify(end));
+    assert.equal(end.copy, "0");
+    const back = await scrollTo(0);
+    assert.ok(back.width < 700 && back.copy === "1", JSON.stringify(back));
+    await page.context().close();
+  });
+}
+
+if (part("pages")) {
+  for (const [path, size] of [
+    ["/", SIZES.desktop],
+    ["/", { width: 390, height: 844 }],
+    ["/work/max-kitchenware", SIZES.desktop],
+    ["/services/landing-pages", SIZES.desktop],
+  ]) {
+    await check(
+      `${path} ${size.width}px: everything is visible after scrolling`,
+      async () => {
+        const page = await open(path, size);
+        await page.waitForTimeout(800);
+        const height = await page.evaluate(() => document.body.scrollHeight);
+        for (let y = 0; y < height; y += 500) {
+          await page.evaluate(
+            (top) => window.scrollTo({ top, behavior: "instant" }),
+            y,
+          );
+          await page.waitForTimeout(80);
+        }
+        await page.waitForTimeout(1600);
+        const hidden = await page.evaluate(() =>
+          [...document.querySelectorAll("main .page-section *, footer h2 *")]
+            .filter((el) => getComputedStyle(el).opacity === "0")
+            .map((el) => el.className || el.tagName),
+        );
+        assert.deepEqual(hidden, []);
+        const split = await page.locator("h2 > div").count();
+        assert.equal(split, 0);
+        await page.context().close();
+      },
+    );
+  }
+
+  await check("an early scroll is not thrown back to the top", async () => {
+    const page = await open("/", { width: 390, height: 844 });
+    await page.evaluate(() =>
+      window.scrollTo({ top: 1200, behavior: "instant" }),
+    );
+    await page.waitForTimeout(2200);
+    assert.ok((await page.evaluate(() => scrollY)) > 1100);
+    await page.context().close();
+  });
+
+  await check("headings change when moving between projects", async () => {
+    const page = await open("/work/zeel-metal", SIZES.desktop);
+    const next = page.locator(".next-project");
+    await next.scrollIntoViewIfNeeded();
+    await next.click();
+    await page.waitForURL(BASE + "/work/hotel-lee-platinum");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator("h1").innerText(), "Hotel Lee Platinum");
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.context().close();
+  });
+}
+
 /* ── Other pages ── */
 
 if (part("pages")) {

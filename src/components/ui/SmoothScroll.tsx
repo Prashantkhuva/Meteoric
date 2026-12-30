@@ -124,8 +124,9 @@ export default function SmoothScroll() {
       }
     };
     attempt();
-    // Lenis init is deferred to idle — retry once it's available.
-    const timeoutId = window.setTimeout(attempt, 1500);
+    // Lenis init is deferred to idle — retry once it's available. Without a hash there is
+    // nothing to retry, and scrolling to 0 would throw back a visitor who already scrolled.
+    const timeoutId = hash ? window.setTimeout(attempt, 1500) : undefined;
 
     return () => window.clearTimeout(timeoutId);
   }, [pathname]);

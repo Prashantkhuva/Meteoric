@@ -6,6 +6,7 @@ import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import RouteCurtain from "@/components/layout/RouteCurtain";
+import ScrollMotion from "@/components/ui/ScrollMotion";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import CalModal from "@/components/ui/CalModal";
 import { initGtag, trackPageView } from "@/lib/analytics/gtag";
@@ -42,6 +43,7 @@ export default function ClientLayout({
       </a>
       {!isAdmin && <RouteCurtain />}
       {!isAdmin && <SmoothScroll />}
+      {!isAdmin && <ScrollMotion />}
       {!isAdmin && <Navbar />}
       {isAdmin ? (
         children
