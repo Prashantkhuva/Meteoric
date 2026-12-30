@@ -1,5 +1,4 @@
 import type { Dispatch, SetStateAction } from "react";
-import Step0 from "./Step0";
 import Step1 from "./Step1";
 import Step2 from "./Step2";
 import Step3 from "./Step3";
@@ -49,45 +48,43 @@ function StepContent({
   handleClose,
 }: StepContentProps) {
   return (
-      <div className="w-full">
-          {step === 0 && <Step0 setStep={setStep} />}
+    <div className="w-full">
+      {step === 1 && (
+        <Step1
+          step={step}
+          setStep={setStep}
+          formData={formData}
+          setFormData={setFormData}
+        />
+      )}
 
-          {step === 1 && (
-            <Step1
-              step={step}
-              setStep={setStep}
-              formData={formData}
-              setFormData={setFormData}
-            />
-          )}
+      {step === 2 && (
+        <Step2
+          step={step}
+          setStep={setStep}
+          formData={formData}
+          setFormData={setFormData}
+          countryOpen={countryOpen}
+          setCountryOpen={setCountryOpen}
+        />
+      )}
 
-          {step === 2 && (
-            <Step2
-              step={step}
-              setStep={setStep}
-              formData={formData}
-              setFormData={setFormData}
-              countryOpen={countryOpen}
-              setCountryOpen={setCountryOpen}
-            />
-          )}
+      {step === 3 && !submitted && (
+        <Step3
+          step={step}
+          setStep={setStep}
+          formData={formData}
+          setFormData={setFormData}
+          handleSubmit={handleSubmit}
+          sending={sending}
+          error={error}
+          currencyOpen={currencyOpen}
+          setCurrencyOpen={setCurrencyOpen}
+        />
+      )}
 
-          {step === 3 && !submitted && (
-            <Step3
-              step={step}
-              setStep={setStep}
-              formData={formData}
-              setFormData={setFormData}
-              handleSubmit={handleSubmit}
-              sending={sending}
-              error={error}
-              currencyOpen={currencyOpen}
-              setCurrencyOpen={setCurrencyOpen}
-            />
-          )}
-
-          {submitted && <SuccessStep handleClose={handleClose} />}
-      </div>
+      {submitted && <SuccessStep handleClose={handleClose} />}
+    </div>
   );
 }
 

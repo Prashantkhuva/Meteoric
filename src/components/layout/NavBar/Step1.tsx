@@ -82,14 +82,7 @@ function Step1({ step, setStep, formData, setFormData }: Step1Props) {
           );
         })}
       </div>
-      <div className="flex justify-between mt-8">
-        <button
-          type="button"
-          onClick={() => setStep(0)}
-          className="px-6 py-2 border border-[var(--accent)]/10 rounded-full hover:border-[var(--accent)]/30 transition-colors text-sm"
-        >
-          Back
-        </button>
+      <div className="flex justify-end mt-8">
         <button
           type="button"
           onClick={() => step1Valid && setStep(2)}
