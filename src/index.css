@@ -304,6 +304,40 @@ body[data-admin] {
     white-space: nowrap;
   }
 
+  /* Page load: the track opens from its middle, the links rise, then the buttons arrive. */
+  @media (prefers-reduced-motion: no-preference) {
+    .main-nav {
+      animation: nav-track 0.9s calc(var(--enter, 0s) + 0.15s)
+        cubic-bezier(0.76, 0, 0.24, 1) backwards;
+    }
+    .main-nav a,
+    .header-actions > * {
+      animation: nav-rise 0.7s calc(var(--enter, 0s) + var(--in))
+        cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .main-nav a {
+      --in: 0.55s;
+    }
+    .main-nav a:nth-child(2) {
+      --in: 0.63s;
+    }
+    .main-nav a:nth-child(3) {
+      --in: 0.71s;
+    }
+    .main-nav a:nth-child(4) {
+      --in: 0.79s;
+    }
+    .header-actions > * {
+      --in: 0.87s;
+    }
+    .header-actions > :nth-child(n + 2) {
+      --in: 0.97s;
+    }
+    .header-actions > :nth-child(3) {
+      --in: 1.07s;
+    }
+  }
+
   /* Two lines, crossed when the menu is open */
   .menu-lines {
     position: relative;
@@ -833,6 +867,20 @@ html[data-intro] .crest-intro path {
   63%,
   100% {
     transform: none;
+  }
+}
+@keyframes nav-track {
+  from {
+    clip-path: inset(0 50% round 99px);
+  }
+  to {
+    clip-path: inset(0 0 round 99px);
+  }
+}
+@keyframes nav-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
   }
 }
 @keyframes crest-band {

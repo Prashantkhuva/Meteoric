@@ -4,11 +4,14 @@ import StepIndicator from "./StepIndicator";
 import type { LeadFormData } from "./StepContent";
 import type { Dispatch, SetStateAction } from "react";
 
+/** Same names as `serviceRows` on the Services page. Not imported: that file is large. */
 const SERVICES = [
-  "Landing Page",
-  "Website Design & Development",
-  "Web Apps",
-  "SaaS / MVP",
+  "Websites",
+  "Product catalogues",
+  "Landing pages",
+  "Web apps",
+  "Software products",
+  "Not sure yet",
 ];
 
 export interface Step1Props {
@@ -39,10 +42,10 @@ function Step1({ step, setStep, formData, setFormData }: Step1Props) {
       transition={{ duration: 0.2 }}
     >
       <StepIndicator step={step} />
-      <p className="text-[var(--accent)]/60 text-sm mb-6">
-        Select the services you're interested in. You can choose multiple.
+      <p className="text-ink-soft mb-6">
+        What do you need? You can choose more than one.
       </p>
-      <div className="grid grid-cols-2 gap-3 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
         {SERVICES.map((s) => {
           const selected = formData.services.includes(s);
           return (
@@ -76,7 +79,7 @@ function Step1({ step, setStep, formData, setFormData }: Step1Props) {
                     <Check size={10} className="text-[var(--accent-text)]" />
                   )}
                 </div>
-                <span className="text-sm font-medium">{s}</span>
+                <span className="font-medium">{s}</span>
               </div>
             </div>
           );

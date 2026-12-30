@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 import { gsap, ScrollTrigger } from "@/lib/gsap-setup";
 
 const SCREENS = ["max", "hotel", "shop", "zeel"];
@@ -19,7 +18,6 @@ const FIRST_VISIBLE = [0, 1, 2, COUNT - 2, COUNT - 1];
 /** Client websites travelling along a wide curve. Decorative: the work panels name each client. */
 export default function ClientRing() {
   const ringRef = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
   const [scrolling, setScrolling] = useState(false);
 
@@ -40,7 +38,6 @@ export default function ClientRing() {
     const spin = turn.firstElementChild!;
     const stage = area.parentElement!;
     const copy = stage.querySelector<HTMLElement>(".home-top-copy")!;
-    const button = area.querySelector("button")!;
     const mm = gsap.matchMedia();
 
     mm.add(HOLDS, () => {
@@ -84,7 +81,6 @@ export default function ClientRing() {
           y: size.y * 0.6 * part(p, 0, 0.6),
           opacity: 1 - part(p, 0.05, 0.4),
         });
-        gsap.set(button, { autoAlpha: 1 - part(p, 0, 0.1) });
       };
 
       measure();
@@ -104,7 +100,7 @@ export default function ClientRing() {
       copy.addEventListener("focusin", showCopy);
       return () => {
         copy.removeEventListener("focusin", showCopy);
-        gsap.set([spin, ring, copy, button], { clearProps: "all" });
+        gsap.set([spin, ring, copy], { clearProps: "all" });
         setScrolling(false);
       };
     });
@@ -133,8 +129,7 @@ export default function ClientRing() {
         <div
           className="home-ring-turn"
           style={{
-            animationPlayState:
-              paused || scrolling || !inView ? "paused" : "running",
+            animationPlayState: scrolling || !inView ? "paused" : "running",
           }}
         >
           <div className="home-ring-spin">
@@ -154,18 +149,6 @@ export default function ClientRing() {
           </div>
         </div>
       </div>
-      <button
-        type="button"
-        className="home-ring-pause"
-        aria-label={paused ? "Play moving images" : "Pause moving images"}
-        onClick={() => setPaused((value) => !value)}
-      >
-        {paused ? (
-          <Play size={18} aria-hidden="true" />
-        ) : (
-          <Pause size={18} aria-hidden="true" />
-        )}
-      </button>
     </div>
   );
 }

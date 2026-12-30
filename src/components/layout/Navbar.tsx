@@ -210,7 +210,7 @@ export default function Navbar() {
 
           <MainNav />
 
-          <div className="flex items-center gap-1.5 justify-self-end lg:gap-6">
+          <div className="header-actions flex items-center gap-1.5 justify-self-end lg:gap-6">
             <EnquiryButton
               location="/navbar"
               className="nav-link hidden! lg:inline-flex!"

@@ -80,7 +80,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ### Drawings and pictures
 
-- Line drawings are the second visual next to client screens: the glass rack, a screen, a phone and the logo as a construction drawing (`src/data/line-art.ts`). They draw themselves when a page opens.
+- Line drawings are the second visual next to client screens: website windows (Work), a screen, a phone, machine parts and the logo as a construction drawing (`src/data/line-art.ts`). They draw themselves when a page opens.
 - No stock photos.
 
 ## Motion
@@ -105,7 +105,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 | Menu and links | Small hover changes                                                                                                                                                                                                                                                        |
 
 - The owner asked for the logo opening on 2026-12-30; it replaces the earlier plan to have no loading screen. It is plain CSS, so the page opens even if scripts fail.
-- The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.
+- The homepage top moves for more than 5 seconds, which WCAG 2.2.2 says needs a pause button. The owner had the button removed on 2026-12-30. The screens still stop when off screen and for people who ask for less motion.
 - With reduced motion on, everything is still and all content is visible.
 - Use CSS first and the installed GSAP where CSS is not enough. No new animation package. The 3D homepage scene is removed; the 3D packages are uninstalled only if nothing else uses them.
 
@@ -113,7 +113,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ### Menu
 
-- Header: Work, Services, About, Blog, then **Send an enquiry** as a text button and **Book a call** as the black button. Phones get a full-screen menu with both, and Book a call stays visible in the header. The links sit in a centred grey track with a highlight that rests on the current page and slides to the link in use. The bar turns black over black sections (`data-dark`). The phone menu is black with very large links.
+- Header: Work, Services, About, Blog, then **Send an enquiry** as a text button and **Book a call** as the black button. Phones get a full-screen menu with both, and Book a call stays visible in the header. The links sit in a centred grey track with a highlight that rests on the current page and slides to the link in use. The bar turns black over black sections (`data-dark`). The phone menu is black with very large links. On page load the track opens from its middle, the links rise one by one, then the buttons arrive.
 - Footer: Manufacturers, all service pages, Company and Legal links. SaaS and startup pages stay linked here.
 
 ### Homepage
@@ -132,18 +132,18 @@ The owner rejected photo tiles of products, workshops and rooms as cheap. Client
 
 ### Other pages
 
-| Page                                                                                                                              | Plan                                                                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/websites-for-manufacturers` (new)                                                                                               | What a factory website needs, Max and Zeel as proof, questions, Book a call. First niche page; later niches reuse its layout                                    |
-| `/work`                                                                                                                           | Four client projects first, including Let'em Know. Then a small "Our own projects" list for Habit Flow, MegaBlog and Mobile Preview Simulator, clearly labelled |
-| `/work/[slug]`                                                                                                                    | The need, what we built, screens, live link. Add Max Kitchenware and Zeel Metal. No results unless the client confirms them                                     |
-| `/case-studies`                                                                                                                   | Removed. 308 redirect to `/work` **(my call)**                                                                                                                  |
-| `/services`                                                                                                                       | Simple list in plain words: websites, product catalogues, landing pages, web apps                                                                               |
-| `/services/[slug]`, `/saas-mvp-development`, `/startup-landing-page-design`, `/web-app-development`, `/nextjs-development-agency` | URLs and search text stay. New look                                                                                                                             |
-| `/about`, `/author/prashant-khuva`                                                                                                | New look, founder photo, plain story                                                                                                                            |
-| `/contact`, `/booking`                                                                                                            | Calendar and form first, with WhatsApp as a small link. Existing form logic, spam check and booking stay                                                        |
-| `/blog`, `/blog/[slug]`                                                                                                           | New look, easy reading width. Text and URLs unchanged                                                                                                           |
-| Privacy, terms, editorial policy, 404, maintenance                                                                                | New look only                                                                                                                                                   |
+| Page                                                                                                                              | Plan                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/websites-for-manufacturers` (new)                                                                                               | What a factory website needs, Max and Zeel as proof, questions, Book a call. First niche page; later niches reuse its layout                                                                                             |
+| `/work`                                                                                                                           | Four client projects first, including Let'em Know. Then a small "Our own projects" list for Habit Flow, MegaBlog and Mobile Preview Simulator, clearly labelled                                                          |
+| `/work/[slug]`                                                                                                                    | The need, what we built, screens, live link. Add Max Kitchenware and Zeel Metal. No results unless the client confirms them                                                                                              |
+| `/case-studies`                                                                                                                   | Removed. 308 redirect to `/work` **(my call)**                                                                                                                                                                           |
+| `/services`                                                                                                                       | One screen that rebuilds itself while scrolling: website, product catalogue, landing page, web app. Same blocks, with our own line drawings of machine parts. No client product photos as decoration (owner, 2026-12-30) |
+| `/services/[slug]`, `/saas-mvp-development`, `/startup-landing-page-design`, `/web-app-development`, `/nextjs-development-agency` | URLs and search text stay. New look                                                                                                                                                                                      |
+| `/about`, `/author/prashant-khuva`                                                                                                | New look, founder photo, plain story                                                                                                                                                                                     |
+| `/contact`, `/booking`                                                                                                            | Calendar and form first, with WhatsApp as a small link. Existing form logic, spam check and booking stay                                                                                                                 |
+| `/blog`, `/blog/[slug]`                                                                                                           | New look, easy reading width. Text and URLs unchanged                                                                                                                                                                    |
+| Privacy, terms, editorial policy, 404, maintenance                                                                                | New look only                                                                                                                                                                                                            |
 
 Max links to `max-kitchenware.vercel.app` and `max-kitchenware-shop.vercel.app`, labelled "Under development", until its own domain is ready.
 

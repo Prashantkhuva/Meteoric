@@ -1,11 +1,12 @@
 import type { BreadcrumbItem } from "@/components/layout/Breadcrumbs";
-import BigRows from "@/components/sections/BigRows";
 import ContactButtons from "@/components/sections/ContactButtons";
 import LinkList from "@/components/sections/LinkList";
 import PageHead from "@/components/sections/PageHead";
 import Questions from "@/components/sections/Questions";
+import ServiceShapes from "@/components/sections/ServiceShapes";
 import Split from "@/components/sections/Split";
 import StepFlow from "@/components/sections/StepFlow";
+import LineArt from "@/components/ui/LineArt";
 import { serviceFaqs } from "@/data/faqs";
 import { serviceRows, softwareLinks } from "@/data/services";
 
@@ -22,7 +23,18 @@ export default function Services({ crumbs }: { crumbs: BreadcrumbItem[] }) {
       </PageHead>
       <section className="wrap-page">
         <h2 className="sr-only">Services</h2>
-        <BigRows items={serviceRows} />
+        <ServiceShapes
+          items={serviceRows}
+          // Drawn on the server, so the paths stay out of the browser code.
+          drawings={[
+            <LineArt key="gear" name="gear" />,
+            <LineArt key="bearing" name="bearing" />,
+            <LineArt key="bolt" name="bolt" />,
+            <LineArt key="flange" name="flange" />,
+            <LineArt key="spring" name="spring" />,
+            <LineArt key="pipe" name="pipe" />,
+          ]}
+        />
       </section>
       <StepFlow title="How it works" />
       <Split title="Building a software product?">

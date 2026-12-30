@@ -166,6 +166,14 @@ if (part("shared")) {
             // The form itself, not a "call or form" choice first.
             await visible(form.getByRole("button", { name: "Next" }));
             assert.equal(await form.getByText("Book a call").count(), 0);
+            assert.deepEqual(await form.getByRole("checkbox").allInnerTexts(), [
+              "Websites",
+              "Product catalogues",
+              "Landing pages",
+              "Web apps",
+              "Software products",
+              "Not sure yet",
+            ]);
             samePage();
             assert.equal((await events(page, "enquiry_click")).length, 1);
             await page.keyboard.press("Escape");
@@ -317,6 +325,43 @@ if (part("shared")) {
           assert.deepEqual(await colours(black, 200), dark);
           assert.deepEqual(await colours(black, -300), white);
           assert.deepEqual(await colours("footer.site-footer", 200), dark);
+          await page.context().close();
+        },
+      );
+    }
+  }
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      await check(
+        `${size}, motion ${reducedMotion}: the header opens on load and ends complete`,
+        async () => {
+          const page = await open("/", viewport, { reducedMotion });
+          const names = () =>
+            page.evaluate(() =>
+              [...document.querySelectorAll(".site-header *")]
+                .flatMap((el) => el.getAnimations())
+                .map((a) => a.animationName)
+                .filter((name) => name?.startsWith("nav-")),
+            );
+          await page.reload({ waitUntil: "commit" });
+          await page.locator(".header-actions").waitFor({ state: "attached" });
+          const started = await names();
+          if (reducedMotion === "reduce") assert.deepEqual(started, []);
+          else assert.ok(started.includes("nav-rise"), started.join());
+          await page.waitForTimeout(2500);
+          assert.deepEqual(await names(), []);
+          const hiddenParts = await page
+            .locator(".main-nav, .main-nav a, .header-actions > *")
+            .evaluateAll(
+              (all) =>
+                all.filter((el) => {
+                  // Chrome reports the first keyframe for parts this size hides.
+                  if (!el.offsetParent) return false;
+                  const css = getComputedStyle(el);
+                  return css.opacity !== "1" || css.clipPath !== "none";
+                }).length,
+            );
+          assert.equal(hiddenParts, 0);
           await page.context().close();
         },
       );
@@ -483,23 +528,6 @@ if (part("home")) {
       ]);
       assert.ok(files.length > 0 && files.length <= 4, files.join());
     });
-
-    await check(
-      `${at} pause button stops and restarts the screens`,
-      async () => {
-        const state = () =>
-          home
-            .locator("[data-ring] > div")
-            .evaluate((el) => getComputedStyle(el).animationPlayState);
-        const pause = home.getByRole("button", { name: "Pause moving images" });
-        const box = await pause.boundingBox();
-        assert.ok(box.width >= 44 && box.height >= 44);
-        await pause.click();
-        assert.equal(await state(), "paused");
-        await home.getByRole("button", { name: "Play moving images" }).click();
-        assert.equal(await state(), "running");
-      },
-    );
 
     await check(
       `${at} three panels, right links, no clipped text`,
@@ -688,12 +716,12 @@ if (part("home")) {
     "reduced motion: no moving screens, no scaled panels",
     async () => {
       const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
-      const [moving, pause] = await page.evaluate(() => [
-        getComputedStyle(document.querySelector("[data-ring] > div"))
-          .animationName,
-        getComputedStyle(document.querySelector(".home-ring-pause")).display,
-      ]);
-      assert.deepEqual([moving, pause], ["none", "none"]);
+      const moving = await page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector("[data-ring] > div"))
+            .animationName,
+      );
+      assert.equal(moving, "none");
       await page.locator("#services").scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
       const scaled = await page
@@ -1010,6 +1038,76 @@ if (part("pages")) {
     assert.equal(await client.getByRole("note").count(), 0);
     for (const p of [page, own, client]) await p.context().close();
   });
+
+  for (const size of [
+    SIZES.desktop,
+    { width: 1024, height: 640 },
+    SIZES.phone,
+    { width: 360, height: 640 },
+  ]) {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      await check(
+        `${size.width}x${size.height}, motion ${reducedMotion}: the screen follows the service in view`,
+        async () => {
+          const page = await open("/services", size, { reducedMotion });
+          const links = await page
+            .locator(".shapes-list a")
+            .evaluateAll((all) =>
+              all.map((a) => [a.textContent, a.getAttribute("href")]),
+            );
+          assert.deepEqual(links, [
+            ["Websites", "/services/startup-web-development"],
+            ["Product catalogues", "/websites-for-manufacturers"],
+            ["Landing pages", "/services/landing-pages"],
+            ["Web apps", "/services/web-applications"],
+          ]);
+          for (let i = 0; i < 4; i++) {
+            await page.evaluate((n) => {
+              const text = document.querySelectorAll(".shapes-list li > div")[
+                n
+              ];
+              const box = text.getBoundingClientRect();
+              const line = innerWidth > 860 ? 0.5 : 0.72;
+              scrollTo({
+                top: scrollY + box.top + box.height / 2 - innerHeight * line,
+                behavior: "instant",
+              });
+            }, i);
+            await page.waitForTimeout(1400);
+            const now = await page.evaluate((n) => {
+              const text = document
+                .querySelectorAll(".shapes-list li > div")
+                [n].getBoundingClientRect();
+              const screen = document
+                .querySelector(".shapes-screen")
+                .getBoundingClientRect();
+              const hold = document
+                .querySelector(".shapes-hold")
+                .getBoundingClientRect();
+              const bar = document
+                .querySelector(".site-header")
+                .getBoundingClientRect().bottom;
+              return {
+                step: document.querySelector(".shapes-screen").dataset.step,
+                seen:
+                  text.top >= bar &&
+                  text.bottom <= innerHeight &&
+                  screen.top >= bar &&
+                  screen.bottom <= innerHeight,
+                apart: text.right <= hold.left || text.top >= hold.bottom,
+              };
+            }, i);
+            assert.deepEqual(
+              now,
+              { step: String(i), seen: true, apart: true },
+              `service ${i + 1}`,
+            );
+          }
+          await page.context().close();
+        },
+      );
+    }
+  }
 
   const PAGES = [
     "/work",

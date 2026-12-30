@@ -16,7 +16,7 @@ export default function NicheLanding({
 }) {
   return (
     <>
-      <PageHead art="rack" crumbs={crumbs} title={page.title} lead={page.lead}>
+      <PageHead art="gear" crumbs={crumbs} title={page.title} lead={page.lead}>
         <ContactButtons location={page.path} />
       </PageHead>
       <ProjectPanels
