@@ -81,28 +81,28 @@ Colour comes only from client work, photos and video. Each project panel uses th
 ### Drawings and pictures
 
 - Line drawings are the second visual next to client screens: the glass rack, a screen, a phone and the logo as a construction drawing (`src/data/line-art.ts`). They draw themselves when a page opens.
-- The rack picture is our own 3D render in the same position as its drawing. No stock photos.
+- No stock photos.
 
 ## Motion
 
-| Where          | What happens                                                                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Homepage top   | Client screens travel along a wide curve, 520s per turn. Scrolling spins them past; on computers the top holds still while one screen grows to the page width           |
-| Every page     | Headings rise line by line, rows and cards rise in turn, once, as they come into view                                                                                   |
-| Project pages  | The phone slides up in front of the website                                                                                                                             |
-| Footer         | The curve flattens while scrolling                                                                                                                                      |
-| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                                |
-| Big statement  | Words turn from grey to ink while scrolling                                                                                                                             |
-| What it can do | A steel rack is drawn line by line, turns into a lit steel picture, then thin lines link it to four notes. The scene holds still meanwhile                              |
-| Step chart     | Services and manufacturer pages: a line links Talk, Build, Review and Launch. Review asks "Happy with it?": no goes back to Build, yes goes on to a live client website |
-| How we work    | About: three panels that show their point. The account manager drops out, technical words turn into plain ones, a website grows. On phones the panels stack             |
-| Page titles    | The line drawing beside the title draws itself                                                                                                                          |
-| Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                                      |
-| Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                                    |
-| Questions      | Answers open and close with a smooth height change                                                                                                                      |
-| Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                          |
-| First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                                  |
-| Menu and links | Small hover changes                                                                                                                                                     |
+| Where          | What happens                                                                                                                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homepage top   | Client screens travel along a wide curve, 520s per turn. Scrolling spins them past; on computers the top holds still while one screen grows to the page width                                                                                                              |
+| Every page     | Headings rise line by line, rows and cards rise in turn, once, as they come into view                                                                                                                                                                                      |
+| Project pages  | The phone slides up in front of the website                                                                                                                                                                                                                                |
+| Footer         | The curve flattens while scrolling                                                                                                                                                                                                                                         |
+| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                                                                                                                                   |
+| Big statement  | Words turn from grey to ink while scrolling                                                                                                                                                                                                                                |
+| Buyer journey  | One phone goes from a search to the real Zeel Metal product page to a ready WhatsApp message, then the owner's phone gets the enquiry. The search and chat are labelled as examples. It replaced the steel rack on 2026-12-30: the owner found the rack hard to understand |
+| Step chart     | Services and manufacturer pages: a line links Talk, Build, Review and Launch. Review asks "Happy with it?": no goes back to Build, yes goes on to a live client website                                                                                                    |
+| How we work    | About: three panels that show their point. The account manager drops out, technical words turn into plain ones, a website grows. On phones the panels stack                                                                                                                |
+| Page titles    | The line drawing beside the title draws itself                                                                                                                                                                                                                             |
+| Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                                                                                                                                         |
+| Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                                                                                                                                       |
+| Questions      | Answers open and close with a smooth height change                                                                                                                                                                                                                         |
+| Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                                                                                                                             |
+| First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                                                                                                                                     |
+| Menu and links | Small hover changes                                                                                                                                                                                                                                                        |
 
 - The owner asked for the logo opening on 2026-12-30; it replaces the earlier plan to have no loading screen. It is plain CSS, so the page opens even if scripts fail.
 - The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.
@@ -122,7 +122,7 @@ The approved draft is `.tmp/home3/index.html` (version 3, accepted by the owner 
 
 1. **Top.** "A website as solid as your business.", Book a call, Send an enquiry, and the moving client screens on white. The screens always start below the buttons with a clear gap, on every screen height.
 2. **Built for real businesses.** Stacked panels in the client's colour for Max Kitchenware, Zeel Metal and Hotel Lee Platinum. Each shows one whole computer screen that nothing covers, and a link to the live website.
-3. **What your website can do.** Four large text rows with thin lines, no pictures: catalogue, WhatsApp enquiries, found on Google, update it yourself.
+3. **How a buyer finds you.** One phone, four steps: they search, they find your product, they message you, you get the enquiry.
 4. **You talk to the person who builds it.** A very large statement that turns from grey to ink on scroll, then Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
 5. **What clients say.** Real reviews, approved in the admin panel. The SS Creation review is not genuine and must never appear. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
 6. **Good questions.** Cost, what we need, adding products, other businesses.

@@ -1,5 +1,5 @@
 /**
- * Line drawings. The rack sits in the same position as /images/scenes/steel-rack.webp (1600 x 1000).
+ * Line drawings.
  * Paths are in drawing order: main lines first, thin lines after.
  */
 export interface LineDrawing {

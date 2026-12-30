@@ -786,105 +786,87 @@ if (part("flow")) {
 }
 
 if (part("home")) {
-  for (const size of [SIZES.desktop, { width: 390, height: 844 }]) {
+  for (const size of [
+    SIZES.desktop,
+    { width: 1366, height: 650 },
+    { width: 900, height: 1100 },
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+  ]) {
     await check(
-      `${size.width}px: the rack is drawn, turns to steel, then the notes appear`,
+      `${size.width}x${size.height}: a search becomes an enquiry on the owner's phone`,
       async () => {
         const page = await open("/", size);
         await page.waitForTimeout(1200);
         const at = async (k) => {
           await page.evaluate((part) => {
-            const box = document.querySelector(".product");
+            const box = document.querySelector(".journey");
             const start = box.getBoundingClientRect().top + scrollY;
             scrollTo({
               top: start + (box.offsetHeight - innerHeight) * part,
               behavior: "instant",
             });
           }, k);
-          await page.waitForTimeout(1300);
+          await page.waitForTimeout(1500);
           return page.evaluate(() => {
-            const notes = [...document.querySelectorAll(".product-notes li")];
-            const stick = document.querySelector(".product-stick");
+            const seen = (el) => {
+              const b = el.getBoundingClientRect();
+              return (
+                b.left >= -1 &&
+                b.right <= innerWidth + 1 &&
+                b.bottom <= innerHeight + 1 &&
+                b.top >= 0
+              );
+            };
+            const find = (s) => document.querySelector(s);
+            const active = [
+              ...document.querySelectorAll(".journey-steps li[data-active]"),
+            ];
+            const words = active[0].getBoundingClientRect();
+            const title = find(".journey h2").getBoundingClientRect();
             return {
-              notes: notes.filter((n) => getComputedStyle(n).opacity === "1")
-                .length,
-              steel: getComputedStyle(
-                document.querySelector(".product-rack img"),
-              ).clipPath,
-              cut: stick.scrollHeight - stick.clientHeight,
-              inside: notes.every((n) => {
-                const b = n.getBoundingClientRect();
-                return (
-                  b.left >= 0 &&
-                  b.right <= innerWidth &&
-                  b.bottom <= innerHeight
-                );
-              }),
+              step: active.map((el) => el.querySelector("h3").textContent),
+              fits:
+                seen(active[0]) &&
+                seen(find(".journey h2")) &&
+                seen(find(".journey-note")),
+              apart:
+                words.top >= title.bottom - 1 &&
+                words.bottom <=
+                  find(".journey-note").getBoundingClientRect().top + 1,
+              owner: seen(find(".journey-owner")),
+              buyer: seen(find(".journey-buyer")),
+              alert: getComputedStyle(find(".journey-alert")).opacity,
             };
           });
         };
-        const start = await at(0);
-        assert.equal(start.notes, 0);
-        assert.match(start.steel, /100%/);
-        const end = await at(1);
-        assert.equal(end.notes, 4);
-        assert.doesNotMatch(end.steel, /100%/);
-        assert.ok(end.inside && end.cut <= 1, JSON.stringify(end));
+        const titles = [
+          "They search",
+          "They find your product",
+          "They message you",
+          "You get the enquiry",
+        ];
+        for (const [i, k] of [0.16, 0.42, 0.68, 1].entries()) {
+          const now = await at(k);
+          const all = `${k} ${JSON.stringify(now)}`;
+          assert.deepEqual(now.step, [titles[i]], all);
+          assert.ok(now.fits && now.apart, all);
+          assert.equal(now.owner, i === 3, all);
+          assert.equal(now.alert, i === 3 ? "1" : "0", all);
+          if (i < 3) assert.ok(now.buyer, all);
+        }
         await page.context().close();
       },
     );
   }
-  await check("the rack notes never touch each other", async () => {
-    const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
-    const still = [
-      [1280, 620],
-      [1024, 768],
-      [880, 1000],
-    ];
-    const held = [
-      [1366, 700],
-      [1100, 720],
-      [900, 1000],
-      [1920, 1080],
-    ];
-    const touching = async (sizes) => {
-      for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height });
-        await page.waitForTimeout(400);
-        const bad = await page.evaluate(() => {
-          const all = [
-            ...document.querySelectorAll(".product h2, .product-notes li"),
-          ].map((el) => el.getBoundingClientRect());
-          return all.some(
-            (a, i) =>
-              a.left < 0 ||
-              a.right > innerWidth ||
-              all.some(
-                (b, j) =>
-                  i < j &&
-                  a.left < b.right &&
-                  b.left < a.right &&
-                  a.top < b.bottom &&
-                  b.top < a.bottom,
-              ),
-          );
-        });
-        assert.equal(bad, false, `${width}x${height}`);
-      }
-    };
-    await touching(still);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await touching(held);
-    await page.context().close();
-  });
-  await check("reduced motion: the rack shows all four notes", async () => {
-    const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+  await check("reduced motion: the journey shows all four steps", async () => {
+    const page = await open("/", SIZES.phone, { reducedMotion: "reduce" });
     const shown = await page
-      .locator(".product-notes li")
+      .locator(".journey-steps li, .journey-alert, .journey-chat")
       .evaluateAll((all) =>
-        all.every((el) => getComputedStyle(el).opacity === "1"),
+        all.map((el) => getComputedStyle(el).opacity).join(),
       );
-    assert.ok(shown);
+    assert.equal(shown, "1,1,1,1,1,1");
     await page.context().close();
   });
 }

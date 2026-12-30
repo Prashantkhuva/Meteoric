@@ -1,6 +1,6 @@
 import HomeTop from "@/components/sections/home/HomeTop";
 import ProjectPanels from "@/components/sections/home/ProjectPanels";
-import ProductScene from "@/components/sections/home/ProductScene";
+import BuyerJourney from "@/components/sections/home/BuyerJourney";
 import Statement from "@/components/sections/home/Statement";
 import Reviews from "@/components/sections/home/Reviews";
 import Questions from "@/components/sections/Questions";
@@ -14,7 +14,7 @@ export default async function Home() {
     <>
       <HomeTop />
       <ProjectPanels />
-      <ProductScene />
+      <BuyerJourney />
       <Statement />
       <Reviews reviews={data.map(mapReviewRow)} />
       <Questions faqs={homeFaqs} />

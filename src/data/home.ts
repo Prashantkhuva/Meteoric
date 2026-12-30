@@ -52,22 +52,23 @@ export const clientProjects: HomeProject[] = [
   },
 ];
 
-export const homeOffers: HomeCard[] = [
+/** How an enquiry reaches a client, step by step. */
+export const buyerJourney: HomeCard[] = [
   {
-    title: "A product catalogue",
-    text: "Every product with photos, sizes and its own page, so buyers find what they need.",
+    title: "They search",
+    text: "A buyer looks on Google for what you make.",
   },
   {
-    title: "Enquiries on WhatsApp",
-    text: "One tap and the buyer is talking to you.",
+    title: "They find your product",
+    text: "Photos, sizes and details, all on one clear page.",
   },
   {
-    title: "Found on Google",
-    text: "Pages built around what your buyers search for.",
+    title: "They message you",
+    text: "One tap opens WhatsApp with the message ready to send.",
   },
   {
-    title: "Update it yourself",
-    text: "Add products and photos from a simple admin panel.",
+    title: "You get the enquiry",
+    text: "It arrives on your phone, ready for your reply.",
   },
 ];
 
