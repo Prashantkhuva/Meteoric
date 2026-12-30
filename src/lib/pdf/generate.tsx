@@ -16,33 +16,14 @@ import {
 } from "./ProjectDocs";
 import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
 
-let logoDataUri: string | null = null;
-
-function getLogo(): string | null {
-  if (!logoDataUri) {
-    try {
-      const logoPath = path.join(
-        process.cwd(),
-        "public",
-        "new-meteoric-lg.svg",
-      );
-      const buffer = fs.readFileSync(logoPath);
-      logoDataUri = `data:image/svg+xml;base64,${buffer.toString("base64")}`;
-    } catch {
-      logoDataUri = null;
-    }
-  }
-  return logoDataUri;
-}
-
 let markDataUri: string | null | undefined;
 
-// Ink "m" mark shown at the top of every document PDF.
+// Black logo shown at the top of every document PDF.
 function getMark(): string | null {
   if (markDataUri === undefined) {
     try {
       const b = fs.readFileSync(
-        path.join(process.cwd(), "public", "pdf", "meteoric-mark-ink-sm.png"),
+        path.join(process.cwd(), "public", "pdf", "meteoric-logo-ink.png"),
       );
       markDataUri = `data:image/png;base64,${b.toString("base64")}`;
     } catch {

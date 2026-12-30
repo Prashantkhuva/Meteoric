@@ -4,7 +4,7 @@ import { Suspense, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { z } from "zod";
-import Image from "next/image";
+import Logo from "@/components/sections/Logo";
 
 const loginSchema = z.object({
   email: z
@@ -26,7 +26,8 @@ function isSafeRedirect(path: string) {
   if (!path) return false;
   if (!path.startsWith("/")) return false;
   if (path.startsWith("//")) return false;
-  if (path.includes("\\") || path.includes("\r") || path.includes("\n")) return false;
+  if (path.includes("\\") || path.includes("\r") || path.includes("\n"))
+    return false;
   try {
     new URL(path, window.location.origin);
   } catch {
@@ -37,10 +38,16 @@ function isSafeRedirect(path: string) {
 
 function getFriendlyError(msg: string) {
   const lower = (msg || "").toLowerCase();
-  if (lower.includes("invalid login") || lower.includes("invalid") || lower.includes("credentials"))
+  if (
+    lower.includes("invalid login") ||
+    lower.includes("invalid") ||
+    lower.includes("credentials")
+  )
     return "Invalid email or password.";
-  if (lower.includes("email not confirmed")) return "Please confirm your email first.";
-  if (lower.includes("rate limit")) return "Too many attempts. Please try again later.";
+  if (lower.includes("email not confirmed"))
+    return "Please confirm your email first.";
+  if (lower.includes("rate limit"))
+    return "Too many attempts. Please try again later.";
   if (lower.includes("network") || lower.includes("fetch"))
     return "Network error. Check your connection.";
   return "Something went wrong. Please try again.";
@@ -123,7 +130,9 @@ function LoginForm() {
       // Check if user needs to change password (onboarding)
       const supabaseClient = createClient();
       if (supabaseClient) {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        const {
+          data: { user },
+        } = await supabaseClient.auth.getUser();
         if (user) {
           if (user.user_metadata?.onboarding_completed === false) {
             router.push("/admin/settings?onboarding=1");
@@ -136,7 +145,7 @@ function LoginForm() {
       router.push(redirect);
       router.refresh();
     },
-    [email, password, attempts, checkLockout, redirect, router]
+    [email, password, attempts, checkLockout, redirect, router],
   );
 
   return (
@@ -156,21 +165,10 @@ function LoginForm() {
 
       <div className="relative w-full max-w-[380px]">
         <div className="mb-12 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#EAEFFF] mb-5 overflow-hidden">
-            <Image
-              src="/m.png"
-              alt="Meteoric"
-              width={48}
-              height={48}
-              sizes="48px"
-              className="object-cover"
-              priority
-            />
-          </div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-white">
-            Meteoric
+          <h1>
+            <Logo className="mx-auto !block w-[180px]" />
           </h1>
-          <p className="mt-1.5 text-[13px] text-white/30 tracking-wide">
+          <p className="mt-4 text-[13px] text-white/60 tracking-wide">
             Admin Dashboard
           </p>
         </div>
@@ -199,7 +197,8 @@ function LoginForm() {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: null }));
+                  if (fieldErrors.email)
+                    setFieldErrors((p) => ({ ...p, email: null }));
                 }}
                 className={`w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-[14px] text-white/90 placeholder-white/15 transition-all duration-200 focus:outline-none focus:bg-white/[0.04] ${
                   fieldErrors.email
@@ -209,7 +208,9 @@ function LoginForm() {
                 placeholder="you@example.com"
               />
               {fieldErrors.email && (
-                <p className="mt-1.5 text-[12px] text-red-400/70">{fieldErrors.email}</p>
+                <p className="mt-1.5 text-[12px] text-red-400/70">
+                  {fieldErrors.email}
+                </p>
               )}
             </div>
 
@@ -228,7 +229,8 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: null }));
+                  if (fieldErrors.password)
+                    setFieldErrors((p) => ({ ...p, password: null }));
                 }}
                 className={`w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-[14px] text-white/90 placeholder-white/15 transition-all duration-200 focus:outline-none focus:bg-white/[0.04] ${
                   fieldErrors.password
@@ -238,7 +240,9 @@ function LoginForm() {
                 placeholder="Enter your password"
               />
               {fieldErrors.password && (
-                <p className="mt-1.5 text-[12px] text-red-400/70">{fieldErrors.password}</p>
+                <p className="mt-1.5 text-[12px] text-red-400/70">
+                  {fieldErrors.password}
+                </p>
               )}
             </div>
           </div>
@@ -258,9 +262,24 @@ function LoginForm() {
               "Locked — try again shortly"
             ) : loading ? (
               <span className="inline-flex items-center gap-2">
-                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                <svg
+                  className="animate-spin h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
                 </svg>
                 Signing in...
               </span>

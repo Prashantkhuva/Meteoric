@@ -4,7 +4,7 @@ import { Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 export * from "./doc-utils";
 
 // Document style shared by invoice, receipt, proposal, agreement, welcome and acceptance PDFs:
-// white paper, black text, black accents for labels, Playfair Display italic titles.
+// white paper, black text, black accents for labels, Bricolage Grotesque titles.
 // Units are PDF points (A4 = 595 x 842).
 export const doc = {
   paper: "#FFFFFF",
@@ -45,7 +45,12 @@ const s = StyleSheet.create({
     borderBottomWidth: 0.8,
     borderBottomColor: doc.ink,
   },
-  title: { fontFamily: "Display", fontSize: 50, lineHeight: 1 },
+  title: {
+    fontFamily: "Display",
+    fontSize: 46,
+    lineHeight: 1,
+    letterSpacing: -1.8,
+  },
   number: { fontSize: 10, color: doc.muted, marginBottom: 6 },
   accent: { width: 36, height: 2, backgroundColor: doc.accent },
   label: {
