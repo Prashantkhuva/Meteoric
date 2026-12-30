@@ -33,9 +33,10 @@ const pageTitles: Record<string, string> = {
 
 interface AdminShellProps {
   children: React.ReactNode;
+  portalFontClass: string;
 }
 
-export function AdminShell({ children }: AdminShellProps) {
+export function AdminShell({ children, portalFontClass }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,7 +74,7 @@ export function AdminShell({ children }: AdminShellProps) {
         "g u": () => go("/admin/users"),
         "g e": () => go("/admin/settings"),
       };
-    }, [router])
+    }, [router]),
   );
 
   useEffect(() => {
@@ -89,7 +90,12 @@ export function AdminShell({ children }: AdminShellProps) {
       "/admin/sent-emails",
     ];
     function onKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.altKey && !e.shiftKey) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k" &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
         e.preventDefault();
         setShowSearch((v) => !v);
         return;
@@ -118,42 +124,47 @@ export function AdminShell({ children }: AdminShellProps) {
     if (!supabase) {
       return;
     }
-    supabase.auth.getUser().then(({ data }) => {
-      const user = data?.user;
-      if (!user && !process.env.NEXT_PUBLIC_TEST_BYPASS_AUTH) {
-        router.replace("/login");
-        return;
-      }
-      const u = user!;
-      setUserName(
-        u.user_metadata?.full_name ||
-        u.user_metadata?.name ||
-        u.email?.split("@")[0] ||
-        "Admin"
-      );
-      setUserEmail(u.email ?? null);
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        const user = data?.user;
+        if (!user && !process.env.NEXT_PUBLIC_TEST_BYPASS_AUTH) {
+          router.replace("/login");
+          return;
+        }
+        const u = user!;
+        setUserName(
+          u.user_metadata?.full_name ||
+            u.user_metadata?.name ||
+            u.email?.split("@")[0] ||
+            "Admin",
+        );
+        setUserEmail(u.email ?? null);
 
-      // Force onboarding: redirect to settings if password not yet changed
-      if (
-        user &&
-        user.user_metadata?.onboarding_completed === false &&
-        pathname !== "/admin/settings"
-      ) {
-        router.replace("/admin/settings?onboarding=1");
-        return;
-      }
-    }).finally(() => setChecking(false));
+        // Force onboarding: redirect to settings if password not yet changed
+        if (
+          user &&
+          user.user_metadata?.onboarding_completed === false &&
+          pathname !== "/admin/settings"
+        ) {
+          router.replace("/admin/settings?onboarding=1");
+          return;
+        }
+      })
+      .finally(() => setChecking(false));
   }, [router, pathname]);
 
   // Lock body scroll on admin pages; tag body so portaled modals inherit the admin tokens.
   useEffect(() => {
     document.body.style.overflow = "hidden";
     document.body.setAttribute("data-admin", "");
+    document.body.classList.add(portalFontClass);
     return () => {
       document.body.style.overflow = "";
       document.body.removeAttribute("data-admin");
+      document.body.classList.remove(portalFontClass);
     };
-  }, []);
+  }, [portalFontClass]);
 
   if (checking) {
     return (
@@ -170,22 +181,33 @@ export function AdminShell({ children }: AdminShellProps) {
     <ToastProvider>
       <div className="hide-scrollbar flex h-dvh min-h-0 overflow-hidden bg-a-background text-a-text">
         {!isOnboarding && (
-          <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobile} userName={userName} userEmail={userEmail ?? undefined} />
+          <Sidebar
+            mobileOpen={mobileOpen}
+            onMobileClose={closeMobile}
+            userName={userName}
+            userEmail={userEmail ?? undefined}
+          />
         )}
 
         <div className="relative flex flex-1 flex-col min-w-0 min-h-0 h-full overflow-hidden">
           {!isOnboarding && (
-            <TopBar title={title} onMenuClick={openMobile} onShortcuts={() => setShowShortcuts((v) => !v)} onSearch={() => setShowSearch(true)} />
+            <TopBar
+              title={title}
+              onMenuClick={openMobile}
+              onShortcuts={() => setShowShortcuts((v) => !v)}
+              onSearch={() => setShowSearch(true)}
+            />
           )}
           <main className="flex-1 min-h-0 overflow-auto">
-            <ErrorBoundary>
-              {children}
-            </ErrorBoundary>
+            <ErrorBoundary>{children}</ErrorBoundary>
           </main>
         </div>
       </div>
       {!isOnboarding && (
-        <ShortcutsModal open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+        <ShortcutsModal
+          open={showShortcuts}
+          onClose={() => setShowShortcuts(false)}
+        />
       )}
       {!isOnboarding && showSearch && (
         <GlobalSearchPalette onClose={() => setShowSearch(false)} />

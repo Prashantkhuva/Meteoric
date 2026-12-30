@@ -1,7 +1,15 @@
 import { Suspense } from "react";
+import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { AdminShell } from "./admin-shell";
 import type { ReactNode } from "react";
+
+// Only for menus portalled into <body>, outside the wrapper that sets Satoshi.
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 // Same files the mobile app ships (mobile/assets/fonts).
 const satoshi = localFont({
@@ -64,7 +72,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       className={`${satoshi.variable} ${clash.variable} font-a-body`}
     >
       <Suspense fallback={<div className="min-h-screen bg-a-background" />}>
-        <AdminShell>{children}</AdminShell>
+        <AdminShell portalFontClass={inter.variable}>{children}</AdminShell>
       </Suspense>
     </div>
   );

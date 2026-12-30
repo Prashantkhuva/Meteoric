@@ -65,3 +65,15 @@ test("brand: light only, new font, new logo", () => {
   assert.doesNotMatch(layout, /switzer|Inter\(/i);
   assert.doesNotMatch(read("src/components/sections/Logo.tsx"), /new-meteoric/);
 });
+
+test("admin menus portalled into <body> keep Inter", () => {
+  assert.match(read("app/admin/layout.tsx"), /variable:\s*"--font-inter"/);
+  assert.match(
+    read("app/admin/admin-shell.tsx"),
+    /body\.classList\.add\(portalFontClass\)/,
+  );
+  assert.match(
+    read("src/index.css"),
+    /body\[data-admin\]\s*\{\s*font-family:\s*var\(--font-inter\)/,
+  );
+});
