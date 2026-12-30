@@ -2492,14 +2492,25 @@ main:has(.prose-text)::before {
 /* Phones: the website on top, one step at a time below it. */
 @media (max-width: 860px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .build-stick {
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 22px;
-    padding-top: 8px;
+    grid-template-rows: minmax(0, 130vw) auto;
+    align-content: center;
+    gap: 28px;
+    padding-block: 20px 12px;
+  }
+  .build-scale {
+    align-items: center;
+    padding-block: 0 8cqh;
+  }
+  /* The answer comes from the left: the phone picture would cover it on the right. */
+  .build-site > .build-done {
+    right: auto;
+    left: 3%;
+    border-radius: 4px 20px 20px;
+    transform-origin: top left;
   }
   .build-steps {
     display: grid;
     width: 100%;
-    min-height: 150px;
   }
   .build-steps li {
     position: static;
