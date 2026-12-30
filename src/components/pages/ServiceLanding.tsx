@@ -58,11 +58,6 @@ export default function ServiceLanding({
         </Split>
       ))}
 
-      <Questions
-        faqs={service.faqs}
-        title={`Questions about ${service.h1[0].toLowerCase()}?`}
-      />
-
       {relatedPosts.length > 0 && (
         <Split title="Related articles">
           <LinkList
