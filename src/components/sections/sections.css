@@ -2552,3 +2552,118 @@ main:has(.prose-text)::before {
     transition: none;
   }
 }
+
+/* The review page we send to clients */
+.review-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 clamp(32px, 6vw, 96px);
+}
+.review-page h1 {
+  font-size: clamp(46px, 5.6vw, 92px);
+}
+.review-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 16px;
+  margin-top: clamp(40px, 7vw, 112px);
+  padding: clamp(24px, 3vw, 44px);
+  border-radius: 28px;
+  background: var(--fog);
+}
+.review-form > :not(label),
+.review-form > label:has(textarea) {
+  grid-column: 1 / -1;
+}
+.review-form h2 {
+  font-size: var(--t-3);
+  outline: none;
+}
+.review-form p {
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+.review-form > label,
+.review-rating legend {
+  font-size: 16px;
+  font-weight: 500;
+}
+.review-form textarea,
+.review-form > label input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 16px;
+  border: 1px solid #8a8a8a;
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 17px;
+  font-weight: 400;
+}
+.review-form textarea {
+  resize: vertical;
+}
+.review-form ::placeholder {
+  color: #6b6b6b;
+  opacity: 1;
+}
+.review-rating div {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 0 -6px;
+}
+.review-rating label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.review-rating input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.review-rating label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+}
+.review-rating [data-on="true"] svg {
+  fill: var(--ink);
+}
+.review-rating span {
+  margin-left: 10px;
+}
+.review-form > .review-trap {
+  position: absolute;
+  left: -9999px;
+}
+.review-form > .review-error {
+  color: #a11212;
+}
+.review-form > button {
+  justify-self: start;
+}
+@media (max-width: 860px) {
+  .review-page {
+    grid-template-columns: 1fr;
+  }
+  .review-page .page-head {
+    padding-bottom: 36px;
+  }
+  .review-form {
+    margin-top: 0;
+    border-radius: 24px;
+  }
+  .review-form > button {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .review-form {
+    grid-template-columns: 1fr;
+  }
+}

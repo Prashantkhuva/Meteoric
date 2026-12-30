@@ -787,6 +787,40 @@ if (part("home")) {
   });
 }
 
+if (part("review")) {
+  await check("the review link stays out of search", async () => {
+    const html = await (await fetch(`${BASE}/review`)).text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    for (const file of ["/sitemap.xml", "/llms.txt", "/llms-full.txt"])
+      assert.doesNotMatch(
+        await (await fetch(BASE + file)).text(),
+        /withmeteoric\.com\/review\b/,
+      );
+    // Google must be able to read the noindex.
+    const robots = await (await fetch(`${BASE}/robots.txt`)).text();
+    assert.doesNotMatch(robots, /\/review/);
+  });
+  for (const [size, viewport] of Object.entries(SIZES))
+    await check(`${size}: a client can send a review`, async () => {
+      const page = await open("/review", viewport);
+      const send = page.getByRole("button", { name: "Send review" });
+      const thanks = page.getByRole("heading", { name: "Thank you, Asha!" });
+      await page.getByLabel("Your review").fill("Good work, and on time.");
+      await page.getByLabel("Your name").fill("Asha Test");
+      await page.getByLabel("Email").fill(`asha-${size}@example.com`);
+      await send.click();
+      assert.equal(await thanks.count(), 0, "a rating is needed");
+      await page.getByRole("radio", { name: /^4 out of 5/ }).check();
+      await send.click();
+      await visible(thanks);
+      const side = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.ok(side <= 0);
+      await page.context().close();
+    });
+}
+
 if (part("flow")) {
   for (const size of [SIZES.desktop, { width: 390, height: 844 }]) {
     for (const path of ["/", "/about", "/services", "/work", "/contact"]) {
