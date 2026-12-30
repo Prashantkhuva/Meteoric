@@ -86,6 +86,9 @@ Colour comes only from client work, photos and video. Each project panel uses th
 | Footer         | The curve flattens while scrolling                                                                                                                            |
 | Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                      |
 | Big statement  | Words turn from grey to ink while scrolling                                                                                                                   |
+| Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                            |
+| Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                          |
+| Questions      | Answers open and close with a smooth height change                                                                                                            |
 | Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                |
 | First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                        |
 | Menu and links | Small hover changes                                                                                                                                           |

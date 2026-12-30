@@ -20,7 +20,6 @@ const ITEMS = [
   ".link-list li",
   ".step-list li",
   ".questions details",
-  ".reviews figure",
   ".fit-panels > div",
   ".founder img",
   ".screens img",

@@ -493,6 +493,95 @@ if (part("home")) {
       },
     );
 
+    await check(`${at} answers open and close smoothly`, async () => {
+      const item = home.locator("#questions details").nth(2);
+      const heights = (click) =>
+        item.evaluate(async (el, press) => {
+          const all = [];
+          if (press) el.querySelector("summary").click();
+          for (let t = performance.now(); performance.now() - t < 700; ) {
+            all.push(el.offsetHeight);
+            await new Promise(requestAnimationFrame);
+          }
+          return all;
+        }, click);
+      for (const open of [true, false]) {
+        const all = await heights(true);
+        const [low, high] = [Math.min(...all), Math.max(...all)];
+        const between = all.filter((h) => h > low + 2 && h < high - 2);
+        assert.ok(between.length >= 4, `${all}`);
+        assert.equal(await item.evaluate((el) => el.open), open);
+      }
+    });
+
+    await check(`${at} the website is built step by step`, async () => {
+      const at = (part) =>
+        home.evaluate(async (p) => {
+          const scene = document.querySelector(".build");
+          const stick = document.querySelector(".build-stick");
+          const top = scene.getBoundingClientRect().top + scrollY;
+          const run = scene.offsetHeight - stick.offsetHeight;
+          const offset = parseFloat(getComputedStyle(stick).top);
+          window.scrollTo({ top: top - offset + run * p, behavior: "instant" });
+          await new Promise((done) => setTimeout(done, 1200));
+          const active = [...scene.querySelectorAll("[data-active]")];
+          const page = document
+            .querySelector(".build-page")
+            .getBoundingClientRect();
+          const stage = document
+            .querySelector(".build-stage")
+            .getBoundingClientRect();
+          return {
+            steps: active.map((el) => el.querySelector("h3").textContent),
+            textShown: active.every((el) => {
+              const text = el.querySelector(".build-text");
+              return (
+                getComputedStyle(text).opacity === "1" &&
+                getComputedStyle(text.closest("li > div")).opacity === "1" &&
+                text.offsetHeight > 30
+              );
+            }),
+            siteInside: page.bottom <= stage.bottom && page.top >= stage.top,
+            held: Math.abs(stick.getBoundingClientRect().top - offset) < 2,
+          };
+        }, part);
+      for (const [part, step, siteInside] of [
+        [0.1, "Talk", false],
+        [0.45, "Build", true],
+        [0.65, "Review", true],
+        [0.95, "Launch", true],
+        [0.1, "Talk", false],
+      ])
+        assert.deepEqual(await at(part), {
+          steps: [step],
+          textShown: true,
+          siteInside,
+          held: true,
+        });
+    });
+
+    await check(`${at} review buttons slide the row`, async () => {
+      const row = home.getByRole("region", { name: "Client reviews" });
+      const cards = await row.locator("figure").count();
+      if (cards === 0) return;
+      await row.scrollIntoViewIfNeeded();
+      const next = home.getByRole("button", { name: "Next review" });
+      const back = home.getByRole("button", { name: "Previous review" });
+      await home.waitForTimeout(900);
+      assert.equal(await back.isDisabled(), true);
+      for (let i = 0; i <= cards && (await next.isEnabled()); i++) {
+        await next.click();
+        await home.waitForTimeout(800);
+      }
+      assert.equal(await next.isDisabled(), true);
+      const seen = await row.evaluate((el) => {
+        const last = el.lastElementChild.getBoundingClientRect();
+        return last.left >= 0 && last.right <= innerWidth + 1;
+      });
+      assert.ok(seen);
+      assert.equal(await back.isEnabled(), true);
+    });
+
     await check(
       `${at} Leave a review opens the form, Escape closes`,
       async () => {
@@ -626,6 +715,8 @@ if (part("pages")) {
         await page.waitForTimeout(1600);
         const hidden = await page.evaluate(() =>
           [...document.querySelectorAll("main .page-section *, footer h2 *")]
+            // The building scene shows one step at a time; it has its own check.
+            .filter((el) => !el.closest(".build"))
             .filter((el) => getComputedStyle(el).opacity === "0")
             .map((el) => el.className || el.tagName),
         );

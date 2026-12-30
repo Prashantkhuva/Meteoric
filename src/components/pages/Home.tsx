@@ -16,7 +16,7 @@ export default async function Home() {
       <ProjectPanels />
       <Offers />
       <Statement />
-      <Reviews reviews={data.slice(0, 3).map(mapReviewRow)} />
+      <Reviews reviews={data.map(mapReviewRow)} />
       <Questions faqs={homeFaqs} />
     </>
   );

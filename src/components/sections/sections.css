@@ -692,31 +692,303 @@
   margin-top: 8px;
 }
 
-/* Reviews */
-.reviews {
+/* One website gets built while its four steps go by */
+.build-stick {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: clamp(28px, 5vw, 80px);
+}
+.build-steps {
+  position: relative;
+  align-self: center;
+}
+.build-steps li {
+  position: relative;
+  padding-block: 20px;
+}
+.build-steps li::before,
+.build-steps li::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  content: "";
+}
+.build-steps li::after {
+  background: var(--ink);
+  transform: scaleX(var(--p, 1));
+  transform-origin: left;
+}
+.page-section .build-steps h3 {
+  font-size: clamp(34px, 3.9vw, 56px);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.build-text p {
+  max-width: 30ch;
+  padding-top: 12px;
+}
+.build-stage {
+  position: relative;
+  min-height: 0;
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--fog);
+  container-type: size;
+}
+.build-stage > * {
+  position: absolute;
+}
+.build-flood {
+  inset: 0;
+  background: #dd7a3c;
+}
+.build-talk {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 7cqw;
+  opacity: 0;
+}
+.build-talk dt {
+  color: var(--ink-soft);
+  font-size: clamp(16px, 2.6cqw, 21px);
+}
+.build-talk dd {
+  margin-top: 8px;
+  padding-bottom: 0.12em;
+  font-size: clamp(25px, 6.2cqw, 52px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+.build-talk dd + dt {
+  margin-top: clamp(24px, 6cqh, 52px);
+}
+.build-scale {
+  --site: min(90cqw, 100cqh);
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding-top: 11cqh;
+}
+.build-site {
+  position: relative;
+  width: var(--site);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 30px 70px -30px #0006;
+}
+.build-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding-inline: 14px;
+}
+.build-bar b {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.build-address {
+  width: 46%;
+  margin-left: 10px;
+  padding: 2px 14px;
+  border-radius: 99px;
+  background: var(--fog);
+  font-size: 15px;
+}
+.build-address span {
+  display: block;
+}
+.build-page {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  border-radius: 0 0 14px 14px;
+}
+.build-wire,
+.build-shot {
+  position: absolute;
+  inset: 0;
+}
+.build-wire i {
+  position: absolute;
+  border-radius: 6px;
+  background: #d3d3d1;
+}
+.build-wire i:nth-child(5) {
+  border-radius: 18px 18px 0 0;
+  background: var(--mist);
+}
+.build-shot img {
+  width: 100%;
+  height: 100%;
+}
+/* Covers the WhatsApp button until the change is made. */
+.build-missing {
+  position: absolute;
+  inset: 1% 2.4% 92.6% 88%;
+  background: #f3f2ee;
+  opacity: 0;
+}
+.build-site > p {
+  position: absolute;
+  top: calc(40px + 9%);
+  right: 3%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 20px 4px 20px 20px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0;
+  transform-origin: top right;
+}
+.build-site > .build-done {
+  top: calc(40px + 9% + 54px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.build-phone {
+  position: absolute;
+  right: 3cqw;
+  bottom: -3cqh;
+  width: min(var(--site) * 0.28, 26cqh);
+  height: auto;
+  border-radius: calc(var(--site) * 0.026);
+  outline: calc(var(--site) * 0.008) solid var(--ink);
+}
+@media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .build {
+    height: 440svh;
+  }
+  .build-stick {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+    padding-block: 24px;
+  }
+  .build-stage {
+    aspect-ratio: auto;
+  }
+  .build-steps h3 {
+    color: #8a8a8a;
+    transition: color 0.4s ease;
+  }
+  .build-steps [data-active] h3 {
+    color: var(--ink);
+  }
+  .build-text {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.4s ease;
+  }
+  .build-text p {
+    overflow: hidden;
+  }
+  [data-active] .build-text {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* Reviews: a sliding row, each review in the colours of the client's website */
+.review-arrows {
+  display: flex;
+  justify-self: end;
+  gap: 10px;
+}
+.review-arrows button {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+.review-arrows button:disabled {
+  background: var(--fog);
+  color: #8a8a8a;
+  cursor: default;
+}
+.reviews {
+  --side: max(32px, calc((100% - 1360px) / 2 + 32px));
+  display: flex;
   gap: 24px;
+  padding-inline: var(--side);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--side);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.reviews::-webkit-scrollbar {
+  display: none;
+}
+.reviews:focus-visible {
+  outline-offset: -3px;
+}
+.reviews > * {
+  flex: none;
+  scroll-snap-align: start;
 }
 .reviews figure {
   display: flex;
+  width: min(620px, 84vw);
   flex-direction: column;
-  justify-content: space-between;
-  gap: 48px;
-  padding: clamp(26px, 3.2vw, 48px);
+  padding: clamp(24px, 3vw, 44px);
+  padding-bottom: 0;
+  overflow: hidden;
   border-radius: 28px;
-  background: var(--fog);
+  background: var(--panel, var(--fog));
+  color: var(--panel-text, var(--ink));
 }
-.reviews figure:first-child:nth-last-child(odd) {
-  grid-column: 1 / -1;
+.review-stars {
+  display: flex;
+  gap: 3px;
 }
 .reviews blockquote {
-  max-width: 44ch;
-  font-size: 22px;
-  letter-spacing: -0.01em;
-  line-height: 1.42;
+  margin-block: 24px 36px;
+  font-size: clamp(22px, 2.1vw, 29px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+.reviews .is-long blockquote {
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  line-height: 1.45;
+}
+.reviews figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: auto;
+  padding-bottom: clamp(24px, 3vw, 40px);
 }
 .reviews strong,
 .reviews figcaption span {
@@ -724,20 +996,42 @@
   font-weight: 500;
 }
 .reviews figcaption span {
-  color: var(--ink-soft);
   font-weight: 400;
 }
-.leave-review {
-  margin-top: 28px;
-}
-.leave-review > button {
-  min-height: 44px;
-  color: var(--ink);
-  cursor: pointer;
+.reviews figcaption a {
+  padding-block: 10px;
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 6px;
+}
+.reviews figure img {
+  width: 100%;
+  height: clamp(150px, 17vw, 240px);
+  border-radius: 14px 14px 0 0;
+  object-fit: cover;
+  object-position: top;
+}
+.review-invite {
+  display: flex;
+  width: min(440px, 84vw);
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  gap: 48px;
+  padding: clamp(24px, 3vw, 44px);
+  border-radius: 28px;
+  background: var(--fog);
+}
+.review-invite:only-child {
+  width: 100%;
+}
+.page-section .review-invite > p {
+  color: var(--ink);
+  font-size: clamp(34px, 3.9vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 /* Questions */
@@ -750,10 +1044,9 @@
   border-bottom: 1px solid var(--line);
 }
 .questions summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 22px 0;
+  position: relative;
+  display: block;
+  padding: 22px 44px 22px 0;
   cursor: pointer;
   font-size: 21px;
   font-weight: 500;
@@ -763,14 +1056,30 @@
 .questions summary::-webkit-details-marker {
   display: none;
 }
+.questions summary::before,
 .questions summary::after {
-  content: "+" / "";
-  font-weight: 400;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  content: "";
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.questions details[open] summary::after {
-  content: "\2212" / "";
+.questions summary::after {
+  transform: rotate(90deg);
 }
-.questions details p {
+.questions details[open]:not([data-closing]) summary::after {
+  transform: rotate(0deg);
+}
+.questions details[open]:not([data-closing]) summary::before {
+  transform: rotate(180deg);
+}
+.answer {
+  overflow: hidden;
+}
+.answer p {
   max-width: 52ch;
   padding-bottom: 26px;
 }
@@ -832,11 +1141,78 @@
     grid-template-columns: 1fr 1fr;
     row-gap: 36px;
   }
-  .reviews {
+  .build-stick {
     grid-template-columns: 1fr;
   }
-  .reviews blockquote {
-    font-size: 19px;
+  .build-stage {
+    order: -1;
+    border-radius: 24px;
+  }
+  .build-scale {
+    --site: min(91cqw, 100cqh);
+  }
+  .build-phone {
+    width: min(var(--site) * 0.38, 22cqh);
+  }
+  .build-site > p {
+    font-size: 15px;
+  }
+  .review-head {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .review-arrows {
+    gap: 6px;
+  }
+  .review-arrows button {
+    width: 44px;
+    height: 44px;
+  }
+  .reviews {
+    --side: 18px;
+    gap: 14px;
+  }
+  .reviews figure,
+  .review-invite {
+    border-radius: 24px;
+  }
+}
+/* Phones: the website on top, one step at a time below it. */
+@media (max-width: 860px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .build-stick {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 22px;
+    padding-top: 8px;
+  }
+  .build-steps {
+    display: grid;
+    width: 100%;
+    min-height: 150px;
+  }
+  .build-steps li {
+    position: static;
+    grid-area: 1 / 1;
+  }
+  .build-steps li::before,
+  .build-steps li::after {
+    left: calc(var(--i) * (25% + 2px));
+    width: calc(25% - 6px);
+  }
+  .build-steps li > div {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.35s ease,
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .build-steps [data-active] > div {
+    opacity: 1;
+    transform: none;
+  }
+  .build-text {
+    grid-template-rows: 1fr;
+    opacity: 1;
   }
 }
 @media (max-width: 860px) and (min-height: 740px) {

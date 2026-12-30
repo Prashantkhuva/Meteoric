@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import Steps from "@/components/sections/Steps";
-import { homeSteps } from "@/data/home";
+import BuildScene from "./BuildScene";
 
 const WORDS =
   "You talk to the person who builds it. Meteoric is run by Prashant Khuva. No account managers in between.".split(
@@ -17,7 +16,7 @@ export default function Statement() {
           </span>
         ))}
       </h2>
-      <Steps steps={homeSteps} />
+      <BuildScene />
     </section>
   );
 }

@@ -14,10 +14,11 @@ export default function LeaveReview() {
   const close = useCallback(() => setOpen(false), []);
 
   return (
-    <p className="leave-review">
-      Worked with us?{" "}
+    <div className="review-invite">
+      <p>Worked with us?</p>
       <button
         type="button"
+        className="btn-brand btn-large"
         onClick={() => {
           setLoaded(true);
           setOpen(true);
@@ -26,6 +27,6 @@ export default function LeaveReview() {
         Leave a review
       </button>
       {loaded && <ReviewFormModal open={open} onClose={close} />}
-    </p>
+    </div>
   );
 }
