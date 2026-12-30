@@ -67,7 +67,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 ### Type
 
 - Bricolage Grotesque from Google Fonts through `next/font`, weights 400, 500 and 600. It replaces Inter and Switzer on public pages. If the owner stops liking it, Clash Display is the fallback, so the font is set in one place.
-- Headings: weight 600, letter spacing -0.035em, line height 1.03, sentence case.
+- Headings: weight 500, letter spacing -0.03em, line height 1.06, sentence case. The homepage top and page ending use -0.035em and line height 1. Changed from weight 600 after the owner's feedback on 2026-12-30.
 - Body: 18px on desktop, 17px on phones, line height 1.5. No text below 15px.
 
 ### Shape and space
@@ -78,12 +78,13 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ## Motion
 
-| Where          | What happens                                                                |
-| -------------- | --------------------------------------------------------------------------- |
-| Homepage top   | Client website screens travel slowly around the logo's curve, 200s per turn |
-| Work panels    | Panels stick and stack while scrolling, on desktop only                     |
-| Page change    | A curved black sheet passes over the page, in under 0.7s                    |
-| Menu and links | Small hover changes                                                         |
+| Where          | What happens                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Homepage top   | Large client website screens travel slowly along a wide curve, 520s per turn                                             |
+| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel |
+| Big statement  | Words turn from grey to ink while scrolling                                                                              |
+| Page change    | A curved black sheet passes over the page, in under 0.7s                                                                 |
+| Menu and links | Small hover changes                                                                                                      |
 
 - The current first-visit loading screen is removed **(my call)**. The logo intro plays in the header without blocking the page.
 - The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.
@@ -99,18 +100,17 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ### Homepage
 
-The approved draft is `.tmp/home/index.html`. Order:
+The approved draft is `.tmp/home3/index.html` (version 3, accepted by the owner on 2026-12-30; small fixes follow during the build). Order:
 
-1. **Top.** "A website as solid as your business.", Book a call, Send an enquiry, and the moving client screens. The screens always start below the buttons with a clear gap, on every screen height.
-2. **Built for real businesses.** One large panel each for Max Kitchenware, Zeel Metal and Hotel Lee Platinum, with computer and phone views and links to the project page and live website.
-3. **What clients say.** Real reviews, approved in the admin panel. The SS Creation review is not genuine and must never appear. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
-4. **What your website can do.** Catalogue, WhatsApp enquiries, found on Google, update it yourself.
-5. **Who we build for.** Manufacturers, Hotels, Your business.
-6. **You talk to the person who builds it.** Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
-7. **Good questions.** Cost, what we need, adding products, other businesses.
-8. **Ending.** "Tell us what you make.", Book a call, Send an enquiry, footer.
+1. **Top.** "A website as solid as your business.", Book a call, Send an enquiry, and the moving client screens on white. The screens always start below the buttons with a clear gap, on every screen height.
+2. **Built for real businesses.** Stacked panels in the client's colour for Max Kitchenware, Zeel Metal and Hotel Lee Platinum. Each shows one whole computer screen that nothing covers, and a link to the live website.
+3. **What your website can do.** Four large text rows with thin lines, no pictures: catalogue, WhatsApp enquiries, found on Google, update it yourself.
+4. **You talk to the person who builds it.** A very large statement that turns from grey to ink on scroll, then Talk, Build, Review, Launch. The client reviews a working preview, not a separate design.
+5. **What clients say.** Real reviews, approved in the admin panel. The SS Creation review is not genuine and must never appear. The newest three, in full and word for word, as still cards. Hidden when there are none. "Worked with us? Leave a review" opens the existing form.
+6. **Good questions.** Cost, what we need, adding products, other businesses.
+7. **Ending.** "Tell us what you make.", Book a call, Send an enquiry, footer.
 
-The Hotels card links to the Hotel Lee Platinum project until a hotels page exists.
+The owner rejected photo tiles of products, workshops and rooms as cheap. Client websites are the only pictures on the homepage. The "Who we build for" section is removed; the top text already names manufacturers and hotels.
 
 ### Other pages
 

@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-29-website-rebrand-design.md`, build steps 1 and 2. Steps 3 to 9 get their own plans.
 
-**Visual reference:** `.tmp/home/build.py` (source) and `.tmp/home/index.html` (approved draft). Port its sizes, spacing and breakpoints. `.tmp` is git-ignored, so it exists only on the owner's computer.
+**Visual reference:** `.tmp/home3/build.py` (source) and `.tmp/home3/index.html` (version 3, accepted 2026-12-30). Tasks 1 to 4 were written against the first draft in `.tmp/home/`. Port its sizes, spacing and breakpoints. `.tmp` is git-ignored, so it exists only on the owner's computer.
 
 ## Global Constraints
 
@@ -19,7 +19,7 @@
 - Run Prettier on every file touched, then `npx prettier --check` on the same files.
 - No new dependency. Temporary files stay in `.tmp/`.
 - Colours: `#111111`, `#4a4a4a`, `#2b2b2b`, `#d9d9d9`, `#ececec`, `#f3f3f2`, `#ffffff`. Only client panels use other colours: Max `#0f2747`, Zeel `#dd7a3c`, Hotel `#f1e8da`.
-- Bricolage Grotesque through `next/font/google`, weights 400, 500, 600. Headings: 600, -0.035em, line height 1.03, sentence case. Body: 18px, 17px on phones, line height 1.5. New components use no text below 15px.
+- Bricolage Grotesque through `next/font/google`, weights 400, 500, 600. Headings: 500, -0.03em, line height 1.06, sentence case (Task 5 changes them from the 600 set in Task 2); homepage top and page ending use -0.035em and line height 1. Body: 18px, 17px on phones, line height 1.5. New components use no text below 15px.
 - Radius: 28px panels, 14px screenshots, full for buttons. Page width 1360px; side space 32px, 18px on phones.
 - Only the confirmed promises in the spec may appear. No numbers or timelines. Reviews come only from approved records in the admin panel and are never edited, invented or hard-coded.
 - WhatsApp number: `919426042923`. Main action: `Book a call` (Cal.com pop-up). Second: `Send an enquiry` (form). WhatsApp is only a small text link in the footer and on Contact, never a main button.
@@ -36,16 +36,16 @@
 
 ## File Structure
 
-| File                                                                 | Responsibility                                                                                       |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/lib/wa-link.ts` (new)                                           | Builds the WhatsApp link                                                                             |
-| `src/data/home.ts` (new)                                             | Homepage projects, offers, audiences and steps                                                       |
-| `src/components/ui/ContactActions.tsx` (new)                         | Book a call, Send an enquiry and the small WhatsApp link, with click tracking                        |
-| `src/components/sections/home/*.tsx` (new)                           | `ClientRing`, `ProjectPanels`, `Offers`, `Audiences`, `Steps`, `Questions`, `Reviews`, `LeaveReview` |
-| `src/components/sections/Logo.tsx`                                   | Inline Crest logo                                                                                    |
-| `src/components/layout/Navbar.tsx`, `Footer.tsx`, `RouteCurtain.tsx` | Rewritten looks; existing behaviour stays                                                            |
-| `tests/home-content.test.mjs` (new)                                  | Words, promises and WhatsApp link                                                                    |
-| `tests/rig/rebrand-checks.mjs` (new)                                 | Browser checks: `node tests/rig/rebrand-checks.mjs [baseUrl]`, default `http://localhost:3000`       |
+| File                                                                 | Responsibility                                                                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/lib/wa-link.ts` (new)                                           | Builds the WhatsApp link                                                                               |
+| `src/data/home.ts` (new)                                             | Homepage projects, offers, audiences and steps                                                         |
+| `src/components/ui/ContactActions.tsx` (new)                         | Book a call, Send an enquiry and the small WhatsApp link, with click tracking                          |
+| `src/components/sections/home/*.tsx` (new)                           | `ClientRing`, `HomeTop`, `ProjectPanels`, `Offers`, `Statement`, `Questions`, `Reviews`, `LeaveReview` |
+| `src/components/sections/Logo.tsx`                                   | Inline Crest logo                                                                                      |
+| `src/components/layout/Navbar.tsx`, `Footer.tsx`, `RouteCurtain.tsx` | Rewritten looks; existing behaviour stays                                                              |
+| `tests/home-content.test.mjs` (new)                                  | Words, promises and WhatsApp link                                                                      |
+| `tests/rig/rebrand-checks.mjs` (new)                                 | Browser checks: `node tests/rig/rebrand-checks.mjs [baseUrl]`, default `http://localhost:3000`         |
 
 ---
 
@@ -242,8 +242,8 @@ test("brand: light only, new font, new logo", () => {
 
 **Files:**
 
-- Create: `src/components/sections/home/ClientRing.tsx`, `src/components/sections/home/HomeTop.tsx`, `public/images/clients/{max,shop,zeel,zeel-products,hotel,max-m,zeel-m,hotel-m}.jpg` (from `.tmp/home/shots/`)
-- Modify: `src/components/pages/Home.tsx`, `src/index.css`
+- Create: `src/components/sections/home/ClientRing.tsx`, `src/components/sections/home/HomeTop.tsx`, `public/images/clients/{max,shop,zeel,hotel}.jpg` (from `.tmp/home3/img/`)
+- Modify: `src/components/pages/Home.tsx`, `src/components/layout/Footer.tsx` (heading look only), `src/index.css` (heading rule; remove `#home { margin-top: -72px }`)
 - Test: `tests/rig/rebrand-checks.mjs`
 
 **Interfaces:**
@@ -252,16 +252,17 @@ test("brand: light only, new font, new logo", () => {
 - Produces: `HomeTop()` (server) and `ClientRing()` (client); `[data-ring]` holds the images
 
 - [ ] **Step 1: Write the failing browser checks** at 360×640, 390×844, 1024×768, 1366×650, 1440×900, 1512×730, 1890×913 and 2560×1300:
-  - Port the gap measurement from `.tmp/home/gap.cjs`: over 40 animation positions, the smallest space between the buttons and any screen is at least 40px
+  - Port the gap measurement from `.tmp/home/gap.cjs`: over 40 animation positions, the smallest space between the buttons and any visible screen is at least 36px
   - No sideways scroll
   - The pause button, named `Pause moving images`, is at least 44px, stops the animation, and becomes `Play moving images`
   - With reduced motion the ring is still and the pause button is hidden
   - After scrolling the top out of view, the animation `playState` is `paused`; it runs again on return unless the visitor paused it
-  - At most 5 different image files are downloaded for the 20 ring images
+  - At most 4 different image files are downloaded for the 48 ring images
+  - The heading is below the header, not under it, at every size
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Port `.hero`, `.ring` and `.dome` from the draft exactly, including `--w`, `--h`, `--r`. Order of screens: max, zeel, shop, hotel, zeel-products, repeated four times. Do not use `max-products`; it shows a test product. The ring is `aria-hidden`; the pause button is outside it, at the bottom right. All 20 images use the same `sizes` so the browser reuses five files. Words: heading "A website as solid as your business."; text "We design and build websites for manufacturers, hotels and growing businesses, so buyers can see what you do and message you."; buttons `Book a call` (black) and `Send an enquiry` (white).
+- [ ] **Step 3: Implement.** First change the shared heading rule and the footer ending to the new heading values. Then port `.hero`, `.copy`, `.ring` and `.turn` from the draft exactly, including `--w`, `--h`, `--r`, the 7.5 degree step and 520s turn. No dome. Order of screens: max, hotel, shop, zeel, repeated twelve times. The ring is `aria-hidden`; the pause button is outside it, at the bottom right. All images use the same `sizes` so the browser reuses four files. Words: heading "A website as solid as your business."; text "We design and build websites for manufacturers, hotels and growing businesses, so buyers can see what you do and message you."; buttons `Book a call` (black) and `Send an enquiry` (`#f3f3f2`).
 
 - [ ] **Step 4: Run all checks,** then look at screenshots of 390, 1366 and 1890 beside the draft. Expected: PASS and the same look.
 
@@ -271,21 +272,24 @@ test("brand: light only, new font, new logo", () => {
 
 **Files:**
 
-- Create: `ProjectPanels.tsx`, `Offers.tsx`, `Audiences.tsx`, `Steps.tsx`, `Questions.tsx` in `src/components/sections/home/`
-- Modify: `src/components/pages/Home.tsx`, `app/(marketing)/page.tsx`, `src/lib/seo/config.ts`, `src/data/organization.ts` (`description`), `package.json`
+- Create: `ProjectPanels.tsx`, `Offers.tsx`, `Statement.tsx` (statement and steps), `Questions.tsx` in `src/components/sections/home/`
+- Modify: `src/components/pages/Home.tsx`, `app/(marketing)/page.tsx`, `src/lib/seo/config.ts`, `src/data/organization.ts` (`description`), `src/data/home.ts` and `types.ts` (remove `homeAudiences`, `HomeAudience` and `features`), `package.json`
 - Delete: `Hero`, `HeroScene`, `StatsBar`, `ManifestoSection`, `ServicesSection`, `Projects`, `ProcessSection`, `FeaturedGuides` in `src/components/sections/`, and `src/data/process-steps.ts`
 - Test: `tests/home-content.test.mjs`, `tests/rig/rebrand-checks.mjs`
 
 **Interfaces:**
 
-- Consumes: `homeProjects`, `homeOffers`, `homeAudiences`, `homeSteps`, `homeFaqs`, `EnquiryButton`, `--header-h`
+- Consumes: `homeProjects`, `homeOffers`, `homeSteps`, `homeFaqs`, `--header-h`
 
 - [ ] **Step 1: Write the failing checks.** Browser:
-  - Section headings appear in this order: `Built for real businesses`, `What clients say` (when reviews exist), `What your website can do`, `Who we build for`, `You talk to the person who builds it`, `Good questions`
+  - Section headings appear in this order: `Built for real businesses`, `What your website can do`, the statement starting `You talk to the person who builds it.`, `What clients say` (when reviews exist), `Good questions`. `Who we build for` is absent
   - The intro reads `Open their websites and try them.` with no client count, because there are more clients than panels
   - There are three panels. Each has `Visit website` opening in a new tab; only the hotel also has `See the project`
   - At 1440×900, scrolling to the third panel leaves the second one stuck below the header, and the header does not cover any panel heading
-  - At 1366×600 panels are not sticky (`position: relative`), so the full panel can be read
+  - While the second panel covers the first, the first is scaled below 1; with reduced motion no panel is scaled
+  - Panels are sticky only where a whole panel fits below the header: sticky at 1440×900, 1366×650 and 390×844; `position: relative` at 1366×600 and 360×640
+  - Each panel shows its whole computer screen and nothing overlaps it
+  - Statement words end at `#111111` once the statement is in the middle of the screen; with reduced motion, or without scroll-driven animation support, they are `#111111` from the start. Screen readers get one normal sentence, not separate words
   - With JavaScript off, every section heading, client name and answer is present and visible, and `Book a call` and `Send an enquiry` are links to `/booking` and `/contact`. Only the first question is open; closed answers open with a click because they use `<details>`
   - The page has exactly one `h1`
 
@@ -293,7 +297,7 @@ test("brand: light only, new font, new logo", () => {
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
 
-- [ ] **Step 3: Implement.** Port `.case`, `.get`, `.who`, `.how` and `.qa` from the draft. Panels: `position: sticky` only at `(min-width: 861px) and (min-height: 700px)`, `top: calc(var(--header-h) + 12px + var(--n) * 14px)`, `min-height: min(620px, calc(100svh - var(--header-h) - 60px))`. Remove `PopularServices` and the page's old description from `app/(marketing)/page.tsx`; the footer still links to those pages. The question structured data keeps using `homeFaqs`.
+- [ ] **Step 3: Implement.** Port `.case`, `.rows`, `.lit`, `.how` and `.qa` from the draft. Panels: `position: sticky` only at `(min-width: 861px) and (min-height: 620px)` or `(max-width: 860px) and (min-height: 740px)`, with the draft's `top`, height and scale. `Under development` shows on Max only; `Live` is not printed. The scale uses one small client script, passive and limited to one update per frame. Remove `PopularServices` and the page's old description from `app/(marketing)/page.tsx`; the footer still links to those pages. The question structured data keeps using `homeFaqs`.
 
 - [ ] **Step 4: Clean up.** Delete the listed files. Keep `TestimonialsSection` and `ReviewFormModal`; Task 7 handles them. Confirm with `grep -rnE "@react-three|postprocessing|n8ao|from \"three" src app` that nothing is left, then uninstall `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `postprocessing`, `n8ao` and any `@types/three`.
 
@@ -343,7 +347,7 @@ Browser, using the mock server with reviews and without:
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
 
-- [ ] **Step 3: Implement.** `Home.tsx` calls `getApprovedReviews()` on the server and the page sets `export const revalidate = 300`. Cards sit after the work panels: `mist` background, 28px radius, the quote at 22px, then name, role and company. The newest review is the wide card. No moving rows, repeated cards, star totals or badges. No review structured data, matching the rule in `src/lib/seo/jsonLd.ts:18`.
+- [ ] **Step 3: Implement.** `Home.tsx` calls `getApprovedReviews()` on the server and the page sets `export const revalidate = 300`. Cards sit between the steps and `Good questions`: `mist` background, 28px radius, the quote at 22px, then name, role and company. The newest review is the wide card. No moving rows, repeated cards, star totals or badges. No review structured data, matching the rule in `src/lib/seo/jsonLd.ts:18`.
 
 - [ ] **Step 4: Run** all tests and browser checks. Expected: PASS.
 
