@@ -278,41 +278,424 @@ main:has(.page-section, .page-head)::before {
   content: "";
   pointer-events: none;
 }
-.wrap-page.page-section {
-  position: relative;
-}
-.wrap-page.page-section::before {
-  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%23111' stroke-opacity='.4'/%3E%3C/svg%3E");
-  position: absolute;
-  z-index: -1;
-  top: calc(var(--gap-section) / 2);
-  right: 27px;
-  left: 27px;
-  height: 11px;
-  background:
-    var(--plus) 0 0,
-    var(--plus) 25% 0,
-    var(--plus) 50% 0,
-    var(--plus) 75% 0,
-    var(--plus) 100% 0;
-  background-repeat: no-repeat;
-  background-size: 11px 11px;
-  content: "";
-  pointer-events: none;
-}
 @media (max-width: 860px) {
   main:has(.page-section, .page-head) {
     --cols: 18px;
   }
-  .wrap-page.page-section::before {
-    right: 13px;
-    left: 13px;
-  }
 }
 /* Long texts stay free of lines. */
-main:has(.prose-text)::before,
-main:has(.prose-text) .page-section::before {
+main:has(.prose-text)::before {
   background: none;
+}
+
+/* The line that leads from section to section into the footer. */
+.flow-line {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.flow-line[data-ready] {
+  display: block;
+}
+.flow-line-base {
+  stroke: #11111124;
+  stroke-width: 1;
+}
+.flow-line-stops circle {
+  fill: var(--paper);
+  stroke: #1111114d;
+  transition:
+    fill 0.3s ease,
+    stroke 0.3s ease;
+}
+.flow-line-stops .is-on {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.flow-line-tip circle:first-child {
+  fill: var(--paper);
+}
+.flow-line-tip circle:last-child {
+  fill: var(--ink);
+  stroke: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-line-tip {
+    display: none;
+  }
+}
+
+/* The four steps as a flow chart */
+.flow {
+  margin-top: var(--gap-section);
+  padding-block: clamp(80px, 10vw, 160px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+  gap: clamp(32px, 5vw, 88px);
+}
+.flow h2 {
+  position: sticky;
+  top: calc(var(--header-h) + 48px);
+  align-self: start;
+  font-size: var(--t-2);
+}
+.flow-steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 64px);
+  min-height: clamp(360px, 29vw, 450px);
+  padding-left: clamp(48px, 5vw, 80px);
+}
+.flow-steps > li:last-child {
+  min-height: 0;
+}
+.flow-track {
+  position: absolute;
+  top: 18px;
+  bottom: -18px;
+  left: 17px;
+  width: 1px;
+  background: #ffffff2e;
+}
+.flow-steps > li:last-child .flow-track {
+  display: none;
+}
+.flow-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--paper);
+}
+.flow-fill::after {
+  position: absolute;
+  bottom: -4px;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  content: "";
+}
+.flow-node {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border: 1px solid #ffffff8c;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.flow-node i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.flow h3 {
+  font-size: var(--t-3);
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.flow-text p {
+  max-width: 30ch;
+  margin-top: 20px;
+  color: #c9c9c9;
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+.flow-text .flow-note {
+  padding-left: 18px;
+  border-left: 1px solid #ffffff8c;
+  color: var(--paper);
+  font-size: 17px;
+}
+.flow-art {
+  align-self: start;
+  justify-self: center;
+  width: 100%;
+  max-width: 400px;
+}
+.flow-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.flow .line-art {
+  max-height: 330px;
+}
+.flow .line-art path {
+  animation: none;
+}
+.flow .line-art .is-thin {
+  stroke: #ffffff80;
+}
+.flow-choice {
+  stroke-width: 1.3;
+}
+.flow-choice text {
+  fill: var(--paper);
+  stroke: none;
+  font-size: 20px;
+  text-anchor: middle;
+}
+.flow-choice .is-label {
+  text-anchor: start;
+}
+.flow-no .is-dashed {
+  stroke-dasharray: 4 6;
+}
+.flow-yes circle {
+  fill: var(--paper);
+}
+.flow-yes text {
+  fill: var(--ink);
+}
+.flow-live {
+  position: relative;
+}
+.flow-live svg {
+  stroke: #ffffff8c;
+  stroke-width: 1.2;
+}
+.flow-site {
+  position: absolute;
+  inset: 24% 15% auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.flow-site p {
+  padding: 6px 14px;
+  font-size: 15px;
+}
+.flow-site img {
+  width: 100%;
+  height: auto;
+}
+
+/* How we work: each panel shows its point */
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.ways > li {
+  display: grid;
+  align-content: space-between;
+  gap: 48px;
+  min-height: clamp(460px, 42vw, 600px);
+  padding: clamp(24px, 3vw, 44px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--fog);
+}
+.ways > li:first-child {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-column: 1 / -1;
+  align-content: stretch;
+  align-items: center;
+  min-height: clamp(380px, 34vw, 480px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.ways > li:last-child {
+  background: var(--mist);
+}
+.page-section .ways h3 {
+  max-width: 9em;
+  font-size: var(--t-3);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.ways p {
+  max-width: 36ch;
+  margin-top: 18px;
+  font-size: 18px;
+}
+.ways > li:first-child p {
+  color: #c9c9c9;
+}
+.way-direct {
+  display: flex;
+  align-items: center;
+}
+.way-you,
+.way-founder {
+  flex: none;
+  width: clamp(76px, 11vw, 168px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.way-you {
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff8c;
+  font-size: var(--t-4);
+}
+.way-founder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.way-line {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+.way-line i,
+.way-line b {
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  border-top: 1px dashed #ffffff8c;
+  transform-origin: left;
+}
+.way-line b {
+  border-top: 2px solid var(--paper);
+}
+.way-line em {
+  position: relative;
+  padding: 9px 18px;
+  border: 1px dashed #ffffff8c;
+  border-radius: 99px;
+  background: var(--ink);
+  font-size: 16px;
+  font-style: normal;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+}
+.way-words li {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.way-words span {
+  position: relative;
+  color: #6b6b6b;
+  font-size: 16px;
+}
+.way-words span::after {
+  position: absolute;
+  inset: 52% -4px auto;
+  height: 1.5px;
+  background: var(--ink);
+  content: "";
+  transform: scaleX(var(--strike, 1));
+  transform-origin: left;
+}
+.way-words b {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.way-site {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.way-site span {
+  display: flex;
+  align-items: end;
+  min-height: clamp(96px, 9vw, 132px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 1.15;
+}
+.way-site .is-new {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (max-width: 860px) {
+  .flow-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+  .flow h2 {
+    position: static;
+  }
+  .flow-steps > li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 36px;
+    min-height: 0;
+    padding-bottom: 72px;
+    padding-left: 56px;
+  }
+  .flow-steps > li:last-child {
+    padding-bottom: 0;
+  }
+  .flow-art {
+    max-width: 340px;
+    justify-self: start;
+  }
+  .flow .line-art {
+    max-height: 260px;
+  }
+  .ways,
+  .ways > li:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ways > li,
+  .ways > li:first-child {
+    align-content: space-between;
+    min-height: 480px;
+    padding: 26px 22px;
+    border-radius: 24px;
+  }
+  .way-line em {
+    padding: 8px 10px;
+    font-size: 15px;
+  }
+  .way-site span {
+    min-height: 92px;
+    padding: 10px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 860px) {
+  .flow-line-tip circle:first-child {
+    display: none;
+  }
+}
+/* Phones: the panels slide over each other. */
+@media (max-width: 860px) and (min-height: 700px) {
+  .ways > li {
+    position: sticky;
+    top: calc(var(--header-h) + 10px + var(--n) * 10px);
+  }
 }
 
 /* What the client makes, first as a drawing, then as steel, then connected to what the website does */

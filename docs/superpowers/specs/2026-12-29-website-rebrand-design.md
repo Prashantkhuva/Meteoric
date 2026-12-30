@@ -76,7 +76,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 - Radius: 28px for panels and cards, 14px for screenshots, full for buttons.
 - Page width 1360px. Side space 32px on desktop, 18px on phones.
 - Space above each section: `--gap-section`, 120px to 224px. Space below a section title: `--gap-head`, 44px to 96px.
-- Thin vertical lines divide the page into quarters, with small crosses between sections. Pages with long texts have none.
+- Thin vertical lines divide the page into quarters. One flow line runs from the page top to the footer, crosses over between sections and follows the scroll. It replaced the small crosses on 2026-12-30 at the owner's request. Pages with long texts have neither.
 
 ### Drawings and pictures
 
@@ -85,22 +85,24 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ## Motion
 
-| Where          | What happens                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Homepage top   | Client screens travel along a wide curve, 520s per turn. Scrolling spins them past; on computers the top holds still while one screen grows to the page width |
-| Every page     | Headings rise line by line, rows and cards rise in turn, once, as they come into view                                                                         |
-| Project pages  | The phone slides up in front of the website                                                                                                                   |
-| Footer         | The curve flattens while scrolling                                                                                                                            |
-| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                      |
-| Big statement  | Words turn from grey to ink while scrolling                                                                                                                   |
-| What it can do | A steel rack is drawn line by line, turns into a lit steel picture, then thin lines link it to four notes. The scene holds still meanwhile                    |
-| Page titles    | The line drawing beside the title draws itself                                                                                                                |
-| Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                            |
-| Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                          |
-| Questions      | Answers open and close with a smooth height change                                                                                                            |
-| Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                |
-| First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                        |
-| Menu and links | Small hover changes                                                                                                                                           |
+| Where          | What happens                                                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homepage top   | Client screens travel along a wide curve, 520s per turn. Scrolling spins them past; on computers the top holds still while one screen grows to the page width           |
+| Every page     | Headings rise line by line, rows and cards rise in turn, once, as they come into view                                                                                   |
+| Project pages  | The phone slides up in front of the website                                                                                                                             |
+| Footer         | The curve flattens while scrolling                                                                                                                                      |
+| Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                                |
+| Big statement  | Words turn from grey to ink while scrolling                                                                                                                             |
+| What it can do | A steel rack is drawn line by line, turns into a lit steel picture, then thin lines link it to four notes. The scene holds still meanwhile                              |
+| Step chart     | Services and manufacturer pages: a line links Talk, Build, Review and Launch. Review asks "Happy with it?": no goes back to Build, yes goes on to a live client website |
+| How we work    | About: three panels that show their point. The account manager drops out, technical words turn into plain ones, a website grows. On phones the panels stack             |
+| Page titles    | The line drawing beside the title draws itself                                                                                                                          |
+| Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                                      |
+| Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                                    |
+| Questions      | Answers open and close with a smooth height change                                                                                                                      |
+| Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                          |
+| First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                                  |
+| Menu and links | Small hover changes                                                                                                                                                     |
 
 - The owner asked for the logo opening on 2026-12-30; it replaces the earlier plan to have no loading screen. It is plain CSS, so the page opens even if scripts fail.
 - The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.

@@ -2,10 +2,9 @@ import BigRows from "@/components/sections/BigRows";
 import ContactButtons from "@/components/sections/ContactButtons";
 import PageHead from "@/components/sections/PageHead";
 import Questions from "@/components/sections/Questions";
-import Steps from "@/components/sections/Steps";
+import StepFlow from "@/components/sections/StepFlow";
 import ProjectPanels from "@/components/sections/home/ProjectPanels";
 import type { BreadcrumbItem } from "@/components/layout/Breadcrumbs";
-import { homeSteps } from "@/data/home";
 import type { NichePage } from "@/data/types";
 
 export default function NicheLanding({
@@ -31,12 +30,7 @@ export default function NicheLanding({
         </div>
         <BigRows items={page.needs} />
       </section>
-      <section className="wrap-page page-section">
-        <div className="section-head">
-          <h2>From first call to launch</h2>
-        </div>
-        <Steps steps={homeSteps} />
-      </section>
+      <StepFlow title="From first call to launch" />
       <Questions faqs={page.faqs} />
     </>
   );

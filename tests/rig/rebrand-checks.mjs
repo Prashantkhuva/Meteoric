@@ -692,6 +692,99 @@ if (part("home")) {
   });
 }
 
+if (part("flow")) {
+  for (const size of [SIZES.desktop, { width: 390, height: 844 }]) {
+    for (const path of ["/", "/about", "/services", "/work", "/contact"]) {
+      await check(
+        `${path} ${size.width}px: the line starts short and ends in the footer`,
+        async () => {
+          const page = await open(path, size);
+          await page.waitForTimeout(1200);
+          const read = () =>
+            page.evaluate(() => {
+              const line = document.querySelector(".flow-line");
+              const [base, drawn] = line.querySelectorAll("path");
+              const end = base.getPointAtLength(1e9);
+              const main = line.parentElement.getBoundingClientRect();
+              const foot = document
+                .querySelector(".site-footer")
+                .getBoundingClientRect();
+              return {
+                part:
+                  parseFloat(drawn.style.strokeDasharray) /
+                  base.getTotalLength(),
+                gap: Math.abs(end.y + main.top - foot.top),
+                stops: line.querySelectorAll("circle.is-on").length,
+                all: line.querySelectorAll(".flow-line-stops circle").length,
+                side: document.documentElement.scrollWidth - innerWidth,
+              };
+            });
+          const start = await read();
+          await page.evaluate(() =>
+            scrollTo({ top: 1e6, behavior: "instant" }),
+          );
+          await page.waitForTimeout(1500);
+          const end = await read();
+          const all = JSON.stringify([start, end]);
+          assert.ok(start.part > 0 && start.part < 0.6, all);
+          assert.ok(end.part > 0.99 && end.gap < 8, all);
+          assert.ok(end.all > 0 && end.stops === end.all, all);
+          assert.ok(end.side <= 0, all);
+          await page.context().close();
+        },
+      );
+    }
+  }
+
+  await check("long texts have no line", async () => {
+    const page = await open("/privacy", SIZES.desktop);
+    assert.equal(await page.locator(".flow-line[data-ready]").count(), 0);
+    await page.context().close();
+  });
+
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await check(
+      `step chart and panels end complete (${reducedMotion})`,
+      async () => {
+        for (const [path, area, parts] of [
+          [
+            "/services",
+            ".flow",
+            ".flow-text > *, .flow-choice text, .flow-site",
+          ],
+          [
+            "/about",
+            ".ways",
+            ".way-you, .way-founder, .way-words li > *, .way-site span",
+          ],
+        ]) {
+          const page = await open(path, SIZES.phone, { reducedMotion });
+          const box = await page.locator(area).boundingBox();
+          for (let y = box.y - 400; y < box.y + box.height; y += 250) {
+            await page.evaluate(
+              (top) => scrollTo({ top, behavior: "instant" }),
+              y,
+            );
+            await page.waitForTimeout(120);
+          }
+          await page.waitForTimeout(3200);
+          const faint = await page
+            .locator(area)
+            .evaluate(
+              (el, sel) =>
+                [...el.querySelectorAll(sel)]
+                  .filter((n) => getComputedStyle(n).opacity !== "1")
+                  .map((n) => n.textContent),
+              parts,
+            );
+          assert.deepEqual(faint, [], path);
+          await page.context().close();
+        }
+      },
+    );
+  }
+}
+
 if (part("home")) {
   for (const size of [SIZES.desktop, { width: 390, height: 844 }]) {
     await check(
@@ -820,7 +913,7 @@ if (part("pages")) {
         const hidden = await page.evaluate(() =>
           [...document.querySelectorAll("main .page-section *, footer h2 *")]
             // The building scene shows one step at a time; it has its own check.
-            .filter((el) => !el.closest(".build"))
+            .filter((el) => !el.closest(".build, .ways"))
             .filter((el) => getComputedStyle(el).opacity === "0")
             .map((el) => el.className || el.tagName),
         );

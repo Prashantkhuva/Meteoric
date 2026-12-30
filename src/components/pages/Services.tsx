@@ -5,9 +5,8 @@ import LinkList from "@/components/sections/LinkList";
 import PageHead from "@/components/sections/PageHead";
 import Questions from "@/components/sections/Questions";
 import Split from "@/components/sections/Split";
-import Steps from "@/components/sections/Steps";
+import StepFlow from "@/components/sections/StepFlow";
 import { serviceFaqs } from "@/data/faqs";
-import { homeSteps } from "@/data/home";
 import { serviceRows, softwareLinks } from "@/data/services";
 
 export default function Services({ crumbs }: { crumbs: BreadcrumbItem[] }) {
@@ -25,12 +24,7 @@ export default function Services({ crumbs }: { crumbs: BreadcrumbItem[] }) {
         <h2 className="sr-only">Services</h2>
         <BigRows items={serviceRows} />
       </section>
-      <section className="wrap-page page-section">
-        <div className="section-head">
-          <h2>How it works</h2>
-        </div>
-        <Steps steps={homeSteps} />
-      </section>
+      <StepFlow title="How it works" />
       <Split title="Building a software product?">
         <p>We also work with startups and software teams.</p>
         <LinkList items={softwareLinks} />

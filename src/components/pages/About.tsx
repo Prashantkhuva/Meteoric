@@ -1,28 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { BreadcrumbItem } from "@/components/layout/Breadcrumbs";
-import BigRows from "@/components/sections/BigRows";
 import ContactButtons from "@/components/sections/ContactButtons";
 import PageHead from "@/components/sections/PageHead";
 import Questions from "@/components/sections/Questions";
 import Split from "@/components/sections/Split";
+import WayPanels from "@/components/sections/WayPanels";
 import { founderProfiles } from "@/data/organization";
 import type { Faq } from "@/data/types";
-
-const values = [
-  {
-    title: "One person, start to end",
-    text: "You talk to the person who designs and builds your website. No account managers in between.",
-  },
-  {
-    title: "Plain words",
-    text: "We explain what you get and what it costs before we start, without technical talk.",
-  },
-  {
-    title: "Made to last",
-    text: "Clean, fast websites that you can keep using and adding to.",
-  },
-];
 
 /** Checked https links only: entries without a URL never show. */
 const profiles = founderProfiles.filter((p) => p.url?.startsWith("https://"));
@@ -88,7 +73,7 @@ export default function About({ crumbs, faqs }: AboutProps) {
         <div className="section-head">
           <h2>How we work</h2>
         </div>
-        <BigRows items={values} />
+        <WayPanels />
       </section>
 
       <Split title="What we build">

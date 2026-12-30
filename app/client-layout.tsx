@@ -7,6 +7,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Preloader from "@/components/layout/Preloader";
 import RouteCurtain from "@/components/layout/RouteCurtain";
+import FlowLine from "@/components/ui/FlowLine";
 import ScrollMotion from "@/components/ui/ScrollMotion";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import CalModal from "@/components/ui/CalModal";
@@ -52,6 +53,7 @@ export default function ClientLayout({
       ) : (
         <main id="main-content" style={{ background: "var(--bg-primary)" }}>
           <MotionConfig reducedMotion="user">{children}</MotionConfig>
+          <FlowLine />
         </main>
       )}
       {!isAdmin && <Footer />}
