@@ -2379,11 +2379,28 @@ main:has(.prose-text)::before {
   }
 }
 @media (max-width: 860px) {
+  /* The top fills one screen: words in the middle, client websites at the bottom. */
   .home-top {
-    --w: 82vw;
+    --w: min(100vw, 60svh);
+  }
+  .home-top-stage {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--header-h));
   }
   .home-top-copy {
-    padding: 40px 18px 52px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 18px 44px;
+  }
+  .home-top h1 {
+    margin: 0 auto;
+    font-size: clamp(40px, min(11.8vw, 9svh), 88px);
+  }
+  .home-top-copy p {
+    margin: 24px auto 30px;
   }
   .section-head,
   .split,

@@ -115,21 +115,27 @@ if (part("shared")) {
       const page = await open(path, viewport);
       const header = page.locator("header").first();
       const footer = page.locator("footer").last();
-      const book = header.getByRole("link", { name: "Book a call" });
+      const headerBook = header.getByRole("link", { name: "Book a call" });
       const callDialog = page.getByRole("dialog", { name: "Book a call" });
       const form = page.getByRole("dialog", { name: "Send an enquiry" });
       const menu = page.getByRole("dialog", { name: "Menu" });
       const menuButton = header.getByRole("button", { name: /menu/i });
+      // On phones the button is in the menu only.
+      const book =
+        size === "desktop"
+          ? headerBook
+          : menu.getByRole("link", { name: "Book a call" });
       const samePage = () => assert.equal(new URL(page.url()).pathname, path);
 
-      await check(
-        `${at} header Book a call is at least 44px high`,
-        async () => {
-          await visible(book);
-          assert.ok((await book.boundingBox()).height >= 44);
-          assert.equal(await book.getAttribute("href"), "/booking");
-        },
-      );
+      await check(`${at} Book a call is at least 44px high`, async () => {
+        if (size !== "desktop") {
+          assert.equal(await headerBook.count(), 0);
+          await menuButton.click();
+        }
+        await visible(book);
+        assert.ok((await book.boundingBox()).height >= 44);
+        assert.equal(await book.getAttribute("href"), "/booking");
+      });
 
       await check(
         `${at} Book a call opens the pop-up, tracked once`,
@@ -798,7 +804,15 @@ if (part("flow")) {
               const foot = document
                 .querySelector(".site-footer")
                 .getBoundingClientRect();
+              const hero = document.querySelector(".home-top");
               return {
+                underHero: hero
+                  ? base.getPointAtLength(0).y +
+                    main.top -
+                    hero.getBoundingClientRect().bottom
+                  : null,
+                tip: getComputedStyle(line.querySelector(".flow-line-tip"))
+                  .opacity,
                 part:
                   parseFloat(drawn.style.strokeDasharray) /
                   base.getTotalLength(),
@@ -815,7 +829,13 @@ if (part("flow")) {
           await page.waitForTimeout(1500);
           const end = await read();
           const all = JSON.stringify([start, end]);
-          assert.ok(start.part > 0 && start.part < 0.6, all);
+          if (path === "/") {
+            // The homepage hero has no line and no dot.
+            assert.ok(start.underHero >= -1 && start.part === 0, all);
+            assert.equal(start.tip, "0", all);
+          } else {
+            assert.ok(start.part > 0 && start.part < 0.6, all);
+          }
           assert.ok(end.part > 0.99 && end.gap < 8, all);
           assert.ok(end.all > 0 && end.stops === end.all, all);
           assert.ok(end.side <= 0, all);

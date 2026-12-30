@@ -140,7 +140,7 @@ export default function ClientRing() {
                 alt=""
                 width={1440}
                 height={900}
-                sizes={`(max-width: 860px) 82vw, ${i % SCREENS.length === HERO_INDEX ? 1360 : 720}px`}
+                sizes={`(max-width: 860px) 100vw, ${i % SCREENS.length === HERO_INDEX ? 1360 : 720}px`}
                 loading={FIRST_VISIBLE.includes(i) ? "eager" : "lazy"}
                 fetchPriority={i === 0 ? "high" : undefined}
                 style={{ transform: `rotate(${i * STEP}deg)` }}

@@ -40,7 +40,7 @@ function roundedPath(points: Point[], radius: number) {
   return { d, length, at };
 }
 
-/** One line from the top of the page to the footer. It crosses over between sections and follows the scroll. */
+/** One line from the top of the page (on the homepage: from below the hero) to the footer. It crosses over between sections and follows the scroll. */
 export default function FlowLine() {
   const ref = useRef<SVGSVGElement>(null);
   const pathname = usePathname();
@@ -73,6 +73,7 @@ export default function FlowLine() {
       const length = Math.min(state.length, total);
       drawn.style.strokeDasharray = `${length} ${total + 1}`;
       const { x, y } = drawn.getPointAtLength(length);
+      tip.style.opacity = length > 0 ? "1" : "0";
       tip.setAttribute("transform", `translate(${x} ${y})`);
       marks.forEach((mark, i) =>
         stops.children[i].classList.toggle("is-on", length >= mark),
@@ -123,7 +124,10 @@ export default function FlowLine() {
       const footer = document.querySelector<HTMLElement>(".site-footer");
       const gap = footer ? parseFloat(getComputedStyle(footer).marginTop) : 0;
 
-      const points: Point[] = [[sides[0], 0]];
+      const hero = main.querySelector<HTMLElement>(".home-top");
+      const start = hero ? topOf(hero) + hero.offsetHeight : 0;
+
+      const points: Point[] = [[sides[0], start]];
       const turns: { y: number; step: number; first: number }[] = [];
       const dots: { x: number; y: number; first: number }[] = [];
       let side = 0;
@@ -156,9 +160,9 @@ export default function FlowLine() {
       drawn.setAttribute("d", line.d);
 
       // Straight parts follow the scroll exactly. Around a crossing the line gets extra scroll to travel sideways.
-      knots = [[0, 0]];
+      knots = [[start, 0]];
       turns.forEach(({ y, step, first }, i) => {
-        const before = y - (turns[i - 1]?.y ?? 0);
+        const before = y - (turns[i - 1]?.y ?? start);
         const after = (turns[i + 1]?.y ?? end) - y;
         const reach = Math.max(
           step / 2,
