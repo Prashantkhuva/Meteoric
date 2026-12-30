@@ -33,6 +33,7 @@ export default function Contact({ crumbs, faqs }: ContactProps) {
   return (
     <>
       <PageHead
+        art="phone"
         crumbs={crumbs}
         title="Let's talk about your website"
         lead="Book a free call, or send an enquiry and we reply to you."

@@ -63,7 +63,7 @@ function PhoneMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Link
               key={item.to}
               href={item.to}
-              className="border-b border-line py-4 text-[40px] leading-[1.1] font-semibold tracking-[-0.035em]"
+              className="border-b border-line py-4 text-[40px] leading-[1.1] font-light tracking-[-0.045em]"
             >
               {item.label}
             </Link>

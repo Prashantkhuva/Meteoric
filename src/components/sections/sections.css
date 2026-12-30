@@ -1,6 +1,6 @@
 /* Shared sections of the public pages. Colours, type and spacing follow the approved version 3 design. */
 .page-section {
-  padding-top: clamp(96px, 12vw, 184px);
+  padding-top: var(--gap-section);
   scroll-margin-top: 0;
 }
 .page-section p,
@@ -8,11 +8,12 @@
   color: var(--ink-soft);
 }
 .page-section h2 {
-  font-size: clamp(34px, 4.2vw, 60px);
+  font-size: var(--t-2);
 }
 .page-section h3 {
-  font-size: clamp(24px, 2vw, 29px);
-  letter-spacing: -0.02em;
+  font-size: var(--t-4);
+  font-weight: 400;
+  letter-spacing: -0.025em;
   line-height: 1.15;
 }
 .btn-large {
@@ -24,7 +25,7 @@
   grid-template-columns: 1fr 1fr;
   align-items: end;
   gap: 32px;
-  margin-bottom: clamp(36px, 4.4vw, 64px);
+  margin-bottom: var(--gap-head);
 }
 .section-head p {
   justify-self: end;
@@ -44,16 +45,15 @@
   padding: clamp(36px, 7svh, 84px) 24px clamp(44px, 7svh, 76px);
 }
 .home-top h1 {
-  max-width: 11em;
+  max-width: 10.5em;
   margin: auto;
-  font-size: clamp(44px, min(6.3vw, 11svh), 100px);
-  letter-spacing: -0.035em;
-  line-height: 1;
+  font-size: clamp(46px, min(7.7vw, 13svh), 124px);
+  line-height: 0.96;
 }
 .home-top-copy p {
   max-width: 50ch;
   margin: 26px auto 30px;
-  font-size: clamp(18px, 1.45vw, 21px);
+  font-size: var(--t-lead);
   text-wrap: balance;
 }
 .home-ring-area {
@@ -184,9 +184,10 @@
 }
 .work-panel-info h3 {
   margin: 12px 0 22px;
-  font-size: clamp(34px, 3.9vw, 58px);
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  font-size: clamp(38px, 4.4vw, 68px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 .work-panel-actions {
   display: flex;
@@ -236,13 +237,14 @@
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 32px;
-  padding: clamp(26px, 2.9vw, 44px) 0;
+  padding: clamp(28px, 3.4vw, 52px) 0;
   border-bottom: 1px solid var(--line);
   transition: opacity 0.35s;
 }
 .big-rows h3 {
-  font-size: clamp(30px, 4.2vw, 60px);
-  letter-spacing: -0.03em;
+  font-size: var(--t-3);
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1.04;
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -260,21 +262,271 @@
   }
 }
 
+/* Thin construction lines behind the public pages, with small crosses where a section starts. */
+main:has(.page-section, .page-head) {
+  --cols: max(32px, calc((100% - 1360px) / 2 + 32px));
+  position: relative;
+  isolation: isolate;
+}
+main:has(.page-section, .page-head)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 var(--cols);
+  background:
+    linear-gradient(var(--hair), var(--hair)) 100% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to right, var(--hair) 0 1px, #0000 1px 25%);
+  content: "";
+  pointer-events: none;
+}
+.wrap-page.page-section {
+  position: relative;
+}
+.wrap-page.page-section::before {
+  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M5.5 0v11M0 5.5h11' stroke='%23111' stroke-opacity='.4'/%3E%3C/svg%3E");
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--gap-section) / 2);
+  right: 27px;
+  left: 27px;
+  height: 11px;
+  background:
+    var(--plus) 0 0,
+    var(--plus) 25% 0,
+    var(--plus) 50% 0,
+    var(--plus) 75% 0,
+    var(--plus) 100% 0;
+  background-repeat: no-repeat;
+  background-size: 11px 11px;
+  content: "";
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  main:has(.page-section, .page-head) {
+    --cols: 18px;
+  }
+  .wrap-page.page-section::before {
+    right: 13px;
+    left: 13px;
+  }
+}
+/* Long texts stay free of lines. */
+main:has(.prose-text)::before,
+main:has(.prose-text) .page-section::before {
+  background: none;
+}
+
+/* What the client makes, first as a drawing, then as steel, then connected to what the website does */
+.product {
+  margin-top: var(--gap-section);
+  background: var(--ink);
+  color: var(--paper);
+}
+.product-stick {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, 3svh, 40px);
+  padding-block: clamp(64px, 8svh, 110px);
+  overflow: hidden;
+}
+.product h2 {
+  font-size: var(--t-2);
+}
+.product-stage {
+  /* A small stage leaves free space beside it: the notes grow into it by --out. */
+  --page: min(100vw - 84px, 1296px);
+  --stage: var(--page);
+  --out: clamp(
+    0px,
+    250px - var(--stage) * 0.21,
+    (var(--page) - var(--stage)) / 2
+  );
+  position: relative;
+  width: min(100%, var(--stage));
+  margin-inline: auto;
+  aspect-ratio: 2;
+}
+.product-rack,
+.product-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.product-rack img {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  max-width: none;
+  height: 100%;
+  mask-image: radial-gradient(closest-side, #000 78%, #0000);
+}
+.product-wires {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.product-wires .is-thin {
+  stroke: #ffffff80;
+  stroke-width: 1;
+}
+.product-wires .product-link {
+  stroke: #ffffff8c;
+  stroke-width: 1.4;
+}
+.product-wires rect {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 1.4;
+}
+.product-wires .product-dot {
+  fill: #fff;
+  stroke: none;
+}
+/* Without the scroll scene only the finished picture shows. */
+.product-lines {
+  display: none;
+}
+.product-notes li {
+  position: absolute;
+  width: calc(21% + var(--out));
+}
+.product-notes li:nth-child(1) {
+  top: 11.5%;
+  left: calc(var(--out) * -1);
+}
+.product-notes li:nth-child(2) {
+  top: 60.5%;
+  left: calc(var(--out) * -1);
+}
+.product-notes li:nth-child(3) {
+  top: 15.5%;
+  right: calc(var(--out) * -1);
+}
+.product-notes li:nth-child(4) {
+  top: 76.5%;
+  right: calc(var(--out) * -1);
+}
+.product h3 {
+  font-size: clamp(22px, 2.1vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+.product p {
+  margin-top: 10px;
+  color: #b9b9b9;
+  font-size: 17px;
+  line-height: 1.45;
+}
+/* Must match HOLDS in ProductScene. */
+@media (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .product {
+    height: 420svh;
+  }
+  .product-stick {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+    padding-block: 24px;
+  }
+  .product-lines {
+    display: inline;
+  }
+  .product-stage {
+    --stage: min(var(--page), (100svh - var(--header-h) - 250px) * 2);
+  }
+}
+@media (max-width: 860px) {
+  .product-stage {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+  .product-art {
+    position: relative;
+    width: 150%;
+    margin-left: -25%;
+    aspect-ratio: 2;
+  }
+  .product-link,
+  .product-node {
+    display: none;
+  }
+  .product-notes li,
+  .product-notes li:nth-child(n) {
+    position: static;
+    width: auto;
+    padding-block: 12px;
+    border-top: 1px solid var(--on-dark);
+  }
+  .product p {
+    margin-top: 3px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+}
+
 /* Page heading */
 .page-head {
-  padding-block: clamp(32px, 5vw, 72px) clamp(40px, 5vw, 72px);
+  padding-block: clamp(40px, 7vw, 112px) clamp(56px, 7vw, 112px);
 }
 .page-head h1 {
-  max-width: 14em;
-  font-size: clamp(42px, 6vw, 92px);
-  letter-spacing: -0.035em;
-  line-height: 1;
+  max-width: 11em;
+  font-size: var(--t-1);
+  line-height: 0.96;
 }
 .page-head > p {
   max-width: 54ch;
   margin-top: 26px;
   color: var(--ink-soft);
-  font-size: clamp(18px, 1.45vw, 21px);
+  font-size: var(--t-lead);
+}
+.page-head[data-art] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  column-gap: clamp(24px, 4vw, 64px);
+}
+.page-head[data-art] > * {
+  grid-column: 1;
+}
+.page-head[data-art] h1 {
+  font-size: clamp(46px, 6.6vw, 108px);
+}
+.page-head > .line-art {
+  grid-row: 1 / span 4;
+  grid-column: 2;
+  align-self: center;
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+  animation: none;
+}
+.line-art {
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+.line-art .is-thin {
+  stroke: #1111116b;
+  stroke-width: 1.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .line-art path {
+    animation: draw-line 1.3s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+    animation-delay: calc(var(--enter, 0s) + 0.2s + var(--at) * 1.3s);
+    stroke-dasharray: 1;
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .page-head-actions {
   display: flex;
@@ -294,7 +546,7 @@
   max-width: 62ch;
 }
 .split p {
-  font-size: clamp(18px, 1.45vw, 21px);
+  font-size: var(--t-lead);
 }
 .split p + p,
 .split p + ul,
@@ -335,10 +587,10 @@
 .big-number {
   display: block;
   color: var(--ink);
-  font-size: clamp(48px, 6vw, 88px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  font-size: var(--t-1);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
 }
 /* The link covers its whole row. */
 .big-rows li {
@@ -414,7 +666,7 @@
   border-radius: 28px;
 }
 .founder h2 {
-  font-size: clamp(34px, 4.2vw, 60px);
+  font-size: var(--t-3);
 }
 .founder p,
 .founder ul {
@@ -423,7 +675,7 @@
 }
 .founder p {
   color: var(--ink-soft);
-  font-size: clamp(18px, 1.45vw, 21px);
+  font-size: var(--t-lead);
 }
 
 /* Project pages */
@@ -481,10 +733,10 @@
   color: var(--ink-soft);
 }
 .next-project strong {
-  font-size: clamp(38px, 6vw, 88px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+  font-size: var(--t-2);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 .next-project:hover strong {
   text-decoration: underline;
@@ -599,15 +851,13 @@
 }
 .article-head h1 {
   max-width: 17em;
-  font-size: clamp(36px, 4.8vw, 72px);
-  letter-spacing: -0.035em;
-  line-height: 1.03;
+  font-size: clamp(38px, 5.2vw, 80px);
 }
 .article-head p {
   max-width: 60ch;
   margin-top: 22px;
   color: var(--ink-soft);
-  font-size: clamp(18px, 1.45vw, 21px);
+  font-size: var(--t-lead);
 }
 .article-head .article-meta {
   font-size: 16px;
@@ -649,11 +899,10 @@
 
 /* Statement and steps */
 .page-section .lit-statement {
-  max-width: 16em;
-  margin-bottom: clamp(64px, 8vw, 120px);
-  font-size: clamp(38px, 6vw, 88px);
-  letter-spacing: -0.035em;
-  line-height: 1.06;
+  max-width: 14em;
+  margin-bottom: var(--gap-head);
+  font-size: var(--t-1);
+  line-height: 1;
   text-wrap: wrap;
 }
 @supports (animation-timeline: view()) {
@@ -722,8 +971,9 @@
   transform-origin: left;
 }
 .page-section .build-steps h3 {
-  font-size: clamp(34px, 3.9vw, 56px);
-  letter-spacing: -0.035em;
+  font-size: var(--t-3);
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1.05;
 }
 .build-text p {
@@ -761,9 +1011,9 @@
 .build-talk dd {
   margin-top: 8px;
   padding-bottom: 0.12em;
-  font-size: clamp(25px, 6.2cqw, 52px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
+  font-size: clamp(26px, 6.6cqw, 58px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1.08;
 }
 .build-talk dd + dt {
@@ -968,10 +1218,10 @@
 }
 .reviews blockquote {
   margin-block: 24px 36px;
-  font-size: clamp(22px, 2.1vw, 29px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.28;
+  font-size: clamp(24px, 2.5vw, 36px);
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -1028,9 +1278,9 @@
 }
 .page-section .review-invite > p {
   color: var(--ink);
-  font-size: clamp(34px, 3.9vw, 56px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
+  font-size: var(--t-3);
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1.05;
 }
 
@@ -1046,11 +1296,11 @@
 .questions summary {
   position: relative;
   display: block;
-  padding: 22px 44px 22px 0;
+  padding: clamp(22px, 2.2vw, 32px) 44px clamp(22px, 2.2vw, 32px) 0;
   cursor: pointer;
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: var(--t-4);
+  font-weight: 400;
+  letter-spacing: -0.025em;
   list-style: none;
 }
 .questions summary::-webkit-details-marker {
@@ -1061,8 +1311,8 @@
   position: absolute;
   top: 50%;
   right: 0;
-  width: 16px;
-  height: 2px;
+  width: 18px;
+  height: 1px;
   background: currentColor;
   content: "";
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1109,6 +1359,13 @@
   }
   .section-head p {
     justify-self: start;
+  }
+  .page-head[data-art] {
+    display: block;
+  }
+  .page-head > .line-art {
+    width: 88%;
+    margin: 48px auto 0;
   }
   .work-panel {
     height: auto;

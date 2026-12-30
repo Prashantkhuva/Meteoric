@@ -692,6 +692,110 @@ if (part("home")) {
   });
 }
 
+if (part("home")) {
+  for (const size of [SIZES.desktop, { width: 390, height: 844 }]) {
+    await check(
+      `${size.width}px: the rack is drawn, turns to steel, then the notes appear`,
+      async () => {
+        const page = await open("/", size);
+        await page.waitForTimeout(1200);
+        const at = async (k) => {
+          await page.evaluate((part) => {
+            const box = document.querySelector(".product");
+            const start = box.getBoundingClientRect().top + scrollY;
+            scrollTo({
+              top: start + (box.offsetHeight - innerHeight) * part,
+              behavior: "instant",
+            });
+          }, k);
+          await page.waitForTimeout(1300);
+          return page.evaluate(() => {
+            const notes = [...document.querySelectorAll(".product-notes li")];
+            const stick = document.querySelector(".product-stick");
+            return {
+              notes: notes.filter((n) => getComputedStyle(n).opacity === "1")
+                .length,
+              steel: getComputedStyle(
+                document.querySelector(".product-rack img"),
+              ).clipPath,
+              cut: stick.scrollHeight - stick.clientHeight,
+              inside: notes.every((n) => {
+                const b = n.getBoundingClientRect();
+                return (
+                  b.left >= 0 &&
+                  b.right <= innerWidth &&
+                  b.bottom <= innerHeight
+                );
+              }),
+            };
+          });
+        };
+        const start = await at(0);
+        assert.equal(start.notes, 0);
+        assert.match(start.steel, /100%/);
+        const end = await at(1);
+        assert.equal(end.notes, 4);
+        assert.doesNotMatch(end.steel, /100%/);
+        assert.ok(end.inside && end.cut <= 1, JSON.stringify(end));
+        await page.context().close();
+      },
+    );
+  }
+  await check("the rack notes never touch each other", async () => {
+    const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+    const still = [
+      [1280, 620],
+      [1024, 768],
+      [880, 1000],
+    ];
+    const held = [
+      [1366, 700],
+      [1100, 720],
+      [900, 1000],
+      [1920, 1080],
+    ];
+    const touching = async (sizes) => {
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(400);
+        const bad = await page.evaluate(() => {
+          const all = [
+            ...document.querySelectorAll(".product h2, .product-notes li"),
+          ].map((el) => el.getBoundingClientRect());
+          return all.some(
+            (a, i) =>
+              a.left < 0 ||
+              a.right > innerWidth ||
+              all.some(
+                (b, j) =>
+                  i < j &&
+                  a.left < b.right &&
+                  b.left < a.right &&
+                  a.top < b.bottom &&
+                  b.top < a.bottom,
+              ),
+          );
+        });
+        assert.equal(bad, false, `${width}x${height}`);
+      }
+    };
+    await touching(still);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await touching(held);
+    await page.context().close();
+  });
+  await check("reduced motion: the rack shows all four notes", async () => {
+    const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+    const shown = await page
+      .locator(".product-notes li")
+      .evaluateAll((all) =>
+        all.every((el) => getComputedStyle(el).opacity === "1"),
+      );
+    assert.ok(shown);
+    await page.context().close();
+  });
+}
+
 if (part("pages")) {
   for (const [path, size] of [
     ["/", SIZES.desktop],

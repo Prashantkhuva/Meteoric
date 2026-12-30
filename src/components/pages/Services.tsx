@@ -14,6 +14,7 @@ export default function Services({ crumbs }: { crumbs: BreadcrumbItem[] }) {
   return (
     <>
       <PageHead
+        art="screen"
         crumbs={crumbs}
         title="What we can build for you"
         lead="Pick what is closest to your need. Not sure? Tell us about your business and we suggest the simplest option."

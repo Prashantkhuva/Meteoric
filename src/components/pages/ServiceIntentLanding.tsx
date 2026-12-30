@@ -45,6 +45,7 @@ export default function ServiceIntentLanding({
   return (
     <>
       <PageHead
+        art="screen"
         crumbs={[
           { name: "Home", path: "" },
           { name: "Services", path: "/services" },

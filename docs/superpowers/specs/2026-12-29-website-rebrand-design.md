@@ -66,15 +66,22 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ### Type
 
-- Bricolage Grotesque from Google Fonts through `next/font`, weights 400, 500 and 600. It replaces Inter and Switzer on public pages. If the owner stops liking it, Clash Display is the fallback, so the font is set in one place.
-- Headings: weight 500, letter spacing -0.03em, line height 1.06, sentence case. The homepage top and page ending use -0.035em and line height 1. Changed from weight 600 after the owner's feedback on 2026-12-30.
+- Bricolage Grotesque from Google Fonts through `next/font`, weights 300 to 500. It replaces Inter and Switzer on public pages. If the owner stops liking it, Clash Display is the fallback, so the font is set in one place.
+- Headings: weight 300, letter spacing -0.04em, line height 1, sentence case. Changed from weight 500 on 2026-12-30, after the owner asked for the premium type of the reference websites. Small headings and buttons keep 400 and 500.
+- Five sizes only, as variables in `src/index.css`: `--t-1` (46 to 124px) page titles, `--t-2` (38 to 88px) section titles, `--t-3` (30 to 56px) large rows, `--t-4` (22 to 26px) small headings, `--t-lead` lead text.
 - Body: 18px on desktop, 17px on phones, line height 1.5. No text below 15px.
 
 ### Shape and space
 
 - Radius: 28px for panels and cards, 14px for screenshots, full for buttons.
 - Page width 1360px. Side space 32px on desktop, 18px on phones.
-- Space above each section: 88px to 160px, by screen width.
+- Space above each section: `--gap-section`, 120px to 224px. Space below a section title: `--gap-head`, 44px to 96px.
+- Thin vertical lines divide the page into quarters, with small crosses between sections. Pages with long texts have none.
+
+### Drawings and pictures
+
+- Line drawings are the second visual next to client screens: the glass rack, a screen, a phone and the logo as a construction drawing (`src/data/line-art.ts`). They draw themselves when a page opens.
+- The rack picture is our own 3D render in the same position as its drawing. No stock photos.
 
 ## Motion
 
@@ -86,6 +93,8 @@ Colour comes only from client work, photos and video. Each project panel uses th
 | Footer         | The curve flattens while scrolling                                                                                                                            |
 | Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                      |
 | Big statement  | Words turn from grey to ink while scrolling                                                                                                                   |
+| What it can do | A steel rack is drawn line by line, turns into a lit steel picture, then thin lines link it to four notes. The scene holds still meanwhile                    |
+| Page titles    | The line drawing beside the title draws itself                                                                                                                |
 | Four steps     | The scene holds still while one client website is built with the scroll: brief, empty page, design, a change, live                                            |
 | Reviews        | All approved reviews in one sliding row, in the colours of the client website; the cards close up as the row arrives                                          |
 | Questions      | Answers open and close with a smooth height change                                                                                                            |

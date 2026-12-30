@@ -36,6 +36,7 @@ export default function About({ crumbs, faqs }: AboutProps) {
   return (
     <>
       <PageHead
+        art="crest"
         crumbs={crumbs}
         title="Prashant Khuva, founder of Meteoric"
         lead="Meteoric is a small web studio in India. We build websites for manufacturers, hotels and growing businesses."

@@ -32,6 +32,7 @@ export default function ServiceLanding({
   return (
     <>
       <PageHead
+        art="screen"
         crumbs={crumbs}
         title={service.h1.join(" ")}
         lead={service.tagline}

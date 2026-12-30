@@ -19,6 +19,7 @@ export default function Work({ crumbs }: { crumbs: BreadcrumbItem[] }) {
   return (
     <>
       <PageHead
+        art="rack"
         crumbs={crumbs}
         title="Websites we built for real businesses"
         lead="Factories, a hotel and an agency. Open each website and try it, or see how we built it."

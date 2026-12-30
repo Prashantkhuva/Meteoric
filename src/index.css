@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Only the website: scanning the phone app, docs and database files made every build slow. */
+@import "tailwindcss" source("./");
+@source "../app";
 
 @theme {
   --font-primary: var(--font-bricolage), system-ui, sans-serif;
@@ -30,6 +32,16 @@
   --fog: #f3f3f2;
   --paper: #ffffff;
   --header-h: 82px;
+
+  /* Type and spacing scale of the public pages: use these, not new sizes. */
+  --t-1: clamp(46px, 7.7vw, 124px);
+  --t-2: clamp(38px, 5.5vw, 88px);
+  --t-3: clamp(30px, 3.6vw, 56px);
+  --t-4: clamp(22px, 1.75vw, 26px);
+  --t-lead: clamp(18px, 1.45vw, 21px);
+  --gap-section: clamp(120px, 14.5vw, 224px);
+  --gap-head: clamp(44px, 6vw, 96px);
+  --hair: #1111110f;
 
   /* Older names, still used by pages that are not redesigned yet. */
   --bg-primary: var(--paper);
@@ -126,9 +138,9 @@ body[data-admin] {
 
 @layer base {
   :where(h1, h2, h3):not([data-admin] *) {
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.06;
+    font-weight: 300;
+    letter-spacing: -0.04em;
+    line-height: 1;
     text-wrap: balance;
   }
 }
@@ -200,8 +212,8 @@ body[data-admin] {
 
   /* Black page ending. The top edge is the curve of the logo. */
   .site-footer {
-    margin-top: clamp(88px, 11vw, 160px);
-    padding-block: 170px 40px;
+    margin-top: var(--gap-section);
+    padding-block: 190px 40px;
     border-radius: 50% 50% 0 0 / 120px 120px 0 0;
     background: var(--ink);
     color: var(--paper);

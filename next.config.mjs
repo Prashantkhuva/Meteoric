@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The test rig builds beside a running dev server.
+  distDir: process.env.RIG_DIST || ".next",
   poweredByHeader: false,
   experimental: {
     // Vercel restored this cache from an older build and served the old index.css.

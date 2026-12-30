@@ -13,7 +13,7 @@ export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="px-6 text-center">
-        <h2 className="mb-[34px] text-[clamp(46px,7.4vw,116px)] leading-none tracking-[-0.035em]">
+        <h2 className="mb-11 text-[length:var(--t-1)]">
           Tell us what you make.
         </h2>
         <div className="flex flex-wrap justify-center gap-2.5">
