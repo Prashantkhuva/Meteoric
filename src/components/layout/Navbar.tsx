@@ -217,7 +217,7 @@ export default function Navbar() {
             />
             <BookCallButton
               location="/navbar"
-              className="btn-brand px-[18px] py-2.5 lg:px-5"
+              className="btn-brand hidden! px-5 py-2.5 lg:inline-flex!"
             />
             <button
               type="button"
