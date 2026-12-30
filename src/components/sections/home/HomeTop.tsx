@@ -11,10 +11,10 @@ export default function HomeTop() {
           businesses, so buyers can see what you do and message you.
         </p>
         <div className="flex flex-wrap justify-center gap-2.5" data-top-actions>
-          <BookCallButton location="/hero" className="btn-brand home-button" />
+          <BookCallButton location="/hero" className="btn-brand btn-large" />
           <EnquiryButton
             location="/hero"
-            className="btn-brand home-button bg-fog text-ink"
+            className="btn-brand btn-large bg-fog text-ink"
           />
         </div>
       </div>

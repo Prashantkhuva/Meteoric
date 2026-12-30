@@ -8,6 +8,7 @@ export const homeProjects: HomeProject[] = [
     text: "Two websites and one admin panel. Buyers pick products and send a single inquiry. The team adds products and follows up on leads without a developer.",
     url: "https://max-kitchenware.vercel.app",
     status: "Under development",
+    caseHref: "/work/max-kitchenware",
     background: "#0f2747",
     color: "#fff",
   },
@@ -18,6 +19,7 @@ export const homeProjects: HomeProject[] = [
     text: "A product website for a factory: every category has its own page, the catalogue opens in one tap, and quotes start on WhatsApp.",
     url: "https://zeelmetal.in",
     status: "Live",
+    caseHref: "/work/zeel-metal",
     background: "#dd7a3c",
     color: "#1b1009",
   },
@@ -31,6 +33,22 @@ export const homeProjects: HomeProject[] = [
     caseHref: "/work/hotel-lee-platinum",
     background: "#f1e8da",
     color: "#2a1a12",
+  },
+];
+
+/** All client projects, for the Work page. */
+export const clientProjects: HomeProject[] = [
+  ...homeProjects,
+  {
+    id: "letem",
+    name: "Let'em Know",
+    kind: "Personal branding agency",
+    text: "Our first client. A bold one-page website that says what they do and leads visitors to book a call.",
+    url: "https://agency-v2-theta.vercel.app/",
+    status: "Live",
+    caseHref: "/work/lete-em-know",
+    background: "#14161c",
+    color: "#fff",
   },
 ];
 

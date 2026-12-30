@@ -1,10 +1,13 @@
 // Browser checks for the rebranded public pages. Start the rig first (mock-server.mjs, then start.sh).
-// Usage: node tests/rig/rebrand-checks.mjs [base URL]
+// Usage: node tests/rig/rebrand-checks.mjs [base URL] [shared|home|pages|change]
+// Without a part it runs everything. The parts can run side by side.
 // Never submits a form. Every request to a host other than localhost is blocked.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const BASE = process.argv[2] || "http://localhost:3995";
+const PART = process.argv[3];
+const part = (name) => !PART || PART === name;
 const LOCAL = ["localhost", "127.0.0.1"];
 const SIZES = {
   desktop: { width: 1440, height: 900 },
@@ -102,475 +105,581 @@ async function staysPut(page, openIt, layer) {
 const visible = (locator) => locator.waitFor({ state: "visible" });
 const hidden = (locator) => locator.waitFor({ state: "hidden" });
 
-for (const path of ["/", "/services"]) {
-  for (const [size, viewport] of Object.entries(SIZES)) {
-    const at = `${path} ${size}:`;
-    const page = await open(path, viewport);
-    const header = page.locator("header").first();
-    const footer = page.locator("footer").last();
-    const book = header.getByRole("link", { name: "Book a call" });
-    const callDialog = page.getByRole("dialog", { name: "Book a call" });
-    const form = page.getByRole("dialog", { name: "Get Started" });
-    const menu = page.getByRole("dialog", { name: "Menu" });
-    const menuButton = header.getByRole("button", { name: /menu/i });
-    const samePage = () => assert.equal(new URL(page.url()).pathname, path);
-
-    await check(`${at} header Book a call is at least 44px high`, async () => {
-      await visible(book);
-      assert.ok((await book.boundingBox()).height >= 44);
-      assert.equal(await book.getAttribute("href"), "/booking");
-    });
-
-    await check(
-      `${at} Book a call opens the pop-up, tracked once`,
-      async () => {
-        await book.click();
-        await visible(callDialog);
-        samePage();
-        assert.equal((await events(page, "booking_click")).length, 1);
-        await page.keyboard.press("Escape");
-        await hidden(callDialog);
-      },
-    );
-
-    if (size === "desktop") {
-      await check(`${at} menu reads Work, Services, About, Blog`, async () => {
-        assert.deepEqual(
-          await header
-            .getByRole("navigation")
-            .getByRole("link")
-            .allInnerTexts(),
-          ["Work", "Services", "About", "Blog"],
-        );
-      });
+if (part("shared")) {
+  for (const path of ["/", "/services"]) {
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      const at = `${path} ${size}:`;
+      const page = await open(path, viewport);
+      const header = page.locator("header").first();
+      const footer = page.locator("footer").last();
+      const book = header.getByRole("link", { name: "Book a call" });
+      const callDialog = page.getByRole("dialog", { name: "Book a call" });
+      const form = page.getByRole("dialog", { name: "Send an enquiry" });
+      const menu = page.getByRole("dialog", { name: "Menu" });
+      const menuButton = header.getByRole("button", { name: /menu/i });
+      const samePage = () => assert.equal(new URL(page.url()).pathname, path);
 
       await check(
-        `${at} Send an enquiry opens and closes the form`,
+        `${at} header Book a call is at least 44px high`,
         async () => {
-          const link = header.getByRole("link", { name: "Send an enquiry" });
-          await link.click();
-          await visible(form);
+          await visible(book);
+          assert.ok((await book.boundingBox()).height >= 44);
+          assert.equal(await book.getAttribute("href"), "/booking");
+        },
+      );
+
+      await check(
+        `${at} Book a call opens the pop-up, tracked once`,
+        async () => {
+          await book.click();
+          await visible(callDialog);
           samePage();
-          assert.equal((await events(page, "enquiry_click")).length, 1);
+          assert.equal((await events(page, "booking_click")).length, 1);
+          await page.keyboard.press("Escape");
+          await hidden(callDialog);
+        },
+      );
+
+      if (size === "desktop") {
+        await check(
+          `${at} menu reads Work, Services, About, Blog`,
+          async () => {
+            assert.deepEqual(
+              await header
+                .getByRole("navigation")
+                .getByRole("link")
+                .allInnerTexts(),
+              ["Work", "Services", "About", "Blog"],
+            );
+          },
+        );
+
+        await check(
+          `${at} Send an enquiry opens and closes the form`,
+          async () => {
+            const link = header.getByRole("link", { name: "Send an enquiry" });
+            await link.click();
+            await visible(form);
+            // The form itself, not a "call or form" choice first.
+            await visible(form.getByRole("button", { name: "Next" }));
+            assert.equal(await form.getByText("Book a call").count(), 0);
+            samePage();
+            assert.equal((await events(page, "enquiry_click")).length, 1);
+            await page.keyboard.press("Escape");
+            await hidden(form);
+          },
+        );
+
+        await check(
+          `${at} Ctrl+click opens the booking page in a tab`,
+          async () => {
+            const [tab] = await Promise.all([
+              page.context().waitForEvent("page"),
+              book.click({ modifiers: ["ControlOrMeta"] }),
+            ]);
+            await tab.waitForURL("**/booking", { waitUntil: "commit" });
+            await tab.close();
+            samePage();
+            assert.equal(await callDialog.count(), 0);
+          },
+        );
+      } else {
+        await check(
+          `${at} menu takes focus, Escape gives it back`,
+          async () => {
+            await menuButton.click();
+            await visible(menu);
+            await page.waitForFunction(() =>
+              document
+                .querySelector('[role="dialog"]')
+                ?.contains(document.activeElement),
+            );
+            for (let i = 0; i < 12; i++) {
+              await page.keyboard.press("Tab");
+              assert.ok(
+                await menu.evaluate((el) =>
+                  el.contains(document.activeElement),
+                ),
+                `focus left the menu after ${i + 1} tabs`,
+              );
+            }
+            await page.keyboard.press("Escape");
+            await hidden(menu);
+            assert.ok(
+              await menuButton.evaluate((el) => el === document.activeElement),
+              "focus is back on the menu button",
+            );
+          },
+        );
+
+        await check(`${at} menu Send an enquiry opens the form`, async () => {
+          await menuButton.click();
+          await menu.getByRole("link", { name: "Send an enquiry" }).click();
+          await visible(form);
+          await hidden(menu);
+          samePage();
+          await page.waitForTimeout(600); // a late menu clean-up must not take focus away
+          assert.ok(
+            await form.evaluate((el) => el.contains(document.activeElement)),
+            "focus is inside the form",
+          );
           await page.keyboard.press("Escape");
           await hidden(form);
-        },
-      );
+          assert.equal(
+            await page.evaluate(() => document.body.style.overflow),
+            "",
+            "page scrolls again",
+          );
+        });
+      }
+
+      await check(`${at} header is still visible after 1500px`, async () => {
+        await page.evaluate(() => window.scrollTo(0, 1500));
+        await page.waitForFunction(() => window.scrollY >= 1000);
+        await page.waitForTimeout(500);
+        const top = await header.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(innerWidth / 2, box.top + 6);
+          return el.contains(hit) ? box.top : null;
+        });
+        assert.equal(top, 0);
+      });
 
       await check(
-        `${at} Ctrl+click opens the booking page in a tab`,
+        `${at} footer has the heading, actions and links`,
         async () => {
-          const [tab] = await Promise.all([
-            page.context().waitForEvent("page"),
-            book.click({ modifiers: ["ControlOrMeta"] }),
-          ]);
-          await tab.waitForURL("**/booking", { waitUntil: "commit" });
-          await tab.close();
-          samePage();
-          assert.equal(await callDialog.count(), 0);
+          await visible(
+            footer.getByRole("heading", { name: "Tell us what you make." }),
+          );
+          await visible(footer.getByRole("link", { name: "Book a call" }));
+          await visible(footer.getByRole("link", { name: "Send an enquiry" }));
+          const chat = footer.getByRole("link", { name: "WhatsApp" });
+          assert.match(
+            await chat.getAttribute("href"),
+            /^https:\/\/wa\.me\/919426042923\?text=/,
+          );
+          assert.equal(await chat.getAttribute("target"), "_blank");
+          assert.equal(await chat.getAttribute("rel"), "noopener noreferrer");
+          await chat.evaluate((el) => {
+            el.addEventListener("click", (e) => e.preventDefault()); // stay offline
+            el.click();
+          });
+          assert.equal((await events(page, "whatsapp_click")).length, 1);
+          assert.ok(
+            await footer.locator('a[href="/saas-mvp-development"]').count(),
+          );
+          assert.ok(await footer.locator('a[href="/contact"]').count());
         },
       );
-    } else {
-      await check(`${at} menu takes focus, Escape gives it back`, async () => {
-        await menuButton.click();
-        await visible(menu);
-        await page.waitForFunction(() =>
-          document
-            .querySelector('[role="dialog"]')
-            ?.contains(document.activeElement),
-        );
-        for (let i = 0; i < 12; i++) {
-          await page.keyboard.press("Tab");
-          assert.ok(
-            await menu.evaluate((el) => el.contains(document.activeElement)),
-            `focus left the menu after ${i + 1} tabs`,
-          );
-        }
-        await page.keyboard.press("Escape");
-        await hidden(menu);
-        assert.ok(
-          await menuButton.evaluate((el) => el === document.activeElement),
-          "focus is back on the menu button",
-        );
+
+      await check(`${at} no sideways scroll`, async () => {
+        const [content, screen] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          innerWidth,
+        ]);
+        assert.ok(content <= screen, `${content} > ${screen}`);
       });
 
-      await check(`${at} menu Send an enquiry opens the form`, async () => {
-        await menuButton.click();
-        await menu.getByRole("link", { name: "Send an enquiry" }).click();
-        await visible(form);
-        await hidden(menu);
-        samePage();
-        await page.waitForTimeout(600); // a late menu clean-up must not take focus away
-        assert.ok(
-          await form.evaluate((el) => el.contains(document.activeElement)),
-          "focus is inside the form",
-        );
-        await page.keyboard.press("Escape");
-        await hidden(form);
-        assert.equal(
-          await page.evaluate(() => document.body.style.overflow),
-          "",
-          "page scrolls again",
-        );
-      });
+      await page.context().close();
     }
+  }
 
-    await check(`${at} header is still visible after 1500px`, async () => {
-      await page.evaluate(() => window.scrollTo(0, 1500));
-      await page.waitForFunction(() => window.scrollY >= 1000);
-      await page.waitForTimeout(500);
-      const top = await header.evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(innerWidth / 2, box.top + 6);
-        return el.contains(hit) ? box.top : null;
-      });
-      assert.equal(top, 0);
-    });
-
-    await check(`${at} footer has the heading, actions and links`, async () => {
-      await visible(
-        footer.getByRole("heading", { name: "Tell us what you make." }),
-      );
-      await visible(footer.getByRole("link", { name: "Book a call" }));
-      await visible(footer.getByRole("link", { name: "Send an enquiry" }));
-      const chat = footer.getByRole("link", { name: "WhatsApp" });
-      assert.match(
-        await chat.getAttribute("href"),
-        /^https:\/\/wa\.me\/919426042923\?text=/,
-      );
-      assert.equal(await chat.getAttribute("target"), "_blank");
-      assert.equal(await chat.getAttribute("rel"), "noopener noreferrer");
-      await chat.evaluate((el) => {
-        el.addEventListener("click", (e) => e.preventDefault()); // stay offline
-        el.click();
-      });
-      assert.equal((await events(page, "whatsapp_click")).length, 1);
-      assert.ok(
-        await footer.locator('a[href="/saas-mvp-development"]').count(),
-      );
-      assert.ok(await footer.locator('a[href="/contact"]').count());
-    });
-
-    await check(`${at} no sideways scroll`, async () => {
-      const [content, screen] = await page.evaluate(() => [
-        document.documentElement.scrollWidth,
-        innerWidth,
-      ]);
-      assert.ok(content <= screen, `${content} > ${screen}`);
-    });
-
+  // Pop-ups over a scrolled page, with normal motion.
+  {
+    const page = await open("/services", SIZES.desktop);
+    const header = page.locator("header").first();
+    await check("page and header stay put behind the booking pop-up", () =>
+      staysPut(
+        page,
+        () => header.getByRole("link", { name: "Book a call" }).click(),
+        page.getByRole("dialog", { name: "Book a call" }),
+      ),
+    );
     await page.context().close();
   }
-}
-
-// Pop-ups over a scrolled page, with normal motion.
-{
-  const page = await open("/services", SIZES.desktop);
-  const header = page.locator("header").first();
-  await check("page and header stay put behind the booking pop-up", () =>
-    staysPut(
-      page,
-      () => header.getByRole("link", { name: "Book a call" }).click(),
-      page.getByRole("dialog", { name: "Book a call" }),
-    ),
-  );
-  await page.context().close();
-}
-{
-  const page = await open("/services", SIZES.desktop);
-  const header = page.locator("header").first();
-  await check("page and header stay put behind the form", () =>
-    staysPut(
-      page,
-      () => header.getByRole("link", { name: "Send an enquiry" }).click(),
-      page.getByRole("dialog", { name: "Get Started" }),
-    ),
-  );
-  await page.context().close();
-}
-{
-  const page = await open("/services", SIZES.phone);
-  await check("page and header stay put behind the phone menu", () =>
-    staysPut(
-      page,
-      () => page.getByRole("button", { name: "Open menu" }).click(),
-      page.getByRole("dialog", { name: "Menu" }),
-    ),
-  );
-  await page.context().close();
-}
-{
-  const page = await open("/services", { width: 390, height: 440 });
-  await check("a phone menu taller than the screen scrolls", async () => {
-    await page.waitForFunction(() =>
-      document.documentElement.classList.contains("lenis"),
+  {
+    const page = await open("/services", SIZES.desktop);
+    const header = page.locator("header").first();
+    await check("page and header stay put behind the form", () =>
+      staysPut(
+        page,
+        () => header.getByRole("link", { name: "Send an enquiry" }).click(),
+        page.getByRole("dialog", { name: "Send an enquiry" }),
+      ),
     );
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const menu = page.getByRole("dialog", { name: "Menu" });
-    await visible(menu);
-    await page.mouse.move(195, 220);
-    await page.mouse.wheel(0, 300);
-    await page.waitForTimeout(800);
-    assert.ok((await menu.evaluate((el) => el.scrollTop)) > 0);
-  });
-  await page.context().close();
-}
-{
-  const page = await open("/services", SIZES.phone);
-  await check(
-    "a menu link keeps the page locked during the change",
-    async () => {
+    await page.context().close();
+  }
+  {
+    const page = await open("/services", SIZES.phone);
+    await check("page and header stay put behind the phone menu", () =>
+      staysPut(
+        page,
+        () => page.getByRole("button", { name: "Open menu" }).click(),
+        page.getByRole("dialog", { name: "Menu" }),
+      ),
+    );
+    await page.context().close();
+  }
+  {
+    const page = await open("/services", { width: 390, height: 440 });
+    await check("a phone menu taller than the screen scrolls", async () => {
+      await page.waitForFunction(() =>
+        document.documentElement.classList.contains("lenis"),
+      );
       await page.getByRole("button", { name: "Open menu" }).click();
       const menu = page.getByRole("dialog", { name: "Menu" });
       await visible(menu);
-      const during = await menu
-        .getByRole("link", { name: "About" })
-        .evaluate(async (link) => {
-          link.click();
-          await new Promise((done) => setTimeout(done, 100));
-          return {
-            open: document.querySelector("#phone-menu").dataset.open,
-            overflow: document.body.style.overflow,
-          };
-        });
-      assert.deepEqual(during, { open: "false", overflow: "hidden" });
-      await page.waitForURL("**/about");
-      await page.waitForFunction(() => document.body.style.overflow === "");
-    },
-  );
-  await page.context().close();
-}
-
-// The author page has content wider than a phone, which must stay cut off.
-for (const path of ["/services", "/author/prashant-khuva"]) {
-  for (const width of [320, 390, 1024, 1440]) {
-    const page = await open(
-      path,
-      { width, height: 800 },
-      { isMobile: width < 861 },
-    );
-    await check(`${path} has no sideways movement at ${width}px`, async () => {
-      const result = await page.evaluate(() => {
-        window.scrollTo(200, 0);
-        const { scrollWidth, clientWidth } = document.documentElement;
-        return { extra: scrollWidth - clientWidth, scrollX, innerWidth };
-      });
-      assert.deepEqual(result, { extra: 0, scrollX: 0, innerWidth: width });
+      await page.mouse.move(195, 220);
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(800);
+      assert.ok((await menu.evaluate((el) => el.scrollTop)) > 0);
     });
     await page.context().close();
+  }
+  {
+    const page = await open("/services", SIZES.phone);
+    await check(
+      "a menu link keeps the page locked during the change",
+      async () => {
+        await page.getByRole("button", { name: "Open menu" }).click();
+        const menu = page.getByRole("dialog", { name: "Menu" });
+        await visible(menu);
+        const during = await menu
+          .getByRole("link", { name: "About" })
+          .evaluate(async (link) => {
+            link.click();
+            await new Promise((done) => setTimeout(done, 100));
+            return {
+              open: document.querySelector("#phone-menu").dataset.open,
+              overflow: document.body.style.overflow,
+            };
+          });
+        assert.deepEqual(during, { open: "false", overflow: "hidden" });
+        await page.waitForURL("**/about");
+        await page.waitForFunction(() => document.body.style.overflow === "");
+      },
+    );
+    await page.context().close();
+  }
+
+  // The author page has content wider than a phone, which must stay cut off.
+  for (const path of ["/services", "/author/prashant-khuva"]) {
+    for (const width of [320, 390, 1024, 1440]) {
+      const page = await open(
+        path,
+        { width, height: 800 },
+        { isMobile: width < 861 },
+      );
+      await check(
+        `${path} has no sideways movement at ${width}px`,
+        async () => {
+          const result = await page.evaluate(() => {
+            window.scrollTo(200, 0);
+            const { scrollWidth, clientWidth } = document.documentElement;
+            return { extra: scrollWidth - clientWidth, scrollX, innerWidth };
+          });
+          assert.deepEqual(result, { extra: 0, scrollX: 0, innerWidth: width });
+        },
+      );
+      await page.context().close();
+    }
   }
 }
 
 /* ── Homepage ── */
 
-for (const [at, viewport] of Object.entries(SIZES)) {
-  const home = await open("/", viewport);
+if (part("home")) {
+  for (const [at, viewport] of Object.entries(SIZES)) {
+    const home = await open("/", viewport);
 
-  await check(`${at} first load shows the h1, nothing covers it`, async () => {
-    const top = await home.evaluate(() => {
-      const h1 = document.querySelector("h1");
-      const r = h1.getBoundingClientRect();
-      const y = r.top + r.height / 4;
-      return h1.contains(document.elementFromPoint(r.left + r.width / 2, y));
-    });
-    assert.ok(top);
-  });
-
-  await check(`${at} at most four client images are downloaded`, async () => {
-    const files = await home.evaluate(() => [
-      ...new Set(
-        performance
-          .getEntriesByType("resource")
-          .map((e) => decodeURIComponent(e.name))
-          .filter((n) => n.includes("/images/clients/"))
-          .map((n) => n.match(/clients\/(\w+)/)[1]),
-      ),
-    ]);
-    assert.ok(files.length > 0 && files.length <= 4, files.join());
-  });
-
-  await check(`${at} pause button stops and restarts the screens`, async () => {
-    const state = () =>
-      home
-        .locator("[data-ring] > div")
-        .evaluate((el) => getComputedStyle(el).animationPlayState);
-    const pause = home.getByRole("button", { name: "Pause moving images" });
-    const box = await pause.boundingBox();
-    assert.ok(box.width >= 44 && box.height >= 44);
-    await pause.click();
-    assert.equal(await state(), "paused");
-    await home.getByRole("button", { name: "Play moving images" }).click();
-    assert.equal(await state(), "running");
-  });
-
-  await check(`${at} three panels, right links, no clipped text`, async () => {
-    const panels = home.locator("article.home-panel");
-    assert.equal(await panels.count(), 3);
-    const links = await panels
-      .getByText("Visit website")
-      .evaluateAll((all) => all.map((a) => [a.href, a.target]));
-    assert.deepEqual(links, [
-      ["https://max-kitchenware.vercel.app/", "_blank"],
-      ["https://zeelmetal.in/", "_blank"],
-      ["https://hotelleeplatinum.com/", "_blank"],
-    ]);
-    const clipped = await panels.evaluateAll((all) =>
-      all.some((el) => el.scrollHeight > el.clientHeight + 1),
+    await check(
+      `${at} first load shows the h1, nothing covers it`,
+      async () => {
+        const top = await home.evaluate(() => {
+          const h1 = document.querySelector("h1");
+          const r = h1.getBoundingClientRect();
+          const y = r.top + r.height / 4;
+          return h1.contains(
+            document.elementFromPoint(r.left + r.width / 2, y),
+          );
+        });
+        assert.ok(top);
+      },
     );
-    assert.equal(clipped, false);
-  });
 
-  await check(`${at} panels stack while scrolling`, async () => {
-    const last = home.locator("article.home-panel").last();
-    await last.evaluate((el) => {
-      const top = parseFloat(getComputedStyle(el).top);
-      const y = el.getBoundingClientRect().top + scrollY - top;
-      window.scrollTo({ top: y, behavior: "instant" });
+    await check(`${at} at most four client images are downloaded`, async () => {
+      const files = await home.evaluate(() => [
+        ...new Set(
+          performance
+            .getEntriesByType("resource")
+            .map((e) => decodeURIComponent(e.name))
+            .filter((n) => n.includes("/images/clients/"))
+            .map((n) => n.match(/clients\/(\w+)/)[1]),
+        ),
+      ]);
+      assert.ok(files.length > 0 && files.length <= 4, files.join());
     });
-    await home.waitForTimeout(500);
-    const tops = await home
-      .locator("article.home-panel")
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
-    assert.ok(
-      tops[0] > 60 && tops[0] < tops[1] && tops[1] < tops[2],
-      `${tops}`,
+
+    await check(
+      `${at} pause button stops and restarts the screens`,
+      async () => {
+        const state = () =>
+          home
+            .locator("[data-ring] > div")
+            .evaluate((el) => getComputedStyle(el).animationPlayState);
+        const pause = home.getByRole("button", { name: "Pause moving images" });
+        const box = await pause.boundingBox();
+        assert.ok(box.width >= 44 && box.height >= 44);
+        await pause.click();
+        assert.equal(await state(), "paused");
+        await home.getByRole("button", { name: "Play moving images" }).click();
+        assert.equal(await state(), "running");
+      },
     );
-    assert.ok(tops[2] - tops[0] < 60, `${tops}`);
-    const scale = await home
-      .locator("article.home-panel")
-      .first()
-      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
-    assert.ok(scale < 0.95, `scale ${scale}`);
-  });
+
+    await check(
+      `${at} three panels, right links, no clipped text`,
+      async () => {
+        const panels = home.locator("article.work-panel");
+        assert.equal(await panels.count(), 3);
+        const links = await panels
+          .getByText("Visit website")
+          .evaluateAll((all) => all.map((a) => [a.href, a.target]));
+        assert.deepEqual(links, [
+          ["https://max-kitchenware.vercel.app/", "_blank"],
+          ["https://zeelmetal.in/", "_blank"],
+          ["https://hotelleeplatinum.com/", "_blank"],
+        ]);
+        const clipped = await panels.evaluateAll((all) =>
+          all.some((el) => el.scrollHeight > el.clientHeight + 1),
+        );
+        assert.equal(clipped, false);
+      },
+    );
+
+    await check(`${at} panels stack while scrolling`, async () => {
+      const last = home.locator("article.work-panel").last();
+      await last.evaluate((el) => {
+        const top = parseFloat(getComputedStyle(el).top);
+        const y = el.getBoundingClientRect().top + scrollY - top;
+        window.scrollTo({ top: y, behavior: "instant" });
+      });
+      await home.waitForTimeout(500);
+      const tops = await home
+        .locator("article.work-panel")
+        .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+      assert.ok(
+        tops[0] > 60 && tops[0] < tops[1] && tops[1] < tops[2],
+        `${tops}`,
+      );
+      assert.ok(tops[2] - tops[0] < 60, `${tops}`);
+      const scale = await home
+        .locator("article.work-panel")
+        .first()
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+      assert.ok(scale < 0.95, `scale ${scale}`);
+    });
+
+    await check(
+      `${at} first question is open, others open on click`,
+      async () => {
+        const items = home.locator("#questions details");
+        assert.equal(await items.first().getAttribute("open"), "");
+        await items.nth(1).locator("summary").click();
+        assert.equal(await items.nth(1).getAttribute("open"), "");
+      },
+    );
+
+    await check(
+      `${at} Leave a review opens the form, Escape closes`,
+      async () => {
+        await home.getByRole("button", { name: "Leave a review" }).click();
+        const field = home.locator('textarea, input[type="email"]').first();
+        await field.waitFor({ state: "visible" });
+        await home.keyboard.press("Escape");
+        await field.waitFor({ state: "hidden" });
+      },
+    );
+    await home.context().close();
+  }
 
   await check(
-    `${at} first question is open, others open on click`,
+    "buttons stay at least 36px above the client screens",
     async () => {
-      const items = home.locator("#questions details");
-      assert.equal(await items.first().getAttribute("open"), "");
-      await items.nth(1).locator("summary").click();
-      assert.equal(await items.nth(1).getAttribute("open"), "");
+      const page = await open("/", SIZES.desktop);
+      for (const [width, height] of [
+        [1440, 900],
+        [1366, 650],
+        [1024, 768],
+        [1920, 960],
+        [2560, 1300],
+        [768, 1024],
+        [390, 844],
+        [360, 640],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const [gap, side] = await page.evaluate(() => [
+          document.querySelector("[data-ring]").getBoundingClientRect().top -
+            document.querySelector("[data-top-actions]").getBoundingClientRect()
+              .bottom,
+          document.documentElement.scrollWidth - innerWidth,
+        ]);
+        assert.ok(gap >= 36, `${width}x${height}: ${gap}px`);
+        assert.ok(side <= 0, `${width}x${height}: ${side}px sideways`);
+      }
+      await page.context().close();
     },
   );
 
   await check(
-    `${at} Leave a review opens the form, Escape closes`,
+    "reduced motion: no moving screens, no scaled panels",
     async () => {
-      await home.getByRole("button", { name: "Leave a review" }).click();
-      const field = home.locator('textarea, input[type="email"]').first();
-      await field.waitFor({ state: "visible" });
-      await home.keyboard.press("Escape");
-      await field.waitFor({ state: "hidden" });
+      const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+      const [moving, pause] = await page.evaluate(() => [
+        getComputedStyle(document.querySelector("[data-ring] > div"))
+          .animationName,
+        getComputedStyle(document.querySelector(".home-ring-pause")).display,
+      ]);
+      assert.deepEqual([moving, pause], ["none", "none"]);
+      await page.locator("#services").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const scaled = await page
+        .locator("article.work-panel")
+        .evaluateAll((all) => all.some((el) => el.style.transform));
+      assert.equal(scaled, false);
+      await page.context().close();
     },
   );
-  await home.context().close();
 }
 
-await check("buttons stay at least 36px above the client screens", async () => {
-  const page = await open("/", SIZES.desktop);
-  for (const [width, height] of [
-    [1440, 900],
-    [1366, 650],
-    [1024, 768],
-    [1920, 960],
-    [2560, 1300],
-    [768, 1024],
-    [390, 844],
-    [360, 640],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const [gap, side] = await page.evaluate(() => [
-      document.querySelector("[data-ring]").getBoundingClientRect().top -
-        document.querySelector("[data-top-actions]").getBoundingClientRect()
-          .bottom,
-      document.documentElement.scrollWidth - innerWidth,
-    ]);
-    assert.ok(gap >= 36, `${width}x${height}: ${gap}px`);
-    assert.ok(side <= 0, `${width}x${height}: ${side}px sideways`);
-  }
-  await page.context().close();
-});
+/* ── Other pages ── */
 
-await check("reduced motion: no moving screens, no scaled panels", async () => {
-  const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
-  const [moving, pause] = await page.evaluate(() => [
-    getComputedStyle(document.querySelector("[data-ring] > div")).animationName,
-    getComputedStyle(document.querySelector(".home-ring-pause")).display,
-  ]);
-  assert.deepEqual([moving, pause], ["none", "none"]);
-  await page.locator("#services").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
-  const scaled = await page
-    .locator("article.home-panel")
-    .evaluateAll((all) => all.some((el) => el.style.transform));
-  assert.equal(scaled, false);
-  await page.context().close();
-});
+if (part("pages")) {
+  await check("Work shows four clients, own projects apart", async () => {
+    const page = await open("/work", SIZES.desktop);
+    assert.deepEqual(
+      await page.locator("article.work-panel h3").allInnerTexts(),
+      ["Max Kitchenware", "Zeel Metal", "Hotel Lee Platinum", "Let'em Know"],
+    );
+    assert.deepEqual(
+      await page.locator(".big-rows .cover-link").allInnerTexts(),
+      ["Habit Flow", "MegaBlog", "Mobile Preview Simulator"],
+    );
+    const own = await open("/work/megablog", SIZES.desktop);
+    assert.match(await own.getByRole("note").innerText(), /not a client/);
+    const client = await open("/work/lete-em-know", SIZES.desktop);
+    assert.equal(await client.getByRole("note").count(), 0);
+    for (const p of [page, own, client]) await p.context().close();
+  });
+
+  const PAGES = [
+    "/work",
+    "/work/max-kitchenware",
+    "/websites-for-manufacturers",
+    "/services/landing-pages",
+    "/web-app-development",
+    "/about",
+    "/contact",
+    "/booking",
+  ];
+  await Promise.all(
+    [0, 1].map(async (half) => {
+      for (const path of PAGES.filter((_, i) => i % 2 === half)) {
+        const page = await open(path, { width: 360, height: 740 });
+        await check(`${path}: one h1, pictures load, fits 360px`, async () => {
+          assert.equal(await page.locator("h1").count(), 1);
+          const height = await page.evaluate(() => document.body.scrollHeight);
+          for (let y = 0; y < height; y += 600) {
+            await page.evaluate((top) => window.scrollTo(0, top), y);
+            await page.waitForTimeout(60);
+          }
+          await page.waitForFunction(() =>
+            [...document.querySelectorAll("img")].every(
+              (img) => img.complete && img.naturalWidth > 0,
+            ),
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth - innerWidth,
+            ),
+            0,
+          );
+        });
+        await page.context().close();
+      }
+    }),
+  );
+}
 
 /* ── Curved page change ── */
 
-const menu = (page, name) =>
-  page.locator("header").getByRole("link", { name, exact: true });
+if (part("change")) {
+  const menu = (page, name) =>
+    page.locator("header").getByRole("link", { name, exact: true });
 
-/** The sheet is gone, the page scrolls again and the right page is showing. */
-async function settled(page, path) {
-  await page.waitForURL(BASE + path, { timeout: 30000 });
-  await page.waitForFunction(
-    () =>
-      document.querySelector("[data-curtain]").dataset.state === "open" &&
-      document.body.style.overflow === "",
-    null,
-    { timeout: 5000 },
-  );
-  assert.equal(new URL(page.url()).pathname, path);
-}
-
-await check("page change covers, then uncovers the new page", async () => {
-  const page = await open("/", SIZES.desktop);
-  await menu(page, "Services").click();
-  await page.waitForFunction(
-    () => document.querySelector("[data-curtain]").dataset.state !== "open",
-  );
-  await settled(page, "/services");
-  assert.ok(await page.locator("h1").first().isVisible());
-  await page.context().close();
-});
-
-await check("a fast second click wins", async () => {
-  const page = await open("/", SIZES.desktop);
-  await menu(page, "Work").click();
-  await page.waitForTimeout(100);
-  // The sheet is over the menu, so send the click straight to the link.
-  await menu(page, "About").dispatchEvent("click", { button: 0 });
-  await settled(page, "/about");
-  await page.context().close();
-});
-
-await check("Back during a page change never leaves the sheet up", async () => {
-  const page = await open("/", SIZES.desktop);
-  await menu(page, "Work").click();
-  await settled(page, "/work");
-  await menu(page, "About").click();
-  await page.waitForTimeout(150);
-  await page.evaluate(() => history.back());
-  await settled(page, "/");
-  await page.context().close();
-});
-
-await check("reduced motion: page changes without the sheet", async () => {
-  const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
-  await page.evaluate(() => {
-    window.sheetSeen = false;
-    new MutationObserver(() => (window.sheetSeen = true)).observe(
-      document.querySelector("[data-curtain]"),
-      { attributes: true },
+  /** The sheet is gone, the page scrolls again and the right page is showing. */
+  async function settled(page, path) {
+    await page.waitForURL(BASE + path, { timeout: 30000 });
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-curtain]").dataset.state === "open" &&
+        document.body.style.overflow === "",
+      null,
+      { timeout: 5000 },
     );
+    assert.equal(new URL(page.url()).pathname, path);
+  }
+
+  await check("page change covers, then uncovers the new page", async () => {
+    const page = await open("/", SIZES.desktop);
+    await menu(page, "Services").click();
+    await page.waitForFunction(
+      () => document.querySelector("[data-curtain]").dataset.state !== "open",
+    );
+    await settled(page, "/services");
+    assert.ok(await page.locator("h1").first().isVisible());
+    await page.context().close();
   });
-  await menu(page, "Services").click();
-  await settled(page, "/services");
-  assert.equal(await page.evaluate(() => window.sheetSeen), false);
-  await page.context().close();
-});
+
+  await check("a fast second click wins", async () => {
+    const page = await open("/", SIZES.desktop);
+    await menu(page, "Work").click();
+    await page.waitForTimeout(100);
+    // The sheet is over the menu, so send the click straight to the link.
+    await menu(page, "About").dispatchEvent("click", { button: 0 });
+    await settled(page, "/about");
+    await page.context().close();
+  });
+
+  await check(
+    "Back during a page change never leaves the sheet up",
+    async () => {
+      const page = await open("/", SIZES.desktop);
+      await menu(page, "Work").click();
+      await settled(page, "/work");
+      await menu(page, "About").click();
+      await page.waitForTimeout(150);
+      await page.evaluate(() => history.back());
+      await settled(page, "/");
+      await page.context().close();
+    },
+  );
+
+  await check("reduced motion: page changes without the sheet", async () => {
+    const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+    await page.evaluate(() => {
+      window.sheetSeen = false;
+      new MutationObserver(() => (window.sheetSeen = true)).observe(
+        document.querySelector("[data-curtain]"),
+        { attributes: true },
+      );
+    });
+    await menu(page, "Services").click();
+    await settled(page, "/services");
+    assert.equal(await page.evaluate(() => window.sheetSeen), false);
+    await page.context().close();
+  });
+}
 
 await browser.close();
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");

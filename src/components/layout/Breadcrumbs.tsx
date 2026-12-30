@@ -13,7 +13,7 @@ export interface BreadcrumbItem {
  */
 export default function Breadcrumbs({
   items,
-  containerClassName = "max-w-6xl mx-auto px-6 md:px-12",
+  containerClassName = "wrap-page",
 }: {
   items: BreadcrumbItem[];
   containerClassName?: string;
@@ -21,32 +21,25 @@ export default function Breadcrumbs({
   if (items.length === 0) return null;
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className={`${containerClassName} pt-12 md:pt-16`}
-    >
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
+    <nav aria-label="Breadcrumb" className={`${containerClassName}`}>
+      <ol className="flex flex-wrap items-center gap-x-2 pt-6 text-[15px] text-ink-soft">
         {items.map((item, i) => {
           const isLast = i === items.length - 1;
           const href = item.path === "" ? "/" : item.path;
           return (
             <li key={item.path || "home"} className="flex items-center gap-x-2">
-              {i > 0 && (
-                <span aria-hidden="true" className="opacity-40">
-                  /
-                </span>
-              )}
+              {i > 0 && <span aria-hidden="true">/</span>}
               {isLast ? (
                 <span
                   aria-current="page"
-                  className="text-[var(--text-primary)] max-w-[36ch] truncate"
+                  className="text-ink max-w-[30ch] truncate"
                 >
                   {item.name}
                 </span>
               ) : (
                 <Link
                   href={href}
-                  className="inline-flex items-center min-h-6 hover:text-[var(--text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
+                  className="inline-flex min-h-6 items-center hover:text-ink hover:underline"
                 >
                   {item.name}
                 </Link>

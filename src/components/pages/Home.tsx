@@ -3,10 +3,10 @@ import ProjectPanels from "@/components/sections/home/ProjectPanels";
 import Offers from "@/components/sections/home/Offers";
 import Statement from "@/components/sections/home/Statement";
 import Reviews from "@/components/sections/home/Reviews";
-import Questions from "@/components/sections/home/Questions";
+import Questions from "@/components/sections/Questions";
+import { homeFaqs } from "@/data/faqs";
 import { mapReviewRow } from "@/data/testimonials";
 import { getApprovedReviews } from "@/lib/actions";
-import "@/components/sections/home/home.css";
 
 export default async function Home() {
   const { data } = await getApprovedReviews();
@@ -17,7 +17,7 @@ export default async function Home() {
       <Offers />
       <Statement />
       <Reviews reviews={data.slice(0, 3).map(mapReviewRow)} />
-      <Questions />
+      <Questions faqs={homeFaqs} />
     </>
   );
 }

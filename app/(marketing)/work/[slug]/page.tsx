@@ -4,7 +4,6 @@ import { caseStudies } from "@/data/case-studies";
 import type { Project } from "@/data/types";
 import { SITE_URL, SITE_NAME } from "@/lib/seo/config";
 import CaseStudy from "@/components/pages/CaseStudy";
-import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd, ORG_ID } from "@/lib/seo/jsonLd";
 
@@ -39,9 +38,7 @@ export async function generateMetadata({
   const cs = findCaseStudy(project);
 
   const title =
-    cs?.metaTitle ??
-    project.metaTitle ??
-    `${project.name} — Case Study`;
+    cs?.metaTitle ?? project.metaTitle ?? `${project.name} — Case Study`;
   const desc =
     cs?.metaDescription ??
     project.metaDescription ??
@@ -113,7 +110,8 @@ export default async function CaseStudyPage({
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: project.name,
-    description: cs?.metaDescription ?? project.metaDescription ?? project.tagline,
+    description:
+      cs?.metaDescription ?? project.metaDescription ?? project.tagline,
     url: `${SITE_URL}/work/${project.slug}`,
     image: `${SITE_URL}${project.image}`,
     keywords: project.technology?.join(", "),
@@ -132,8 +130,7 @@ export default async function CaseStudyPage({
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={speakableJsonLd} />
       <JsonLd data={creativeWorkSchema} />
-      <Breadcrumbs items={breadcrumbTrail} containerClassName="max-w-5xl mx-auto px-6 md:px-12" />
-      <CaseStudy project={project} caseStudy={cs} />
+      <CaseStudy project={project} caseStudy={cs} crumbs={breadcrumbTrail} />
     </>
   );
 }

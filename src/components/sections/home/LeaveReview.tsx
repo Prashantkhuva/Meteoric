@@ -14,7 +14,7 @@ export default function LeaveReview() {
   const close = useCallback(() => setOpen(false), []);
 
   return (
-    <p className="home-leave-review">
+    <p className="leave-review">
       Worked with us?{" "}
       <button
         type="button"

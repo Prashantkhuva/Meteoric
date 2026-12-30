@@ -1,19 +1,13 @@
+import BigRows from "@/components/sections/BigRows";
 import { homeOffers } from "@/data/home";
 
 export default function Offers() {
   return (
-    <section id="services" className="wrap-page home-section">
-      <div className="home-head">
+    <section id="services" className="wrap-page page-section">
+      <div className="section-head">
         <h2>What your website can do</h2>
       </div>
-      <ul className="home-rows">
-        {homeOffers.map((offer) => (
-          <li key={offer.title}>
-            <h3>{offer.title}</h3>
-            <p>{offer.text}</p>
-          </li>
-        ))}
-      </ul>
+      <BigRows items={homeOffers} />
     </section>
   );
 }

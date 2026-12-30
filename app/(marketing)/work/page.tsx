@@ -1,6 +1,5 @@
 import { SITE_URL, SITE_NAME, pageMetadata } from "@/lib/seo/config";
 import WorkPage from "@/components/pages/Work";
-import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import { projects } from "@/data/projects";
 import { workFaqs } from "@/data/faqs";
 import JsonLd from "@/components/seo/JsonLd";
@@ -68,11 +67,7 @@ export default function Work() {
       <JsonLd data={speakableJsonLd} />
       <JsonLd data={creativeWorkSchema} />
       <JsonLd data={faqJsonLd} />
-      <Breadcrumbs
-        items={breadcrumbTrail}
-        containerClassName="max-w-7xl mx-auto px-6 md:px-12"
-      />
-      <WorkPage />
+      <WorkPage crumbs={breadcrumbTrail} />
     </>
   );
 }

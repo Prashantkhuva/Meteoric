@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { waLink } from "../src/lib/wa-link.ts";
-import { homeProjects, homeSteps } from "../src/data/home.ts";
+import { projects } from "../src/data/projects.ts";
+import { caseStudies } from "../src/data/case-studies.ts";
+import { clientProjects, homeProjects, homeSteps } from "../src/data/home.ts";
 import { homeFaqs } from "../src/data/faqs.ts";
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const exists = (path) => existsSync(new URL(`../${path}`, import.meta.url));
 const text = (url) => new URL(url).searchParams.get("text");
 
 test("home link has a plain message", () => {
@@ -31,6 +34,30 @@ test("only the three real clients are shown, Max as under development", () => {
       ["hotel", "Live"],
     ],
   );
+});
+
+test("project pages: right type, and pictures exist", () => {
+  const type = Object.fromEntries(projects.map((p) => [p.slug, p.workType]));
+  assert.deepEqual(type, {
+    "max-kitchenware": "client",
+    "zeel-metal": "client",
+    "hotel-lee-platinum": "client",
+    "lete-em-know": "client",
+    "habit-flow": "personal",
+    megablog: "personal",
+    "mobile-preview-simulator": "personal",
+  });
+  for (const p of clientProjects) {
+    assert.ok(type[p.caseHref.replace("/work/", "")], p.caseHref);
+    for (const name of [p.id, `${p.id}-phone`])
+      assert.ok(exists(`public/images/clients/${name}.jpg`), name);
+  }
+  for (const p of projects) {
+    const cs = caseStudies.find((c) => c.slug === p.caseStudySlug);
+    assert.equal(cs?.workType, p.workType, p.slug);
+    for (const src of [p.image, ...(cs.screenshots ?? []).map((s) => s.src)])
+      assert.ok(exists(`public${src}`), src);
+  }
 });
 
 test("steps and answers use the confirmed promises", () => {

@@ -15,10 +15,12 @@ export const metadata = pageMetadata({
   image: undefined,
 });
 
-const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+const crumbs = [
   { name: "Home", path: "" },
   { name: "Contact", path: "/contact" },
-]);
+];
+
+const breadcrumbJsonLd = buildBreadcrumbJsonLd(crumbs);
 
 const webPageJsonLd = {
   "@context": "https://schema.org",
@@ -34,24 +36,22 @@ const webPageJsonLd = {
 
 const contactFaqs: Faq[] = [
   {
-    question: "Is the strategy call free?",
+    question: "Is the call free?",
     answer:
-      "Yes. The video call is free and there is no obligation — discuss your goals, timeline, and budget, and decide afterwards.",
+      "Yes. It is a short video call and you do not have to decide anything on it.",
   },
   {
-    question: "Do I work directly with the founder?",
+    question: "What should I tell you?",
     answer:
-      "Yes. Every project is built directly by Prashant Khuva — no account managers, no agency layers.",
+      "What your business does, who your buyers are and what the website should do for you. If you have an old website or a catalogue, send that too.",
   },
   {
-    question: "What happens after the call?",
-    answer:
-      "If the project is a fit, reasonable, transparent pricing is agreed after the scoping call, then work runs in short build cycles with regular demos.",
+    question: "Who will I speak with?",
+    answer: "Prashant Khuva, who runs Meteoric and builds the websites.",
   },
   {
     question: "Can I email instead of booking?",
-    answer:
-      "Yes — email contact@withmeteoric.com with your project type, rough timeline, and budget range.",
+    answer: "Yes. Write to contact@withmeteoric.com.",
   },
 ];
 
@@ -63,7 +63,7 @@ export default function ContactPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={webPageJsonLd} />
       <JsonLd data={faqJsonLd} />
-      <Contact faqs={contactFaqs} />
+      <Contact crumbs={crumbs} faqs={contactFaqs} />
     </>
   );
 }

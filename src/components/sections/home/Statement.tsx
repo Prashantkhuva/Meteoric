@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Steps from "@/components/sections/Steps";
 import { homeSteps } from "@/data/home";
 
 const WORDS =
@@ -8,22 +9,15 @@ const WORDS =
 
 export default function Statement() {
   return (
-    <section id="process" className="wrap-page home-section">
-      <h2 className="home-statement">
+    <section id="process" className="wrap-page page-section">
+      <h2 className="lit-statement">
         {WORDS.map((word, i) => (
           <span key={i} style={{ "--k": i } as CSSProperties}>
             {word}{" "}
           </span>
         ))}
       </h2>
-      <ol className="home-steps">
-        {homeSteps.map((step) => (
-          <li key={step.title}>
-            <h3>{step.title}</h3>
-            <p>{step.text}</p>
-          </li>
-        ))}
-      </ol>
+      <Steps steps={homeSteps} />
     </section>
   );
 }

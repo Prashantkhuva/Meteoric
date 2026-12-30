@@ -47,7 +47,7 @@ export default function PanelStack({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={ref} className="home-panels">
+    <div ref={ref} className="work-panels">
       {children}
     </div>
   );

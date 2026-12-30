@@ -2,20 +2,38 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { homeProjects } from "@/data/home";
+import type { HomeProject } from "@/data/types";
 import PanelStack from "./PanelStack";
 
-export default function ProjectPanels() {
+export interface ProjectPanelsProps {
+  projects?: HomeProject[];
+  title?: string;
+  text?: string;
+  /** Right below a page heading: keeps the title for screen readers only. */
+  plain?: boolean;
+}
+
+export default function ProjectPanels({
+  projects = homeProjects,
+  title = "Built for real businesses",
+  text = "Open their websites and try them.",
+  plain = false,
+}: ProjectPanelsProps) {
   return (
-    <section id="work" className="wrap-page home-section">
-      <div className="home-head">
-        <h2>Built for real businesses</h2>
-        <p>Open their websites and try them.</p>
-      </div>
+    <section id="work" className={`wrap-page ${plain ? "" : "page-section"}`}>
+      {plain ? (
+        <h2 className="sr-only">{title}</h2>
+      ) : (
+        <div className="section-head">
+          <h2>{title}</h2>
+          <p>{text}</p>
+        </div>
+      )}
       <PanelStack>
-        {homeProjects.map((project, i) => (
+        {projects.map((project, i) => (
           <article
             key={project.id}
-            className="home-panel"
+            className="work-panel"
             style={
               {
                 "--panel": project.background,
@@ -24,25 +42,23 @@ export default function ProjectPanels() {
               } as CSSProperties
             }
           >
-            <div className="home-panel-info">
+            <div className="work-panel-info">
               <p>{project.kind}</p>
               <h3>{project.name}</h3>
               <p className="max-w-[36ch]">{project.text}</p>
-              <div className="home-panel-actions">
+              <div className="work-panel-actions">
                 <a
                   href={project.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Visit website: ${project.name}`}
-                  className="btn-brand home-button"
+                  className="btn-brand btn-large"
                 >
                   Visit website
                 </a>
-                {project.caseHref && (
-                  <Link href={project.caseHref} className="home-panel-link">
-                    See the project
-                  </Link>
-                )}
+                <Link href={project.caseHref} className="work-panel-link">
+                  See the project
+                </Link>
                 {project.status !== "Live" && <span>{project.status}</span>}
               </div>
             </div>

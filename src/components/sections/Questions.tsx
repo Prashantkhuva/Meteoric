@@ -1,11 +1,19 @@
-import { homeFaqs } from "@/data/faqs";
+import type { Faq } from "@/data/types";
 
-export default function Questions() {
+export interface QuestionsProps {
+  faqs: Faq[];
+  title?: string;
+}
+
+export default function Questions({
+  faqs,
+  title = "Good questions",
+}: QuestionsProps) {
   return (
-    <section id="questions" className="wrap-page home-section home-questions">
-      <h2>Good questions</h2>
+    <section id="questions" className="wrap-page page-section questions">
+      <h2>{title}</h2>
       <div>
-        {homeFaqs.map((faq, i) => (
+        {faqs.map((faq, i) => (
           <details key={faq.question} open={i === 0}>
             <summary>{faq.question}</summary>
             <p>{faq.answer}</p>
