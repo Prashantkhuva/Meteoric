@@ -170,7 +170,7 @@ export default function BuyerJourney() {
   }, []);
 
   return (
-    <section id="services" className="journey" ref={ref}>
+    <section id="services" className="journey" data-dark="0" ref={ref}>
       <div className="journey-stick wrap-page">
         <div className="journey-words">
           <h2>How a buyer finds you</h2>

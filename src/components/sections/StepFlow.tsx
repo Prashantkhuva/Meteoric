@@ -186,7 +186,7 @@ export default function StepFlow({ title }: { title: string }) {
   }, []);
 
   return (
-    <section className="flow" ref={ref}>
+    <section className="flow" data-dark="0" ref={ref}>
       <div className="wrap-page flow-grid">
         <h2>{title}</h2>
         <ol className="flow-steps">

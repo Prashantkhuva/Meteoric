@@ -1,8 +1,16 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import Logo from "@/components/sections/Logo";
 import { BookCallButton, EnquiryButton } from "@/components/ui/ContactActions";
 import { registerRequestModal } from "@/components/ui/request-modal-store";
@@ -11,8 +19,70 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 const RequestModal = lazy(() => import("./NavBar/RequestModal"));
 
+const isCurrent = (pathname: string, to: string) =>
+  pathname === to || pathname.startsWith(`${to}/`);
+
+/** The page links. A highlight rests on the current page and slides to the link in use. */
+function MainNav() {
+  const ref = useRef<HTMLElement>(null);
+  const pathname = usePathname();
+
+  const moveTo = useCallback((link: HTMLElement | null) => {
+    const nav = ref.current;
+    if (!nav) return;
+    if (!link) {
+      nav.removeAttribute("data-on");
+      return;
+    }
+    nav.style.setProperty("--x", `${link.offsetLeft}px`);
+    nav.style.setProperty("--w", `${link.offsetWidth}px`);
+    // From hidden, the highlight appears in place: it must not slide in from the old spot.
+    void nav.offsetWidth;
+    nav.setAttribute("data-on", "");
+  }, []);
+
+  const rest = useCallback(
+    () =>
+      moveTo(ref.current?.querySelector<HTMLElement>("[aria-current]") ?? null),
+    [moveTo],
+  );
+
+  // Runs once at the start and again when the font changes the widths.
+  useEffect(() => {
+    const observer = new ResizeObserver(rest);
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [rest, pathname]);
+
+  const follow = (e: SyntheticEvent) =>
+    moveTo((e.target as Element).closest("a"));
+
+  return (
+    <nav
+      ref={ref}
+      aria-label="Main"
+      className="main-nav"
+      onPointerOver={follow}
+      onFocus={follow}
+      onPointerLeave={rest}
+      onBlur={rest}
+    >
+      {headerNavLinks.map((item) => (
+        <Link
+          key={item.to}
+          href={item.to}
+          aria-current={isCurrent(pathname, item.to) ? "page" : undefined}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function PhoneMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const trapRef = useFocusTrap(open);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!open) return;
@@ -37,17 +107,17 @@ function PhoneMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       aria-modal="true"
       aria-label="Menu"
       data-open={open}
-      className="phone-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-paper lg:hidden"
+      className="phone-menu fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-ink text-paper lg:hidden"
     >
       <div className="wrap-page flex h-(--header-h) shrink-0 items-center justify-between">
-        <Logo light className="site-logo" />
+        <Logo className="site-logo" />
         <button
           type="button"
           aria-label="Close menu"
           onClick={onClose}
           className="-mr-2.5 flex size-11 cursor-pointer items-center justify-center rounded-full"
         >
-          <X size={26} strokeWidth={1.75} aria-hidden="true" />
+          <span className="menu-lines is-close" aria-hidden="true" />
         </button>
       </div>
 
@@ -63,18 +133,22 @@ function PhoneMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Link
               key={item.to}
               href={item.to}
-              className="border-b border-line py-4 text-[40px] leading-[1.1] font-light tracking-[-0.045em]"
+              aria-current={isCurrent(pathname, item.to) ? "page" : undefined}
+              className="phone-link"
             >
-              {item.label}
+              <span>{item.label}</span>
             </Link>
           ))}
         </nav>
-        <div className="flex flex-col gap-2.5">
+        <div className="phone-actions flex flex-col gap-2.5">
           <EnquiryButton
             location="/navbar-mobile"
-            className="btn-brand is-light"
+            className="btn-brand bg-on-dark text-paper"
           />
-          <BookCallButton location="/navbar-mobile" className="btn-brand" />
+          <BookCallButton
+            location="/navbar-mobile"
+            className="btn-brand is-inverse"
+          />
         </div>
       </div>
     </div>
@@ -85,36 +159,58 @@ export default function Navbar() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [onDark, setOnDark] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const pathname = usePathname();
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
   // Every "Send an enquiry" button on the site opens the form mounted below.
   useEffect(() => registerRequestModal(() => setIsFormOpen(true)), []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 0);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 0);
+      // Black sections carry data-dark: how many px of their top edge to skip.
+      const middle = headerRef.current!.offsetHeight / 2;
+      setOnDark(
+        [...document.querySelectorAll<HTMLElement>("[data-dark]")].some(
+          (el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.top + Number(el.dataset.dark) <= middle && box.bottom > middle
+            );
+          },
+        ),
+      );
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
 
   return (
     <>
       <header
-        className={`sticky top-0 z-50 h-(--header-h) border-b bg-paper transition-colors duration-200 ${scrolled ? "border-line" : "border-transparent"}`}
+        ref={headerRef}
+        data-scrolled={scrolled}
+        data-on-dark={onDark}
+        className="site-header sticky top-0 z-50 h-(--header-h)"
       >
-        <div className="wrap-page flex h-full items-center justify-between text-[17px]">
-          <Link href="/" className="flex min-h-11 items-center">
-            <Logo light intro className="site-logo" />
+        <div className="wrap-page flex h-full items-center justify-between text-[17px] lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          <Link
+            href="/"
+            className="flex min-h-11 items-center justify-self-start"
+          >
+            <Logo light={!onDark} intro className="site-logo" />
           </Link>
 
-          <div className="flex items-center gap-1.5 lg:gap-[30px]">
-            <nav aria-label="Main" className="hidden gap-[30px] lg:flex">
-              {headerNavLinks.map((item) => (
-                <Link key={item.to} href={item.to} className="nav-link">
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+          <MainNav />
+
+          <div className="flex items-center gap-1.5 justify-self-end lg:gap-6">
             <EnquiryButton
               location="/navbar"
               className="nav-link hidden! lg:inline-flex!"
@@ -132,7 +228,7 @@ export default function Navbar() {
               onClick={() => setIsMenuOpen(true)}
               className="-mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full lg:hidden"
             >
-              <Menu size={26} strokeWidth={1.75} aria-hidden="true" />
+              <span className="menu-lines" aria-hidden="true" />
             </button>
           </div>
         </div>

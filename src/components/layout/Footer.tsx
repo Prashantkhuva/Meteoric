@@ -11,7 +11,7 @@ import { socialProfiles } from "@/data/social";
 
 export default function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" data-dark="120">
       <div className="px-6 text-center">
         <h2 className="mb-11 text-[length:var(--t-1)]">
           Tell us what you make.

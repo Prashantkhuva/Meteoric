@@ -113,7 +113,7 @@ Colour comes only from client work, photos and video. Each project panel uses th
 
 ### Menu
 
-- Header: Work, Services, About, Blog, then **Send an enquiry** as a text button and **Book a call** as the black button. Phones get a full-screen menu with both, and Book a call stays visible in the header.
+- Header: Work, Services, About, Blog, then **Send an enquiry** as a text button and **Book a call** as the black button. Phones get a full-screen menu with both, and Book a call stays visible in the header. The links sit in a centred grey track with a highlight that rests on the current page and slides to the link in use. The bar turns black over black sections (`data-dark`). The phone menu is black with very large links.
 - Footer: Manufacturers, all service pages, Company and Legal links. SaaS and startup pages stay linked here.
 
 ### Homepage

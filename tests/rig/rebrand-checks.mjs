@@ -287,6 +287,67 @@ if (part("shared")) {
     }
   }
 
+  for (const [path, black] of [
+    ["/", ".journey"],
+    ["/services", ".flow"],
+  ]) {
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      await check(
+        `${path} ${size}: the header is black only over black sections`,
+        async () => {
+          const page = await open(path, viewport);
+          const colours = async (selector, offset) => {
+            await page.evaluate(
+              ([s, o]) => {
+                const el = document.querySelector(s);
+                const top = el.getBoundingClientRect().top + scrollY;
+                scrollTo({ top: top + o, behavior: "instant" });
+              },
+              [selector, offset],
+            );
+            await page.waitForTimeout(900);
+            return page.evaluate(() => {
+              const of = (s) => getComputedStyle(document.querySelector(s));
+              return [of("header").backgroundColor, of("header svg").color];
+            });
+          };
+          const white = ["rgb(255, 255, 255)", "rgb(17, 17, 17)"];
+          const dark = [...white].reverse();
+          assert.deepEqual(await colours("body", 0), white);
+          assert.deepEqual(await colours(black, 200), dark);
+          assert.deepEqual(await colours(black, -300), white);
+          assert.deepEqual(await colours("footer.site-footer", 200), dark);
+          await page.context().close();
+        },
+      );
+    }
+  }
+  await check("the menu highlight rests on the current page", async () => {
+    const page = await open("/work", SIZES.desktop);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const spot = () =>
+      nav.evaluate((el) => [
+        el.hasAttribute("data-on"),
+        parseFloat(el.style.getPropertyValue("--x")),
+      ]);
+    const left = (name) =>
+      nav.getByRole("link", { name }).evaluate((el) => el.offsetLeft);
+    const current = nav.locator('[aria-current="page"]');
+    assert.deepEqual(await current.allInnerTexts(), ["Work"]);
+    assert.deepEqual(await spot(), [true, await left("Work")]);
+    await nav.getByRole("link", { name: "Blog" }).hover();
+    assert.deepEqual(await spot(), [true, await left("Blog")]);
+    await page.mouse.move(700, 600);
+    assert.deepEqual(await spot(), [true, await left("Work")]);
+    await nav.getByRole("link", { name: "About" }).click();
+    await page.waitForURL("**/about");
+    await page.mouse.move(700, 600);
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await current.allInnerTexts(), ["About"]);
+    assert.deepEqual(await spot(), [true, await left("About")]);
+    await page.context().close();
+  });
+
   // Pop-ups over a scrolled page, with normal motion.
   {
     const page = await open("/services", SIZES.desktop);
