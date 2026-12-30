@@ -7,6 +7,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../main.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/brand_logo.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -137,20 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         alignment: Alignment.centerLeft,
                         child: Semantics(
                           label: 'Meteoric logo',
-                          child: Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: AppColors.accent,
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: AppShadows.soft,
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Image.asset(
-                              'assets/m.png',
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                          child: const BrandTile(),
                         ),
                       ),
                       const SizedBox(height: 24),

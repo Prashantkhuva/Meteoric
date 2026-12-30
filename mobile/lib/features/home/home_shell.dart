@@ -10,6 +10,7 @@ import '../../core/pin_lock_service.dart';
 import '../../core/theme.dart';
 import '../../core/update_state.dart';
 import '../../core/updater.dart';
+import '../../shared/widgets/app_intro.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/update_dialog.dart';
 import '../dashboard/dashboard_screen.dart';
@@ -75,6 +76,12 @@ class _HomeShellState extends State<HomeShell>
       }
     });
     FcmService.instance.init();
+    if (AppIntro.covering.value) {
+      // The entrance played unseen under the logo opening: play it again.
+      AppIntro.whenLifted(() {
+        if (mounted && !_locked) setState(() => _epochs[homeTab.value]++);
+      });
+    }
   }
 
   void _onTabChanged() {

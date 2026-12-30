@@ -14,6 +14,7 @@ import 'core/data_cache.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'shared/widgets/app_intro.dart';
 
 final _navKey = GlobalKey<NavigatorState>();
 final _routeObserver = ErrorRouteObserver();
@@ -60,7 +61,7 @@ class MeteoricAdminApp extends StatelessWidget {
           textScaler: MediaQuery.textScalerOf(context)
               .clamp(maxScaleFactor: 1.3),
         ),
-        child: child!,
+        child: AppIntro(child: child!),
       ),
       home: const AuthGate(),
     );

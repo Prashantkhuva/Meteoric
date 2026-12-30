@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -19,6 +20,15 @@ import java.io.File
 class MainActivity : FlutterFragmentActivity() {
     private val updaterChannel = "meteoric/updater"
     private val shareChannel = "meteoric/share"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // No system fade: the app's first frame shows the same mark in the same
+            // place. The short wait covers the empty frame before Flutter draws.
+            splashScreen.setOnExitAnimationListener { it.postDelayed(it::remove, 100) }
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
