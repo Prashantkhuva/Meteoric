@@ -113,17 +113,19 @@
   .home-top-copy > *,
   .page-head > * {
     animation: rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--enter, 0s);
   }
   .home-top-copy > :nth-child(2),
   .page-head > :nth-child(2) {
-    animation-delay: 0.08s;
+    animation-delay: calc(var(--enter, 0s) + 0.08s);
   }
   .home-top-copy > :nth-child(3),
   .page-head > :nth-child(3) {
-    animation-delay: 0.16s;
+    animation-delay: calc(var(--enter, 0s) + 0.16s);
   }
   .home-ring-area {
     animation: swing-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--enter, 0s);
     transform-origin: 50% 400%;
   }
 }

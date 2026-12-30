@@ -86,10 +86,11 @@ Colour comes only from client work, photos and video. Each project panel uses th
 | Footer         | The curve flattens while scrolling                                                                                                                            |
 | Work panels    | Panels stick and stack; each shrinks slightly as the next slides over it. Not on screens too short to show a whole panel                                      |
 | Big statement  | Words turn from grey to ink while scrolling                                                                                                                   |
-| Page change    | A curved black sheet passes over the page, in under 0.7s                                                                                                      |
+| Page change    | A curved black sheet covers the page, the logo mark builds up on it, then it lifts. About 1.4s                                                                |
+| First visit    | The logo builds up on black, letter by letter, then the curved sheet lifts. Under 2.6s, once per visit                                                        |
 | Menu and links | Small hover changes                                                                                                                                           |
 
-- The current first-visit loading screen is removed **(my call)**. The logo intro plays in the header without blocking the page.
+- The owner asked for the logo opening on 2026-12-30; it replaces the earlier plan to have no loading screen. It is plain CSS, so the page opens even if scripts fail.
 - The homepage top moves for more than 5 seconds, so it needs a visible pause button (WCAG 2.2.2). It also stops when off screen.
 - With reduced motion on, everything is still and all content is visible.
 - Use CSS first and the installed GSAP where CSS is not enough. No new animation package. The 3D homepage scene is removed; the 3D packages are uninstalled only if nothing else uses them.

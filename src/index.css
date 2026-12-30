@@ -544,6 +544,99 @@ cal-modal-box[style*="visibility: visible"] {
   pointer-events: auto;
 }
 
+/* ── First visit: the logo builds up on black, then the curved sheet lifts ── */
+/* --enter holds back the opening motion of the page until the sheet moves away. */
+html[data-intro] {
+  --enter: 1.9s;
+}
+.preloader {
+  display: none;
+}
+html[data-intro] .preloader {
+  position: fixed;
+  z-index: 9990;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: preloader-gone 0s 2.5s forwards;
+}
+.preloader-sheet {
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 100%;
+  height: 150%;
+  fill: var(--ink);
+  animation: preloader-lift 0.75s 1.75s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+.preloader-logo {
+  position: relative;
+  width: min(62vw, 460px);
+  overflow: visible;
+  fill: var(--paper);
+  animation: preloader-logo-out 0.45s 1.7s cubic-bezier(0.5, 0, 0.75, 0)
+    forwards;
+}
+/* The mark starts in the middle and makes room for the name. */
+.preloader-crest {
+  animation: preloader-crest 0.6s 0.62s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.preloader-crest path {
+  animation: preloader-dome 0.7s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.preloader-crest .crest-band {
+  animation-name: preloader-band;
+  animation-delay: 0.28s;
+}
+.preloader-letter {
+  animation: preloader-letter 0.65s calc(1.02s + var(--i) * 0.035s)
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes preloader-dome {
+  from {
+    opacity: 0;
+    transform: translateY(110px);
+  }
+}
+@keyframes preloader-band {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+@keyframes preloader-crest {
+  from {
+    transform: translateX(428px) scale(1.5);
+    transform-origin: 128px 128px;
+  }
+  to {
+    transform: none;
+    transform-origin: 128px 128px;
+  }
+}
+@keyframes preloader-letter {
+  from {
+    transform: translateY(176px);
+  }
+}
+@keyframes preloader-logo-out {
+  to {
+    opacity: 0;
+    transform: translateY(-120px);
+  }
+}
+@keyframes preloader-lift {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes preloader-gone {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* ── Logo intro: the dome rises, its lower layer opens, then the name appears ── */
 .crest-intro path {
   animation: crest-top 1.2s both;
@@ -553,6 +646,10 @@ cal-modal-box[style*="visibility: visible"] {
 }
 .crest-intro .crest-word {
   animation-name: crest-word;
+}
+/* The opening has just shown the logo: do not play it twice. */
+html[data-intro] .crest-intro path {
+  animation: none;
 }
 @keyframes crest-top {
   0% {

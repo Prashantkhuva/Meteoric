@@ -79,7 +79,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.setAttribute('data-reveal','on')}}catch(e){}",
+              "try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.setAttribute('data-reveal','on');if(!sessionStorage.getItem('intro')&&!/^\\/(admin|login|oauth|editor)/.test(location.pathname)){sessionStorage.setItem('intro','1');document.documentElement.setAttribute('data-intro','on')}}}catch(e){}",
           }}
         />
         <JsonLd data={buildOrganizationJsonLd()} />

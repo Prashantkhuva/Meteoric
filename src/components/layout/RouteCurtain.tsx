@@ -5,14 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { gsap } from "@/lib/gsap-setup";
 import { lockScroll, unlockScroll } from "@/lib/body-scroll-lock";
 import { markCurtainNav } from "@/lib/curtain-nav";
-import Logo from "@/components/sections/Logo";
+import { CREST_BAND, CREST_TOP } from "@/components/sections/logo-paths";
 
 type Phase = "open" | "covering" | "covered" | "opening";
 
-const COVER_SECONDS = 0.32;
-const OPEN_SECONDS = 0.34;
-/** Show the logo only when the next page is slow. */
-const LOGO_DELAY = 400;
+const COVER_SECONDS = 0.45;
+const OPEN_SECONDS = 0.55;
+/** The logo starts while the sheet is still moving in. */
+const LOGO_START = 0.22;
+const LOGO_SECONDS = 0.5;
 /** Open anyway when the next page never arrives. */
 const GIVE_UP_DELAY = 3000;
 
@@ -34,7 +35,9 @@ export default function RouteCurtain() {
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<SVGSVGElement>(null);
+  /** The sheet stays until the logo has been seen. */
+  const logoDone = useRef(0);
   const phase = useRef<Phase>("open");
   const target = useRef<string | null>(null);
   const timers = useRef<number[]>([]);
@@ -60,12 +63,17 @@ export default function RouteCurtain() {
     clearTimers();
     target.current = null;
     setPhase("opening");
-    logoRef.current?.style.setProperty("opacity", "0");
-    gsap.killTweensOf(sheetRef.current);
+    gsap.killTweensOf([sheetRef.current, logoRef.current]);
+    gsap.to(logoRef.current, {
+      y: -90,
+      opacity: 0,
+      duration: OPEN_SECONDS * 0.6,
+      ease: "power2.in",
+    });
     gsap.to(sheetRef.current, {
       yPercent: -100,
       duration: OPEN_SECONDS,
-      ease: "power2.inOut",
+      ease: "power3.inOut",
       onComplete: () => setPhase("open"),
     });
   }, [clearTimers, setPhase]);
@@ -74,14 +82,10 @@ export default function RouteCurtain() {
     (path: string) => {
       clearTimers();
       markCurtainNav();
+      // The next page starts its opening motion as the sheet lifts.
+      document.documentElement.style.setProperty("--enter", "0.4s");
       router.push(path, { scroll: true });
-      timers.current = [
-        window.setTimeout(
-          () => logoRef.current?.style.setProperty("opacity", "1"),
-          LOGO_DELAY,
-        ),
-        window.setTimeout(open, GIVE_UP_DELAY),
-      ];
+      timers.current = [window.setTimeout(open, GIVE_UP_DELAY)];
     },
     [clearTimers, open, router],
   );
@@ -90,8 +94,15 @@ export default function RouteCurtain() {
   useEffect(() => {
     if (shownPath.current === pathname) return;
     shownPath.current = pathname;
-    open();
-  }, [pathname, open]);
+    if (phase.current !== "covered") return open();
+    clearTimers();
+    timers.current = [
+      window.setTimeout(
+        open,
+        Math.max(0, logoDone.current - performance.now()),
+      ),
+    ];
+  }, [pathname, open, clearTimers]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -111,13 +122,30 @@ export default function RouteCurtain() {
       if (phase.current !== "open") return;
 
       setPhase("covering");
+      const logo = logoRef.current!;
+      logoDone.current =
+        performance.now() + (LOGO_START + LOGO_SECONDS + 0.1) * 1000;
+      gsap.set(logo, { y: 0, opacity: 1 });
+      gsap.fromTo(
+        logo.children,
+        { y: (i: number) => (i ? -60 : 110), opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          delay: LOGO_START,
+          duration: LOGO_SECONDS,
+          stagger: 0.07,
+          ease: "expo.out",
+          overwrite: true,
+        },
+      );
       gsap.fromTo(
         sheetRef.current,
         { yPercent: 100 },
         {
           yPercent: 0,
           duration: COVER_SECONDS,
-          ease: "power2.inOut",
+          ease: "power3.inOut",
           onComplete: () => {
             setPhase("covered");
             if (target.current) go(target.current);
@@ -128,10 +156,14 @@ export default function RouteCurtain() {
     };
 
     document.addEventListener("click", onClick, { capture: true });
-    window.addEventListener("popstate", open);
+    const onBack = () => {
+      document.documentElement.style.setProperty("--enter", "0s");
+      open();
+    };
+    window.addEventListener("popstate", onBack);
     return () => {
       document.removeEventListener("click", onClick, { capture: true });
-      window.removeEventListener("popstate", open);
+      window.removeEventListener("popstate", onBack);
     };
   }, [go, open, setPhase]);
 
@@ -161,12 +193,14 @@ export default function RouteCurtain() {
       >
         <path d="M0 25Q50 -10 100 25V150Q50 115 0 150Z" />
       </svg>
-      <div
+      <svg
         ref={logoRef}
-        className="absolute inset-0 flex items-center justify-center text-paper opacity-0 transition-opacity duration-200"
+        viewBox="0 0 256 256"
+        className="absolute inset-0 m-auto w-[clamp(84px,9vw,128px)] overflow-visible fill-paper opacity-0"
       >
-        <Logo className="h-10 w-auto" />
-      </div>
+        <path d={CREST_TOP} />
+        <path d={CREST_BAND} />
+      </svg>
     </div>
   );
 }

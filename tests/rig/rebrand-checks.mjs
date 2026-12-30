@@ -35,13 +35,16 @@ const browser = await chromium.launch({
 });
 
 /** Opens a page in a fresh context and waits until React has taken over the header. */
-async function open(path, viewport, options = {}) {
+async function open(path, viewport, { intro = false, ...options } = {}) {
   const context = await browser.newContext({ viewport, ...options });
   context.setDefaultTimeout(8000);
   await context.route(
     (url) => !LOCAL.includes(url.hostname),
     (route) => route.abort(),
   );
+  // The logo opening plays once per visit: only its own checks see it.
+  if (!intro)
+    await context.addInitScript(() => sessionStorage.setItem("intro", "1"));
   await context.addInitScript(() => {
     window.dataLayer = [];
     window.gtag = function () {
@@ -758,6 +761,44 @@ if (part("pages")) {
     const page = await open("/no-such-page", SIZES.desktop);
     await page.locator('main a[href="/contact"]').waitFor();
     await page.context().close();
+  });
+}
+
+/* ── Logo opening ── */
+
+if (part("change")) {
+  const lifted = (page) =>
+    page.locator("[data-preloader]").waitFor({ state: "hidden" });
+
+  await check("logo opening plays once, then the page scrolls", async () => {
+    const page = await open("/", SIZES.desktop, { intro: true });
+    await lifted(page);
+    await page.waitForFunction(() => document.body.style.overflow === "");
+    const h1 = page.locator("h1");
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector("h1")).opacity === "1",
+    );
+    assert.ok(await h1.isVisible());
+    await page.reload();
+    assert.equal(await page.locator("[data-preloader]").isVisible(), false);
+    await page.context().close();
+  });
+
+  await check("reduced motion: no logo opening", async () => {
+    const page = await open("/", SIZES.desktop, {
+      intro: true,
+      reducedMotion: "reduce",
+    });
+    assert.equal(await page.locator("[data-preloader]").isVisible(), false);
+    await page.context().close();
+  });
+
+  await check("no scripts: no logo opening over the page", async () => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(BASE + "/services");
+    assert.equal(await page.locator("[data-preloader]").isVisible(), false);
+    await context.close();
   });
 }
 
