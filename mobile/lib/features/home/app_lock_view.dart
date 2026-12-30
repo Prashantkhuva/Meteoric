@@ -7,6 +7,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../core/biometric_service.dart';
 import '../../core/pin_lock_service.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../shared/widgets/pin_pad.dart';
 
 /// Full-screen premium app lock. Covers the shell when the user must
@@ -253,17 +254,7 @@ class _AppLockViewState extends State<AppLockView>
       children: [
         Semantics(
           label: 'Meteoric logo',
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppShadows.soft,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset('assets/m.png', fit: BoxFit.cover),
-          ),
+          child: const BrandTile(),
         ).animate().scale(
           duration: 400.ms,
           curve: Curves.easeOutBack,

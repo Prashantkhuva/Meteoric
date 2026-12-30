@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo mark for the start screen. Size and place match the first frame of
+     lib/shared/widgets/app_intro.dart (markStart): change both together. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="0.375"
+        android:scaleY="0.375"
+        android:translateX="96"
+        android:translateY="96">
+        <group android:name="top">
+            <path
+                android:name="top_shape"
+                android:fillColor="#FFFFFF"
+                android:pathData="M24 150A104 104 0 0 1 232 150A150 150 0 0 0 24 150Z" />
+        </group>
+        <group android:name="band">
+            <path
+                android:name="band_shape"
+                android:fillColor="#FFFFFF"
+                android:pathData="M24 210V170A146 146 0 0 1 232 170V210A146 146 0 0 0 24 210Z" />
+        </group>
+    </group>
+</vector>

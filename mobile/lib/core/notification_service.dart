@@ -14,7 +14,7 @@ class NotificationService {
   Future<void> init() async {
     if (_ready) return;
     try {
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('ic_notif');
       const iosInit = DarwinInitializationSettings();
       await _plugin.initialize(
         const InitializationSettings(android: androidInit, iOS: iosInit),

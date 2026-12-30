@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo mark inside the 66dp safe area of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.22"
+        android:scaleY="0.22"
+        android:translateX="25.84"
+        android:translateY="25.84">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24 150A104 104 0 0 1 232 150A150 150 0 0 0 24 150Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24 210V170A146 146 0 0 1 232 170V210A146 146 0 0 0 24 210Z" />
+    </group>
+</vector>
