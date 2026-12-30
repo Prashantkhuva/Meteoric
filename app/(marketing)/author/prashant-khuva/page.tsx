@@ -1,5 +1,5 @@
 import { blogPosts } from "@/data/blog-posts";
-import type { Article } from "@/data/types";
+import { formatDate, readingTime } from "@/components/blog/PostCard";
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo/config";
 import Image from "next/image";
 import LinkList from "@/components/sections/LinkList";
@@ -40,22 +40,6 @@ const socialLinks = [
     href: authorData.social.github,
   },
 ];
-
-function readingTime(post: Article) {
-  const words = (post.sections || []).reduce(
-    (acc, s) => acc + s.body.split(/\s+/).length,
-    0,
-  );
-  return Math.max(1, Math.ceil(words / 200));
-}
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 const AUTHOR_META_TITLE = "Prashant Khuva — Founder & Full-Stack Developer";
 const AUTHOR_META_DESC =
@@ -164,7 +148,7 @@ export default function AuthorPage() {
           items={authorPosts.map((post) => ({
             title: post.title,
             href: `/blog/${post.slug}`,
-            note: `${formatDate(post.published)}, ${readingTime(post)} min read`,
+            note: `${formatDate(post.published)}, ${readingTime(post.sections)} min read`,
           }))}
         />
       </Split>

@@ -581,6 +581,13 @@ if (part("pages")) {
     "/about",
     "/contact",
     "/booking",
+    "/blog",
+    "/blog/mongodb-vs-postgresql-for-saas",
+    "/privacy",
+    "/terms",
+    "/editorial-policy",
+    "/maintenance",
+    "/no-such-page",
   ];
   await Promise.all(
     [0, 1].map(async (half) => {
@@ -604,11 +611,49 @@ if (part("pages")) {
             ),
             0,
           );
+          // The page hides sideways overflow, so look at the buttons themselves.
+          assert.deepEqual(
+            await page
+              .locator("main .btn-brand")
+              .evaluateAll((buttons) =>
+                buttons
+                  .filter(
+                    (b) =>
+                      b.getBoundingClientRect().right >
+                      b.parentElement.getBoundingClientRect().right + 1,
+                  )
+                  .map((b) => b.textContent),
+              ),
+            [],
+          );
         });
         await page.context().close();
       }
     }),
   );
+
+  await check("every blog filter shows posts", async () => {
+    const page = await open("/blog", SIZES.desktop);
+    const filters = page.locator("main button[aria-pressed]");
+    const all = await page.locator(".post-card").count();
+    assert.equal(await filters.count(), 6);
+    for (let i = 1; i < 6; i++) {
+      await filters.nth(i).click();
+      const shown = await page.locator(".post-card").count();
+      assert.ok(shown > 0 && shown < all, `filter ${i} shows ${shown}`);
+      assert.equal(
+        await page.locator('main button[aria-pressed="true"]').count(),
+        1,
+      );
+    }
+    await page.context().close();
+  });
+
+  await check("page not found links to Contact", async () => {
+    const page = await open("/no-such-page", SIZES.desktop);
+    await page.locator('main a[href="/contact"]').waitFor();
+    await page.context().close();
+  });
 }
 
 /* ── Curved page change ── */

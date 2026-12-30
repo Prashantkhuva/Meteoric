@@ -1,7 +1,6 @@
 import { SITE_URL, pageMetadata } from "@/lib/seo/config";
 import { blogPosts } from "@/data/blog-posts";
 import BlogContent from "@/components/pages/BlogContent";
-import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonLd";
 
@@ -47,8 +46,7 @@ export default function BlogIndex() {
     <>
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={blogIndexJsonLd} />
-      <Breadcrumbs items={breadcrumbTrail} />
-      <BlogContent />
+      <BlogContent crumbs={breadcrumbTrail} />
     </>
   );
 }
