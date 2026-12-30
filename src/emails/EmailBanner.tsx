@@ -23,7 +23,7 @@ const bandCell: CSSProperties = {
 const logo: CSSProperties = {
   display: "block",
   border: 0,
-  height: "26px",
+  height: "22px",
   width: "auto",
 };
 
@@ -43,23 +43,51 @@ const pill: CSSProperties = {
 
 export default function EmailBanner({ label }: EmailBannerProps) {
   return (
-    <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border={0} style={bandTable}>
+    <table
+      role="presentation"
+      width="100%"
+      cellPadding="0"
+      cellSpacing="0"
+      border={0}
+      style={bandTable}
+    >
       <tbody>
         <tr>
           <td bgcolor="#171717" style={bandCell}>
-            <table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border={0} style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table
+              role="presentation"
+              width="100%"
+              cellPadding="0"
+              cellSpacing="0"
+              border={0}
+              style={{ width: "100%", borderCollapse: "collapse" }}
+            >
               <tbody>
                 <tr>
-                  <td align="left" valign="middle" style={{ margin: 0, padding: 0 }}>
+                  <td
+                    align="left"
+                    valign="middle"
+                    style={{ margin: 0, padding: 0 }}
+                  >
                     <Img
-                      src={`${SITE_URL}/meteoric-email-logo.png`}
+                      src={`${SITE_URL}/meteoric-logo-email.png`}
                       alt="Meteoric"
-                      width="114"
-                      height="26"
+                      width="143"
+                      height="22"
                       style={logo}
                     />
                   </td>
-                  <td align="right" valign="middle" width="100%" style={{ margin: 0, padding: 0, width: "100%", textAlign: "right" }}>
+                  <td
+                    align="right"
+                    valign="middle"
+                    width="100%"
+                    style={{
+                      margin: 0,
+                      padding: 0,
+                      width: "100%",
+                      textAlign: "right",
+                    }}
+                  >
                     {label ? <span style={pill}>{label}</span> : null}
                   </td>
                 </tr>

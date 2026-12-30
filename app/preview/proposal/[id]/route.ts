@@ -89,7 +89,7 @@ export async function GET(
   let logoSrc = "";
   try {
     const logoBuf = fs.readFileSync(
-      path.join(process.cwd(), "public", "pdf", "meteoric-mark-ink-sm.png"),
+      path.join(process.cwd(), "public", "pdf", "meteoric-logo-ink.png"),
     );
     logoSrc = `data:image/png;base64,${logoBuf.toString("base64")}`;
   } catch {
@@ -117,7 +117,7 @@ export async function GET(
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital@1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,300&display=swap');
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: #000000; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; max-width: 800px; margin-left: auto; margin-right: auto; }
@@ -128,7 +128,7 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
 .proposal { max-width: 800px; margin: 0 auto; background: #ffffff; padding: 48px 56px 40px; box-shadow: 0 20px 44px rgba(0,0,0,.12); color: #000000; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
 .brand { display: flex; align-items: center; }
-.brand-logo { height: 36px; width: auto; }
+.brand-logo { height: 30px; width: auto; }
 .meta { text-align: right; }
 .meta .title { font-size: 22px; font-weight: 700; color: #000000; }
 .meta .status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; color: #000000; }
@@ -139,7 +139,7 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
 .to p { font-size: 13px; line-height: 1.5; color: #000000; }
 .to .name { font-weight: 600; color: #000000; }
 .content { line-height: 1.7; color: #000000; font-size: 14px; }
-.content h2 { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 24px; font-weight: 400; color: #000000; margin-top: 32px; margin-bottom: 12px; }
+.content h2 { font-family: 'Bricolage Grotesque', 'Inter', sans-serif; letter-spacing: -0.04em; font-size: 24px; font-weight: 300; color: #000000; margin-top: 32px; margin-bottom: 12px; }
 .content h3 { font-size: 16px; font-weight: 600; color: #000000; margin-top: 24px; margin-bottom: 8px; }
 .content p { margin-bottom: 16px; }
 .content ul, .content ol { margin-bottom: 16px; padding-left: 24px; }
@@ -147,7 +147,7 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
 .content strong { color: #000000; }
 .content a { color: #000000; text-decoration: underline; }
 .footer { margin-top: 28px; }
-.display { margin-top: 56px; padding-top: 12px; border-top: 1px solid #000000; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 400; color: #000000; font-size: calc(100cqw / 6); line-height: 1; }
+.display { margin-top: 56px; padding-top: 12px; border-top: 1px solid #000000; font-family: 'Bricolage Grotesque', 'Inter', sans-serif; letter-spacing: -0.04em; font-weight: 300; color: #000000; font-size: calc(100cqw / 6); line-height: 1; }
 .footer h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #000000; margin-bottom: 4px; }
 .footer p { font-size: 13px; color: #000000; white-space: pre-wrap; margin-bottom: 16px; }
 @media (max-width: 639px) {
@@ -157,7 +157,7 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
   .print-btn { padding: 10px 16px; white-space: nowrap; }
   .proposal { padding: 24px 16px; }
   .header { flex-direction: column; gap: 12px; margin-bottom: 32px; padding-bottom: 24px; }
-  .brand-logo { height: 28px; }
+  .brand-logo { height: 26px; }
   .meta { text-align: left; }
   .meta .title { font-size: 20px; }
   .to { margin-bottom: 32px; }
@@ -185,7 +185,7 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
 <div class="proposal">
   <div class="header">
     <div class="brand">
-      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#000000"><span style="font-family:\'Playfair Display\',serif;font-style:normal">meteor</span><span style="font-family:Inter,system-ui,sans-serif">ic</span></span>'}
+      ${logoSrc ? '<img class="brand-logo" src="' + logoSrc + '" alt="Meteoric" />' : '<span class="brand-logo" style="font-size:28px;font-weight:600;color:#111111">Meteoric</span>'}
     </div>
     <div class="meta">
       <p class="title">${esc(proposal.title)}</p>
@@ -208,19 +208,21 @@ body { background: #f2f2f2; padding: 40px 20px; font-family: 'Inter', -apple-sys
     Array.isArray(proposal.pricing) && proposal.pricing.length > 0
       ? (() => {
           let subtotal = 0;
-          const rows = proposal.pricing.map(
-            (item: {
-              quantity?: string | number;
-              rate?: string | number;
-              description?: string;
-            }) => {
-            const qty = Number(item?.quantity) || 1;
-            const rate = Number(item?.rate) || 0;
-            const lineTotal = qty * rate;
-            subtotal += lineTotal;
-            return `<tr><td>${esc(item?.description || "")}</td><td style="text-align:center">${qty}</td><td style="text-align:right">${sym}${rate.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td><td style="text-align:right;font-weight:600">${sym}${lineTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td></tr>`;
-            },
-          ).join("");
+          const rows = proposal.pricing
+            .map(
+              (item: {
+                quantity?: string | number;
+                rate?: string | number;
+                description?: string;
+              }) => {
+                const qty = Number(item?.quantity) || 1;
+                const rate = Number(item?.rate) || 0;
+                const lineTotal = qty * rate;
+                subtotal += lineTotal;
+                return `<tr><td>${esc(item?.description || "")}</td><td style="text-align:center">${qty}</td><td style="text-align:right">${sym}${rate.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td><td style="text-align:right;font-weight:600">${sym}${lineTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td></tr>`;
+              },
+            )
+            .join("");
           return `
   <div class="footer">
     <h4>Pricing</h4>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Logo from "@/components/sections/Logo";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createSupabaseAuthDeps } from "@/lib/mcp/auth";
@@ -26,22 +26,7 @@ function Shell({
 }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#070707] px-4 py-10">
-      <div className="mb-8 flex flex-col items-center gap-3">
-        <div className="h-12 w-12 overflow-hidden rounded-2xl bg-[#EAEFFF]">
-          <Image
-            src="/m.png"
-            alt=""
-            width={48}
-            height={48}
-            sizes="48px"
-            className="object-cover"
-            priority
-          />
-        </div>
-        <span className="text-[22px] font-semibold tracking-[-0.02em] text-white">
-          Meteoric
-        </span>
-      </div>
+      <Logo className="mb-8 !block w-[180px]" />
       <div className="w-full max-w-[420px] rounded-2xl border border-white/[0.06] bg-[#0a0a0a] p-7">
         <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-white">
           {title}
