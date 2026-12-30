@@ -128,7 +128,6 @@ async function checkCriticalPages() {
     "/about",
     "/services",
     "/work",
-    "/case-studies",
     "/booking",
     "/privacy",
     "/terms",

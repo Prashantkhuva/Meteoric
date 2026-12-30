@@ -92,7 +92,7 @@ Meteoric's core technology stack:
 
 ## Case Studies
 
-- [Case Studies](https://withmeteoric.com/case-studies) — Selected project write-ups with scope, stack, and build notes.
+- [Work](https://withmeteoric.com/work) — Selected project write-ups with scope, stack, and build notes.
 
 ## Blog (33 posts, sorted newest first)
 
@@ -152,7 +152,7 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 - [Home](https://withmeteoric.com/)
 - [About](https://withmeteoric.com/about)
 - [Work / Portfolio](https://withmeteoric.com/work)
-- [Case Studies](https://withmeteoric.com/case-studies)
+- [Websites for Manufacturers](https://withmeteoric.com/websites-for-manufacturers)
 - [Blog](https://withmeteoric.com/blog)
 - [Services](https://withmeteoric.com/services)
 - [Process](https://withmeteoric.com/#process)
@@ -182,6 +182,8 @@ All testimonials are sourced from verified client reviews. Contact Meteoric to l
 - [SaaS Development Agency | MVP & Product](https://withmeteoric.com/services/saas-development)
 - [Startup Web Development | Websites & Products](https://withmeteoric.com/services/startup-web-development)
 - [Web Application Development Services | Full-Stack](https://withmeteoric.com/services/web-applications)
+- [Max Kitchenware — Manufacturer Website Case Study](https://withmeteoric.com/work/max-kitchenware)
+- [Zeel Metal — Manufacturer Website Case Study](https://withmeteoric.com/work/zeel-metal)
 - [Hotel Lee Platinum — Hotel Website Case Study](https://withmeteoric.com/work/hotel-lee-platinum)
 - [Habit Flow — Full-Stack Habit Tracker Case Study](https://withmeteoric.com/work/habit-flow)
 - [Let'em Know — Agency Website Case Study](https://withmeteoric.com/work/lete-em-know)

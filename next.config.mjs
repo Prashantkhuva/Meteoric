@@ -72,6 +72,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/case-studies",
+        destination: "/work",
+        permanent: true,
+      },
+      {
         source: "/blog/building-a-saas-prototype-in-3-weeks-a-case-study",
         destination: "/blog/how-to-scope-a-saas-prototype-to-ship-in-weeks",
         permanent: true,

@@ -45,3 +45,9 @@ test("?q= redirect on the home page is unchanged", async () => {
 test("API routes without ?q= are not redirected", async () => {
   assert.equal(await redirectFor("/api/admin/lead-search/usage"), null);
 });
+
+test("the old case studies page goes to Work", async () => {
+  const rule = await redirectFor("/case-studies");
+  assert.equal(rule?.destination, "/work");
+  assert.equal(rule?.permanent, true);
+});

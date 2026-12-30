@@ -15,7 +15,10 @@ const URLS = [
   "https://withmeteoric.com/about",
   "https://withmeteoric.com/work",
   "https://withmeteoric.com/services",
-  "https://withmeteoric.com/case-studies",
+  "https://withmeteoric.com/case-studies", // now redirects to /work
+  "https://withmeteoric.com/websites-for-manufacturers",
+  "https://withmeteoric.com/work/max-kitchenware",
+  "https://withmeteoric.com/work/zeel-metal",
   "https://withmeteoric.com/privacy",
   "https://withmeteoric.com/blog",
   "https://withmeteoric.com/booking",
