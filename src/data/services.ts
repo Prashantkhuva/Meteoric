@@ -5,7 +5,6 @@ import type { HomeServiceCard, Service } from "./types";
  *
  * Merges three previously duplicated sources:
  * - services index cards (`src/components/pages/Services.jsx`)
- * - home services section (`src/components/sections/ServicesSection.jsx`)
  * - detail pages + metadata (`app/(marketing)/services/[slug]/page.jsx`)
  *
  * Wording differs per surface on purpose (index card vs home card vs detail

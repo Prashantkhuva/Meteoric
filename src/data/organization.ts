@@ -17,7 +17,7 @@ export const organization: OrganizationDetails = {
   logo: "/brand/meteoric-mark-512.png",
   image: "/og.jpg",
   description:
-    "Meteoric is a web design and development studio that builds high-performance websites, landing pages, web apps, and SaaS MVPs for startups and growing businesses.",
+    "Meteoric designs and builds websites for manufacturers, hotels and small businesses. Show your products, get found on Google and get enquiries on WhatsApp.",
   foundingDate: "2026",
   areaServed: "Worldwide",
   contactEmail: "contact@withmeteoric.com",

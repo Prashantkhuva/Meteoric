@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import Preloader from "@/components/layout/Preloader";
 import RouteCurtain from "@/components/layout/RouteCurtain";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import CalModal from "@/components/ui/CalModal";
@@ -41,7 +40,6 @@ export default function ClientLayout({
       >
         Skip to content
       </a>
-      {!isAdmin && <Preloader onDone={undefined} />}
       {!isAdmin && <RouteCurtain />}
       {!isAdmin && <SmoothScroll />}
       {!isAdmin && <Navbar />}

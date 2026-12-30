@@ -1,4 +1,4 @@
-import type { HomeAudience, HomeCard, HomeProject } from "./types";
+import type { HomeCard, HomeProject } from "./types";
 
 export const homeProjects: HomeProject[] = [
   {
@@ -6,7 +6,6 @@ export const homeProjects: HomeProject[] = [
     name: "Max Kitchenware",
     kind: "Kitchenware manufacturer, Rajkot",
     text: "Two websites and one admin panel. Buyers pick products and send a single inquiry. The team adds products and follows up on leads without a developer.",
-    features: ["Wholesale site", "Retail site", "Inquiry list", "Admin panel"],
     url: "https://max-kitchenware.vercel.app",
     status: "Under development",
     background: "#0f2747",
@@ -17,7 +16,6 @@ export const homeProjects: HomeProject[] = [
     name: "Zeel Metal",
     kind: "Steel racks and trolleys, Rajkot",
     text: "A product website for a factory: every category has its own page, the catalogue opens in one tap, and quotes start on WhatsApp.",
-    features: ["Product pages", "PDF catalogue", "WhatsApp quotes", "Blog"],
     url: "https://zeelmetal.in",
     status: "Live",
     background: "#dd7a3c",
@@ -28,7 +26,6 @@ export const homeProjects: HomeProject[] = [
     name: "Hotel Lee Platinum",
     kind: "Hotel, Ahmedabad",
     text: "A calm, clear website for a city hotel. Guests see the rooms, find the place, then call or message.",
-    features: ["Rooms and gallery", "Location", "Call and WhatsApp"],
     url: "https://hotelleeplatinum.com",
     status: "Live",
     caseHref: "/work/hotel-lee-platinum",
@@ -53,22 +50,6 @@ export const homeOffers: HomeCard[] = [
   {
     title: "Update it yourself",
     text: "Add products and photos from a simple admin panel.",
-  },
-];
-
-export const homeAudiences: HomeAudience[] = [
-  {
-    title: "Manufacturers",
-    text: "Show your full range to dealers and wholesale buyers.",
-  },
-  {
-    title: "Hotels",
-    text: "Rooms, location and a direct way to call.",
-    href: "/work/hotel-lee-platinum",
-  },
-  {
-    title: "Your business",
-    text: "Something else? Tell us what you do.",
   },
 ];
 

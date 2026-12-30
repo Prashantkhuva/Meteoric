@@ -40,8 +40,6 @@ async function open(path, viewport, options = {}) {
     (route) => route.abort(),
   );
   await context.addInitScript(() => {
-    // The old loading screen covers the first page view.
-    sessionStorage.setItem("meteoric-preloader-seen", "1");
     window.dataLayer = [];
     window.gtag = function () {
       window.dataLayer.push(arguments);
@@ -362,6 +360,217 @@ for (const path of ["/services", "/author/prashant-khuva"]) {
     await page.context().close();
   }
 }
+
+/* ── Homepage ── */
+
+for (const [at, viewport] of Object.entries(SIZES)) {
+  const home = await open("/", viewport);
+
+  await check(`${at} first load shows the h1, nothing covers it`, async () => {
+    const top = await home.evaluate(() => {
+      const h1 = document.querySelector("h1");
+      const r = h1.getBoundingClientRect();
+      const y = r.top + r.height / 4;
+      return h1.contains(document.elementFromPoint(r.left + r.width / 2, y));
+    });
+    assert.ok(top);
+  });
+
+  await check(`${at} at most four client images are downloaded`, async () => {
+    const files = await home.evaluate(() => [
+      ...new Set(
+        performance
+          .getEntriesByType("resource")
+          .map((e) => decodeURIComponent(e.name))
+          .filter((n) => n.includes("/images/clients/"))
+          .map((n) => n.match(/clients\/(\w+)/)[1]),
+      ),
+    ]);
+    assert.ok(files.length > 0 && files.length <= 4, files.join());
+  });
+
+  await check(`${at} pause button stops and restarts the screens`, async () => {
+    const state = () =>
+      home
+        .locator("[data-ring] > div")
+        .evaluate((el) => getComputedStyle(el).animationPlayState);
+    const pause = home.getByRole("button", { name: "Pause moving images" });
+    const box = await pause.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44);
+    await pause.click();
+    assert.equal(await state(), "paused");
+    await home.getByRole("button", { name: "Play moving images" }).click();
+    assert.equal(await state(), "running");
+  });
+
+  await check(`${at} three panels, right links, no clipped text`, async () => {
+    const panels = home.locator("article.home-panel");
+    assert.equal(await panels.count(), 3);
+    const links = await panels
+      .getByText("Visit website")
+      .evaluateAll((all) => all.map((a) => [a.href, a.target]));
+    assert.deepEqual(links, [
+      ["https://max-kitchenware.vercel.app/", "_blank"],
+      ["https://zeelmetal.in/", "_blank"],
+      ["https://hotelleeplatinum.com/", "_blank"],
+    ]);
+    const clipped = await panels.evaluateAll((all) =>
+      all.some((el) => el.scrollHeight > el.clientHeight + 1),
+    );
+    assert.equal(clipped, false);
+  });
+
+  await check(`${at} panels stack while scrolling`, async () => {
+    const last = home.locator("article.home-panel").last();
+    await last.evaluate((el) => {
+      const top = parseFloat(getComputedStyle(el).top);
+      const y = el.getBoundingClientRect().top + scrollY - top;
+      window.scrollTo({ top: y, behavior: "instant" });
+    });
+    await home.waitForTimeout(500);
+    const tops = await home
+      .locator("article.home-panel")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    assert.ok(
+      tops[0] > 60 && tops[0] < tops[1] && tops[1] < tops[2],
+      `${tops}`,
+    );
+    assert.ok(tops[2] - tops[0] < 60, `${tops}`);
+    const scale = await home
+      .locator("article.home-panel")
+      .first()
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+    assert.ok(scale < 0.95, `scale ${scale}`);
+  });
+
+  await check(
+    `${at} first question is open, others open on click`,
+    async () => {
+      const items = home.locator("#questions details");
+      assert.equal(await items.first().getAttribute("open"), "");
+      await items.nth(1).locator("summary").click();
+      assert.equal(await items.nth(1).getAttribute("open"), "");
+    },
+  );
+
+  await check(
+    `${at} Leave a review opens the form, Escape closes`,
+    async () => {
+      await home.getByRole("button", { name: "Leave a review" }).click();
+      const field = home.locator('textarea, input[type="email"]').first();
+      await field.waitFor({ state: "visible" });
+      await home.keyboard.press("Escape");
+      await field.waitFor({ state: "hidden" });
+    },
+  );
+  await home.context().close();
+}
+
+await check("buttons stay at least 36px above the client screens", async () => {
+  const page = await open("/", SIZES.desktop);
+  for (const [width, height] of [
+    [1440, 900],
+    [1366, 650],
+    [1024, 768],
+    [1920, 960],
+    [2560, 1300],
+    [768, 1024],
+    [390, 844],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const [gap, side] = await page.evaluate(() => [
+      document.querySelector("[data-ring]").getBoundingClientRect().top -
+        document.querySelector("[data-top-actions]").getBoundingClientRect()
+          .bottom,
+      document.documentElement.scrollWidth - innerWidth,
+    ]);
+    assert.ok(gap >= 36, `${width}x${height}: ${gap}px`);
+    assert.ok(side <= 0, `${width}x${height}: ${side}px sideways`);
+  }
+  await page.context().close();
+});
+
+await check("reduced motion: no moving screens, no scaled panels", async () => {
+  const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+  const [moving, pause] = await page.evaluate(() => [
+    getComputedStyle(document.querySelector("[data-ring] > div")).animationName,
+    getComputedStyle(document.querySelector(".home-ring-pause")).display,
+  ]);
+  assert.deepEqual([moving, pause], ["none", "none"]);
+  await page.locator("#services").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const scaled = await page
+    .locator("article.home-panel")
+    .evaluateAll((all) => all.some((el) => el.style.transform));
+  assert.equal(scaled, false);
+  await page.context().close();
+});
+
+/* ── Curved page change ── */
+
+const menu = (page, name) =>
+  page.locator("header").getByRole("link", { name, exact: true });
+
+/** The sheet is gone, the page scrolls again and the right page is showing. */
+async function settled(page, path) {
+  await page.waitForURL(BASE + path, { timeout: 30000 });
+  await page.waitForFunction(
+    () =>
+      document.querySelector("[data-curtain]").dataset.state === "open" &&
+      document.body.style.overflow === "",
+    null,
+    { timeout: 5000 },
+  );
+  assert.equal(new URL(page.url()).pathname, path);
+}
+
+await check("page change covers, then uncovers the new page", async () => {
+  const page = await open("/", SIZES.desktop);
+  await menu(page, "Services").click();
+  await page.waitForFunction(
+    () => document.querySelector("[data-curtain]").dataset.state !== "open",
+  );
+  await settled(page, "/services");
+  assert.ok(await page.locator("h1").first().isVisible());
+  await page.context().close();
+});
+
+await check("a fast second click wins", async () => {
+  const page = await open("/", SIZES.desktop);
+  await menu(page, "Work").click();
+  await page.waitForTimeout(100);
+  // The sheet is over the menu, so send the click straight to the link.
+  await menu(page, "About").dispatchEvent("click", { button: 0 });
+  await settled(page, "/about");
+  await page.context().close();
+});
+
+await check("Back during a page change never leaves the sheet up", async () => {
+  const page = await open("/", SIZES.desktop);
+  await menu(page, "Work").click();
+  await settled(page, "/work");
+  await menu(page, "About").click();
+  await page.waitForTimeout(150);
+  await page.evaluate(() => history.back());
+  await settled(page, "/");
+  await page.context().close();
+});
+
+await check("reduced motion: page changes without the sheet", async () => {
+  const page = await open("/", SIZES.desktop, { reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    window.sheetSeen = false;
+    new MutationObserver(() => (window.sheetSeen = true)).observe(
+      document.querySelector("[data-curtain]"),
+      { attributes: true },
+    );
+  });
+  await menu(page, "Services").click();
+  await settled(page, "/services");
+  assert.equal(await page.evaluate(() => window.sheetSeen), false);
+  await page.context().close();
+});
 
 await browser.close();
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");

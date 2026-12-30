@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { waLink } from "../src/lib/wa-link.ts";
-import { homeProjects, homeSteps, homeAudiences } from "../src/data/home.ts";
+import { homeProjects, homeSteps } from "../src/data/home.ts";
 import { homeFaqs } from "../src/data/faqs.ts";
 
 const read = (path) =>
@@ -49,11 +49,6 @@ test("steps and answers use the confirmed promises", () => {
   );
   assert.match(all, /If the text is not ready, we write it for you\./);
   assert.doesNotMatch(all, /SaaS|founder|startup/i);
-});
-
-test("audiences: hotels open the hotel project, others have no dead link", () => {
-  assert.equal(homeAudiences[1].href, "/work/hotel-lee-platinum");
-  assert.equal(homeAudiences[0].href, undefined);
 });
 
 test("brand: light only, new font, new logo", () => {

@@ -1,0 +1,409 @@
+/* Homepage sections. Colours, type and spacing follow the approved version 3 design. */
+.home-section {
+  padding-top: clamp(96px, 12vw, 184px);
+  scroll-margin-top: 0;
+}
+.home-section p,
+.home-top p {
+  color: var(--ink-soft);
+}
+.home-section h2 {
+  font-size: clamp(34px, 4.2vw, 60px);
+}
+.home-section h3 {
+  font-size: clamp(24px, 2vw, 29px);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.home-button {
+  min-height: 52px;
+  padding-inline: 26px;
+}
+.home-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 32px;
+  margin-bottom: clamp(36px, 4.4vw, 64px);
+}
+.home-head p {
+  justify-self: end;
+}
+
+/* Top */
+.home-top {
+  --w: clamp(300px, min(42vw, 68svh), 720px);
+  --h: calc(var(--w) * 0.625);
+  --r: calc(var(--w) * 8.1);
+  overflow: hidden;
+  text-align: center;
+}
+.home-top-copy {
+  padding: clamp(36px, 7svh, 84px) 24px clamp(44px, 7svh, 76px);
+}
+.home-top h1 {
+  max-width: 11em;
+  margin: auto;
+  font-size: clamp(44px, min(6.3vw, 11svh), 100px);
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.home-top-copy p {
+  max-width: 50ch;
+  margin: 26px auto 30px;
+  font-size: clamp(18px, 1.45vw, 21px);
+  text-wrap: balance;
+}
+.home-ring-area {
+  position: relative;
+}
+.home-ring {
+  position: relative;
+  width: 0;
+  height: calc(var(--h) + 34px);
+  margin: auto;
+}
+.home-ring-turn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 var(--r);
+  animation: home-turn 520s linear infinite;
+}
+.home-ring img {
+  position: absolute;
+  left: calc(var(--w) / -2);
+  width: var(--w);
+  max-width: none;
+  height: var(--h);
+  border-radius: 18px;
+  outline: 1px solid #1111110f;
+  outline-offset: -1px;
+  object-fit: cover;
+  object-position: top;
+  transform-origin: 50% var(--r);
+}
+.home-ring-pause {
+  position: absolute;
+  right: max(18px, calc((100vw - 1360px) / 2 + 32px));
+  bottom: 18px;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+@keyframes home-turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Work panels: equal heights, so a covered panel never sticks out */
+.home-panels {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 24px;
+}
+.home-panel {
+  display: grid;
+  grid-template-columns: 0.62fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  height: min(640px, calc(100svh - 150px));
+  min-height: 470px;
+  padding: clamp(28px, 3.6vw, 56px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--panel);
+  color: var(--panel-text);
+  transform-origin: 50% 0;
+}
+.home-panel p {
+  color: inherit;
+}
+.home-panel-info {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.home-panel-info h3 {
+  margin: 12px 0 22px;
+  font-size: clamp(34px, 3.9vw, 58px);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+.home-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 16px;
+}
+.home-panel-actions .btn-brand {
+  background: var(--panel-text);
+  color: var(--panel);
+  font-size: 18px;
+}
+.home-panel-link {
+  padding-block: 10px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.home-panel-link:hover {
+  text-decoration-thickness: 2px;
+}
+.home-panel a:focus-visible {
+  outline: 2px solid var(--panel-text);
+  outline-offset: 4px;
+}
+.home-panel > img {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1.6;
+  border-radius: 14px;
+  box-shadow: 0 30px 70px -30px #0007;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* What your website can do */
+.home-rows {
+  border-top: 1px solid var(--line);
+}
+.home-rows li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 32px;
+  padding: clamp(26px, 2.9vw, 44px) 0;
+  border-bottom: 1px solid var(--line);
+  transition: opacity 0.35s;
+}
+.home-rows h3 {
+  font-size: clamp(30px, 4.2vw, 60px);
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.home-rows p {
+  max-width: 40ch;
+  font-size: 20px;
+}
+@media (hover: hover) {
+  .home-rows:hover li:not(:hover) {
+    opacity: 0.45;
+  }
+  .home-rows li:hover h3 {
+    transform: translateX(18px);
+  }
+}
+
+/* Statement and steps */
+.home-section .home-statement {
+  max-width: 16em;
+  margin-bottom: clamp(64px, 8vw, 120px);
+  font-size: clamp(38px, 6vw, 88px);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  text-wrap: wrap;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-statement {
+      view-timeline: --statement block;
+    }
+    .home-statement span {
+      animation: home-light linear both;
+      animation-timeline: --statement;
+      animation-range: cover calc(18% + var(--k) * 1.3%) cover
+        calc(26% + var(--k) * 1.3%);
+    }
+  }
+}
+@keyframes home-light {
+  from {
+    color: var(--line);
+  }
+  to {
+    color: var(--ink);
+  }
+}
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.home-steps li {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.home-steps p {
+  max-width: 28ch;
+  margin-top: 8px;
+}
+
+/* Reviews */
+.home-reviews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.home-reviews figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: clamp(26px, 3.2vw, 48px);
+  border-radius: 28px;
+  background: var(--fog);
+}
+.home-reviews figure:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+.home-reviews blockquote {
+  max-width: 44ch;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.home-reviews strong,
+.home-reviews figcaption span {
+  display: block;
+  font-weight: 500;
+}
+.home-reviews figcaption span {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.home-leave-review {
+  margin-top: 28px;
+}
+.home-leave-review > button {
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* Questions */
+.home-questions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.home-questions details {
+  border-bottom: 1px solid var(--line);
+}
+.home-questions summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  cursor: pointer;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  list-style: none;
+}
+.home-questions summary::-webkit-details-marker {
+  display: none;
+}
+.home-questions summary::after {
+  content: "+" / "";
+  font-weight: 400;
+}
+.home-questions details[open] summary::after {
+  content: "\2212" / "";
+}
+.home-questions details p {
+  max-width: 52ch;
+  padding-bottom: 26px;
+}
+
+/* Panels stick only where a whole panel fits below the header. */
+@media (min-width: 861px) and (min-height: 620px) {
+  .home-panel {
+    position: sticky;
+    top: calc(var(--header-h) + 16px + var(--n) * 16px);
+  }
+}
+@media (max-width: 860px) {
+  .home-top {
+    --w: 82vw;
+  }
+  .home-top-copy {
+    padding: 40px 18px 52px;
+  }
+  .home-head,
+  .home-questions {
+    grid-template-columns: 1fr;
+  }
+  .home-head p {
+    justify-self: start;
+  }
+  .home-panel {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    align-content: space-between;
+    gap: 26px;
+    padding: 26px 20px 20px;
+    border-radius: 24px;
+  }
+  .home-panel-info {
+    height: auto;
+  }
+  .home-panel-actions {
+    margin-top: 0;
+  }
+  .home-rows li {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .home-rows p {
+    font-size: 17px;
+  }
+  .home-steps {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 36px;
+  }
+  .home-reviews {
+    grid-template-columns: 1fr;
+  }
+  .home-reviews blockquote {
+    font-size: 19px;
+  }
+}
+@media (max-width: 860px) and (min-height: 740px) {
+  .home-panel {
+    position: sticky;
+    top: calc(var(--header-h) + 10px + var(--n) * 10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-ring-turn {
+    animation: none;
+  }
+  .home-ring-pause {
+    display: none;
+  }
+  .home-rows li,
+  .home-rows h3 {
+    transition: none;
+  }
+}

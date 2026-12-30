@@ -376,7 +376,6 @@ export interface HomeProject {
   name: string;
   kind: string;
   text: string;
-  features: string[];
   url: string;
   status: "Live" | "Under development";
   /** Case study path, once the page exists. */
@@ -389,11 +388,6 @@ export interface HomeProject {
 export interface HomeCard {
   title: string;
   text: string;
-}
-
-export interface HomeAudience extends HomeCard {
-  /** No href means the card opens WhatsApp. */
-  href?: string;
 }
 
 /* ────────────────────────── Navigation ────────────────────────── */
