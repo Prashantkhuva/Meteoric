@@ -93,6 +93,15 @@ body {
     color 0.3s ease;
 }
 
+/* lockScroll() sets overflow on body. Because html has its own value, the lock would stay on body
+   and make it the scroll box of the sticky header, so move the lock to the page itself. */
+html:has(> body[style*="overflow: hidden"]) {
+  overflow: hidden;
+}
+html > body[style*="overflow: hidden"] {
+  overflow: clip !important;
+}
+
 @media (max-width: 860px) {
   :root {
     --header-h: 72px;

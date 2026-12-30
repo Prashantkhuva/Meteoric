@@ -23,11 +23,13 @@ async function check(name, fn) {
 }
 
 // Uses the installed Chrome, or the browser at CHROME_PATH.
-const browser = await chromium.launch(
-  process.env.CHROME_PATH
+// Scrollbars stay on, so a page that jumps when its scrollbar goes away is noticed.
+const browser = await chromium.launch({
+  ignoreDefaultArgs: ["--hide-scrollbars"],
+  ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
-    : { channel: "chrome" },
-);
+    : { channel: "chrome" }),
+});
 
 /** Opens a page in a fresh context and waits until React has taken over the header. */
 async function open(path, viewport, options = {}) {
@@ -63,6 +65,41 @@ const events = (page, name) =>
     (n) => window.dataLayer.filter((e) => e[1] === n).map((e) => e[2]),
     name,
   );
+
+/** Scrolls down, opens something over the page and turns the wheel: page and header must not move. */
+async function staysPut(page, openIt, layer) {
+  // Smooth scrolling starts late and moves a fresh page to the top once.
+  await page.waitForFunction(() =>
+    document.documentElement.classList.contains("lenis"),
+  );
+  await page.waitForTimeout(1600);
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  await page.waitForTimeout(500);
+  const read = () =>
+    page.evaluate(() => ({
+      scroll: Math.round(scrollY),
+      header: document.querySelector("header").getBoundingClientRect().top,
+      logo: document.querySelector("header svg").getBoundingClientRect().left,
+    }));
+  const before = await read();
+  assert.ok(before.scroll > 900, `scrolled to ${before.scroll}`);
+  assert.equal(before.header, 0);
+  await openIt();
+  await visible(layer);
+  assert.deepEqual(await read(), before, "after opening");
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(1200);
+  assert.deepEqual(await read(), before, "after the wheel");
+  await page.keyboard.press("Escape");
+  await hidden(layer);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await read(), before, "after closing");
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(1200);
+  assert.ok((await read()).scroll > before.scroll, "the page scrolls again");
+}
 
 const visible = (locator) => locator.waitFor({ state: "visible" });
 const hidden = (locator) => locator.waitFor({ state: "hidden" });
@@ -224,6 +261,104 @@ for (const path of ["/", "/services"]) {
       assert.ok(content <= screen, `${content} > ${screen}`);
     });
 
+    await page.context().close();
+  }
+}
+
+// Pop-ups over a scrolled page, with normal motion.
+{
+  const page = await open("/services", SIZES.desktop);
+  const header = page.locator("header").first();
+  await check("page and header stay put behind the booking pop-up", () =>
+    staysPut(
+      page,
+      () => header.getByRole("link", { name: "Book a call" }).click(),
+      page.getByRole("dialog", { name: "Book a call" }),
+    ),
+  );
+  await page.context().close();
+}
+{
+  const page = await open("/services", SIZES.desktop);
+  const header = page.locator("header").first();
+  await check("page and header stay put behind the form", () =>
+    staysPut(
+      page,
+      () => header.getByRole("link", { name: "Send an enquiry" }).click(),
+      page.getByRole("dialog", { name: "Get Started" }),
+    ),
+  );
+  await page.context().close();
+}
+{
+  const page = await open("/services", SIZES.phone);
+  await check("page and header stay put behind the phone menu", () =>
+    staysPut(
+      page,
+      () => page.getByRole("button", { name: "Open menu" }).click(),
+      page.getByRole("dialog", { name: "Menu" }),
+    ),
+  );
+  await page.context().close();
+}
+{
+  const page = await open("/services", { width: 390, height: 440 });
+  await check("a phone menu taller than the screen scrolls", async () => {
+    await page.waitForFunction(() =>
+      document.documentElement.classList.contains("lenis"),
+    );
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await visible(menu);
+    await page.mouse.move(195, 220);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(800);
+    assert.ok((await menu.evaluate((el) => el.scrollTop)) > 0);
+  });
+  await page.context().close();
+}
+{
+  const page = await open("/services", SIZES.phone);
+  await check(
+    "a menu link keeps the page locked during the change",
+    async () => {
+      await page.getByRole("button", { name: "Open menu" }).click();
+      const menu = page.getByRole("dialog", { name: "Menu" });
+      await visible(menu);
+      const during = await menu
+        .getByRole("link", { name: "About" })
+        .evaluate(async (link) => {
+          link.click();
+          await new Promise((done) => setTimeout(done, 100));
+          return {
+            open: document.querySelector("#phone-menu").dataset.open,
+            overflow: document.body.style.overflow,
+          };
+        });
+      assert.deepEqual(during, { open: "false", overflow: "hidden" });
+      await page.waitForURL("**/about");
+      await page.waitForFunction(() => document.body.style.overflow === "");
+    },
+  );
+  await page.context().close();
+}
+
+// The author page has content wider than a phone, which must stay cut off.
+for (const path of ["/services", "/author/prashant-khuva"]) {
+  for (const width of [320, 390, 1024, 1440]) {
+    const page = await open(
+      path,
+      { width, height: 800 },
+      { isMobile: width < 861 },
+    );
+    await check(`${path} has no sideways movement at ${width}px`, async () => {
+      const result = await page.evaluate(() => {
+        window.scrollTo(200, 0);
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return { extra: scrollWidth - clientWidth, scrollX, innerWidth };
+      });
+      assert.deepEqual(result, { extra: 0, scrollX: 0, innerWidth: width });
+    });
     await page.context().close();
   }
 }
