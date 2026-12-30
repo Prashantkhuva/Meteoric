@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { SITE_URL } from "@/lib/seo/config";
 import { blogPosts, getBlogPost } from "@/data/blog-posts";
 import { slugToImage, FALLBACK_BLOG_IMAGE } from "@/data/blog-images";
 import { slugToOg } from "@/data/blog-og";
 import type { Article } from "@/data/types";
-import PostCard, { formatDate, readingTime } from "@/components/blog/PostCard";
+import PostCard, { formatDate } from "@/components/blog/PostCard";
+import PostDrawing from "@/components/blog/PostDrawing";
+import { postDrawing, readingTime, summarize } from "@/data/blog-summary";
 import LinkList from "@/components/sections/LinkList";
 import Questions from "@/components/sections/Questions";
 import Split from "@/components/sections/Split";
@@ -469,15 +470,9 @@ export default async function BlogPost({
           </p>
         </header>
         <div className="wrap-page">
-          <Image
-            src={image}
-            alt=""
-            width={1600}
-            height={900}
-            priority
-            sizes="(max-width: 860px) 100vw, 1300px"
-            className="article-image"
-          />
+          <div className="article-art">
+            <PostDrawing name={postDrawing(slug)} />
+          </div>
           <div className="prose-text is-centred">
             {post.intro && renderBlocks(post.intro, "intro")}
             {post.sections.map((section, i) => (
@@ -554,7 +549,7 @@ export default async function BlogPost({
           </div>
           <div className="post-grid">
             {relatedPosts.map((related) => (
-              <PostCard key={related.slug} post={related} as="h3" showTagline />
+              <PostCard key={related.slug} post={summarize(related)} as="h3" />
             ))}
           </div>
         </section>

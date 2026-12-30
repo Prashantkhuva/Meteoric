@@ -1,5 +1,6 @@
 import { SITE_URL, pageMetadata } from "@/lib/seo/config";
 import { blogPosts } from "@/data/blog-posts";
+import { summarize } from "@/data/blog-summary";
 import BlogContent from "@/components/pages/BlogContent";
 import JsonLd from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonLd";
@@ -46,7 +47,7 @@ export default function BlogIndex() {
     <>
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={blogIndexJsonLd} />
-      <BlogContent crumbs={breadcrumbTrail} />
+      <BlogContent crumbs={breadcrumbTrail} posts={blogPosts.map(summarize)} />
     </>
   );
 }

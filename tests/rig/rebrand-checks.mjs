@@ -1183,6 +1183,14 @@ if (part("pages")) {
         1,
       );
     }
+    await page.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
+    await filters.nth(0).click();
+    await page.waitForTimeout(1500);
+    const top = await page
+      .locator(".post-card")
+      .first()
+      .evaluate((card) => card.getBoundingClientRect().top);
+    assert.ok(top > 80 && top < 300, `first article at ${top}`);
     await page.context().close();
   });
 

@@ -1,5 +1,6 @@
 import { blogPosts } from "@/data/blog-posts";
-import { formatDate, readingTime } from "@/components/blog/PostCard";
+import { formatDate } from "@/components/blog/PostCard";
+import { readingTime } from "@/data/blog-summary";
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from "@/lib/seo/config";
 import Image from "next/image";
 import LinkList from "@/components/sections/LinkList";
