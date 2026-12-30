@@ -139,5 +139,5 @@ Generate each at **800x500px**, dark theme, save as `.webp` to `public/images/bl
 
 **Total: 24 blog images + 1 service card image**
 
-After generating: save the blog images to `public/images/blog/` and `service-mvp.webp` to `public/images/`, then update `src/data/blog-images.js` (slugToImage) and the `SaaS & MVPs` card in `src/data/services.ts`.
+After writing: add the article to `src/data/blog-summary.ts` (its drawing), then run `node scripts/generate-og.mjs` to make its share image. Save `service-mvp.webp` to `public/images/` and update the `SaaS & MVPs` card in `src/data/services.ts`.
 **Homepage images already exist:** hero-bg.webp, service-web.webp, service-saas.webp, service-mobile.webp, stats-bg.webp, cta-bg.webp

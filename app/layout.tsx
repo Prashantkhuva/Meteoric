@@ -59,12 +59,11 @@ export const metadata: Metadata = {
     creator: "@prashantkhuva_",
     title: SITE_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: [`${SITE_URL}/og.jpg`],
+    images: [`${SITE_URL}/og-meteoric.jpg`],
   },
   other: {
     "theme-color": "#111111",
     referrer: "origin-when-cross-origin",
-    "og:image:secure_url": `${SITE_URL}/og.jpg`,
   },
 };
 

@@ -1,28 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { blogPosts } from "../src/data/blog-posts.ts";
+import { postDrawing } from "../src/data/blog-summary.ts";
+import { slugToOg } from "../src/data/blog-og.js";
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const file = (path) => new URL(`../public${path}`, import.meta.url);
 
-test("every article has a drawing that exists", () => {
-  const source = read("../src/data/blog-summary.ts");
-  const drawn = new Map(
-    [...source.matchAll(/"([a-z0-9-]+)":\s*"([a-z]+)"/g)].map((m) => [
-      m[1],
-      m[2],
-    ]),
-  );
-  const symbols = new Set(
-    [
-      ...read("../public/images/blog/drawings-1.svg").matchAll(
-        /<symbol id="([a-z]+)"/g,
-      ),
-    ].map((m) => m[1]),
-  );
-  const slugs = [
-    ...read("../src/data/blog-images.js").matchAll(/^\s+"([a-z0-9-]+)":/gm),
-  ].map((m) => m[1]);
-  assert.equal(slugs.length, 33);
-  for (const slug of slugs)
-    assert.ok(symbols.has(drawn.get(slug)), `no drawing for ${slug}`);
+test("every article's drawing exists", () => {
+  const drawings = readFileSync(file("/images/blog/drawings-1.svg"), "utf8");
+  for (const { slug } of blogPosts)
+    assert.ok(drawings.includes(`<symbol id="${postDrawing(slug)}"`), slug);
+});
+
+test("every article has a share image (run scripts/generate-og.mjs)", () => {
+  assert.ok(existsSync(file("/og-meteoric.jpg")));
+  for (const { slug } of blogPosts)
+    assert.ok(slugToOg[slug] && existsSync(file(slugToOg[slug])), slug);
 });

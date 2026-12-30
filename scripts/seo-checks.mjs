@@ -65,7 +65,8 @@ async function checkSitemap() {
     else logFail("Sitemap missing lastmod dates");
     if (text.includes("<priority>")) logPass("Sitemap has priorities");
     else logFail("Sitemap missing priorities");
-    if (text.includes("/services/landing-pages")) logPass("landing-pages in sitemap");
+    if (text.includes("/services/landing-pages"))
+      logPass("landing-pages in sitemap");
     else logWarn("landing-pages missing from sitemap");
   } catch {
     logFail("Could not fetch sitemap.xml");
@@ -77,20 +78,25 @@ async function checkHomepage() {
   try {
     const res = await fetch(SITE_URL);
     const text = await res.text();
-    if (text.includes('</title>')) logPass("Title tag present");
+    if (text.includes("</title>")) logPass("Title tag present");
     else logFail("Missing title tag");
-    if (text.includes('name="description"') || text.includes("name='description'"))
+    if (
+      text.includes('name="description"') ||
+      text.includes("name='description'")
+    )
       logPass("Meta description present");
     else logFail("Missing meta description");
     if (text.includes('rel="canonical"')) logPass("Canonical tag present");
     else logFail("Missing canonical tag");
-    if (text.includes('application/ld+json')) logPass("JSON-LD structured data present");
+    if (text.includes("application/ld+json"))
+      logPass("JSON-LD structured data present");
     else logWarn("No JSON-LD found on homepage");
-    if (text.includes('og:image')) logPass("Open Graph image present");
+    if (text.includes("og:image")) logPass("Open Graph image present");
     else logWarn("No OG image found");
-    if (text.includes('https://fonts.googleapis.com')) logWarn("External Google Fonts link found (should use next/font)");
+    if (text.includes("https://fonts.googleapis.com"))
+      logWarn("External Google Fonts link found (should use next/font)");
     else logPass("No external font references (using next/font)");
-    if (text.includes('/og.jpg')) logPass("Static OG image in use");
+    if (text.includes("/og-meteoric.jpg")) logPass("Static OG image in use");
     else logWarn("Non-standard OG image path");
   } catch {
     logFail("Could not fetch homepage");
@@ -102,13 +108,15 @@ async function checkHttps() {
   try {
     const res = await fetch(SITE_URL, { redirect: "manual" });
     const status = res.status;
-    if (status >= 200 && status < 400) logPass(`Homepage responds with ${status}`);
+    if (status >= 200 && status < 400)
+      logPass(`Homepage responds with ${status}`);
     else logFail(`Unexpected status: ${status}`);
     const hsts = res.headers.get("strict-transport-security");
     if (hsts) logPass("HSTS header present");
     else logWarn("HSTS header missing");
     const contentType = res.headers.get("content-type");
-    if (contentType && contentType.includes("text/html")) logPass("Content-Type is text/html");
+    if (contentType && contentType.includes("text/html"))
+      logPass("Content-Type is text/html");
   } catch {
     logFail("Could not check HTTPS");
   }
@@ -138,7 +146,8 @@ async function checkCriticalPages() {
       console.log(`  ${RED}✗${RESET} ${page} — fetch failed`);
     }
   }
-  if (success === pages.length) logPass(`All ${pages.length} critical pages reachable`);
+  if (success === pages.length)
+    logPass(`All ${pages.length} critical pages reachable`);
   else logWarn(`${success}/${pages.length} critical pages reachable`);
 }
 
@@ -148,7 +157,10 @@ async function checkJsonLd() {
     const res = await fetch(SITE_URL);
     const text = await res.text();
     const types = [];
-    const jsonLdBlocks = text.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g) || [];
+    const jsonLdBlocks =
+      text.match(
+        /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+      ) || [];
     for (const block of jsonLdBlocks) {
       const json = block.replace(/<[^>]*>/g, "");
       try {
@@ -162,7 +174,8 @@ async function checkJsonLd() {
       }
     }
     const uniqueTypes = [...new Set(types)];
-    if (uniqueTypes.length >= 3) logPass(`${uniqueTypes.length} schema types found on homepage`);
+    if (uniqueTypes.length >= 3)
+      logPass(`${uniqueTypes.length} schema types found on homepage`);
     else logWarn(`Only ${uniqueTypes.length} schema types found on homepage`);
   } catch {
     logFail("Could not check JSON-LD");
@@ -170,7 +183,9 @@ async function checkJsonLd() {
 }
 
 async function run() {
-  console.log(`\n\x1b[1mSEO Health Check — ${new Date().toISOString().split("T")[0]}${RESET}\n`);
+  console.log(
+    `\n\x1b[1mSEO Health Check — ${new Date().toISOString().split("T")[0]}${RESET}\n`,
+  );
   console.log(`Site: ${SITE_URL}`);
 
   await checkRobots();

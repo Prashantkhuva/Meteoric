@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/seo/config";
 import { blogPosts, getBlogPost } from "@/data/blog-posts";
-import { slugToImage, FALLBACK_BLOG_IMAGE } from "@/data/blog-images";
 import { slugToOg } from "@/data/blog-og";
 import type { Article } from "@/data/types";
 import PostCard, { formatDate } from "@/components/blog/PostCard";
@@ -49,7 +48,7 @@ export async function generateMetadata({
       tags: post.tags,
       images: [
         {
-          url: `${SITE_URL}${ogPath || "/og.jpg"}`,
+          url: `${SITE_URL}${ogPath || "/og-meteoric.jpg"}`,
           width: 1200,
           height: 630,
           alt: post.title,
@@ -62,7 +61,7 @@ export async function generateMetadata({
       creator: "@prashantkhuva_",
       title: post.title,
       description: post.description,
-      images: [`${SITE_URL}${ogPath || "/og.jpg"}`],
+      images: [`${SITE_URL}${ogPath || "/og-meteoric.jpg"}`],
     },
   };
 }
@@ -386,8 +385,7 @@ export default async function BlogPost({
   if (!post) notFound();
 
   const readTime = readingTime(post.sections);
-  const image =
-    (slugToImage as Record<string, string>)[slug] || FALLBACK_BLOG_IMAGE;
+  const image = slugToOg[slug] || "/og-meteoric.jpg";
   const relatedLinks = post.relatedLinks?.length
     ? post.relatedLinks
     : postService[post.slug]

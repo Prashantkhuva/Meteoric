@@ -31,7 +31,7 @@ export async function generateMetadata({
       url: `${SITE_URL}/services/${slug}`,
       images: [
         {
-          url: `${SITE_URL}/og.jpg`,
+          url: `${SITE_URL}/og-meteoric.jpg`,
           width: 1200,
           height: 630,
           alt: service.metadataTitle,
@@ -44,7 +44,7 @@ export async function generateMetadata({
       creator: "@prashantkhuva_",
       title: service.metadataTitle,
       description: service.metadataDescription,
-      images: [`${SITE_URL}/og.jpg`],
+      images: [`${SITE_URL}/og-meteoric.jpg`],
     },
   };
 }

@@ -22,7 +22,7 @@ export const TITLE_TEMPLATE = "%s | Meteoric";
 export const DEFAULT_DESCRIPTION =
   "Meteoric designs and builds websites for manufacturers, hotels and small businesses. Show your products, get found on Google and get enquiries on WhatsApp.";
 
-export const DEFAULT_OG_IMAGE = "/og.jpg";
+export const DEFAULT_OG_IMAGE = "/og-meteoric.jpg";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
@@ -53,7 +53,7 @@ export function brandedTitle(title: string) {
   return title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 }
 
-/** Open Graph image entry with the true intrinsic size of /og.jpg. */
+/** Open Graph image entry with the true intrinsic size of /og-meteoric.jpg. */
 export function ogImage(title: string, image = DEFAULT_OG_IMAGE) {
   const url = absoluteUrl(image);
   return [
