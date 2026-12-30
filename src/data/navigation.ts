@@ -11,7 +11,6 @@ export const headerNavLinks: NavLink[] = [
   { label: "Services", to: "/services" },
   { label: "About", to: "/about" },
   { label: "Blog", to: "/blog" },
-  { label: "Contact", to: "/contact" },
 ];
 
 export const footerColumns: FooterLinkColumn[] = [
@@ -26,7 +25,7 @@ export const footerColumns: FooterLinkColumn[] = [
     ],
   },
   {
-    heading: "Popular Services",
+    heading: "Popular services",
     links: [
       {
         label: "Startup Landing Page Design",

@@ -29,6 +29,7 @@
   --mist: #ececec;
   --fog: #f3f3f2;
   --paper: #ffffff;
+  --header-h: 82px;
 
   /* Older names, still used by pages that are not redesigned yet. */
   --bg-primary: var(--paper);
@@ -53,10 +54,6 @@
   --grain-opacity: 0;
   --hero-gradient: linear-gradient(180deg, #fafaf7 0%, #f5f5f3 100%);
   --section-alt: var(--fog);
-  --footer-bg: var(--ink);
-  --footer-text: rgba(255, 255, 255, 0.5);
-  --footer-muted: rgba(255, 255, 255, 0.55);
-  --footer-border: rgba(255, 255, 255, 0.06);
   --hero-bg: #050505;
   --hero-text: #e5e5e0;
   --hero-text-secondary: rgba(255, 255, 255, 0.6);
@@ -96,8 +93,15 @@ body {
     color 0.3s ease;
 }
 
+@media (max-width: 860px) {
+  :root {
+    --header-h: 72px;
+  }
+}
+
 /* Public pages only: the admin area keeps 16px text and its own fonts. */
 body:not(:has([data-admin])) {
+  height: auto; /* the sticky header stops at the end of the body box */
   font-size: 18px;
   line-height: 1.5;
 }
@@ -160,6 +164,64 @@ body[data-admin] {
     background: var(--paper);
     color: var(--ink);
   }
+
+  .site-logo {
+    width: auto;
+    height: 42px;
+  }
+  @media (max-width: 860px) {
+    .site-logo {
+      height: clamp(24px, 8vw, 32px);
+    }
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .nav-link,
+  .footer-link {
+    text-underline-offset: 0.3em;
+  }
+  .nav-link:hover,
+  .footer-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Black page ending. The top edge is the curve of the logo. */
+  .site-footer {
+    margin-top: clamp(88px, 11vw, 160px);
+    padding-block: 170px 40px;
+    border-radius: 50% 50% 0 0 / 120px 120px 0 0;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  @media (max-width: 860px) {
+    .site-footer {
+      padding-top: 110px;
+      border-radius: 50% 50% 0 0 / 50px 50px 0 0;
+    }
+  }
+
+  .phone-menu {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-12px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s 0.2s;
+  }
+  .phone-menu[data-open="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.25s ease,
+      transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
 }
 
 html.lenis {
@@ -186,7 +248,8 @@ html.lenis {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
-.btn-brand.is-inverse:focus-visible {
+.btn-brand.is-inverse:focus-visible,
+.site-footer :focus-visible {
   outline-color: var(--paper);
 }
 
@@ -504,50 +567,6 @@ cal-modal-box[style*="visibility: visible"] {
   pointer-events: auto;
 }
 
-/* ── Scroll pill navbar enter/leave ── */
-.pill-nav {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-14px) scale(0.96);
-  transition:
-    opacity 0.25s ease-in,
-    transform 0.25s ease-in,
-    visibility 0s linear 0.25s;
-}
-.pill-nav.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-  transition:
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0s;
-}
-
-/* ── Home hero navbar: dark in BOTH themes, even before hydration.
-   Vercel's prerender of "/" can emit non-home (light) navbar styles when
-   usePathname() misreports during build. CSS sees the #home hero marker
-   in the prerendered HTML itself, so first paint is always dark. ── */
-body:has(#home) header {
-  background: var(--hero-bg) !important;
-}
-body:has(#home) header nav a,
-body:has(#home) header [data-nav-enquiry] {
-  color: var(--hero-text) !important;
-}
-body:has(#home) header button > span > span {
-  background-color: var(--hero-text) !important;
-}
-body:has(#home) header button.group {
-  background: var(--hero-text) !important;
-  color: var(--hero-bg) !important;
-}
-body:has(#home) header svg[aria-label="Meteoric"] {
-  color: var(--hero-text) !important;
-}
-
 /* ── Mobile: pull hero under the sticky navbar (72px) so the full 100vh
    scene, bottom fade, and stats strip all fit above the fold. ── */
 @media (max-width: 767.98px) {
@@ -556,10 +575,61 @@ body:has(#home) header svg[aria-label="Meteoric"] {
   }
 }
 
+/* ── Logo intro: the dome rises, its lower layer opens, then the name appears ── */
+.crest-intro path {
+  animation: crest-top 1.2s both;
+}
+.crest-intro .crest-band {
+  animation-name: crest-band;
+}
+.crest-intro .crest-word {
+  animation-name: crest-word;
+}
+@keyframes crest-top {
+  0% {
+    transform: translateY(230px);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  37% {
+    transform: translateY(10px);
+    animation-timing-function: cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+  63%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes crest-band {
+  0% {
+    transform: translateY(206px);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  37% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+  63%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes crest-word {
+  0%,
+  67% {
+    transform: translateY(105%);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .pill-nav,
-  .pill-nav.is-visible {
+  .crest-intro path {
+    animation: none;
+  }
+  .phone-menu {
     transition: none;
   }
   .marquee,
@@ -650,7 +720,7 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   opacity: 1;
 }
 
-/* ── Anchor offset for fixed navbar (in-page heading ids) ── */
+/* ── Anchor offset for the sticky header (in-page heading ids) ── */
 :is(h2, h3)[id] {
   scroll-margin-top: 5.5rem;
 }

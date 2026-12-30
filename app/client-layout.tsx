@@ -44,7 +44,7 @@ export default function ClientLayout({
       {!isAdmin && <Preloader onDone={undefined} />}
       {!isAdmin && <RouteCurtain />}
       {!isAdmin && <SmoothScroll />}
-      {!isAdmin && <Navbar isHome={pathname === "/"} />}
+      {!isAdmin && <Navbar />}
       {isAdmin ? (
         children
       ) : (
