@@ -7,6 +7,8 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Preloader from "@/components/layout/Preloader";
 import RouteCurtain from "@/components/layout/RouteCurtain";
+import FlowLine from "@/components/ui/FlowLine";
+import ScrollMotion from "@/components/ui/ScrollMotion";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import CalModal from "@/components/ui/CalModal";
 import { initGtag, trackPageView } from "@/lib/analytics/gtag";
@@ -41,15 +43,17 @@ export default function ClientLayout({
       >
         Skip to content
       </a>
-      {!isAdmin && <Preloader onDone={undefined} />}
+      {!isAdmin && <Preloader />}
       {!isAdmin && <RouteCurtain />}
       {!isAdmin && <SmoothScroll />}
-      {!isAdmin && <Navbar isHome={pathname === "/"} />}
+      {!isAdmin && <ScrollMotion />}
+      {!isAdmin && <Navbar />}
       {isAdmin ? (
         children
       ) : (
         <main id="main-content" style={{ background: "var(--bg-primary)" }}>
           <MotionConfig reducedMotion="user">{children}</MotionConfig>
+          <FlowLine />
         </main>
       )}
       {!isAdmin && <Footer />}

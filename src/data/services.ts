@@ -1,11 +1,12 @@
-import type { HomeServiceCard, Service } from "./types";
+import type { BigRow } from "@/components/sections/BigRows";
+import type { LinkListItem } from "@/components/sections/LinkList";
+import type { Service } from "./types";
 
 /**
  * Single source of truth for service content.
  *
  * Merges three previously duplicated sources:
  * - services index cards (`src/components/pages/Services.jsx`)
- * - home services section (`src/components/sections/ServicesSection.jsx`)
  * - detail pages + metadata (`app/(marketing)/services/[slug]/page.jsx`)
  *
  * Wording differs per surface on purpose (index card vs home card vs detail
@@ -465,37 +466,41 @@ export const services: Service[] = [
   },
 ];
 
-/** Services index page display order — the four cards (nextjs has none). */
-export const servicesIndex: Service[] = services
-  .filter((s) => s.num)
-  .sort((a, b) => (a.num ?? "").localeCompare(b.num ?? ""));
-
-/** Home section cards — wording intentionally differs from the index. */
-export const homeServiceCards: HomeServiceCard[] = [
+/** Services page: the main offers in plain words. */
+export const serviceRows: BigRow[] = [
   {
-    title: "Landing Page",
-    desc: "High-converting, fast-loading landing pages built to make a strong first impression and turn visitors into customers.",
-    image: "/images/service-web.webp",
-    href: "/services/landing-pages",
-  },
-  {
-    title: "Website Design & Development",
-    desc: "Custom-designed, fast, SEO-ready websites for startups and growing businesses — from first sketch to live launch.",
-    image: "/images/service-mobile.webp",
+    title: "Websites",
+    text: "A full website for your business: who you are, what you offer and how to reach you.",
     href: "/services/startup-web-development",
   },
   {
-    title: "Web Apps",
-    desc: "Dashboards, portals, and internal tools with clean UI and a solid backend — built to actually ship.",
-    image: "/images/service-saas.webp",
-    href: "/services/web-applications",
+    title: "Product catalogues",
+    text: "For factories and wholesalers. Every product with its own page and an easy way to enquire.",
+    href: "/websites-for-manufacturers",
   },
   {
-    title: "SaaS & MVPs",
-    desc: "Early-stage products with authentication, payments, and a scalable foundation, scoped around a focused first release.",
-    image: "/images/service-web.webp",
-    href: "/services/saas-development",
+    title: "Landing pages",
+    text: "One focused page for a new product, an offer or an ad.",
+    href: "/services/landing-pages",
   },
+  {
+    title: "Web apps",
+    text: "Tools your team or customers log in to, such as an admin panel, a dashboard or a portal.",
+    href: "/services/web-applications",
+  },
+];
+
+/** Services page: links for startups and software teams. */
+export const softwareLinks: LinkListItem[] = [
+  { title: "SaaS development", href: "/services/saas-development" },
+  { title: "SaaS MVP development", href: "/saas-mvp-development" },
+  {
+    title: "Startup landing page design",
+    href: "/startup-landing-page-design",
+  },
+  { title: "Web app development", href: "/web-app-development" },
+  { title: "Next.js development", href: "/services/nextjs-development" },
+  { title: "Next.js development agency", href: "/nextjs-development-agency" },
 ];
 
 /** "Related services" links per service detail page. */
@@ -506,18 +511,6 @@ export const relatedServicesMap: Record<string, string[]> = {
   "nextjs-development": ["saas-development", "web-applications"],
   "web-applications": ["saas-development", "nextjs-development"],
 };
-
-/** Technologies marquee on the services index. */
-export const techStack: string[] = [
-  "Next.js",
-  "React",
-  "Supabase",
-  "Node.js",
-  "Tailwind CSS",
-  "GSAP",
-  "Stripe",
-  "PostgreSQL",
-];
 
 export function getService(slug: string): Service | undefined {
   return services.find((s) => s.slug === slug);

@@ -8,7 +8,6 @@ PAGES = [
     ("About", "/about"),
     ("Work", "/work"),
     ("Services", "/services"),
-    ("Case Studies", "/case-studies"),
     ("Privacy", "/privacy"),
     ("Terms", "/terms"),
     ("Login", "/login"),

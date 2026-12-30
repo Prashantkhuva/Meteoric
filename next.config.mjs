@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The test rig builds beside a running dev server.
+  distDir: process.env.RIG_DIST || ".next",
   poweredByHeader: false,
+  experimental: {
+    // Vercel restored this cache from an older build and served the old index.css.
+    turbopackFileSystemCacheForBuild: false,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
   },
@@ -15,31 +21,37 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-DNS-Prefetch-Control", value: "on" },
           ...(!isDev
-            ? [{
-                key: "Strict-Transport-Security",
-                value: "max-age=15552000; includeSubDomains; preload",
-              }]
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=15552000; includeSubDomains; preload",
+                },
+              ]
             : []),
-        {
-          key: "Permissions-Policy",
-          value: "camera=(), microphone=(), geolocation=()",
-        },
-        {
-          key: "Content-Security-Policy",
-          value: isDev
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com 'unsafe-eval' https://analytics.ahrefs.com https://www.googletagmanager.com https://va.vercel-scripts.com https://cal.com https://app.cal.com https://embed.cal.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai; img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com; connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-            : "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://analytics.ahrefs.com https://www.googletagmanager.com https://va.vercel-scripts.com https://cal.com https://app.cal.com https://embed.cal.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai; img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com; connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
-        },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: isDev
+              ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com 'unsafe-eval' https://analytics.ahrefs.com https://www.googletagmanager.com https://va.vercel-scripts.com https://cal.com https://app.cal.com https://embed.cal.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai; img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com; connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+              : "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://analytics.ahrefs.com https://www.googletagmanager.com https://va.vercel-scripts.com https://cal.com https://app.cal.com https://embed.cal.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai; img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com; connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+          },
         ],
       },
       // Non-indexable surfaces: preview/share links, admin, auth, editor.
       // Doubles up with robots.txt disallow as defense in depth.
-      ...["/preview/:path*", "/share/:path*", "/admin/:path*", "/login", "/editor"].map(
-        (source) => ({
-          source,
-          headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-        }),
-      ),
+      ...[
+        "/preview/:path*",
+        "/share/:path*",
+        "/admin/:path*",
+        "/login",
+        "/editor",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
   async redirects() {
@@ -57,6 +69,11 @@ const nextConfig = {
         source: "/:path((?!api/).*)",
         has: [{ type: "query", key: "q" }],
         destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/case-studies",
+        destination: "/work",
         permanent: true,
       },
       {

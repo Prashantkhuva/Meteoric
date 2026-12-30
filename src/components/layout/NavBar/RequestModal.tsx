@@ -15,7 +15,7 @@ export interface RequestModalProps {
 }
 
 export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [countryOpen, setCountryOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
@@ -80,7 +80,7 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
   const handleClose = useCallback(() => {
     setIsOpen(false);
     setTimeout(() => {
-      setStep(0);
+      setStep(1);
       setSubmitted(false);
     }, 300);
   }, [setIsOpen]);
@@ -114,13 +114,10 @@ export default function RequestModal({ isOpen, setIsOpen }: RequestModalProps) {
           className="absolute inset-0 bg-[var(--bg-primary)]/70 backdrop-blur-md"
         />
 
-        <div
-          className={`relative bg-[var(--bg-primary)] rounded-2xl w-full overflow-hidden text-[var(--text-primary)] border border-[var(--accent)]/10 z-10 transition-all duration-300 shadow-[0_0_80px_rgba(234,239,255,0.06)]
-  ${step === 0 ? "max-w-md" : "max-w-2xl"}`}
-        >
+        <div className="relative z-10 max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-paper text-ink">
           <div className="flex justify-between items-center p-6 border-b border-[var(--accent)]/8">
             <h3 id="modal-title" className="text-xl font-bold">
-              {step === 0 ? "Get Started" : "Request Services"}
+              Send an enquiry
             </h3>
             <button
               ref={closeBtnRef}

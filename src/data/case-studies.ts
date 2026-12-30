@@ -1,15 +1,97 @@
 import type { CaseStudy } from "./types";
 
 // Content rules (verified 2026-09-29):
-// - liveUrlVerified: all four URLs fetched HTTP 200 with matching titles
+// - liveUrlVerified: every URL opened and checked
 //   ("Live site" button renders only when this flag is true).
 // - resultsVerified: set ONLY for metrics checked against a public source.
 //   Results section stays hidden until each metric is verified.
-// - workType set where evidence is clear (lete-em-know=client,
-//   mobile-preview-simulator=internal). habit-flow + megablog:
-//   TODO(content): classify (client | internal | concept | open-source).
+// - Client projects: say only what is visible on the live site.
 
 export const caseStudies: CaseStudy[] = [
+  {
+    slug: "max-kitchenware",
+    name: "Max Kitchenware",
+    tagline: "Two websites and one admin panel for a kitchenware manufacturer.",
+    projectType: "Web Design",
+    industry: "Manufacturing",
+    workType: "client",
+    client: "Max Kitchenware, manufacturer in Rajkot",
+    role: "Design, development and admin panel",
+    metaTitle: "Max Kitchenware | Manufacturer Website Project",
+    metaDescription:
+      "How Meteoric is building a wholesale website, a retail website and one admin panel for Max Kitchenware, a kitchenware manufacturer in Rajkot. Under development.",
+    challenge:
+      "Max sells to two kinds of buyers. Shops and distributors order in bulk and want a quote for many products. Home buyers want a price and a place to buy. One website could not speak to both, and the team needed to change products without calling a developer.",
+    solution:
+      "Two websites that share one product list, and one admin panel to run them.",
+    whatWasBuilt:
+      "On the wholesale website, buyers add products to an inquiry list and send it as one message. Max replies with one quote for the whole list. The retail website shows prices and links each product to the online stores that sell it. Both sites read from the same admin panel, where the team adds products and photos and follows up on inquiries.",
+    features: [],
+    results: [],
+    liveUrl: "https://max-kitchenware.vercel.app",
+    liveUrlVerified: true,
+    image: "/images/clients/max.jpg",
+    imageAlt: "Max Kitchenware wholesale website home page",
+    screenshots: [
+      {
+        src: "/images/clients/max-products.jpg",
+        alt: "All products page with category filters and search",
+      },
+      {
+        src: "/images/clients/max-product.jpg",
+        alt: "Product page for a corner kitchen rack with minimum order and Add to inquiry",
+      },
+      {
+        src: "/images/clients/shop.jpg",
+        alt: "Max Kitchenware retail website home page",
+      },
+    ],
+    technology: ["Next.js", "React", "Tailwind CSS", "GSAP", "PostgreSQL"],
+    serviceLink: {
+      label: "Websites for manufacturers",
+      href: "/websites-for-manufacturers",
+    },
+  },
+  {
+    slug: "zeel-metal",
+    name: "Zeel Metal",
+    tagline: "A product website for a stainless steel rack maker in Rajkot.",
+    projectType: "Web Design",
+    industry: "Manufacturing",
+    workType: "client",
+    client: "Zeel Metal Kitchenware, manufacturer in Rajkot",
+    role: "Design and development",
+    metaTitle: "Zeel Metal | Factory Website Project",
+    metaDescription:
+      "The website Meteoric designed and built for Zeel Metal Kitchenware in Rajkot: a page for every product category, a catalogue PDF and enquiries on WhatsApp.",
+    challenge:
+      "Zeel Metal makes many kinds of racks, stands and trolleys, in standard and custom sizes. Buyers needed to see the full range, find the right category and ask for a price quickly.",
+    solution:
+      "A clean product website where every product leads to an enquiry.",
+    whatWasBuilt:
+      "The products from the printed catalogue are now online, sorted into categories that each have their own page. Buyers can enquire about any product, start a WhatsApp chat with the message already written, or download the full catalogue.",
+    features: [],
+    results: [],
+    liveUrl: "https://zeelmetal.in",
+    liveUrlVerified: true,
+    image: "/images/clients/zeel.jpg",
+    imageAlt: "Zeel Metal website home page",
+    screenshots: [
+      {
+        src: "/images/clients/zeel-products.jpg",
+        alt: "Zeel Metal product list with racks and stands",
+      },
+      {
+        src: "/images/clients/zeel-category.jpg",
+        alt: "Zeel Metal page for the plate racks category",
+      },
+    ],
+    technology: ["Next.js", "React", "Tailwind CSS", "GSAP"],
+    serviceLink: {
+      label: "Websites for manufacturers",
+      href: "/websites-for-manufacturers",
+    },
+  },
   {
     slug: "hotel-lee-platinum",
     name: "Hotel Lee Platinum",
@@ -28,7 +110,7 @@ export const caseStudies: CaseStudy[] = [
     solution:
       "A multi-page site with one page for each question a guest has: the room, short stays by the hour, amenities, gallery, location, and policies. Call, WhatsApp, and directions actions sit on every page. The visual direction is a warm, paper-like palette with sentence-case type and restrained motion, and the hourly prices are laid out as a simple rate table.",
     whatWasBuilt:
-      "A multi-page website with a home page and dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies, plus a sitemap, robots file, web manifest, and llms.txt. It includes an embedded Google map, an hourly rate table, a policy accordion, and a call, WhatsApp, and directions bar that appears on phones after the hero.",
+      "A multi-page website with a home page and dedicated pages for the room, short stays, amenities, gallery, location, contact, and policies. It includes an embedded Google map, an hourly rate table, a policy accordion, and a call, WhatsApp, and directions bar that appears on phones after the hero.",
     productDecisions: [
       "One page per guest question instead of one long page, so each topic has its own address and title",
       "Call, WhatsApp, and directions actions repeated across the site, because those are the actions a guest takes to book",
@@ -52,8 +134,16 @@ export const caseStudies: CaseStudy[] = [
     image: "/hotel-lee-platinum.webp",
     imageAlt:
       "Hotel Lee Platinum website home page with the headline 'A clean room on Ring Road, Naroda' and an arch-framed photo of the room",
-    gradient: "from-white/[0.04] to-white/[0.01]",
-    accent: "#1c1917",
+    screenshots: [
+      {
+        src: "/images/clients/hotel-room.jpg",
+        alt: "Hotel Lee Platinum room page with photos and room details",
+      },
+      {
+        src: "/images/clients/hotel-gallery.jpg",
+        alt: "Hotel Lee Platinum photo gallery",
+      },
+    ],
     technology: [
       "Next.js",
       "React",
@@ -66,63 +156,32 @@ export const caseStudies: CaseStudy[] = [
       label: "Website Design & Development",
       href: "/services/startup-web-development",
     },
-    relatedProjects: ["lete-em-know", "habit-flow"],
   },
   {
     slug: "letem-know",
     name: "Let'em Know",
-    tagline: "Premium agency site with GSAP animations & smooth scroll.",
+    tagline: "A one-page website for a personal branding agency.",
     projectType: "Web Design",
     industry: "Marketing",
-    workType: "concept",
-    client: "Concept project by Meteoric (not a client engagement)",
-    timeline: "4 weeks",
-    role: "Full-stack development, animation engineering",
-    metaTitle: "Let'em Know — Agency Website Case Study",
+    workType: "client",
+    client: "Let'em Know, personal branding agency",
+    role: "Design and development",
+    metaTitle: "Let'em Know | Agency Website Project",
     metaDescription:
-      "A concept marketing agency website built by Meteoric with a canvas particle hero, GSAP scroll animations, and a Calendly booking flow.",
+      "The website Meteoric designed and built for Let'em Know, a personal branding agency: one page with bold type, smooth motion and a Book a call button that stays close.",
     challenge:
-      "The project focused on building a modern, responsive marketing website with richer visual interactions and a clearer path from browsing to booking a call.",
+      "Let'em Know builds the personal brands of founders. Its own website had to feel just as confident, explain the service fast and lead visitors to book a call.",
     solution:
-      "Built a modern agency site with a focus on motion, scroll-driven storytelling, and a booking flow integrated directly into the page.",
+      "One page, from the promise at the top to the contact details at the end.",
     whatWasBuilt:
-      "A single-page agency website with a canvas particle system hero animation, GSAP-powered scroll sequences, Lenis smooth scroll integration, infinite-scroll testimonial columns, and a Calendly popup contact flow. The entire site is built with React and Tailwind CSS.",
-    productDecisions: [
-      "The hero uses a canvas particle system — particles respond to scroll position and mouse movement, creating an interactive first impression",
-      "Lenis provides smooth scroll interpolation across the entire page",
-      "GSAP ScrollTrigger powers scroll-linked animations — elements reveal and transform as the user scrolls",
-      "Infinite-scroll testimonials display social proof without requiring pagination or a separate page",
-      "Calendly integration uses their embed API for an in-page modal — no redirect to an external booking page",
-    ],
-    technicalImplementation:
-      "Built with React and styled with Tailwind CSS. The hero uses an HTML5 Canvas element with a custom particle system. GSAP with ScrollTrigger handles scroll-linked animations. Lenis provides smooth scroll interpolation. Framer Motion handles component-level transitions. Calendly integration uses their embed API.",
-    features: [
-      "Canvas particle system hero with scroll and mouse interaction",
-      "GSAP-powered scroll animations with ScrollTrigger",
-      "Lenis smooth scroll for cinematic page feel",
-      "Infinite-scroll testimonial columns",
-      "Calendly popup contact flow — no redirect",
-      "Fully responsive across all breakpoints",
-    ],
-    results: [
-      {
-        metric: "Mobile",
-        value: "Responsive",
-        description: "across all breakpoints",
-      },
-      {
-        metric: "Animation",
-        value: "Smooth",
-        description: "GSAP-powered scroll",
-      },
-    ],
+      "A dark, bold one-page website. It opens with one clear line, then shows the service, the work and the packages. Booking a call happens in a small window, so visitors never leave the page.",
+    features: [],
+    results: [],
     liveUrl: "https://agency-v2-theta.vercel.app/",
     liveUrlVerified: true,
-    image: "/letem-know.webp",
+    image: "/images/clients/letem.jpg",
     imageAlt:
-      "Let'em Know agency website preview with the interactive particle hero section",
-    gradient: "from-white/[0.04] to-white/[0.01]",
-    accent: "#1c1917",
+      "Let'em Know website home page with the headline 'We make founders impossible to ignore'",
     technology: [
       "React",
       "GSAP",
@@ -132,10 +191,9 @@ export const caseStudies: CaseStudy[] = [
       "Calendly",
     ],
     serviceLink: {
-      label: "Landing Page Design",
+      label: "Landing page design",
       href: "/services/landing-pages",
     },
-    relatedProjects: ["habit-flow", "megablog"],
   },
   {
     slug: "habit-flow",
@@ -178,14 +236,11 @@ export const caseStudies: CaseStudy[] = [
     liveUrlVerified: true,
     image: "/habit-flow.webp",
     imageAlt: "Preview of the Habit Flow habit-tracking web app",
-    gradient: "from-white/[0.04] to-white/[0.01]",
-    accent: "#1c1917",
     technology: ["React", "Node.js", "MongoDB", "Express", "JWT Auth"],
     serviceLink: {
       label: "SaaS Development",
       href: "/services/saas-development",
     },
-    relatedProjects: ["megablog", "mobile-preview-simulator"],
   },
   {
     slug: "megablog",
@@ -233,8 +288,6 @@ export const caseStudies: CaseStudy[] = [
     liveUrlVerified: true,
     image: "/megablog.webp",
     imageAlt: "Preview of the MegaBlog editorial publishing platform",
-    gradient: "from-white/[0.04] to-white/[0.01]",
-    accent: "#1c1917",
     technology: [
       "React",
       "Appwrite",
@@ -246,7 +299,6 @@ export const caseStudies: CaseStudy[] = [
       label: "Web Application Development",
       href: "/services/web-applications",
     },
-    relatedProjects: ["habit-flow", "lete-em-know"],
   },
   {
     slug: "mobile-preview-simulator",
@@ -297,8 +349,6 @@ export const caseStudies: CaseStudy[] = [
     image: "/mobile-simulator.webp",
     imageAlt:
       "Mobile Preview Simulator extension showing a phone frame preview inside VS Code",
-    gradient: "from-white/[0.04] to-white/[0.01]",
-    accent: "#1c1917",
     technology: [
       "VS Code Extension",
       "JavaScript",
@@ -310,6 +360,5 @@ export const caseStudies: CaseStudy[] = [
       label: "Custom Software Development",
       href: "/services/startup-web-development",
     },
-    relatedProjects: ["lete-em-know", "megablog"],
   },
 ];

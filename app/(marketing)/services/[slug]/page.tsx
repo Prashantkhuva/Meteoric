@@ -1,18 +1,13 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/seo/config";
 import JsonLd from "@/components/seo/JsonLd";
-import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import {
   buildFaqJsonLd,
   buildBreadcrumbJsonLd,
   buildServiceJsonLd,
 } from "@/lib/seo/jsonLd";
 import ServiceLanding from "@/components/pages/ServiceLanding";
-import {
-  getRelatedServices,
-  getService,
-  services,
-} from "@/data/services";
+import { getRelatedServices, getService, services } from "@/data/services";
 
 export function generateStaticParams() {
   return services.map((service) => ({ slug: service.slug }));
@@ -36,7 +31,7 @@ export async function generateMetadata({
       url: `${SITE_URL}/services/${slug}`,
       images: [
         {
-          url: `${SITE_URL}/og.jpg`,
+          url: `${SITE_URL}/og-meteoric.jpg`,
           width: 1200,
           height: 630,
           alt: service.metadataTitle,
@@ -49,7 +44,7 @@ export async function generateMetadata({
       creator: "@prashantkhuva_",
       title: service.metadataTitle,
       description: service.metadataDescription,
-      images: [`${SITE_URL}/og.jpg`],
+      images: [`${SITE_URL}/og-meteoric.jpg`],
     },
   };
 }
@@ -75,7 +70,6 @@ export default async function ServicePage({
     },
   };
 
-  
   const breadcrumbTrail = [
     { name: "Home", path: "" },
     { name: "Services", path: "/services" },
@@ -97,9 +91,9 @@ export default async function ServicePage({
       <JsonLd data={speakableJsonLd} />
       <JsonLd data={serviceJsonLd} />
       <JsonLd data={faqJsonLd} />
-      <Breadcrumbs items={breadcrumbTrail} containerClassName="max-w-4xl mx-auto px-6 md:px-12" />
       <ServiceLanding
         service={service}
+        crumbs={breadcrumbTrail}
         relatedServices={getRelatedServices(slug)}
       />
     </>

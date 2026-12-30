@@ -12,17 +12,16 @@ Rules for the final redirect pass:
 
 ## Changed routes (redirect required)
 
-| Old URL    | New URL | Date | Reason |
-| ---------- | ------- | ---- | ------ |
-| _none yet_ |         |      |        |
+| Old URL         | New URL | Date       | Reason                                                                          |
+| --------------- | ------- | ---------- | ------------------------------------------------------------------------------- |
+| `/case-studies` | `/work` | 2026-12-30 | Merged into Work (rebrand). Page deleted on the rebrand branch: redirect added. |
 
 ## Candidates (not changed yet, decision pending)
 
-| URL                                                                                                 | Idea                                                     | Risk                                                                                                                                                                                                                 |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/blog/how-to-scope-a-saas-prototype-to-ship-in-weeks`                                              | Drop "ship in weeks" from slug/title (no real timelines) | Slug is referenced in ~15 places (blog-posts.ts, topic-clusters.ts, blog-images.js, blog-og.js incl. OG image file name, llms\*.txt, submit-indexnow.mjs, postService map). Also the target of an existing redirect. |
-| `/case-studies`                                                                                     | Merge into `/work`                                       | Removed from header nav only for now (URL unchanged, still in footer and linked from home). Merging would need a 308 and loses an indexed page.                                                                      |
-| `/saas-mvp-development`, `/services/saas-development` (and the other intent vs `/services/*` pairs) | Consolidate duplicates                                   | Kept both; handled with positioning and internal links instead of redirects.                                                                                                                                         |
+| URL                                                                                                 | Idea                                                     | Risk                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/blog/how-to-scope-a-saas-prototype-to-ship-in-weeks`                                              | Drop "ship in weeks" from slug/title (no real timelines) | Slug is referenced in ~15 places (blog-posts.ts, topic-clusters.ts, blog-og.js incl. OG image file name, llms\*.txt, submit-indexnow.mjs, postService map). Also the target of an existing redirect. |
+| `/saas-mvp-development`, `/services/saas-development` (and the other intent vs `/services/*` pairs) | Consolidate duplicates                                   | Kept both; handled with positioning and internal links instead of redirects.                                                                                                                         |
 
 ## Existing redirects to re-point if their target is renamed
 

@@ -19,17 +19,19 @@ export const metadata = pageMetadata({
   image: undefined,
 });
 
-const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+const crumbs = [
   { name: "Home", path: "" },
   { name: "About", path: "/about" },
-]);
+];
+
+const breadcrumbJsonLd = buildBreadcrumbJsonLd(crumbs);
 
 const personJsonLd = buildPersonJsonLd();
 
 const speakableJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  name: "About Meteoric — Founder-Led Web Development Studio",
+  name: pageTitle,
   speakable: {
     "@type": "SpeakableSpecification",
     cssSelector: [".sr-only", "h1"],
@@ -40,22 +42,22 @@ const aboutFaqs: Faq[] = [
   {
     question: "Who is behind Meteoric?",
     answer:
-      "Meteoric was founded in 2026 by Prashant Khuva, a full-stack developer based in India who previously built FullStack Craft. Every project at Meteoric is built directly by the founder — no account managers, no agency layers.",
+      "Prashant Khuva, a full-stack developer based in India. Prashant founded Meteoric in 2026 and previously built FullStack Craft.",
   },
   {
-    question: "What kind of projects does Meteoric take on?",
+    question: "Who will I talk to during the project?",
     answer:
-      "Meteoric builds websites, landing pages, full-stack web applications, and SaaS MVPs for startups and growing businesses. Every project is built directly by the founder.",
+      "Prashant, from the first call to launch. The person you talk to is the person who builds your website.",
   },
   {
-    question: "How does Meteoric differ from other agencies?",
+    question: "Who do you work with?",
     answer:
-      "Direct founder involvement on every project from first conversation to final deploy — no account managers or layers. Clean code, clear scope, and a ship mentality focused on production-ready work.",
+      "Manufacturers, hotels and other growing businesses. We also work with startups on landing pages, web apps and SaaS products.",
   },
   {
-    question: "What technologies does Meteoric specialize in?",
+    question: "What do you build with?",
     answer:
-      "Core stack: React, Next.js, Node.js, Tailwind CSS, Supabase, Stripe, Framer Motion, and GSAP. The agency adapts to existing tech stacks when needed and has experience with various databases and backend services.",
+      "Mostly Next.js, React, Node.js, Tailwind CSS and Supabase. If you already use something else, we can work with it.",
   },
 ];
 
@@ -68,7 +70,7 @@ export default function About() {
       <JsonLd data={personJsonLd} />
       <JsonLd data={speakableJsonLd} />
       <JsonLd data={faqSchema} />
-      <AboutPage faqs={aboutFaqs} />
+      <AboutPage crumbs={crumbs} faqs={aboutFaqs} />
     </>
   );
 }

@@ -1,26 +1,21 @@
 import type { ReviewRow, Testimonial } from "./types";
 
 /**
- * Testimonials module.
- *
- * Approved testimonials are stored in Supabase (`reviews` table) and loaded
- * at runtime via getApprovedReviews() from `@/lib/actions` — there is no
- * static testimonial copy on purpose (client quotes need client permission,
- * see TODO on getApprovedReviews). This module owns the testimonial display
- * contract and the single row→display mapping.
- *
- * TODO(content): populate approved reviews in admin once client permission
- * is confirmed; until then the homepage testimonial marquee renders empty
- * (SSR ships no review quotes, which is also the a11y-safe state).
+ * Approved reviews live in Supabase (`reviews` table) and are loaded with
+ * getApprovedReviews() from `@/lib/actions`. This module maps a row for display.
  */
 
-/** Shown when no approved reviews exist yet. */
-export const fallbackTestimonials: Testimonial[] = [];
+/** Clients sometimes type their own quote marks around the whole review. */
+function stripOuterQuotes(text: string) {
+  const trimmed = text.trim();
+  const inner = trimmed.match(/^["“]([^"“”]*)["”]$/);
+  return inner ? inner[1].trim() : trimmed;
+}
 
 /** Maps a raw review row to the display testimonial. Single mapping point. */
 export function mapReviewRow(row: ReviewRow): Testimonial {
   return {
-    quote: row.content,
+    quote: stripOuterQuotes(row.content),
     author: row.name,
     role: row.role ?? undefined,
     project: row.project ?? undefined,

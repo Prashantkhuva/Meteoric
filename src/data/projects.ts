@@ -1,13 +1,71 @@
 import type { Project } from "./types";
 
 // Content rules (verified 2026-09-29):
-// - liveUrlVerified: all four URLs fetched HTTP 200 with matching titles.
-// - workType only where evidence is clear; habit-flow + megablog left
-//   unset (TODO(content): classify before relying on disclosure/badge).
+// - liveUrlVerified: every URL opened and checked.
+// - Order: client projects first (newest first), then our own projects.
 // - No invented metrics. mobile-preview-simulator numbers match the live
 //   VS Code Marketplace listing (1,191 installs at verification).
 
 export const projects: Project[] = [
+  {
+    id: 6,
+    slug: "max-kitchenware",
+    name: "Max Kitchenware",
+    tagline: "Two websites and one admin panel for a kitchenware manufacturer.",
+    metaTitle: "Max Kitchenware | Manufacturer Website Project",
+    metaDescription:
+      "How Meteoric is building a wholesale website, a retail website and one admin panel for Max Kitchenware, a kitchenware manufacturer in Rajkot. Under development.",
+    description:
+      "A wholesale website, a retail website and one admin panel for Max Kitchenware, a manufacturer in Rajkot. Trade buyers collect products in one list and send a single inquiry. Home buyers see prices and go to the store they like.",
+    liveUrl: "https://max-kitchenware.vercel.app",
+    liveUrlVerified: true,
+    secondLink: {
+      label: "Visit retail website",
+      href: "https://max-kitchenware-shop.vercel.app",
+    },
+    status: "Under development",
+    image: "/images/clients/max.jpg",
+    imageAlt: "Max Kitchenware wholesale website home page",
+    projectType: "Web Design",
+    caseStudySlug: "max-kitchenware",
+    workType: "client",
+    technology: ["Next.js", "React", "Tailwind CSS", "GSAP", "PostgreSQL"],
+    features: [
+      "Product catalogue with categories, search and a page for every product",
+      "Inquiry list: many products, one message, no payment",
+      "Minimum order and specifications on the product page",
+      "Retail website with prices and links to online stores",
+      "Catalogue PDF ready to download",
+      "Admin panel for products, categories, blog posts and inquiries",
+    ],
+  },
+  {
+    id: 7,
+    slug: "zeel-metal",
+    name: "Zeel Metal",
+    tagline: "A product website for a stainless steel rack maker in Rajkot.",
+    metaTitle: "Zeel Metal | Factory Website Project",
+    metaDescription:
+      "The website Meteoric designed and built for Zeel Metal Kitchenware in Rajkot: a page for every product category, a catalogue PDF and enquiries on WhatsApp.",
+    description:
+      "A product website for Zeel Metal Kitchenware, which makes stainless steel racks, stands, trolleys and wire products in Rajkot. Buyers browse by category, open the catalogue and ask for a quote on WhatsApp.",
+    liveUrl: "https://zeelmetal.in",
+    liveUrlVerified: true,
+    image: "/images/clients/zeel.jpg",
+    imageAlt: "Zeel Metal website home page",
+    projectType: "Web Design",
+    caseStudySlug: "zeel-metal",
+    workType: "client",
+    technology: ["Next.js", "React", "Tailwind CSS", "GSAP"],
+    features: [
+      "A page for every product category",
+      "Enquire button on every product",
+      "WhatsApp button that opens with a ready message",
+      "Catalogue PDF ready to download",
+      "Contact page with a form, map, phone numbers and opening times",
+      "Business details that Google can read",
+    ],
+  },
   {
     id: 5,
     slug: "hotel-lee-platinum",
@@ -26,7 +84,6 @@ export const projects: Project[] = [
     projectType: "Web Design",
     caseStudySlug: "hotel-lee-platinum",
     workType: "client",
-    accent: "#1c1917",
     technology: [
       "Next.js",
       "React",
@@ -47,21 +104,20 @@ export const projects: Project[] = [
     id: 1,
     slug: "lete-em-know",
     name: "Let'em Know",
-    tagline: "Premium agency site with GSAP animations & smooth scroll.",
-    metaTitle: "Let'em Know | Premium Agency Website Case Study",
+    tagline: "A one-page website for a personal branding agency.",
+    metaTitle: "Let'em Know | Agency Website Project",
     metaDescription:
-      "A concept agency website designed and built by Meteoric, focused on interaction design, animation, responsive UI, and performance.",
+      "The website Meteoric designed and built for Let'em Know, a personal branding agency: one page with bold type, smooth motion and a Book a call button that stays close.",
     description:
-      "A concept marketing-agency website designed and built by Meteoric to show what a modern agency site can do. Features a canvas particle hero, infinite-scroll testimonials, GSAP-powered animations, Lenis smooth scroll, and a Calendly-integrated contact flow, responsive across all breakpoints.",
+      "A one-page website for Let'em Know, a personal branding agency for founders. It shows what the agency does, its work and its packages, and leads visitors to book a call.",
     liveUrl: "https://agency-v2-theta.vercel.app/",
     liveUrlVerified: true,
-    image: "/letem-know.webp",
+    image: "/images/clients/letem.jpg",
     imageAlt:
-      "Let'em Know agency website preview with the interactive particle hero section",
+      "Let'em Know website home page with the headline 'We make founders impossible to ignore'",
     projectType: "Web Design",
     caseStudySlug: "letem-know",
-    workType: "concept",
-    accent: "#1c1917",
+    workType: "client",
     technology: [
       "React",
       "GSAP",
@@ -71,11 +127,10 @@ export const projects: Project[] = [
       "Calendly",
     ],
     features: [
-      "Canvas particle system hero animation",
-      "GSAP-powered scroll animations",
-      "Lenis smooth scroll integration",
-      "Infinite-scroll testimonial columns",
-      "Calendly popup contact flow",
+      "One page that covers services, work, packages and questions",
+      "Book a call button in the header and at the top",
+      "Large type and smooth scroll motion",
+      "Works on phones, tablets and computers",
     ],
   },
   {
@@ -95,7 +150,6 @@ export const projects: Project[] = [
     projectType: "SaaS",
     caseStudySlug: "habit-flow",
     workType: "personal",
-    accent: "#1c1917",
     technology: ["React", "Node.js", "MongoDB", "Express", "JWT Auth"],
     features: [
       "Streak tracking with daily check-ins",
@@ -122,7 +176,6 @@ export const projects: Project[] = [
     projectType: "Web App",
     caseStudySlug: "megablog",
     workType: "personal",
-    accent: "#1c1917",
     technology: [
       "React",
       "Appwrite",
@@ -157,7 +210,6 @@ export const projects: Project[] = [
     projectType: "Developer Tools",
     caseStudySlug: "mobile-preview-simulator",
     workType: "personal",
-    accent: "#1c1917",
     technology: [
       "VS Code Extension",
       "JavaScript",

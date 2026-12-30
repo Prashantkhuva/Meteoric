@@ -13,16 +13,16 @@ export const SITE_NAME = "Meteoric";
 
 /** Default <title>. Pages that do not export a title inherit this. */
 export const SITE_TITLE =
-  "Meteoric Agency | Web Design & Development for Startups & SaaS";
+  "Meteoric | Websites for manufacturers, hotels and small businesses";
 
 /** Applied to every page title that exports a plain string. */
 export const TITLE_TEMPLATE = "%s | Meteoric";
 
 /** Default meta description (brand description). */
 export const DEFAULT_DESCRIPTION =
-  "Founder-led web design and development studio for startups — high-performance websites, landing pages, and web apps.";
+  "Meteoric designs and builds websites for manufacturers, hotels and small businesses. Show your products, get found on Google and get enquiries on WhatsApp.";
 
-export const DEFAULT_OG_IMAGE = "/og.jpg";
+export const DEFAULT_OG_IMAGE = "/og-meteoric.jpg";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
@@ -53,7 +53,7 @@ export function brandedTitle(title: string) {
   return title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 }
 
-/** Open Graph image entry with the true intrinsic size of /og.jpg. */
+/** Open Graph image entry with the true intrinsic size of /og-meteoric.jpg. */
 export function ogImage(title: string, image = DEFAULT_OG_IMAGE) {
   const url = absoluteUrl(image);
   return [
@@ -113,18 +113,18 @@ export function pageMetadata({
  */
 const LASTMOD: Record<string, string> = {
   "/": "2026-10-12",
-  "/about": "2026-09-29",
-  "/work": "2026-07-25",
-  "/services": "2026-09-06",
+  "/about": "2026-12-30",
+  "/work": "2026-12-30",
+  "/services": "2026-12-30",
   "/saas-mvp-development": "2026-09-06",
   "/nextjs-development-agency": "2026-09-06",
   "/startup-landing-page-design": "2026-09-06",
   "/web-app-development": "2026-09-06",
-  "/case-studies": "2026-07-25",
+  "/websites-for-manufacturers": "2026-12-30",
   "/privacy": "2026-07-25",
   "/blog": "2026-10-12",
-  "/booking": "2026-09-06",
-  "/contact": "2026-09-06",
+  "/booking": "2026-12-30",
+  "/contact": "2026-12-30",
   "/terms": "2026-07-25",
   "/editorial-policy": "2026-07-25",
   "/author/prashant-khuva": "2026-09-29",
@@ -175,10 +175,10 @@ export const sitemapRoutes = [
     lastmod: LASTMOD["/web-app-development"],
   },
   {
-    path: "/case-studies",
+    path: "/websites-for-manufacturers",
     priority: "0.9",
     changefreq: "monthly",
-    lastmod: LASTMOD["/case-studies"],
+    lastmod: LASTMOD["/websites-for-manufacturers"],
   },
   {
     path: "/privacy",

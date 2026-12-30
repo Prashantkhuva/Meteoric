@@ -99,14 +99,6 @@ export interface Service {
   metric?: string;
 }
 
-/** Home services section card — wording differs from the index on purpose. */
-export interface HomeServiceCard {
-  title: string;
-  desc: string;
-  image: string;
-  href: string;
-}
-
 /* ─────────────── Case studies & portfolio projects ─────────────── */
 
 /**
@@ -192,7 +184,7 @@ export interface CaseStudy {
   workType?: WorkType;
   tagline: string;
   client: string;
-  timeline: string;
+  timeline?: string;
   role: string;
   metaTitle: string;
   metaDescription: string;
@@ -200,10 +192,7 @@ export interface CaseStudy {
   productDecisions?: string[];
   technicalImplementation?: string;
   features?: string[];
-  gradient: string;
-  accent: string;
   serviceLink: ServiceLinkRef;
-  relatedProjects: string[];
   /** When true the record must never reach the sitemap or indexable output. */
   draft?: boolean;
 }
@@ -220,6 +209,10 @@ export interface Project {
   liveUrl?: string;
   /** Render the live-link button only when true (verified reachable + public + accurate). */
   liveUrlVerified?: boolean;
+  /** Second website of the same project. */
+  secondLink?: ServiceLinkRef;
+  /** Shown next to the links while a project is not finished. */
+  status?: "Under development";
   image: string;
   /** Meaningful alt text for the preview image. */
   imageAlt: string;
@@ -234,7 +227,6 @@ export interface Project {
   /** Technology used. */
   technology: string[];
   features: string[];
-  accent: string;
   /** TODO(content): client | internal | concept | open-source — verify before setting. */
   workType?: WorkType;
   /** When true the record must never reach the sitemap or indexable output. */
@@ -352,6 +344,8 @@ export interface OrganizationDetails {
   foundingDate: string;
   areaServed: string;
   contactEmail: string;
+  /** Agency WhatsApp Business number, digits only with country code. */
+  whatsappNumber: string;
   wikidataUrl: string;
   knowsAbout: string[];
   /** Social profile URLs + Wikidata entry (Organization sameAs). */
@@ -365,6 +359,44 @@ export interface FounderDetails {
   /** Personal GitHub profile (distinct from the company github profile). */
   githubUrl: string;
   knowsAbout: string[];
+}
+
+/* ────────────────────────── Homepage ────────────────────────── */
+
+export interface HomeProject {
+  id: "max" | "zeel" | "hotel" | "letem";
+  name: string;
+  kind: string;
+  text: string;
+  url: string;
+  status: "Live" | "Under development";
+  /** Project page path. */
+  caseHref: string;
+  /** Card colours. */
+  background: string;
+  color: string;
+}
+
+export interface HomeCard {
+  title: string;
+  text: string;
+}
+
+/** A page for one kind of business, such as manufacturers. */
+export interface NichePage {
+  path: string;
+  /** Short name for the breadcrumb and search data. */
+  name: string;
+  metadataTitle: string;
+  metadataDescription: string;
+  title: string;
+  lead: string;
+  needsTitle: string;
+  needs: HomeCard[];
+  proofTitle: string;
+  proofText: string;
+  projects: HomeProject[];
+  faqs: Faq[];
 }
 
 /* ────────────────────────── Navigation ────────────────────────── */

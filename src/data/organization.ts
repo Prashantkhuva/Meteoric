@@ -14,13 +14,14 @@ import { socialProfiles } from "./social";
 
 export const organization: OrganizationDetails = {
   name: SITE_NAME,
-  logo: "/m.png",
-  image: "/og.jpg",
+  logo: "/brand/meteoric-mark-512.png",
+  image: "/og-meteoric.jpg",
   description:
-    "Meteoric is a web design and development studio that builds high-performance websites, landing pages, web apps, and SaaS MVPs for startups and growing businesses.",
+    "Meteoric designs and builds websites for manufacturers, hotels and small businesses. Show your products, get found on Google and get enquiries on WhatsApp.",
   foundingDate: "2026",
   areaServed: "Worldwide",
   contactEmail: "contact@withmeteoric.com",
+  whatsappNumber: "919426042923",
   wikidataUrl: "https://www.wikidata.org/wiki/Q140453413",
   knowsAbout: [
     "Web Design",

@@ -11,9 +11,8 @@ import { consumeCurtainNav } from "@/lib/curtain-nav";
 // nav (double motion under the overlay). Exit is skipped (App Router
 // unmounts the outgoing page immediately) — enter carries the polish.
 // First load renders plain children (SSR + hydration match): wrapping
-// the initial paint in opacity:0 would hide SEO text until JS hydrates,
-// and the enter would play under the preloader anyway. The wrapper only
-// kicks in after the first client-side navigation.
+// the initial paint in opacity:0 would hide SEO text until JS hydrates.
+// The wrapper only kicks in after the first client-side navigation.
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function PageTransition({ children }: { children?: ReactNode }) {

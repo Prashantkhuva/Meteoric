@@ -1,6 +1,13 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -14,7 +21,8 @@ const CAL_LINK = "prashantkhuva/let-s-build";
 const CAL_NAMESPACE = "let-s-build";
 
 const isNarrow = () =>
-  typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  typeof window !== "undefined" &&
+  window.matchMedia("(max-width: 767px)").matches;
 
 /**
  * Cal embed API loads lazily — first booking intent (pointer/focus/touch on a
@@ -32,13 +40,15 @@ function loadCal(): Promise<void> {
       cal("ui", {
         hideEventTypeDetails: true,
         ...(isNarrow() ? {} : { layout: "column_view" }),
-        theme: "dark",
+        theme: "light",
       });
       registerCalBookingSuccess(() => {
         cal("on", {
           action: "bookingSuccessfulV2",
           callback: () =>
-            trackEvent("booking_success", { page_location: window.location.href }),
+            trackEvent("booking_success", {
+              page_location: window.location.href,
+            }),
         });
       });
     })();
@@ -133,17 +143,17 @@ export default function CalModal() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="cal-modal-shell flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-[#151515] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] md:h-[80vh]"
+            className="cal-modal-shell flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-paper shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] md:h-[80vh]"
           >
-            <div className="flex h-[88px] shrink-0 items-center justify-between bg-white px-6">
-              <span className="text-xl font-bold tracking-tight text-black">
-                Let&apos;s Build!
+            <div className="flex h-[72px] shrink-0 items-center justify-between bg-white px-6">
+              <span className="text-xl font-medium tracking-tight text-ink">
+                Book a call
               </span>
               <button
                 type="button"
                 onClick={close}
                 aria-label="Close booking modal"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-black transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/30"
+                className="flex size-11 items-center justify-center rounded-full text-black transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/30"
               >
                 <X size={20} />
               </button>
@@ -156,16 +166,20 @@ export default function CalModal() {
                   aria-label="Loading booking calendar"
                   className="flex h-full w-full items-center justify-center"
                 >
-                  <span className="h-7 w-7 animate-spin rounded-full border-2 border-white/25 border-t-white" />
+                  <span className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-ink" />
                 </div>
               ) : (
                 <Suspense fallback={null}>
                   <Cal
                     namespace={CAL_NAMESPACE}
                     calLink={CAL_LINK}
-                    style={{ width: "100%", height: "100%", overflow: "hidden" }}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      overflow: "hidden",
+                    }}
                     config={{
-                      theme: "dark",
+                      theme: "light",
                       ...(isNarrow() ? {} : { layout: "column_view" }),
                     }}
                   />

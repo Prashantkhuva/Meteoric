@@ -2,133 +2,76 @@ import type { Faq } from "./types";
 
 export const homeFaqs: Faq[] = [
   {
-    question: "What's your typical development process?",
+    question: "How much will it cost?",
     answer:
-      "We start with a discovery call to understand your vision and requirements. Then we move through design direction, build phases, and launch. The entire process is transparent, with regular updates and a scope agreed up front.",
+      "It depends on the pages and features. You get the full price in writing before we start. Extra work is priced separately.",
   },
   {
-    question:
-      "How long does it take to build a website, landing page, or web app?",
+    question: "What do you need from me?",
     answer:
-      "Timelines depend on scope and complexity, and are estimated after the discovery call.",
+      "Your logo, product photos and a short call. If the text is not ready, we write it for you.",
   },
   {
-    question: "What technologies do you build with?",
-    answer:
-      "Our core stack is Next.js, React, Node.js, and Supabase, with Tailwind CSS for styling. We've also worked with Appwrite and various databases, and can adapt to your existing tech stack if needed.",
+    question: "Can I add products myself?",
+    answer: "Yes, if your site has an admin panel. We show you how to use it.",
   },
   {
-    question: "What happens after launch? Do you provide support?",
-    answer:
-      "Yes. Post-launch support for bug fixes, tweaks, and guidance is available, scoped in the proposal. We don't disappear after delivery — we treat every product as a long-term partnership.",
-  },
-  {
-    question: "How do I get started?",
-    answer:
-      "Book a free strategy call using the button below. We'll discuss your project, outline the scope and a price estimate, and if we're a good fit, we'll agree a start date.",
-  },
-  {
-    question: "What kinds of founders or businesses are a good fit?",
-    answer:
-      "Meteoric works best with founders and small teams who want direct access to the person building their product and a clearly scoped first version. It's a poor fit for engagements that need large teams, formal account management, or enterprise procurement processes.",
+    question: "My business is not a factory. Can you help?",
+    answer: "Yes. We also build for hotels and other businesses.",
   },
 ];
 
 export const serviceFaqs: Faq[] = [
   {
-    question: "How much does it cost to build a website or SaaS with Meteoric?",
+    question: "Which one do I need?",
     answer:
-      "Pricing is reasonable, transparent, and quoted per project after a discovery call, depending on scope. Contact us for a free custom quote based on your specific requirements.",
+      "If people should find and trust your business, start with a website. If you sell many products, choose a catalogue. If you promote one offer, a landing page is enough. Tell us about your business and we help you choose.",
   },
   {
-    question: "How long does it take to build a SaaS product?",
+    question: "How much does a website cost?",
     answer:
-      "Timelines depend on scope and are estimated after the discovery call, based on your feature requirements and complexity.",
+      "It depends on the pages and features. You get the full price in writing before we start. Extra work is priced separately.",
   },
   {
-    question: "What technologies does Meteoric use?",
+    question: "Can I see the website before it goes live?",
     answer:
-      "Our core stack is React, Next.js, Node.js, and the MERN stack. We also use Supabase, Stripe, Tailwind CSS, Framer Motion, GSAP, and PostgreSQL. We adapt to your existing tech stack if needed.",
+      "Yes. You see a working preview and ask for changes before it goes live.",
   },
   {
-    question: "Do you work with startups or established companies?",
+    question: "Who writes the text?",
     answer:
-      "Both. We specialize in helping startups launch MVPs and scale to production, but we also work with established companies on redesigns, performance optimization, and new web app or SaaS MVP builds. Our process adapts to your stage.",
+      "You can send your own. If the text is not ready, we write it for you.",
   },
   {
-    question: "What happens after my website or app launches?",
-    answer:
-      "Post-launch support for bug fixes, tweaks, and guidance is available, scoped in the proposal. We don't disappear after delivery. We treat every product as a long-term partnership and offer ongoing maintenance and feature development.",
+    question: "Can you rebuild my old website?",
+    answer: "Yes. Send us the link. We keep what works and rebuild the rest.",
   },
   {
-    question: "How is Meteoric different from other development agencies?",
+    question: "What happens after launch?",
     answer:
-      "Direct founder involvement on every project — no account managers, no layers of abstraction. We work in focused build cycles with regular updates and transparent communication, keeping you in the loop from first call to final deploy.",
-  },
-  {
-    question: "What is an MVP in SaaS?",
-    answer:
-      "An MVP (Minimum Viable Product) in SaaS is the leanest version of your product that still delivers core value to early users. It includes only the essential features needed to validate your idea, gather real feedback, and start generating revenue — without over-investing in polish before proving product-market fit.",
-  },
-  {
-    question: "How do I go from MVP to a full SaaS product?",
-    answer:
-      "After validating your MVP with real users, we iterate based on feedback — adding features, improving performance, and scaling infrastructure. Meteoric handles the full lifecycle: the MVP first, then ongoing build cycles for feature expansion, analytics, billing, and team onboarding. No rebuilds, just continuous improvement.",
+      "We show you how to use your website. Support after launch is available and is written into the proposal.",
   },
 ];
 
 export const workFaqs: Faq[] = [
   {
-    question: "How long does a typical project take?",
+    question: "Are these real clients?",
     answer:
-      "Timelines depend on scope and are estimated after the discovery call, once scope is agreed.",
+      "Yes. The projects at the top are client work, and you can open each website. Our own projects are listed separately.",
   },
   {
-    question: "What does the process look like from first call to launch?",
+    question: "Can you build something like this for me?",
     answer:
-      "A free discovery call to align on goals, then design direction, development in short build cycles with regular updates, and launch. Post-launch support is available, scoped in the proposal.",
+      "Yes. Tell us which project is close to what you need, and we plan yours around your products and buyers.",
   },
   {
-    question: "What tech stack do you build with?",
+    question: "How long does a website take?",
     answer:
-      "Next.js, React, Node.js, Supabase, PostgreSQL, Tailwind CSS, GSAP, and Stripe. The stack is chosen per project — we also adapt to tools you already run.",
+      "It depends on the pages and features. We agree the dates with you before work starts.",
   },
   {
-    question: "How are projects scoped and priced?",
+    question: "How is the price decided?",
     answer:
-      "Scope starts from the outcome you need, not a feature wishlist. Pricing is reasonable and transparent, and timeline and cost are agreed after the discovery call, before work begins.",
-  },
-  {
-    question: "Do you only work with startups?",
-    answer:
-      "Mostly — founders and small teams who want direct access to the person building the product. Established businesses with a clearly scoped project are also a fit.",
-  },
-];
-
-export const caseStudyFaqs: Faq[] = [
-  {
-    question: "What's included in each case study?",
-    answer:
-      "The challenge, the solution we built, the tech stack, and key features. Verified results and live links are shown only where we have permission and data to back them.",
-  },
-  {
-    question: "Are the results shown in these case studies verified?",
-    answer:
-      "Only results marked as verified appear. We don't publish client metrics we can't confirm — unverified numbers are left out or labelled clearly.",
-  },
-  {
-    question: "How long did these projects take to build?",
-    answer:
-      "Timelines vary by scope and are estimated after the discovery call.",
-  },
-  {
-    question: "What tech stack is used across these projects?",
-    answer:
-      "Next.js, React, Node.js, Supabase, and PostgreSQL appear most often. Each case study lists the exact stack used for that build.",
-  },
-  {
-    question: "How do I start a project like one of these?",
-    answer:
-      "Book a free discovery call. We'll scope the outcome you need, agree on a timeline and reasonable, transparent pricing, and agree a start date if it's a fit.",
+      "It depends on the pages and features. You get the full price in writing before we start. Extra work is priced separately.",
   },
 ];

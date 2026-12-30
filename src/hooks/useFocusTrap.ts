@@ -18,7 +18,6 @@ export function useFocusTrap(open?: boolean) {
       if (previousFocusRef.current?.focus) {
         previousFocusRef.current.focus();
       }
-      unlockScroll();
       return;
     }
     const el = ref.current;

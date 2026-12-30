@@ -105,7 +105,7 @@ export async function proxy(request) {
       pn.startsWith("/share") ||
       pn.startsWith("/sign/") ||
       pn === "/favicon.svg" ||
-      pn === "/og.jpg" ||
+      pn === "/og-meteoric.jpg" ||
       pn === "/apple-touch-icon.png" ||
       pn === "/site.webmanifest" ||
       pn === "/robots.txt" ||
@@ -176,6 +176,6 @@ export async function proxy(request) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.svg|og.jpg|apple-touch-icon.png|site.webmanifest|robots.txt|sitemap.xml|llms.txt|llms-full.txt|.*\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm|pdf|txt|xml)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.svg|apple-touch-icon.png|site.webmanifest|robots.txt|sitemap.xml|llms.txt|llms-full.txt|.*\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm|pdf|txt|xml)$).*)",
   ],
 };
