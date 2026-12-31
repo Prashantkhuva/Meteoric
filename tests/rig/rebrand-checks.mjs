@@ -740,6 +740,52 @@ if (part("home")) {
 }
 
 if (part("home")) {
+  // Phone browsers with their bars showing leave far less than the full screen height.
+  for (const [width, height] of [
+    [412, 924],
+    [412, 700],
+    [360, 640],
+    [360, 560],
+  ])
+    await check(`${width}x${height}: project cards overlap`, async () => {
+      const page = await open("/", { width, height });
+      const cards = page.locator("article.work-panel");
+      const boxes = () =>
+        cards.evaluateAll((all) =>
+          all.map((el) => {
+            const box = el.getBoundingClientRect();
+            return { top: box.top, bottom: box.bottom };
+          }),
+        );
+      const second = cards.nth(1);
+      const stop = await second.evaluate((el) =>
+        parseFloat(getComputedStyle(el).top),
+      );
+      // The second card has just arrived: the first must be behind it, and its end was readable before.
+      await second.evaluate((el, top) => {
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - top - 200,
+          behavior: "instant",
+        });
+      }, stop);
+      await page.waitForTimeout(500);
+      const [a, b] = await boxes();
+      const all = JSON.stringify([a, b, stop]);
+      assert.ok(a.bottom - b.top > 150, all);
+      const last = cards.last();
+      await last.evaluate((el) => {
+        const top = parseFloat(getComputedStyle(el).top);
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - top,
+          behavior: "instant",
+        });
+      });
+      await page.waitForTimeout(500);
+      const end = (await boxes()).at(-1);
+      assert.ok(end.bottom <= height, `last card cut: ${end.bottom}`);
+      await page.context().close();
+    });
+
   await check("scrolling the top grows one screen to page width", async () => {
     const page = await open("/", SIZES.desktop);
     await page.waitForTimeout(1500);

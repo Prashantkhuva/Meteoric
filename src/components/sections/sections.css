@@ -2537,10 +2537,14 @@ main:has(.prose-text)::before {
     opacity: 1;
   }
 }
-@media (max-width: 860px) and (min-height: 740px) {
+/* Any phone height: a panel taller than the space below the header sticks by its lower edge. */
+@media (max-width: 860px) and (min-height: 480px) {
   .work-panel {
     position: sticky;
-    top: calc(var(--header-h) + 10px + var(--n) * 10px);
+    top: calc(
+      min(var(--header-h) + 10px, 100svh - var(--tall, 0px) - 32px) + var(--n) *
+        10px
+    );
   }
 }
 @media (prefers-reduced-motion: reduce) {
