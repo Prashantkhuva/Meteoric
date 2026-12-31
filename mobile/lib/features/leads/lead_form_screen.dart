@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
+import '../../core/phone.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
@@ -21,7 +22,9 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.lead?['name'] ?? '');
   late final _email = TextEditingController(text: widget.lead?['email'] ?? '');
-  late final _phone = TextEditingController(text: widget.lead?['phone'] ?? '');
+  late final String _savedPhone = widget.lead?['phone']?.toString() ?? '';
+  late String _phoneCode;
+  late final _phone = TextEditingController();
   late final _company = TextEditingController(
     text: widget.lead?['company'] ?? '',
   );
@@ -48,6 +51,11 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   @override
   void initState() {
     super.initState();
+    final (code, number) = _savedPhone.isEmpty
+        ? ('+91', '')
+        : splitPhone(_savedPhone);
+    _phoneCode = code;
+    _phone.text = number;
     _source = widget.lead?['source'] ?? 'manual';
     _followUp = widget.lead?['follow_up_at']?.toString() ?? '';
     _followUpTime = widget.lead?['follow_up_time']?.toString() ?? '';
@@ -90,7 +98,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       if (_isEdit) 'id': (widget.lead!['id'] as num).toInt(),
       'name': _name.text.trim(),
       'email': _email.text.trim(),
-      'phone': _phone.text.trim(),
+      'phone': _phoneValue,
       'company': _company.text.trim(),
       'services': _services.text.trim(),
       'details': _details.text.trim(),
@@ -117,6 +125,58 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// A stored number stays exactly as it is until someone edits it.
+  String get _phoneValue =>
+      _savedPhone.isNotEmpty &&
+          splitPhone(_savedPhone) == (_phoneCode, _phone.text)
+      ? _savedPhone
+      : joinPhone(_phoneCode, _phone.text);
+
+  Future<void> _pickCountry() async {
+    final picked = await showPickerSheet(
+      context,
+      hint: 'Search country or code',
+      options: [
+        for (final (code, name) in countryCodes)
+          PickerOption(id: code, title: name, subtitle: code),
+      ],
+      selectedId: _phoneCode.isEmpty ? null : _phoneCode,
+      noneLabel: 'Other country',
+      noneIcon: LucideIcons.globe,
+    );
+    if (picked == null || picked == _phoneCode || !mounted) return;
+    setState(() {
+      _phoneCode = picked;
+      _dirty = true;
+    });
+  }
+
+  Widget _countryButton() => Semantics(
+    button: true,
+    label: 'Country code',
+    child: InkWell(
+      onTap: _pickCountry,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _phoneCode.isEmpty
+                ? const Icon(LucideIcons.globe, size: 18)
+                : Text(_phoneCode),
+            const SizedBox(width: 4),
+            Icon(
+              LucideIcons.chevron_down,
+              size: 16,
+              color: AppColors.textMuted,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
@@ -171,8 +231,17 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
                 LabeledTextField(
                   controller: _phone,
                   label: 'Phone',
-                  hint: '+91',
+                  hint: _phoneCode.isEmpty ? '+998 90 123 4567' : '98765 43210',
                   keyboard: TextInputType.phone,
+                  prefix: _countryButton(),
+                  onChanged: (v) {
+                    // A pasted "+44 ..." moves its code into the picker.
+                    if (!v.trimLeft().startsWith('+')) return;
+                    final (code, number) = splitPhone(v);
+                    if (code.isEmpty || number.length < 9) return;
+                    setState(() => _phoneCode = code);
+                    _phone.text = number;
+                  },
                   validator: (v) {
                     final t = (v ?? '').trim();
                     if (t.isEmpty) return null;

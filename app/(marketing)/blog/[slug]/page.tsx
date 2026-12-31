@@ -1,10 +1,13 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/seo/config";
 import { blogPosts, getBlogPost } from "@/data/blog-posts";
 import { slugToOg } from "@/data/blog-og";
 import type { Article } from "@/data/types";
+import ArticleContents from "@/components/blog/ArticleContents";
 import PostCard, { formatDate } from "@/components/blog/PostCard";
 import PostDrawing from "@/components/blog/PostDrawing";
 import { postDrawing, readingTime, summarize } from "@/data/blog-summary";
@@ -444,46 +447,73 @@ export default async function BlogPost({
       <JsonLd data={articleJsonLd} />
       <JsonLd data={speakableJsonLd} />
       {faqSchema && <JsonLd data={faqSchema} />}
-      <article>
+      <article className="article">
         <Breadcrumbs items={breadcrumbTrail} />
-        <header className="wrap-page article-head">
-          <h1>{post.title}</h1>
-          <p>{post.tagline}</p>
-          <p className="article-meta">
-            By{" "}
-            <Link href="/author/prashant-khuva" className="text-link">
-              Prashant Khuva
-            </Link>
-            ,{" "}
-            <time dateTime={post.published}>{formatDate(post.published)}</time>
-            {post.dateModified && post.dateModified > post.published && (
-              <>
-                , updated{" "}
-                <time dateTime={post.dateModified}>
-                  {formatDate(post.dateModified)}
-                </time>
-              </>
-            )}
-            , {readTime} min read
-          </p>
-        </header>
         <div className="wrap-page">
-          <div className="article-art">
+          <div className="article-cover">
+            <header className="article-head">
+              <h1 aria-label={post.title}>
+                {post.title.split(" ").map((word, i) => (
+                  <span key={i} aria-hidden="true">
+                    <span style={{ "--k": i } as CSSProperties}>
+                      {word}
+                    </span>{" "}
+                  </span>
+                ))}
+              </h1>
+              <p>{post.tagline}</p>
+              <p className="article-meta">
+                By{" "}
+                <Link href="/author/prashant-khuva" className="text-link">
+                  Prashant Khuva
+                </Link>
+                ,{" "}
+                <time dateTime={post.published}>
+                  {formatDate(post.published)}
+                </time>
+                {post.dateModified && post.dateModified > post.published && (
+                  <>
+                    , updated{" "}
+                    <time dateTime={post.dateModified}>
+                      {formatDate(post.dateModified)}
+                    </time>
+                  </>
+                )}
+                , {readTime} min read
+              </p>
+            </header>
             <PostDrawing name={postDrawing(slug)} />
           </div>
-          <div className="prose-text is-centred">
-            {post.intro && renderBlocks(post.intro, "intro")}
-            {post.sections.map((section, i) => (
-              <section key={section.heading}>
-                <h2 id={headingId(section.heading)}>
-                  {section.heading === "TL;DR"
-                    ? `TL;DR: ${topic}`
-                    : section.heading}
-                </h2>
-                {renderBlocks(section.body, `s${i}`)}
-              </section>
-            ))}
-            <TopicClusterNav slug={slug} />
+        </div>
+        <div className="article-sheet">
+          <div className="wrap-page article-columns">
+            <ArticleContents
+              items={post.sections.map(({ heading }) => ({
+                id: headingId(heading),
+                label: heading,
+              }))}
+            />
+            <div className="prose-text article-body">
+              {post.intro && (
+                <section>{renderBlocks(post.intro, "intro")}</section>
+              )}
+              {post.sections.map((section, i) => (
+                <section
+                  key={section.heading}
+                  className={
+                    section.heading === "TL;DR" ? "article-short" : undefined
+                  }
+                >
+                  <h2 id={headingId(section.heading)}>
+                    {section.heading === "TL;DR"
+                      ? `TL;DR: ${topic}`
+                      : section.heading}
+                  </h2>
+                  {renderBlocks(section.body, `s${i}`)}
+                </section>
+              ))}
+              <TopicClusterNav slug={slug} />
+            </div>
           </div>
         </div>
       </article>
@@ -517,6 +547,13 @@ export default async function BlogPost({
       )}
 
       <Split title="Written by Prashant Khuva" id="author">
+        <Image
+          src="/prashant.png"
+          alt="Prashant Khuva"
+          width={96}
+          height={96}
+          className="article-author"
+        />
         <p>
           Founder &amp; Full-Stack Developer at Meteoric. Building SaaS products
           and high-performance web applications for startups.{" "}
@@ -545,9 +582,14 @@ export default async function BlogPost({
           <div className="section-head">
             <h2 id="continue-reading">Related reading: {topic}</h2>
           </div>
-          <div className="post-grid">
-            {relatedPosts.map((related) => (
-              <PostCard key={related.slug} post={summarize(related)} as="h3" />
+          <div className="post-grid is-related">
+            {relatedPosts.map((related, i) => (
+              <PostCard
+                key={related.slug}
+                post={summarize(related)}
+                featured={i === 0}
+                as="h3"
+              />
             ))}
           </div>
         </section>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { FormField } from "./FormField";
+import { PhoneField } from "./PhoneField";
 import { DuplicatePhoneWarning } from "./LeadOutcome";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { FormEvent } from "react";
@@ -50,7 +51,12 @@ interface LeadFormModalProps {
   onSubmit: (formData: FormData) => void | Promise<void>;
 }
 
-export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalProps) {
+export function LeadFormModal({
+  open,
+  lead,
+  onClose,
+  onSubmit,
+}: LeadFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [phoneValue, setPhoneValue] = useState(lead?.phone || "");
   const [followUpAt, setFollowUpAt] = useState(lead?.follow_up_at || "");
@@ -60,7 +66,9 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
   useEffect(() => {
     if (open) {
       setFollowUpAt(lead?.follow_up_at || "");
-      const handleEscape = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === "Escape") onClose();
+      };
       document.addEventListener("keydown", handleEscape);
       return () => document.removeEventListener("keydown", handleEscape);
     }
@@ -85,7 +93,10 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
           aria-modal="true"
           aria-labelledby="add-lead-title"
         >
-          <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
+          <div
+            className="absolute inset-0 bg-a-overlay-scrim"
+            onClick={onClose}
+          />
           <motion.div
             ref={trapRef}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -101,19 +112,62 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
             >
               <X size={16} />
             </button>
-            <h2 id="add-lead-title" className="text-lg font-semibold tracking-tight text-a-text mb-6">{isEdit ? "Edit Lead" : "Add Lead"}</h2>
+            <h2
+              id="add-lead-title"
+              className="text-lg font-semibold tracking-tight text-a-text mb-6"
+            >
+              {isEdit ? "Edit Lead" : "Add Lead"}
+            </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               {isEdit && <input type="hidden" name="id" value={lead?.id} />}
-              <FormField label="Name" name="name" placeholder="John Doe" defaultValue={lead?.name || ""} />
-              <FormField label="Email" name="email" type="email" placeholder="john@example.com" defaultValue={lead?.email || ""} />
+              <FormField
+                label="Name"
+                name="name"
+                placeholder="John Doe"
+                defaultValue={lead?.name || ""}
+              />
+              <FormField
+                label="Email"
+                name="email"
+                type="email"
+                placeholder="john@example.com"
+                defaultValue={lead?.email || ""}
+              />
               <div>
-                <FormField label="Phone" name="phone" placeholder="+1 234 567 890" value={phoneValue} onChange={(e) => setPhoneValue(e.target.value)} />
+                <PhoneField
+                  defaultValue={lead?.phone || ""}
+                  onChange={setPhoneValue}
+                />
                 <DuplicatePhoneWarning phone={phoneValue} />
               </div>
-              <FormField label="Company" name="company" placeholder="Acme Inc." defaultValue={lead?.company || ""} />
-              <FormField label="Services" name="services" placeholder="Web Development, SEO, Design" defaultValue={lead?.services || ""} />
-              <FormField label="Details" name="details" type="textarea" rows={3} placeholder="Project details, requirements, notes..." defaultValue={lead?.details || ""} />
-              <FormField label="Notes" name="notes" type="textarea" rows={3} placeholder="What the client said..." defaultValue={lead?.notes || ""} />
+              <FormField
+                label="Company"
+                name="company"
+                placeholder="Acme Inc."
+                defaultValue={lead?.company || ""}
+              />
+              <FormField
+                label="Services"
+                name="services"
+                placeholder="Web Development, SEO, Design"
+                defaultValue={lead?.services || ""}
+              />
+              <FormField
+                label="Details"
+                name="details"
+                type="textarea"
+                rows={3}
+                placeholder="Project details, requirements, notes..."
+                defaultValue={lead?.details || ""}
+              />
+              <FormField
+                label="Notes"
+                name="notes"
+                type="textarea"
+                rows={3}
+                placeholder="What the client said..."
+                defaultValue={lead?.notes || ""}
+              />
               <div className="grid grid-cols-2 gap-3">
                 <FormField
                   label="Follow-up"
@@ -122,11 +176,19 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   value={followUpAt}
                   onChange={(e) => setFollowUpAt(e.target.value)}
                 />
-                <FormField label="Follow-up time (IST)" name="follow_up_time" type="time" defaultValue={lead?.follow_up_time || ""} />
+                <FormField
+                  label="Follow-up time (IST)"
+                  name="follow_up_time"
+                  type="time"
+                  defaultValue={lead?.follow_up_time || ""}
+                />
               </div>
               {followUpAt && (
                 <div>
-                  <label htmlFor="field-follow_up_status" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                  <label
+                    htmlFor="field-follow_up_status"
+                    className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                  >
                     Follow-up status
                   </label>
                   <select
@@ -151,7 +213,10 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                 defaultValue={lead?.follow_up_note || ""}
               />
               <div>
-                <label htmlFor="field-timeline" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="field-timeline"
+                  className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                >
                   Timeline
                 </label>
                 <select
@@ -161,12 +226,17 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 >
                   {timelineList.map((t) => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="field-source" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="field-source"
+                  className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                >
                   Source
                 </label>
                 <select
@@ -176,7 +246,9 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
                 >
                   {sourceList.map((s) => (
-                    <option key={s.value} value={s.value}>{s.label}</option>
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -193,7 +265,11 @@ export function LeadFormModal({ open, lead, onClose, onSubmit }: LeadFormModalPr
                   disabled={submitting}
                   className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
                 >
-                  {submitting ? "Saving..." : isEdit ? "Save Changes" : "Add Lead"}
+                  {submitting
+                    ? "Saving..."
+                    : isEdit
+                      ? "Save Changes"
+                      : "Add Lead"}
                 </button>
               </div>
             </form>
