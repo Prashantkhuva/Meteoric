@@ -9,7 +9,7 @@ gsap.registerPlugin(SplitText);
 
 /** Headings rise line by line. The big statement has its own effect. */
 const HEADINGS =
-  "main .page-section h2:not(.lit-statement, .sr-only), .site-footer h2";
+  "main .page-section h2:not(.lit-statement, .sr-only), .article-body section h2, .site-footer h2";
 /** Rows and cards rise one after another. */
 const ITEMS = [
   ".section-head p",
@@ -24,6 +24,10 @@ const ITEMS = [
   ".founder img",
   ".screens img",
   ".next-project",
+  ".article-body section:not(.article-short) > :not(h2)",
+  ".article-body .series",
+  ".is-related .post-card",
+  ".article-author",
 ]
   .map((selector) => `main ${selector}`)
   .join();
@@ -73,6 +77,27 @@ export default function ScrollMotion() {
             stagger: 0.08,
             clearProps: "transform,opacity",
           }),
+      });
+
+      // The short answer lights up word by word while you read it.
+      below(".article-short > :not(h2)").forEach((text) => {
+        SplitText.create(text, {
+          type: "words",
+          aria: "none",
+          autoSplit: true,
+          onSplit: (split) =>
+            gsap.from(split.words, {
+              opacity: 0.2,
+              ease: "none",
+              stagger: 0.1,
+              scrollTrigger: {
+                trigger: text,
+                start: "top 85%",
+                end: "bottom 55%",
+                scrub: true,
+              },
+            }),
+        });
       });
 
       // Client screens grow into place while their panel arrives.

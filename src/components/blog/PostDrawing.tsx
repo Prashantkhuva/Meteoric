@@ -9,7 +9,7 @@ export default function PostDrawing({ name }: { name: Drawing }) {
 
   useEffect(() => {
     const box = ref.current!;
-    const card = box.closest(".post-card, .article-art") ?? box;
+    const card = box.closest(".post-card, .article-cover") ?? box;
     const draw = () => {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const svg = box.firstElementChild!;

@@ -77,7 +77,7 @@ export default function SmoothScroll() {
             const target =
               hash === "#"
                 ? document.body
-                : document.querySelector<HTMLElement>(hash);
+                : document.getElementById(hash.slice(1));
             if (!target) return;
             event.preventDefault();
             lenis.scrollTo(target);
@@ -112,7 +112,7 @@ export default function SmoothScroll() {
 
   useEffect(() => {
     const hash = window.location.hash;
-    const scrollTarget = hash ? document.querySelector<HTMLElement>(hash) : 0;
+    const scrollTarget = hash ? document.getElementById(hash.slice(1)) : 0;
 
     const attempt = () => {
       if (lenisRef.current) {

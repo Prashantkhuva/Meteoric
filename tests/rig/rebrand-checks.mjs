@@ -1144,6 +1144,39 @@ if (part("pages")) {
     );
   }
 
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    await check(`${size}: article contents lead to the section`, async () => {
+      const page = await open(
+        "/blog/how-much-does-a-startup-website-cost",
+        viewport,
+      );
+      const nav = page.locator(".article-nav");
+      await page.evaluate(() =>
+        window.scrollTo({ top: 1500, behavior: "instant" }),
+      );
+      await page.waitForTimeout(2000); // smooth scrolling is ready
+      const bar = nav.locator("button");
+      if (await bar.isVisible()) await bar.click();
+      const link = nav.locator("a").nth(4);
+      const id = (await link.getAttribute("href")).slice(1);
+      await link.click();
+      await page.waitForTimeout(2000);
+      const [top, header] = await page.evaluate(
+        (target) => [
+          document.getElementById(target).getBoundingClientRect().top,
+          document.querySelector(".site-header").getBoundingClientRect().bottom,
+        ],
+        id,
+      );
+      assert.ok(top > header && top < header + 120, `${top} ${header}`);
+      assert.equal(
+        await nav.locator("[aria-current]").getAttribute("href"),
+        `#${id}`,
+      );
+      await page.context().close();
+    });
+  }
+
   await check("an early scroll is not thrown back to the top", async () => {
     const page = await open("/", { width: 390, height: 844 });
     await page.evaluate(() =>
