@@ -981,6 +981,7 @@ main:has(.prose-text)::before {
     --phone: min(64vw, 300px, (100svh - var(--header-h) - 290px) / 2);
   }
   .journey-stick {
+    height: calc(100dvh - var(--header-h));
     grid-template-rows: auto minmax(0, 1fr) auto;
     padding-block: 24px 14px;
     gap: 14px;
@@ -2491,11 +2492,15 @@ main:has(.prose-text)::before {
 }
 /* Phones: the website on top, one step at a time below it. */
 @media (max-width: 860px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* dvh keeps it centred when the browser bars hide; svh keeps the picture from changing size. */
   .build-stick {
-    grid-template-rows: minmax(0, 130vw) auto;
+    height: calc(100dvh - var(--header-h));
+    grid-template-rows:
+      minmax(0, min(130vw, 100svh - var(--header-h) - 194px))
+      auto;
     align-content: center;
     gap: 28px;
-    padding-block: 20px 12px;
+    padding-block: 16px;
   }
   .build-scale {
     align-items: center;

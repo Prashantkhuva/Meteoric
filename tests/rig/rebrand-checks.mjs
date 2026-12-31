@@ -790,6 +790,50 @@ if (part("home")) {
       await page.context().close();
     });
 
+  // Desktop Chrome has no browser bars that hide: svh is fixed to the height with the bars showing.
+  for (const [width, bars, height] of [
+    [360, 648, 648],
+    [360, 648, 768],
+    [390, 664, 797],
+    [430, 739, 882],
+  ])
+    await check(
+      `${width}x${height}, ${height - bars}px of browser bars hidden: the building scene is centred`,
+      async () => {
+        const page = await open("/", { width, height });
+        await page.route(/\.css/, async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replace(
+            /([\d.]+)svh/g,
+            (_, n) => `${(n * bars) / 100}px`,
+          );
+          await route.fulfill({ response, body });
+        });
+        await page.reload({ waitUntil: "load" });
+        await page.waitForTimeout(1500);
+        const [above, below] = await page.evaluate(async () => {
+          const find = (name) =>
+            document.querySelector(name).getBoundingClientRect();
+          const run = find(".build").height - find(".build-stick").height;
+          const header = find(".site-header").height;
+          window.scrollBy({
+            top: find(".build").top - header + run * 0.95,
+            behavior: "instant",
+          });
+          await new Promise((done) => setTimeout(done, 1200));
+          return [
+            find(".build-stage").top - find(".site-header").bottom,
+            innerHeight - find(".build-steps").bottom,
+          ];
+        });
+        assert.ok(
+          above >= 10 && Math.abs(above - below) < 4,
+          `${above} above, ${below} below`,
+        );
+        await page.context().close();
+      },
+    );
+
   await check("scrolling the top grows one screen to page width", async () => {
     const page = await open("/", SIZES.desktop);
     await page.waitForTimeout(1500);
