@@ -3,12 +3,47 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import Papa from "papaparse";
 import { createClient } from "@/lib/supabase/client";
-import { getOutcomeAccess, updateLeadStatus, updateLeadFollowUp, convertLeadToClient, addLead,updateLead, deleteLead, getLeadsPaginated, importLeads, getLeadById, draftFollowUpMessage } from "../actions";
+import {
+  getOutcomeAccess,
+  updateLeadStatus,
+  updateLeadFollowUp,
+  convertLeadToClient,
+  addLead,
+  updateLead,
+  deleteLead,
+  getLeadsPaginated,
+  importLeads,
+  getLeadById,
+  draftFollowUpMessage,
+} from "../actions";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  X, Plus, ArrowRight, UserPlus, Trash2, Eye, Mail, Phone, Building2,
-  FileText, Calendar, Download, ChevronUp, ChevronDown, Pencil,
-  Upload, FileUp, AlertTriangle, CheckCircle2, XCircle, Loader2, Tag, Clock, Sparkles, Copy, MapPin,
+  X,
+  Plus,
+  ArrowRight,
+  UserPlus,
+  Trash2,
+  Eye,
+  Mail,
+  Phone,
+  Building2,
+  FileText,
+  Calendar,
+  Download,
+  ChevronUp,
+  ChevronDown,
+  Pencil,
+  Upload,
+  FileUp,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Tag,
+  Clock,
+  Sparkles,
+  Copy,
+  MapPin,
 } from "lucide-react";
 import { formatDate, formatShort } from "@/lib/supabase/admin";
 import { useToast } from "../components/ToastContext";
@@ -16,8 +51,18 @@ import { StatusBadge } from "../components/StatusBadge";
 import { StatusSelect } from "../components/StatusSelect";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Pagination } from "../components/Pagination";
-import { Toolbar, FilterChip, SortDropdown, ClearFiltersButton } from "../components/Toolbar";
-import { LogOutcomeModal, LeadActivityHistory, TodayPanel, type OutcomeLead } from "../components/LeadOutcome";
+import {
+  Toolbar,
+  FilterChip,
+  SortDropdown,
+  ClearFiltersButton,
+} from "../components/Toolbar";
+import {
+  LogOutcomeModal,
+  LeadActivityHistory,
+  TodayPanel,
+  type OutcomeLead,
+} from "../components/LeadOutcome";
 import { bucketFor } from "@/lib/lead-followup";
 import { istDate, istTime } from "@/lib/ist";
 import { BulkActionBar } from "../components/BulkActionBar";
@@ -142,7 +187,11 @@ interface LeadDetailDrawerProps {
   onDelete: (leadId: number) => void;
   onFollowUp: (
     leadId: number,
-    patch: { follow_up_status?: string; follow_up_at?: string; follow_up_time?: string },
+    patch: {
+      follow_up_status?: string;
+      follow_up_at?: string;
+      follow_up_time?: string;
+    },
   ) => Promise<void>;
   converting?: number | null;
   canLog?: boolean;
@@ -155,7 +204,10 @@ const CSV_COLUMNS = [
   { label: "Company", accessor: (l: LeadRow) => l.company || "" },
   { label: "Status", accessor: (l: LeadRow) => l.status || "" },
   { label: "Follow-up", accessor: (l: LeadRow) => l.follow_up_at || "" },
-  { label: "Follow-up Status", accessor: (l: LeadRow) => l.follow_up_status || "" },
+  {
+    label: "Follow-up Status",
+    accessor: (l: LeadRow) => l.follow_up_status || "",
+  },
   { label: "Source", accessor: (l: LeadRow) => l.source || "" },
   { label: "Budget", accessor: (l: LeadRow) => l.budget || "" },
   { label: "Currency", accessor: (l: LeadRow) => l.currency || "USD" },
@@ -182,7 +234,16 @@ export default function LeadsPage() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { filters, setFilters, toggleColSort } = useFilters();
-  const { search, status: statusFilter, score: scoreFilter, source: sourceFilter, sort, page, col, dir } = filters;
+  const {
+    search,
+    status: statusFilter,
+    score: scoreFilter,
+    source: sourceFilter,
+    sort,
+    page,
+    col,
+    dir,
+  } = filters;
   const [viewLead, setViewLead] = useState<LeadRow | null>(null);
   const searchParams = useSearchParams();
   const deepLinkRef = useRef<string | null>(null);
@@ -199,7 +260,9 @@ export default function LeadsPage() {
         setViewLead(row as unknown as LeadRow);
       }
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
   const [editLead, setEditLead] = useState<LeadRow | null>(null);
   const [showAddLead, setShowAddLead] = useState(false);
@@ -242,21 +305,42 @@ export default function LeadsPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts(
-    useMemo(() => ({
-      "n": () => setShowAddLead(true),
-      "/": () => searchRef.current?.focus(),
-      "Escape": () => { if (viewLead) setViewLead(null); if (showAddLead) setShowAddLead(false); if (editLead) setEditLead(null); },
-    }), [viewLead, showAddLead]) // eslint-disable-line react-hooks/exhaustive-deps
+    useMemo(
+      () => ({
+        n: () => setShowAddLead(true),
+        "/": () => searchRef.current?.focus(),
+        Escape: () => {
+          if (viewLead) setViewLead(null);
+          if (showAddLead) setShowAddLead(false);
+          if (editLead) setEditLead(null);
+        },
+      }),
+      [viewLead, showAddLead],
+    ), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   async function fetchLeads() {
     const fetchId = ++fetchIdRef.current;
     setSelected(new Set());
     setLoading(true);
-    const result = (await getLeadsPaginated({ page, pageSize: PAGE_SIZE, search, status: statusFilter, score: scoreFilter, source: sourceFilter, col, dir, sort })) as unknown as { data: LeadRow[]; total: number; error?: string };
+    const result = (await getLeadsPaginated({
+      page,
+      pageSize: PAGE_SIZE,
+      search,
+      status: statusFilter,
+      score: scoreFilter,
+      source: sourceFilter,
+      col,
+      dir,
+      sort,
+    })) as unknown as { data: LeadRow[]; total: number; error?: string };
     if (fetchId !== fetchIdRef.current) return;
-    if (result.error) { setError(result.error); }
-    else { setLeads(result.data); setTotal(result.total); }
+    if (result.error) {
+      setError(result.error);
+    } else {
+      setLeads(result.data);
+      setTotal(result.total);
+    }
     setHasLoaded(true);
     setLoading(false);
   }
@@ -264,7 +348,8 @@ export default function LeadsPage() {
   function toggleSelect(id: number) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -282,7 +367,7 @@ export default function LeadsPage() {
     setIsDeleting(true);
     try {
       const results = await Promise.all(ids.map((id) => deleteLead(id)));
-      const errorResult = results.find(r => r?.error);
+      const errorResult = results.find((r) => r?.error);
       if (errorResult) {
         addToast(errorResult.error!, "error");
         return;
@@ -290,7 +375,10 @@ export default function LeadsPage() {
       setLeads((prev) => prev.filter((l) => !ids.includes(l.id)));
       setTotal((prev) => Math.max(0, prev - ids.length));
       if (viewLead && ids.includes(viewLead.id)) setViewLead(null);
-      addToast(`${ids.length} lead${ids.length > 1 ? "s" : ""} deleted`, "success");
+      addToast(
+        `${ids.length} lead${ids.length > 1 ? "s" : ""} deleted`,
+        "success",
+      );
       setSelected(new Set());
     } catch (err) {
       addToast((err as Error).message || "Failed to delete", "error");
@@ -304,14 +392,21 @@ export default function LeadsPage() {
     setBulkStatusLoading(true);
     const ids = [...selected];
     try {
-      const results = await Promise.all(ids.map((id) => updateLeadStatus(id, newStatus)));
-      const errorResult = results.find(r => r?.error);
+      const results = await Promise.all(
+        ids.map((id) => updateLeadStatus(id, newStatus)),
+      );
+      const errorResult = results.find((r) => r?.error);
       if (errorResult) {
         addToast(errorResult.error!, "error");
         return;
       }
-      setLeads((prev) => prev.map((l) => ids.includes(l.id) ? { ...l, status: newStatus } : l));
-      addToast(`${ids.length} lead${ids.length > 1 ? "s" : ""} updated`, "success");
+      setLeads((prev) =>
+        prev.map((l) => (ids.includes(l.id) ? { ...l, status: newStatus } : l)),
+      );
+      addToast(
+        `${ids.length} lead${ids.length > 1 ? "s" : ""} updated`,
+        "success",
+      );
       setSelected(new Set());
     } catch (err) {
       addToast((err as Error).message || "Failed to update", "error");
@@ -326,14 +421,28 @@ export default function LeadsPage() {
       const supabase = createClient();
       if (!supabase) return;
       let query = supabase.from("leads").select("*");
-      if (search) { query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`); }
-      if (statusFilter !== "all") { query = query.eq("status", statusFilter); }
-      if (sourceFilter !== "all") { query = query.eq("source", sourceFilter); }
-      if (scoreFilter === "hot") { query = query.gte("ai_score", 70); }
-      else if (scoreFilter === "warm") { query = query.gte("ai_score", 40).lt("ai_score", 70); }
-      else if (scoreFilter === "cold") { query = query.gte("ai_score", 0).lt("ai_score", 40); }
-      else if (scoreFilter === "scored") { query = query.not("ai_score", "is", null); }
-      else if (scoreFilter === "unscored") { query = query.is("ai_score", null); }
+      if (search) {
+        query = query.or(
+          `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
+        );
+      }
+      if (statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
+      }
+      if (sourceFilter !== "all") {
+        query = query.eq("source", sourceFilter);
+      }
+      if (scoreFilter === "hot") {
+        query = query.gte("ai_score", 70);
+      } else if (scoreFilter === "warm") {
+        query = query.gte("ai_score", 40).lt("ai_score", 70);
+      } else if (scoreFilter === "cold") {
+        query = query.gte("ai_score", 0).lt("ai_score", 40);
+      } else if (scoreFilter === "scored") {
+        query = query.not("ai_score", "is", null);
+      } else if (scoreFilter === "unscored") {
+        query = query.is("ai_score", null);
+      }
       query = query.order("created_at", { ascending: false });
 
       const allRows = [];
@@ -345,7 +454,11 @@ export default function LeadsPage() {
         if ((data || []).length < 1000) break;
       }
 
-      downloadCSV(allRows, CSV_COLUMNS, `leads-${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadCSV(
+        allRows,
+        CSV_COLUMNS,
+        `leads-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
       addToast(`CSV exported (${allRows.length} leads)`, "success");
     } finally {
       setExporting(false);
@@ -360,7 +473,9 @@ export default function LeadsPage() {
         addToast(result.error, "error");
         return;
       }
-      setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l)));
+      setLeads((prev) =>
+        prev.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l)),
+      );
       addToast("Status updated", "success");
     } catch (err) {
       addToast((err as Error).message || "Failed to update status", "error");
@@ -371,21 +486,32 @@ export default function LeadsPage() {
 
   async function handleFollowUpChange(
     leadId: number,
-    patch: { follow_up_status?: string; follow_up_at?: string; follow_up_time?: string },
+    patch: {
+      follow_up_status?: string;
+      follow_up_at?: string;
+      follow_up_time?: string;
+    },
   ) {
     try {
       const fd = new FormData();
       fd.append("id", String(leadId));
-      if (patch.follow_up_status) fd.append("follow_up_status", patch.follow_up_status);
-      if (patch.follow_up_at !== undefined) fd.append("follow_up_at", patch.follow_up_at);
-      if (patch.follow_up_time !== undefined) fd.append("follow_up_time", patch.follow_up_time);
+      if (patch.follow_up_status)
+        fd.append("follow_up_status", patch.follow_up_status);
+      if (patch.follow_up_at !== undefined)
+        fd.append("follow_up_at", patch.follow_up_at);
+      if (patch.follow_up_time !== undefined)
+        fd.append("follow_up_time", patch.follow_up_time);
       const result = await updateLeadFollowUp(fd);
       if (result?.error) {
         addToast(result.error, "error");
         return;
       }
-      setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, ...patch } : l)));
-      setViewLead((prev) => (prev && prev.id === leadId ? { ...prev, ...patch } : prev));
+      setLeads((prev) =>
+        prev.map((l) => (l.id === leadId ? { ...l, ...patch } : l)),
+      );
+      setViewLead((prev) =>
+        prev && prev.id === leadId ? { ...prev, ...patch } : prev,
+      );
       addToast("Follow-up updated", "success");
     } catch (err) {
       addToast((err as Error).message || "Failed to update follow-up", "error");
@@ -400,7 +526,9 @@ export default function LeadsPage() {
         addToast(result.error, "error");
         return;
       }
-      setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, status: "completed" } : l)));
+      setLeads((prev) =>
+        prev.map((l) => (l.id === lead.id ? { ...l, status: "completed" } : l)),
+      );
       addToast(`${lead.name || "Lead"} converted to client`, "success");
     } catch (err) {
       addToast((err as Error).message || "Failed to convert", "error");
@@ -482,14 +610,22 @@ export default function LeadsPage() {
     );
   }
 
-  const hasFilters = search || statusFilter !== "all" || scoreFilter !== "all" || sourceFilter !== "all";
+  const hasFilters =
+    search ||
+    statusFilter !== "all" ||
+    scoreFilter !== "all" ||
+    sourceFilter !== "all";
 
   return (
     <div className="p-5 lg:p-8 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Leads</h1>
-          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} lead{total !== 1 ? "s" : ""}</p>
+          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
+            Leads
+          </h1>
+          <p className="mt-1 text-sm text-a-text-muted tabular-nums">
+            {total} lead{total !== 1 ? "s" : ""}
+          </p>
         </div>
         {canWrite && (
           <button
@@ -514,9 +650,17 @@ export default function LeadsPage() {
         />
       )}
 
-      <Toolbar search={search} onSearchChange={(v) => setFilters({ search: v, page: 1 })} resultCount={total} searchRef={searchRef}>
+      <Toolbar
+        search={search}
+        onSearchChange={(v) => setFilters({ search: v, page: 1 })}
+        resultCount={total}
+        searchRef={searchRef}
+      >
         <button
-          onClick={() => { setImportKey((k) => k + 1); setShowImport(true); }}
+          onClick={() => {
+            setImportKey((k) => k + 1);
+            setShowImport(true);
+          }}
           className="rounded-full border border-a-accent/30 bg-a-accent-soft px-3 py-1 text-xs text-a-accent hover:text-a-accent hover:border-a-accent/30 transition-colors"
           aria-label="Import CSV"
         >
@@ -529,29 +673,75 @@ export default function LeadsPage() {
           className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
           aria-label="Export CSV"
         >
-          {exporting ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block mr-1" /> : <Download size={12} className="inline mr-1" />}
+          {exporting ? (
+            <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block mr-1" />
+          ) : (
+            <Download size={12} className="inline mr-1" />
+          )}
           {exporting ? "Exporting..." : "CSV"}
         </button>
-        <ClearFiltersButton onClick={() => setFilters({ search: "", status: "all", score: "all", source: "all", page: 1 })} visible={hasFilters} />
-        <FilterChip active={statusFilter === "all"} onClick={() => setFilters({ status: "all", page: 1 })}>All</FilterChip>
+        <ClearFiltersButton
+          onClick={() =>
+            setFilters({
+              search: "",
+              status: "all",
+              score: "all",
+              source: "all",
+              page: 1,
+            })
+          }
+          visible={hasFilters}
+        />
+        <FilterChip
+          active={statusFilter === "all"}
+          onClick={() => setFilters({ status: "all", page: 1 })}
+        >
+          All
+        </FilterChip>
         {statusList.map((s) => (
-          <FilterChip key={s.value} active={statusFilter === s.value} onClick={() => setFilters({ status: s.value, page: 1 })}>
+          <FilterChip
+            key={s.value}
+            active={statusFilter === s.value}
+            onClick={() => setFilters({ status: s.value, page: 1 })}
+          >
             {s.label}
           </FilterChip>
         ))}
-        <FilterChip active={scoreFilter === "all"} onClick={() => setFilters({ score: "all", page: 1 })}>All scores</FilterChip>
-        <FilterChip active={scoreFilter === "hot"} onClick={() => setFilters({ score: "hot", page: 1 })}>Hot (70+)</FilterChip>
-        <FilterChip active={scoreFilter === "warm"} onClick={() => setFilters({ score: "warm", page: 1 })}>Warm (40–69)</FilterChip>
-        <FilterChip active={scoreFilter === "cold"} onClick={() => setFilters({ score: "cold", page: 1 })}>Cold (0–39)</FilterChip>
-        <FilterChip active={scoreFilter === "unscored"} onClick={() => setFilters({ score: "unscored", page: 1 })}>Unscored</FilterChip>
+        <FilterChip
+          active={scoreFilter === "all"}
+          onClick={() => setFilters({ score: "all", page: 1 })}
+        >
+          All scores
+        </FilterChip>
+        <FilterChip
+          active={scoreFilter === "hot"}
+          onClick={() => setFilters({ score: "hot", page: 1 })}
+        >
+          Hot (70+)
+        </FilterChip>
+        <FilterChip
+          active={scoreFilter === "warm"}
+          onClick={() => setFilters({ score: "warm", page: 1 })}
+        >
+          Warm (40–69)
+        </FilterChip>
+        <FilterChip
+          active={scoreFilter === "cold"}
+          onClick={() => setFilters({ score: "cold", page: 1 })}
+        >
+          Cold (0–39)
+        </FilterChip>
+        <FilterChip
+          active={scoreFilter === "unscored"}
+          onClick={() => setFilters({ score: "unscored", page: 1 })}
+        >
+          Unscored
+        </FilterChip>
         <SortDropdown
           value={sourceFilter}
           onChange={(v) => setFilters({ source: v, page: 1 })}
           label="Filter by source"
-          options={[
-            { value: "all", label: "All sources" },
-            ...sourceList,
-          ]}
+          options={[{ value: "all", label: "All sources" }, ...sourceList]}
         />
         <SortDropdown
           value={sort}
@@ -568,24 +758,26 @@ export default function LeadsPage() {
       {leads.length === 0 && !loading ? (
         <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
           <p className="text-sm text-a-text-muted">
-            {hasFilters ? "No leads match your filters" : "No leads yet \u2014 add your first lead to get started"}
+            {hasFilters
+              ? "No leads match your filters"
+              : "No leads yet \u2014 add your first lead to get started"}
           </p>
-          {!hasFilters && (
-            canWrite && (
-              <button
-                onClick={() => setShowAddLead(true)}
-                className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-              >
-                <Plus size={15} />
-                Add Lead
-              </button>
-            )
+          {!hasFilters && canWrite && (
+            <button
+              onClick={() => setShowAddLead(true)}
+              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
+            >
+              <Plus size={15} />
+              Add Lead
+            </button>
           )}
         </div>
       ) : (
         <>
           {leads.length > 0 && (
-            <div className={`relative transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}>
+            <div
+              className={`relative transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}
+            >
               <DesktopTable
                 leads={leads}
                 onView={setViewLead}
@@ -614,22 +806,60 @@ export default function LeadsPage() {
               />
             </div>
           )}
-          <Pagination current={page} total={total} pageSize={PAGE_SIZE} loading={loading} onChange={(p) => setFilters({ page: p })} />
+          <Pagination
+            current={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            loading={loading}
+            onChange={(p) => setFilters({ page: p })}
+          />
         </>
       )}
 
       <BulkActionBar
         selectedCount={selected.size}
         onClear={() => setSelected(new Set())}
-        onDelete={selected.size > 0 ? () => setBulkConfirm("delete") : undefined}
+        onDelete={
+          selected.size > 0 ? () => setBulkConfirm("delete") : undefined
+        }
         onStatusChange={handleBulkStatusChange}
         statusOptions={statusList}
         loading={bulkStatusLoading}
       />
 
-      <LeadFormModal key={formResetKey} open={showAddLead || !!editLead} lead={editLead} onClose={() => { setShowAddLead(false); setEditLead(null); setFormResetKey(k => k + 1); }} onSubmit={handleAddLead} />
-      <LeadImportModal key={importKey} open={showImport} onClose={() => setShowImport(false)} onImported={() => { setShowImport(false); fetchLeads(); }} />
-      <LeadDetailDrawer lead={viewLead} onClose={() => setViewLead(null)} onEdit={(lead) => { setViewLead(null); setEditLead(lead); }} onConvert={handleConvert} onDelete={promptDelete} onFollowUp={handleFollowUpChange} converting={converting} canLog={canLog} />
+      <LeadFormModal
+        key={`form-${formResetKey}`}
+        open={showAddLead || !!editLead}
+        lead={editLead}
+        onClose={() => {
+          setShowAddLead(false);
+          setEditLead(null);
+          setFormResetKey((k) => k + 1);
+        }}
+        onSubmit={handleAddLead}
+      />
+      <LeadImportModal
+        key={`import-${importKey}`}
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        onImported={() => {
+          setShowImport(false);
+          fetchLeads();
+        }}
+      />
+      <LeadDetailDrawer
+        lead={viewLead}
+        onClose={() => setViewLead(null)}
+        onEdit={(lead) => {
+          setViewLead(null);
+          setEditLead(lead);
+        }}
+        onConvert={handleConvert}
+        onDelete={promptDelete}
+        onFollowUp={handleFollowUpChange}
+        converting={converting}
+        canLog={canLog}
+      />
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete lead"
@@ -638,7 +868,9 @@ export default function LeadsPage() {
         destructive
         loading={isDeleting}
         onConfirm={handleDelete}
-        onCancel={() => { if (!isDeleting) setDeleteTarget(null) }}
+        onCancel={() => {
+          if (!isDeleting) setDeleteTarget(null);
+        }}
       />
       <ConfirmDialog
         open={bulkConfirm === "delete"}
@@ -648,7 +880,9 @@ export default function LeadsPage() {
         destructive
         loading={isDeleting}
         onConfirm={handleBulkDelete}
-        onCancel={() => { if (!isDeleting) setBulkConfirm(null) }}
+        onCancel={() => {
+          if (!isDeleting) setBulkConfirm(null);
+        }}
       />
     </div>
   );
@@ -663,121 +897,189 @@ function SortIcon({ column, col, dir }: SortIconProps) {
   );
 }
 
-function DesktopTable({ leads, onView, onConvert, onStatusChange, onDelete, editingStatus, converting, selected, onToggleSelect, onToggleSelectAll, col, dir, onColSort }: DesktopTableProps) {
+function DesktopTable({
+  leads,
+  onView,
+  onConvert,
+  onStatusChange,
+  onDelete,
+  editingStatus,
+  converting,
+  selected,
+  onToggleSelect,
+  onToggleSelectAll,
+  col,
+  dir,
+  onColSort,
+}: DesktopTableProps) {
   const allSelected = leads.length > 0 && selected.size === leads.length;
 
   return (
     <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
       <table className="w-full text-left text-sm min-w-max">
-          <thead>
-            <tr className="border-b border-a-border">
-              <th className="px-5 py-3.5 w-10">
+        <thead>
+          <tr className="border-b border-a-border">
+            <th className="px-5 py-3.5 w-10">
+              <Checkbox
+                checked={allSelected}
+                onChange={onToggleSelectAll}
+                label="Select all"
+              />
+            </th>
+            <th
+              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              onClick={() => onColSort("name")}
+            >
+              Name
+              <SortIcon column="name" col={col} dir={dir} />
+            </th>
+            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+              Contact
+            </th>
+            <th
+              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              onClick={() => onColSort("ai_score")}
+            >
+              Score
+              <SortIcon column="ai_score" col={col} dir={dir} />
+            </th>
+            <th
+              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              onClick={() => onColSort("status")}
+            >
+              Status
+              <SortIcon column="status" col={col} dir={dir} />
+            </th>
+            <th
+              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              onClick={() => onColSort("created_at")}
+            >
+              Created
+              <SortIcon column="created_at" col={col} dir={dir} />
+            </th>
+            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {leads.map((lead) => (
+            <tr
+              key={lead.id}
+              className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0"
+            >
+              <td className="px-5 py-3.5">
                 <Checkbox
-                  checked={allSelected}
-                  onChange={onToggleSelectAll}
-                  label="Select all"
+                  checked={selected.has(lead.id)}
+                  onChange={() => onToggleSelect(lead.id)}
+                  label={`Select ${lead.name || "lead"}`}
                 />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
-                Name<SortIcon column="name" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Contact</th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("ai_score")}>
-                Score<SortIcon column="ai_score" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
-                Status<SortIcon column="status" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
-                Created<SortIcon column="created_at" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leads.map((lead) => (
-              <tr key={lead.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
-                <td className="px-5 py-3.5">
-                  <Checkbox
-                    checked={selected.has(lead.id)}
-                    onChange={() => onToggleSelect(lead.id)}
-                    label={`Select ${lead.name || "lead"}`}
-                  />
-                </td>
-                <td className="px-5 py-3.5">
-                  <button
-                    onClick={() => onView(lead)}
-                    className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
-                  >
-                    {lead.name || lead.company || "\u2014"}
-                  </button>
-                  {lead.company && lead.name && (
-                    <span className="block text-xs text-a-text-muted">{lead.company}</span>
-                  )}
-                  {lead.source && (
-                    <span className="block text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">{sourceLabel(lead.source)}</span>
-                  )}
-                </td>
-                <td className="px-5 py-3.5">
-                  <div className="flex flex-col gap-0.5">
-                    {lead.email && (
-                      <a href={`mailto:${lead.email}`} className="text-xs text-a-text-muted transition-colors hover:text-a-accent">
-                        {lead.email}
-                      </a>
-                    )}
-                    {lead.phone && <span className="text-xs text-a-text-muted">{lead.phone}</span>}
-                  </div>
-                </td>
-                <td className="px-5 py-3.5">
-                  <AiScoreBadge score={lead.ai_score} category={lead.ai_category} />
-                </td>
-                <td className="px-5 py-3.5">
-                  <StatusSelect
-                    value={lead.status}
-                    onChange={(val) => onStatusChange(lead.id, val)}
-                    disabled={editingStatus === lead.id}
-                    options={statusList}
-                  />
-                </td>
-                <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-a-text-muted" />
-                    {formatDate(lead.created_at)}
+              </td>
+              <td className="px-5 py-3.5">
+                <button
+                  onClick={() => onView(lead)}
+                  className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
+                >
+                  {lead.name || lead.company || "\u2014"}
+                </button>
+                {lead.company && lead.name && (
+                  <span className="block text-xs text-a-text-muted">
+                    {lead.company}
                   </span>
-                </td>
-                <td className="px-5 py-3.5 text-right">
-                  <div className="flex items-center justify-end gap-0.5">
-                    <IconButton onClick={() => onView(lead)} icon={Eye} label="View details" />
-                    {lead.status !== "completed" && lead.status !== "lost" && (
-                      <IconButton
-                        onClick={() => onConvert(lead)}
-                        disabled={converting === lead.id}
-                        icon={UserPlus}
-                        label="Convert to client"
-                        className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
-                      />
-                    )}
+                )}
+                {lead.source && (
+                  <span className="block text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">
+                    {sourceLabel(lead.source)}
+                  </span>
+                )}
+              </td>
+              <td className="px-5 py-3.5">
+                <div className="flex flex-col gap-0.5">
+                  {lead.email && (
+                    <a
+                      href={`mailto:${lead.email}`}
+                      className="text-xs text-a-text-muted transition-colors hover:text-a-accent"
+                    >
+                      {lead.email}
+                    </a>
+                  )}
+                  {lead.phone && (
+                    <span className="text-xs text-a-text-muted">
+                      {lead.phone}
+                    </span>
+                  )}
+                </div>
+              </td>
+              <td className="px-5 py-3.5">
+                <AiScoreBadge
+                  score={lead.ai_score}
+                  category={lead.ai_category}
+                />
+              </td>
+              <td className="px-5 py-3.5">
+                <StatusSelect
+                  value={lead.status}
+                  onChange={(val) => onStatusChange(lead.id, val)}
+                  disabled={editingStatus === lead.id}
+                  options={statusList}
+                />
+              </td>
+              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
+                <span className="flex items-center gap-1.5">
+                  <Calendar size={11} className="text-a-text-muted" />
+                  {formatDate(lead.created_at)}
+                </span>
+              </td>
+              <td className="px-5 py-3.5 text-right">
+                <div className="flex items-center justify-end gap-0.5">
+                  <IconButton
+                    onClick={() => onView(lead)}
+                    icon={Eye}
+                    label="View details"
+                  />
+                  {lead.status !== "completed" && lead.status !== "lost" && (
                     <IconButton
-                      onClick={() => onDelete(lead.id)}
-                      icon={Trash2}
-                      label="Delete lead"
-                      className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
+                      onClick={() => onConvert(lead)}
+                      disabled={converting === lead.id}
+                      icon={UserPlus}
+                      label="Convert to client"
+                      className="text-a-accent hover:text-a-accent hover:bg-a-accent/[0.04]"
                     />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  )}
+                  <IconButton
+                    onClick={() => onDelete(lead.id)}
+                    icon={Trash2}
+                    label="Delete lead"
+                    className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint"
+                  />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function MobileCards({ leads, onView, onConvert, onStatusChange, onDelete, editingStatus, converting, selected, onToggleSelect }: MobileCardsProps) {
+function MobileCards({
+  leads,
+  onView,
+  onConvert,
+  onStatusChange,
+  onDelete,
+  editingStatus,
+  converting,
+  selected,
+  onToggleSelect,
+}: MobileCardsProps) {
   return (
     <div className="sm:hidden space-y-3">
       {leads.map((lead) => (
-        <div key={lead.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
+        <div
+          key={lead.id}
+          className="border border-a-border bg-a-card p-4 rounded-a-md"
+        >
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -793,10 +1095,14 @@ function MobileCards({ leads, onView, onConvert, onStatusChange, onDelete, editi
                   {lead.name || lead.company || "\u2014"}
                 </button>
                 {lead.company && lead.name && (
-                  <p className="text-xs text-a-text-muted mt-0.5">{lead.company}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">
+                    {lead.company}
+                  </p>
                 )}
                 {lead.source && (
-                  <p className="text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">{sourceLabel(lead.source)}</p>
+                  <p className="text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">
+                    {sourceLabel(lead.source)}
+                  </p>
                 )}
               </div>
             </div>
@@ -809,13 +1115,25 @@ function MobileCards({ leads, onView, onConvert, onStatusChange, onDelete, editi
           </div>
           <div className="flex flex-wrap gap-2 text-xs mb-3">
             <AiScoreBadge score={lead.ai_score} category={lead.ai_category} />
-            {lead.email && <span className="truncate max-w-[180px] text-a-text-muted">{lead.email}</span>}
-            {lead.phone && <span className="text-a-text-muted">{lead.phone}</span>}
+            {lead.email && (
+              <span className="truncate max-w-[180px] text-a-text-muted">
+                {lead.email}
+              </span>
+            )}
+            {lead.phone && (
+              <span className="text-a-text-muted">{lead.phone}</span>
+            )}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-a-text-muted tabular-nums">{formatDate(lead.created_at)}</span>
+            <span className="text-[10px] text-a-text-muted tabular-nums">
+              {formatDate(lead.created_at)}
+            </span>
             <div className="flex items-center gap-1">
-              <IconButton onClick={() => onView(lead)} icon={Eye} label="View details" />
+              <IconButton
+                onClick={() => onView(lead)}
+                icon={Eye}
+                label="View details"
+              />
               {lead.status !== "completed" && lead.status !== "lost" && (
                 <IconButton
                   onClick={() => onConvert(lead)}
@@ -867,24 +1185,61 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    function handleKey(e: KeyboardEvent) { if (e.key === "Escape" && step !== "importing") onClose(); }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && step !== "importing") onClose();
+    }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose, step]);
 
   function normalizeHeader(h: string) {
-    return String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return String(h || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
   }
 
   function detectMapping(headers: string[]): Record<string, string> {
     const rules = {
-      name: ["name", "fullname", "leadname", "contactname", "person", "fullname"],
+      name: [
+        "name",
+        "fullname",
+        "leadname",
+        "contactname",
+        "person",
+        "fullname",
+      ],
       email: ["email", "emailaddress", "eemail", "mail"],
-      phone: ["phone", "phonenumber", "telephone", "mobile", "contact", "whatsapp"],
-      company: ["company", "organization", "organisation", "business", "companyname"],
-      services: ["services", "service", "servicetype", "projecttype", "serviceinterest"],
+      phone: [
+        "phone",
+        "phonenumber",
+        "telephone",
+        "mobile",
+        "contact",
+        "whatsapp",
+      ],
+      company: [
+        "company",
+        "organization",
+        "organisation",
+        "business",
+        "companyname",
+      ],
+      services: [
+        "services",
+        "service",
+        "servicetype",
+        "projecttype",
+        "serviceinterest",
+      ],
       budget: ["budget", "estimatedbudget", "price", "amount", "budgetrange"],
-      details: ["details", "notes", "message", "description", "projectdetails", "requirements"],
+      details: [
+        "details",
+        "notes",
+        "message",
+        "description",
+        "projectdetails",
+        "requirements",
+      ],
       status: ["status", "leadstatus", "stage"],
       source: ["source", "leadsource", "channel", "origin", "medium"],
     };
@@ -915,7 +1270,11 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
       header: true,
       skipEmptyLines: true,
       complete: (res) => {
-        const data = (res.data || []).filter((r) => r && Object.values(r).some((v) => v != null && String(v).trim() !== ""));
+        const data = (res.data || []).filter(
+          (r) =>
+            r &&
+            Object.values(r).some((v) => v != null && String(v).trim() !== ""),
+        );
         if (!data.length) {
           addToast("CSV has no rows to import", "error");
           return;
@@ -941,19 +1300,32 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
     return rawRows.map((r) => {
       const row: Record<string, string> = {};
       FIELDS.forEach((f) => {
-        row[f.key] = mapping[f.key] ? String(r[mapping[f.key]] ?? "").trim() : "";
+        row[f.key] = mapping[f.key]
+          ? String(r[mapping[f.key]] ?? "").trim()
+          : "";
       });
       let state = "valid";
       let reason = "";
-      if (!row.name) { state = "error"; reason = "Missing name"; }
-      else if (row.email && !EMAIL_RE.test(row.email)) { state = "error"; reason = `Invalid email: ${row.email}`; }
-      else if (row.email) {
+      if (!row.name) {
+        state = "error";
+        reason = "Missing name";
+      } else if (row.email && !EMAIL_RE.test(row.email)) {
+        state = "error";
+        reason = `Invalid email: ${row.email}`;
+      } else if (row.email) {
         const key = row.email.toLowerCase();
-        if (seen.has(key)) { state = "duplicate"; reason = "Duplicate email in file"; }
-        else seen.add(key);
+        if (seen.has(key)) {
+          state = "duplicate";
+          reason = "Duplicate email in file";
+        } else seen.add(key);
       }
-      if (state === "valid" && row.status && !normalizeImportStatus(row.status)) {
-        state = "error"; reason = `Unknown status: ${row.status}`;
+      if (
+        state === "valid" &&
+        row.status &&
+        !normalizeImportStatus(row.status)
+      ) {
+        state = "error";
+        reason = `Unknown status: ${row.status}`;
       }
       return { ...row, state, reason } as PreviewRow;
     });
@@ -986,7 +1358,10 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
     }
     setResult(res);
     setStep("result");
-    addToast(`${res.imported || 0} lead${res.imported === 1 ? "" : "s"} imported`, "success");
+    addToast(
+      `${res.imported || 0} lead${res.imported === 1 ? "" : "s"} imported`,
+      "success",
+    );
   }
 
   const busy = step === "importing";
@@ -1003,7 +1378,12 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
           aria-modal="true"
           aria-labelledby="import-leads-title"
         >
-          <div className="absolute inset-0 bg-a-overlay-scrim" onClick={() => { if (!busy) onClose(); }} />
+          <div
+            className="absolute inset-0 bg-a-overlay-scrim"
+            onClick={() => {
+              if (!busy) onClose();
+            }}
+          />
           <motion.div
             ref={trapRef}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -1020,9 +1400,15 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
             >
               <X size={16} />
             </button>
-            <h2 id="import-leads-title" className="text-lg font-semibold tracking-tight text-a-text mb-1">Import Leads</h2>
+            <h2
+              id="import-leads-title"
+              className="text-lg font-semibold tracking-tight text-a-text mb-1"
+            >
+              Import Leads
+            </h2>
             <p className="text-xs text-a-text-muted mb-6">
-              {step === "upload" && "Upload a CSV file to add multiple leads at once"}
+              {step === "upload" &&
+                "Upload a CSV file to add multiple leads at once"}
               {step === "map" && "Match your columns to lead fields"}
               {step === "preview" && "Review rows before importing"}
               {step === "importing" && "Importing leads..."}
@@ -1031,13 +1417,22 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
 
             {step === "upload" && (
               <div
-                onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
                 onDragLeave={() => setDragging(false)}
-                onDrop={(e) => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files?.[0]); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  handleFile(e.dataTransfer.files?.[0]);
+                }}
                 className={`flex flex-col items-center justify-center gap-3 border border-dashed px-6 py-12 text-center transition-all ${dragging ? "border-a-accent/30 bg-a-accent-soft" : "border-a-border hover:border-a-border"}`}
               >
                 <Upload size={28} className="text-a-text-muted" />
-                <p className="text-sm text-a-text-muted">Drag & drop a CSV here, or</p>
+                <p className="text-sm text-a-text-muted">
+                  Drag & drop a CSV here, or
+                </p>
                 <input
                   ref={fileRef}
                   id="import-csv-input"
@@ -1053,29 +1448,46 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   <FileUp size={14} />
                   Choose CSV file
                 </label>
-                <p className="text-[10px] text-a-text-muted">.csv only · max 2MB · max 1,000 rows</p>
-                <p className="text-[10px] text-a-text-muted">Supported columns: name, email, phone, company, services, budget, details, status, source</p>
+                <p className="text-[10px] text-a-text-muted">
+                  .csv only · max 2MB · max 1,000 rows
+                </p>
+                <p className="text-[10px] text-a-text-muted">
+                  Supported columns: name, email, phone, company, services,
+                  budget, details, status, source
+                </p>
               </div>
             )}
 
             {step === "map" && (
               <div className="space-y-3">
-                <p className="text-xs text-a-text-muted truncate"><span className="text-a-text-muted">{fileName}</span> · {rawRows.length} rows</p>
+                <p className="text-xs text-a-text-muted truncate">
+                  <span className="text-a-text-muted">{fileName}</span> ·{" "}
+                  {rawRows.length} rows
+                </p>
                 <div className="max-h-[40vh] space-y-2 overflow-y-auto pr-1">
                   {FIELDS.map((f) => (
                     <div key={f.key} className="flex items-center gap-3">
                       <label className="w-28 shrink-0 text-xs text-a-text-muted">
                         {f.label}
-                        {f.required && <span className="text-a-red-text ml-0.5">*</span>}
+                        {f.required && (
+                          <span className="text-a-red-text ml-0.5">*</span>
+                        )}
                       </label>
                       <select
                         value={mapping[f.key] || ""}
-                        onChange={(e) => setMapping((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                        onChange={(e) =>
+                          setMapping((prev) => ({
+                            ...prev,
+                            [f.key]: e.target.value,
+                          }))
+                        }
                         className="flex-1 border border-a-border bg-a-input-fill px-3 py-2 text-xs text-a-text outline-none focus:border-a-accent/30 rounded-a-md"
                       >
                         <option value="">— Not mapped —</option>
                         {headers.map((h) => (
-                          <option key={h} value={h}>{h}</option>
+                          <option key={h} value={h}>
+                            {h}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -1112,7 +1524,8 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   </span>
                   {duplicateCount > 0 && (
                     <span className="inline-flex items-center gap-1 border border-a-amber/30 bg-a-amber-tint px-2 py-0.5 text-a-amber-text">
-                      <AlertTriangle size={11} /> {duplicateCount} duplicates in file
+                      <AlertTriangle size={11} /> {duplicateCount} duplicates in
+                      file
                     </span>
                   )}
                 </div>
@@ -1120,25 +1533,48 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-a-card">
                       <tr className="border-b border-a-border">
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Row</th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Name</th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Email</th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Status</th>
+                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          Row
+                        </th>
+                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          Name
+                        </th>
+                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          Email
+                        </th>
+                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          Status
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {preview.slice(0, 200).map((r, i) => (
-                        <tr key={i} className="border-b border-a-border last:border-0">
-                          <td className="px-3 py-2 text-a-text-muted tabular-nums">{i + 2}</td>
-                          <td className="px-3 py-2 text-a-text">{r.name || "\u2014"}</td>
-                          <td className="px-3 py-2 text-a-text-muted truncate max-w-[180px]">{r.email || "\u2014"}</td>
+                        <tr
+                          key={i}
+                          className="border-b border-a-border last:border-0"
+                        >
+                          <td className="px-3 py-2 text-a-text-muted tabular-nums">
+                            {i + 2}
+                          </td>
+                          <td className="px-3 py-2 text-a-text">
+                            {r.name || "\u2014"}
+                          </td>
+                          <td className="px-3 py-2 text-a-text-muted truncate max-w-[180px]">
+                            {r.email || "\u2014"}
+                          </td>
                           <td className="px-3 py-2">
                             {r.state === "valid" ? (
-                              <span className="text-a-emerald-text">{r.reason || "Ready"}</span>
+                              <span className="text-a-emerald-text">
+                                {r.reason || "Ready"}
+                              </span>
                             ) : r.state === "duplicate" ? (
-                              <span className="text-a-amber-text">{r.reason}</span>
+                              <span className="text-a-amber-text">
+                                {r.reason}
+                              </span>
                             ) : (
-                              <span className="text-a-red-text">{r.reason}</span>
+                              <span className="text-a-red-text">
+                                {r.reason}
+                              </span>
                             )}
                           </td>
                         </tr>
@@ -1147,7 +1583,9 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   </table>
                 </div>
                 {rawRows.length > 200 && (
-                  <p className="text-[10px] text-a-text-muted">Showing first 200 rows of {rawRows.length}.</p>
+                  <p className="text-[10px] text-a-text-muted">
+                    Showing first 200 rows of {rawRows.length}.
+                  </p>
                 )}
                 <div className="flex gap-3 pt-1">
                   <button
@@ -1164,8 +1602,14 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     disabled={busy || validCount === 0}
                     className="flex-1 inline-flex items-center justify-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-40"
                   >
-                    {busy ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-                    {busy ? "Importing..." : `Import ${validCount} lead${validCount === 1 ? "" : "s"}`}
+                    {busy ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Upload size={13} />
+                    )}
+                    {busy
+                      ? "Importing..."
+                      : `Import ${validCount} lead${validCount === 1 ? "" : "s"}`}
                   </button>
                 </div>
               </div>
@@ -1182,12 +1626,20 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="border border-a-emerald/30 bg-a-success-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-emerald-text tabular-nums">{result.imported || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-emerald-text mt-1">Imported</p>
+                    <p className="text-2xl font-bold text-a-emerald-text tabular-nums">
+                      {result.imported || 0}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-a-emerald-text mt-1">
+                      Imported
+                    </p>
                   </div>
                   <div className="border border-a-amber/30 bg-a-amber-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-amber-text tabular-nums">{result.skipped || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-amber-text mt-1">Skipped</p>
+                    <p className="text-2xl font-bold text-a-amber-text tabular-nums">
+                      {result.skipped || 0}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-a-amber-text mt-1">
+                      Skipped
+                    </p>
                   </div>
                 </div>
                 {(result.errors || []).length > 0 && (
@@ -1195,21 +1647,34 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     <table className="w-full text-left text-xs">
                       <thead className="sticky top-0 bg-a-card">
                         <tr className="border-b border-a-border">
-                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Row</th>
-                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Issue</th>
+                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                            Row
+                          </th>
+                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                            Issue
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
                         {(result.errors || []).slice(0, 50).map((e, i) => (
-                          <tr key={i} className="border-b border-a-border last:border-0">
-                            <td className="px-3 py-2 text-a-text-muted tabular-nums">{e.row || "\u2014"}</td>
-                            <td className="px-3 py-2 text-a-red-text">{e.reason}</td>
+                          <tr
+                            key={i}
+                            className="border-b border-a-border last:border-0"
+                          >
+                            <td className="px-3 py-2 text-a-text-muted tabular-nums">
+                              {e.row || "\u2014"}
+                            </td>
+                            <td className="px-3 py-2 text-a-red-text">
+                              {e.reason}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                     {(result.errors || []).length > 50 && (
-                      <p className="px-3 py-2 text-[10px] text-a-text-muted">+{result.errors!.length - 50} more issues</p>
+                      <p className="px-3 py-2 text-[10px] text-a-text-muted">
+                        +{result.errors!.length - 50} more issues
+                      </p>
                     )}
                   </div>
                 )}
@@ -1230,56 +1695,98 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
 }
 
 function AiScoreBadge({ score, category, size = "sm" }: AiScoreBadgeProps) {
-  if (score == null) return <span className="text-xs text-a-text-muted">—</span>;
+  if (score == null)
+    return <span className="text-xs text-a-text-muted">—</span>;
 
   const barColor =
-    score >= 70 ? "bg-a-success-tint" :
-    score >= 40 ? "bg-a-amber-tint" :
-    "bg-a-error-tint";
+    score >= 70
+      ? "bg-a-success-tint"
+      : score >= 40
+        ? "bg-a-amber-tint"
+        : "bg-a-error-tint";
 
   const bgColor =
-    score >= 70 ? "border-a-emerald/30 bg-a-success-tint" :
-    score >= 40 ? "border-a-amber/30 bg-a-amber-tint" :
-    "border-a-red/30 bg-a-error-tint";
+    score >= 70
+      ? "border-a-emerald/30 bg-a-success-tint"
+      : score >= 40
+        ? "border-a-amber/30 bg-a-amber-tint"
+        : "border-a-red/30 bg-a-error-tint";
 
   const textColor =
-    score >= 70 ? "text-a-emerald-text" :
-    score >= 40 ? "text-a-amber-text" :
-    "text-a-red-text";
+    score >= 70
+      ? "text-a-emerald-text"
+      : score >= 40
+        ? "text-a-amber-text"
+        : "text-a-red-text";
 
-  const catClass = category === "spam" ? "text-a-red-text" : "text-a-text-faint";
+  const catClass =
+    category === "spam" ? "text-a-red-text" : "text-a-text-faint";
   const isLg = size === "lg";
 
   return (
-    <span className={`inline-flex items-center gap-2 border ${bgColor} ${isLg ? "px-3 py-1.5" : "px-2 py-0.5"}`}>
+    <span
+      className={`inline-flex items-center gap-2 border ${bgColor} ${isLg ? "px-3 py-1.5" : "px-2 py-0.5"}`}
+    >
       <span className={`flex items-center gap-1.5`}>
         <span className={`w-1.5 h-1.5 rounded-full ${barColor}`} />
-        <span className={`font-semibold tabular-nums ${isLg ? "text-sm" : "text-xs"} ${textColor}`}>{score}</span>
+        <span
+          className={`font-semibold tabular-nums ${isLg ? "text-sm" : "text-xs"} ${textColor}`}
+        >
+          {score}
+        </span>
       </span>
       {category && (
-        <span className={`text-[10px] uppercase tracking-wider ${catClass}`}>{category}</span>
+        <span className={`text-[10px] uppercase tracking-wider ${catClass}`}>
+          {category}
+        </span>
       )}
     </span>
   );
 }
 
-const FOLLOW_UP_STATUS_META: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "border-a-amber/30 bg-a-amber-tint text-a-amber-text" },
-  completed: { label: "Completed", className: "border-a-emerald/30 bg-a-success-tint text-a-emerald-text" },
-  rescheduled: { label: "Rescheduled", className: "border-a-sky/30 bg-a-sky-tint text-a-sky-text" },
-  skipped: { label: "Skipped", className: "border-a-border bg-a-pressed-fill text-a-text-faint" },
+const FOLLOW_UP_STATUS_META: Record<
+  string,
+  { label: string; className: string }
+> = {
+  pending: {
+    label: "Pending",
+    className: "border-a-amber/30 bg-a-amber-tint text-a-amber-text",
+  },
+  completed: {
+    label: "Completed",
+    className: "border-a-emerald/30 bg-a-success-tint text-a-emerald-text",
+  },
+  rescheduled: {
+    label: "Rescheduled",
+    className: "border-a-sky/30 bg-a-sky-tint text-a-sky-text",
+  },
+  skipped: {
+    label: "Skipped",
+    className: "border-a-border bg-a-pressed-fill text-a-text-faint",
+  },
 };
 
 function FollowUpStatusBadge({ status }: { status: string }) {
   const meta = FOLLOW_UP_STATUS_META[status] || FOLLOW_UP_STATUS_META.pending;
   return (
-    <span className={`inline-flex items-center border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${meta.className}`}>
+    <span
+      className={`inline-flex items-center border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${meta.className}`}
+    >
       {meta.label}
     </span>
   );
 }
 
-function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollowUp, converting, canLog = false }: LeadDetailDrawerProps) {
+function LeadDetailDrawer({
+  lead,
+  onClose,
+  onEdit,
+  onConvert,
+  onDelete,
+  onFollowUp,
+  converting,
+  canLog = false,
+}: LeadDetailDrawerProps) {
   const trapRef = useFocusTrap(!!lead);
   const [followUpBusy, setFollowUpBusy] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -1298,7 +1805,9 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
 
   useEffect(() => {
     if (!lead) return;
-    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [lead, onClose]);
@@ -1306,13 +1815,20 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
   if (!lead) return null;
 
   const followUpStatus = lead.follow_up_status || "pending";
-  const followUpActive = followUpStatus === "pending" || followUpStatus === "rescheduled";
+  const followUpActive =
+    followUpStatus === "pending" || followUpStatus === "rescheduled";
   // Overdue is decided in Asia/Kolkata, not the browser's local clock.
-  const followUpOverdue = followUpActive && bucketFor(
-    { date: lead.follow_up_at ?? null, time: lead.follow_up_time ?? null, status: lead.follow_up_status ?? null },
-    istDate(new Date()),
-    istTime(new Date()),
-  ) === "overdue";
+  const followUpOverdue =
+    followUpActive &&
+    bucketFor(
+      {
+        date: lead.follow_up_at ?? null,
+        time: lead.follow_up_time ?? null,
+        status: lead.follow_up_status ?? null,
+      },
+      istDate(new Date()),
+      istTime(new Date()),
+    ) === "overdue";
 
   async function setFollowUp(status: string, date?: string, time?: string) {
     setFollowUpBusy(true);
@@ -1333,7 +1849,15 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
     setDraftBusy(true);
     try {
       const res = await draftFollowUpMessage(lead.id);
-      const r = res as { data?: { whatsapp: string; email: string; subject: string; source?: string; model?: string | null } };
+      const r = res as {
+        data?: {
+          whatsapp: string;
+          email: string;
+          subject: string;
+          source?: string;
+          model?: string | null;
+        };
+      };
       if (r?.data) setDraftData(r.data);
     } finally {
       setDraftBusy(false);
@@ -1382,7 +1906,10 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
             aria-labelledby="lead-detail-title"
           >
             <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
-              <h2 id="lead-detail-title" className="text-base font-semibold tracking-tight text-a-text">
+              <h2
+                id="lead-detail-title"
+                className="text-base font-semibold tracking-tight text-a-text"
+              >
                 Lead Details
               </h2>
               <button
@@ -1400,34 +1927,65 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   {(lead.name || lead.company || "?").charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-a-text">{lead.name || lead.company || "Unnamed"}</h3>
+                  <h3 className="text-sm font-semibold text-a-text">
+                    {lead.name || lead.company || "Unnamed"}
+                  </h3>
                   <StatusBadge status={lead.status} className="mt-0.5" />
                 </div>
               </div>
 
               {lead.ai_score != null && (
                 <div className="flex items-center gap-3 border-b border-a-border pb-3">
-                  <AiScoreBadge score={lead.ai_score} category={lead.ai_category} size="lg" />
+                  <AiScoreBadge
+                    score={lead.ai_score}
+                    category={lead.ai_category}
+                    size="lg"
+                  />
                   {lead.ai_summary && (
-                    <span className="text-xs text-a-text-muted italic">{lead.ai_summary}</span>
+                    <span className="text-xs text-a-text-muted italic">
+                      {lead.ai_summary}
+                    </span>
                   )}
                 </div>
               )}
 
               <div className="space-y-3">
                 {[
-                  { icon: Mail, label: "Email", value: lead.email, href: lead.email ? `mailto:${lead.email}` : null },
+                  {
+                    icon: Mail,
+                    label: "Email",
+                    value: lead.email,
+                    href: lead.email ? `mailto:${lead.email}` : null,
+                  },
                   { icon: Phone, label: "Phone", value: lead.phone },
                   { icon: Building2, label: "Company", value: lead.company },
-                  { icon: Tag, label: "Source", value: lead.source ? (sourceList.find((s) => s.value === lead.source)?.label || lead.source) : null },
+                  {
+                    icon: Tag,
+                    label: "Source",
+                    value: lead.source
+                      ? sourceList.find((s) => s.value === lead.source)
+                          ?.label || lead.source
+                      : null,
+                  },
                   { icon: FileText, label: "Services", value: lead.services },
                   { icon: Clock, label: "Timeline", value: lead.timeline },
-                  { icon: MapPin, label: "Maps", value: splitMapsLink(lead.notes).url ? "Open in Maps" : null, href: splitMapsLink(lead.notes).url, external: true },
+                  {
+                    icon: MapPin,
+                    label: "Maps",
+                    value: splitMapsLink(lead.notes).url
+                      ? "Open in Maps"
+                      : null,
+                    href: splitMapsLink(lead.notes).url,
+                    external: true,
+                  },
                 ].map((f) => {
                   if (!f.value) return null;
                   const Icon = f.icon;
                   return (
-                    <div key={f.label} className="flex items-center gap-3 border-b border-a-border py-3 last:border-0">
+                    <div
+                      key={f.label}
+                      className="flex items-center gap-3 border-b border-a-border py-3 last:border-0"
+                    >
                       <Icon size={13} className="text-a-text-muted shrink-0" />
                       <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase w-16 shrink-0">
                         {f.label}
@@ -1435,13 +1993,17 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                       {f.href ? (
                         <a
                           href={f.href}
-                          {...("external" in f && f.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                          {...("external" in f && f.external
+                            ? { target: "_blank", rel: "noopener noreferrer" }
+                            : {})}
                           className="text-sm text-a-text-muted transition-colors hover:text-a-accent"
                         >
                           {f.value}
                         </a>
                       ) : (
-                        <span className="text-sm text-a-text-muted">{f.value}</span>
+                        <span className="text-sm text-a-text-muted">
+                          {f.value}
+                        </span>
                       )}
                     </div>
                   );
@@ -1450,23 +2012,37 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
 
               {lead.details && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Details</p>
-                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{lead.details}</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">
+                    Details
+                  </p>
+                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">
+                    {lead.details}
+                  </p>
                 </div>
               )}
 
               {splitMapsLink(lead.notes).rest && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">Notes</p>
-                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">{splitMapsLink(lead.notes).rest}</p>
+                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">
+                    Notes
+                  </p>
+                  <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">
+                    {splitMapsLink(lead.notes).rest}
+                  </p>
                 </div>
               )}
 
               <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">Outcome history</span>
+                  <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                    Outcome history
+                  </span>
                   {canLog && (
-                    <button type="button" onClick={() => setOutcomeOpen(true)} className="border border-a-border px-2 py-1 text-xs text-a-text rounded-a-md">
+                    <button
+                      type="button"
+                      onClick={() => setOutcomeOpen(true)}
+                      className="border border-a-border px-2 py-1 text-xs text-a-text rounded-a-md"
+                    >
                       Log outcome
                     </button>
                   )}
@@ -1475,16 +2051,27 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
               </div>
               {outcomeOpen && (
                 <LogOutcomeModal
-                  lead={{ id: lead.id, name: lead.name ?? null, follow_up_at: lead.follow_up_at ?? null, follow_up_time: lead.follow_up_time ?? null, follow_up_status: lead.follow_up_status ?? null }}
+                  lead={{
+                    id: lead.id,
+                    name: lead.name ?? null,
+                    follow_up_at: lead.follow_up_at ?? null,
+                    follow_up_time: lead.follow_up_time ?? null,
+                    follow_up_status: lead.follow_up_status ?? null,
+                  }}
                   onClose={() => setOutcomeOpen(false)}
-                  onSaved={() => window.dispatchEvent(new Event("leads:refresh"))}
+                  onSaved={() =>
+                    window.dispatchEvent(new Event("leads:refresh"))
+                  }
                 />
               )}
 
               {lead.follow_up_at && (
                 <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
                   <div className="flex items-center gap-2">
-                    <Calendar size={11} className="text-a-text-muted shrink-0" />
+                    <Calendar
+                      size={11}
+                      className="text-a-text-muted shrink-0"
+                    />
                     <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
                       Follow-up
                     </span>
@@ -1492,14 +2079,27 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   </div>
                   <div className="flex items-start gap-1.5 text-[10px] text-a-text-muted tabular-nums">
                     <span>
-                      <span className={followUpOverdue ? "font-semibold text-a-red-text" : undefined}>
-                        {formatShort(`${lead.follow_up_at}T00:00:00`)}{followUpTimeLabel}
+                      <span
+                        className={
+                          followUpOverdue
+                            ? "font-semibold text-a-red-text"
+                            : undefined
+                        }
+                      >
+                        {formatShort(`${lead.follow_up_at}T00:00:00`)}
+                        {followUpTimeLabel}
                       </span>
-                      {followUpOverdue && <span className="ml-1.5 font-semibold text-a-red-text uppercase">Overdue</span>}
+                      {followUpOverdue && (
+                        <span className="ml-1.5 font-semibold text-a-red-text uppercase">
+                          Overdue
+                        </span>
+                      )}
                     </span>
                   </div>
                   {lead.follow_up_note && (
-                    <p className="text-[11px] text-a-text-muted normal-case">{lead.follow_up_note}</p>
+                    <p className="text-[11px] text-a-text-muted normal-case">
+                      {lead.follow_up_note}
+                    </p>
                   )}
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     {followUpActive ? (
@@ -1546,7 +2146,11 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                       disabled={draftBusy}
                       className="inline-flex items-center gap-1.5 border border-a-accent/30 bg-a-accent-soft px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-accent transition-all hover:bg-a-accent-soft disabled:opacity-40"
                     >
-                      {draftBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                      {draftBusy ? (
+                        <Loader2 size={11} className="animate-spin" />
+                      ) : (
+                        <Sparkles size={11} />
+                      )}
                       {draftBusy ? "Drafting…" : "AI Draft"}
                     </button>
                   </div>
@@ -1554,7 +2158,12 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                     <div className="space-y-2 border-t border-a-border pt-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
-                          Draft {draftData.source === "template" ? "· template" : draftData.model ? `· ${draftData.model.split("/").pop()}` : ""}
+                          Draft{" "}
+                          {draftData.source === "template"
+                            ? "· template"
+                            : draftData.model
+                              ? `· ${draftData.model.split("/").pop()}`
+                              : ""}
                         </span>
                         <button
                           onClick={() => setDraftData(null)}
@@ -1565,29 +2174,45 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                       </div>
                       <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">WhatsApp</span>
+                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">
+                            WhatsApp
+                          </span>
                           <button
                             onClick={() => copyText("wa", draftData.whatsapp)}
                             className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                           >
-                            {copiedKey === "wa" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
+                            {copiedKey === "wa" ? (
+                              <CheckCircle2 size={10} />
+                            ) : (
+                              <Copy size={10} />
+                            )}
                             {copiedKey === "wa" ? "Copied" : "Copy"}
                           </button>
                         </div>
-                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.whatsapp}</p>
+                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">
+                          {draftData.whatsapp}
+                        </p>
                       </div>
                       <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">Email · {draftData.subject}</span>
+                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">
+                            Email · {draftData.subject}
+                          </span>
                           <button
                             onClick={() => copyText("em", draftData.email)}
                             className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
                           >
-                            {copiedKey === "em" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
+                            {copiedKey === "em" ? (
+                              <CheckCircle2 size={10} />
+                            ) : (
+                              <Copy size={10} />
+                            )}
                             {copiedKey === "em" ? "Copied" : "Copy"}
                           </button>
                         </div>
-                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.email}</p>
+                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">
+                          {draftData.email}
+                        </p>
                       </div>
                     </div>
                   )}
@@ -1611,7 +2236,12 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                       />
                       <button
                         onClick={() =>
-                          rescheduleDate && setFollowUp("rescheduled", rescheduleDate, rescheduleTime)
+                          rescheduleDate &&
+                          setFollowUp(
+                            "rescheduled",
+                            rescheduleDate,
+                            rescheduleTime,
+                          )
                         }
                         disabled={followUpBusy || !rescheduleDate}
                         className="bg-a-accent px-3 py-2 text-[10px] font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep disabled:opacity-40"
@@ -1648,7 +2278,10 @@ function LeadDetailDrawer({ lead, onClose, onEdit, onConvert, onDelete, onFollow
                   </button>
                 )}
                 <button
-                  onClick={() => { onDelete(lead.id); onClose(); }}
+                  onClick={() => {
+                    onDelete(lead.id);
+                    onClose();
+                  }}
                   className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
                 >
                   <Trash2 size={13} />
