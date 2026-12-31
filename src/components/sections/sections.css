@@ -981,6 +981,7 @@ main:has(.prose-text)::before {
     --phone: min(64vw, 300px, (100svh - var(--header-h) - 290px) / 2);
   }
   .journey-stick {
+    height: calc(100dvh - var(--header-h));
     grid-template-rows: auto minmax(0, 1fr) auto;
     padding-block: 24px 14px;
     gap: 14px;
@@ -2491,11 +2492,15 @@ main:has(.prose-text)::before {
 }
 /* Phones: the website on top, one step at a time below it. */
 @media (max-width: 860px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* dvh keeps it centred when the browser bars hide; svh keeps the picture from changing size. */
   .build-stick {
-    grid-template-rows: minmax(0, 130vw) auto;
+    height: calc(100dvh - var(--header-h));
+    grid-template-rows:
+      minmax(0, min(130vw, 100svh - var(--header-h) - 194px))
+      auto;
     align-content: center;
     gap: 28px;
-    padding-block: 20px 12px;
+    padding-block: 16px;
   }
   .build-scale {
     align-items: center;
@@ -2537,14 +2542,28 @@ main:has(.prose-text)::before {
     opacity: 1;
   }
 }
-/* Any phone height: a panel taller than the space below the header sticks by its lower edge. */
-@media (max-width: 860px) and (min-height: 480px) {
+/* Phones: a panel is as tall as the space below the header, and its picture takes what the words leave. */
+@media (max-width: 860px) and (min-height: 540px) {
   .work-panel {
     position: sticky;
-    top: calc(
-      min(var(--header-h) + 10px, 100svh - var(--tall, 0px) - 32px) + var(--n) *
-        10px
-    );
+    top: calc(var(--header-h) + 10px + var(--n) * 10px);
+    min-height: min(100svh - var(--header-h) - 50px, max(600px, 90vw));
+    grid-template-rows: auto minmax(80px, 1fr);
+    align-content: stretch;
+    gap: 16px;
+  }
+  .work-panel-info h3 {
+    margin: 8px 0 14px;
+  }
+  .work-panel-actions {
+    gap: 8px 12px;
+    padding-top: 12px;
+  }
+  .work-panel > img {
+    height: 0;
+    min-height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

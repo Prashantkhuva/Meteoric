@@ -744,7 +744,7 @@ if (part("home")) {
   for (const [width, height] of [
     [412, 924],
     [412, 700],
-    [360, 640],
+    [360, 648],
     [360, 560],
   ])
     await check(`${width}x${height}: project cards overlap`, async () => {
@@ -761,7 +761,7 @@ if (part("home")) {
       const stop = await second.evaluate((el) =>
         parseFloat(getComputedStyle(el).top),
       );
-      // The second card has just arrived: the first must be behind it, and its end was readable before.
+      // The second card has just arrived: the first must be behind it, with its top still below the header.
       await second.evaluate((el, top) => {
         window.scrollBy({
           top: el.getBoundingClientRect().top - top - 200,
@@ -772,11 +772,15 @@ if (part("home")) {
       const [a, b] = await boxes();
       const all = JSON.stringify([a, b, stop]);
       assert.ok(a.bottom - b.top > 150, all);
+      const header = await page
+        .locator(".site-header")
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      assert.ok(a.top >= header, `first card under the header: ${all}`);
       const last = cards.last();
       await last.evaluate((el) => {
         const top = parseFloat(getComputedStyle(el).top);
         window.scrollBy({
-          top: el.getBoundingClientRect().top - top,
+          top: el.getBoundingClientRect().top - top + 40,
           behavior: "instant",
         });
       });
@@ -785,6 +789,50 @@ if (part("home")) {
       assert.ok(end.bottom <= height, `last card cut: ${end.bottom}`);
       await page.context().close();
     });
+
+  // Desktop Chrome has no browser bars that hide: svh is fixed to the height with the bars showing.
+  for (const [width, bars, height] of [
+    [360, 648, 648],
+    [360, 648, 768],
+    [390, 664, 797],
+    [430, 739, 882],
+  ])
+    await check(
+      `${width}x${height}, ${height - bars}px of browser bars hidden: the building scene is centred`,
+      async () => {
+        const page = await open("/", { width, height });
+        await page.route(/\.css/, async (route) => {
+          const response = await route.fetch();
+          const body = (await response.text()).replace(
+            /([\d.]+)svh/g,
+            (_, n) => `${(n * bars) / 100}px`,
+          );
+          await route.fulfill({ response, body });
+        });
+        await page.reload({ waitUntil: "load" });
+        await page.waitForTimeout(1500);
+        const [above, below] = await page.evaluate(async () => {
+          const find = (name) =>
+            document.querySelector(name).getBoundingClientRect();
+          const run = find(".build").height - find(".build-stick").height;
+          const header = find(".site-header").height;
+          window.scrollBy({
+            top: find(".build").top - header + run * 0.95,
+            behavior: "instant",
+          });
+          await new Promise((done) => setTimeout(done, 1200));
+          return [
+            find(".build-stage").top - find(".site-header").bottom,
+            innerHeight - find(".build-steps").bottom,
+          ];
+        });
+        assert.ok(
+          above >= 10 && Math.abs(above - below) < 4,
+          `${above} above, ${below} below`,
+        );
+        await page.context().close();
+      },
+    );
 
   await check("scrolling the top grows one screen to page width", async () => {
     const page = await open("/", SIZES.desktop);

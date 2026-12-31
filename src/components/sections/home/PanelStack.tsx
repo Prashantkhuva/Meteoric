@@ -8,8 +8,7 @@ export default function PanelStack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const root = ref.current!;
-    const panels = Array.from(root.children) as HTMLElement[];
+    const panels = Array.from(ref.current?.children ?? []) as HTMLElement[];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
@@ -35,20 +34,12 @@ export default function PanelStack({ children }: { children: ReactNode }) {
       frame ||= requestAnimationFrame(update);
     };
 
-    // Phones: sections.css lets a panel taller than the screen scroll to its end before it sticks.
-    const size = new ResizeObserver(() => {
-      root.style.setProperty("--tall", `${panels[0].offsetHeight}px`);
-      schedule();
-    });
-    if (panels[0]) size.observe(panels[0]);
-
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     reduced.addEventListener("change", schedule);
     return () => {
       cancelAnimationFrame(frame);
-      size.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       reduced.removeEventListener("change", schedule);
