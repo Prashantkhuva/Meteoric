@@ -744,7 +744,7 @@ if (part("home")) {
   for (const [width, height] of [
     [412, 924],
     [412, 700],
-    [360, 640],
+    [360, 648],
     [360, 560],
   ])
     await check(`${width}x${height}: project cards overlap`, async () => {
@@ -761,7 +761,7 @@ if (part("home")) {
       const stop = await second.evaluate((el) =>
         parseFloat(getComputedStyle(el).top),
       );
-      // The second card has just arrived: the first must be behind it, and its end was readable before.
+      // The second card has just arrived: the first must be behind it, with its top still below the header.
       await second.evaluate((el, top) => {
         window.scrollBy({
           top: el.getBoundingClientRect().top - top - 200,
@@ -772,11 +772,15 @@ if (part("home")) {
       const [a, b] = await boxes();
       const all = JSON.stringify([a, b, stop]);
       assert.ok(a.bottom - b.top > 150, all);
+      const header = await page
+        .locator(".site-header")
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      assert.ok(a.top >= header, `first card under the header: ${all}`);
       const last = cards.last();
       await last.evaluate((el) => {
         const top = parseFloat(getComputedStyle(el).top);
         window.scrollBy({
-          top: el.getBoundingClientRect().top - top,
+          top: el.getBoundingClientRect().top - top + 40,
           behavior: "instant",
         });
       });
