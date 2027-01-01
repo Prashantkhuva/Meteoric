@@ -192,7 +192,7 @@ class _OtpBoxesState extends State<OtpBoxes> {
                 digit,
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Color.lerp(AppColors.text, AppColors.onAccent, join),
                 ),
               ),

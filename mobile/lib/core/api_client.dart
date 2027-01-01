@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:http/http.dart' as http;
 
 import 'app_logs.dart';
+import 'data_cache.dart';
 import 'error_reporter.dart';
 import 'supabase.dart';
 import 'config.dart';
@@ -154,7 +155,62 @@ class ApiClient {
           .timeout(const Duration(seconds: 30)),
     );
     AppLogs.log('api', '← ${res.statusCode} POST $path');
-    return _decode(res, quietStatuses: quietStatuses);
+    final decoded = _decode(res, quietStatuses: quietStatuses);
+    final stale = staleAfter(path, body['action'] as String?);
+    if (stale.isNotEmpty) DataCache.instance.markStale(stale);
+    return decoded;
+  }
+
+  /// Actions that only read.
+  static const _reads = {
+    'list',
+    'get',
+    'simple',
+    'global',
+    'latest_for_leads',
+    'latest_for_lead',
+    'summary',
+    'rollups',
+    'needs_move',
+    'pricing',
+    'share-token',
+    'draft',
+    'signature_status',
+    'signature_preview',
+    'recipients',
+    'sent',
+    'list-with-roles',
+  };
+
+  /// Cached data a successful POST makes outdated. Sales records feed each
+  /// other (a payment moves a project, a lead becomes a client), so a write to
+  /// one refreshes them all.
+  @visibleForTesting
+  static List<String> staleAfter(String path, String? action) {
+    if (action == null || _reads.contains(action)) return const [];
+    return switch (path.split('/').last) {
+      'leads' ||
+      'clients' ||
+      'proposals' ||
+      'invoices' ||
+      'projects' ||
+      'contracts' ||
+      'bookings' => const [
+        'leads_',
+        'clients_',
+        'proposals_',
+        'invoices_',
+        'projects_',
+        'bookings',
+        'overview',
+        'home_followups',
+        'needs_move',
+      ],
+      'reviews' => const ['reviews_'],
+      'email' => const ['email_sent_'],
+      'bank-accounts' => const ['bank_accounts'],
+      _ => const [],
+    };
   }
 
   Future<Map<String, dynamic>> _get(String path) async {

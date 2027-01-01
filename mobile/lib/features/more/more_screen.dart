@@ -4,20 +4,21 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../core/api_client.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/brand_logo.dart';
+import '../../shared/widgets/common.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/list_kit.dart';
-import '../clients/clients_screen.dart';
-import '../projects/projects_screen.dart';
-import '../reviews/reviews_screen.dart';
-import '../bookings/bookings_screen.dart';
 import '../bank_accounts/bank_accounts_screen.dart';
 import '../email/email_screen.dart';
-import '../users/users_screen.dart';
-import '../settings/settings_screen.dart';
 import '../linear/linear_issues_screen.dart';
-import '../lead_search/lead_search_screen.dart';
+import '../reviews/reviews_screen.dart';
+import '../settings/settings_screen.dart';
+import '../users/users_screen.dart';
 import 'report_issue_screen.dart';
 import 'signature_screen.dart';
 
+/// Account menu, opened from the crest on Home: everything that is not part
+/// of the daily round.
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
 
@@ -27,7 +28,7 @@ class MoreScreen extends StatefulWidget {
 
 class _MoreScreenState extends State<MoreScreen> {
   bool _canManageUsers = false;
-  bool _canSearchLeads = false;
+  String _role = '';
   bool? _signatureSaved;
 
   @override
@@ -47,202 +48,175 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Future<void> _loadRole() async {
-    final roleRow = await AuthService.myRole;
+    final row = await AuthService.myRole;
     if (mounted) {
       setState(() {
-        _canManageUsers = roleRow?['can_manage_users'] ?? false;
-        _canSearchLeads = const {
-          'admin',
-          'superadmin',
-        }.contains(roleRow?['role']);
+        _canManageUsers = row?['can_manage_users'] ?? false;
+        _role = '${row?['role'] ?? ''}';
       });
     }
   }
 
   Future<void> _open(Widget screen) async {
     Haptic.tap();
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    await Navigator.of(context).push(AppMotion.page<Object?>(screen));
     if (mounted) _loadSignature();
   }
 
   @override
   Widget build(BuildContext context) {
-    final work = [
-      _Item('Clients', LucideIcons.users, () => const ClientsScreen()),
-      _Item(
-        'Projects',
-        LucideIcons.folder_kanban,
-        () => const ProjectsScreen(),
+    final items = <(IconData, String, String, Widget)>[
+      (
+        LucideIcons.mail,
+        'Email',
+        'Write and see sent mail',
+        const EmailScreen(),
       ),
-      _Item('Bookings', LucideIcons.calendar, () => const BookingsScreen()),
-      _Item('Reviews', LucideIcons.star, () => const ReviewsScreen()),
-      _Item('Email', LucideIcons.mail, () => const EmailScreen()),
-      if (_canSearchLeads)
-        _Item(
-          'Find leads',
-          LucideIcons.scan_search,
-          () => const LeadSearchScreen(),
-        )
-      else
-        _Item(
-          'Bank accounts',
-          LucideIcons.landmark,
-          () => const BankAccountsScreen(),
+      (
+        LucideIcons.star,
+        'Reviews',
+        'Approve what goes on the website',
+        const ReviewsScreen(),
+      ),
+      (
+        LucideIcons.landmark,
+        'Bank accounts',
+        'Where clients pay you',
+        const BankAccountsScreen(),
+      ),
+      if (_canManageUsers)
+        (
+          LucideIcons.users_round,
+          'Team',
+          'People and what they can do',
+          const UsersScreen(),
         ),
-    ];
-    final rest = [
-      _Group('Money', [
-        if (_canSearchLeads)
-          _Item(
-            'Bank accounts',
-            LucideIcons.landmark,
-            () => const BankAccountsScreen(),
-          ),
-      ]),
-      _Group('Build', [
-        _Item('Issues', LucideIcons.code, () => const LinearIssuesScreen()),
-        _Item(
-          'Report an issue',
-          LucideIcons.bug,
-          () => const ReportIssueScreen(),
-        ),
-      ]),
-      _Group('System', [
-        _Item(
-          'My signature',
-          LucideIcons.pen_line,
-          () => const SignatureScreen(),
-          subtitle: switch (_signatureSaved) {
-            true => 'Uploaded',
-            false => 'Not uploaded yet',
-            null => null,
-          },
-        ),
-        if (_canManageUsers)
-          _Item('Team', LucideIcons.users_round, () => const UsersScreen()),
-        _Item('Settings', LucideIcons.settings, () => const SettingsScreen()),
-      ]),
+      (
+        LucideIcons.code,
+        'Issues',
+        'Work tracked in Linear',
+        const LinearIssuesScreen(),
+      ),
+      (
+        LucideIcons.bug,
+        'Report an issue',
+        'Send a screenshot and a note',
+        const ReportIssueScreen(),
+      ),
+      (
+        LucideIcons.pen_line,
+        'My signature',
+        switch (_signatureSaved) {
+          true => 'Uploaded',
+          false => 'Not uploaded yet',
+          null => 'Used on agreements',
+        },
+        const SignatureScreen(),
+      ),
+      (
+        LucideIcons.settings,
+        'Settings',
+        'Security, updates, sign out',
+        const SettingsScreen(),
+      ),
     ];
 
     final user = AuthService.user;
     final email = user?.email ?? '';
     final meta = user?.userMetadata ?? const {};
     final name = '${meta['full_name'] ?? meta['name'] ?? ''}'.trim();
+    final role = _role.isEmpty
+        ? ''
+        : _role[0].toUpperCase() + _role.substring(1).replaceAll('_', ' ');
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 64,
-        titleSpacing: 16,
-        title: const ScreenTitle('More'),
-        automaticallyImplyLeading: false,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          // Profile card opens Settings.
-          ListGroup(
-            children: [
-              ListRow(
-                semanticLabel: 'Account. Open settings',
-                leading: Avatar(name.isEmpty ? email : name, size: 48),
-                title: name.isEmpty ? 'Your account' : name,
-                subtitle: email.isEmpty ? 'Settings' : email,
-                chevron: true,
-                onTap: () => _open(const SettingsScreen()),
-              ),
-            ],
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            24 + MediaQuery.paddingOf(context).bottom,
           ),
-          const SectionHead('Work'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.75,
-            children: [
-              for (final item in work) _Tile(item: item, onTap: _open),
-            ],
-          ),
-          for (final group in rest)
-            if (group.items.isNotEmpty) ...[
-              SectionHead(group.label),
-              ListGroup(
-                children: [
-                  for (final item in group.items)
-                    ListRow(
-                      leading: IconTile(item.icon),
-                      title: item.label,
-                      subtitle: item.subtitle,
-                      chevron: true,
-                      onTap: () => _open(item.screen()),
-                    ),
-                ],
-              ),
-            ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Group {
-  const _Group(this.label, this.items);
-  final String label;
-  final List<_Item> items;
-}
-
-class _Item {
-  const _Item(this.label, this.icon, this.screen, {this.subtitle});
-  final String label;
-  final String? subtitle;
-  final IconData icon;
-  final Widget Function() screen;
-}
-
-/// Grid tile: icon on top, label at the bottom.
-class _Tile extends StatelessWidget {
-  const _Tile({required this.item, required this.onTap});
-
-  final _Item item;
-  final void Function(Widget screen) onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: item.label,
-      child: Material(
-        color: AppColors.card,
-        borderRadius: AppRadius.lgAll,
-        child: InkWell(
-          borderRadius: AppRadius.lgAll,
-          onTap: () => onTap(item.screen()),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.lgAll,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
               children: [
-                IconTile(item.icon),
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                const PageBack(),
+                const Spacer(),
+                CircleButton(
+                  icon: LucideIcons.settings,
+                  tooltip: 'Settings',
+                  onPressed: () => _open(const SettingsScreen()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 62,
+                  height: 62,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: CrestMark(size: 36, color: AppColors.onAccent),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name.isEmpty ? 'Your account' : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.display(
+                          TextStyle(color: AppColors.text, fontSize: 25),
+                          tabular: false,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          if (role.isNotEmpty) role,
+                          if (email.isNotEmpty) email,
+                        ].join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 22),
+            ListGroup(
+              children: [
+                for (final (i, item) in items.indexed)
+                  EntranceFade(
+                    index: i,
+                    child: ListRow(
+                      leading: CircleAvatar(
+                        radius: 21,
+                        backgroundColor: AppColors.card,
+                        child: Icon(item.$1, size: 19, color: AppColors.text),
+                      ),
+                      title: item.$2,
+                      subtitle: item.$3,
+                      chevron: true,
+                      onTap: () => _open(item.$4),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -6,6 +6,10 @@ import '../../core/api_client.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/list_kit.dart';
+import '../auth/auth_kit.dart';
 import '../home/home_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -40,18 +44,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     if (_step < 2) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
+      _pageController.nextPage(duration: AppMotion.push, curve: AppMotion.out);
     }
   }
 
   void _prev() {
     if (_step > 0) {
       _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+        duration: AppMotion.push,
+        curve: AppMotion.out,
       );
     }
   }
@@ -109,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const HomeShell()),
+          AppMotion.page<void>(const HomeShell()),
           (_) => false,
         );
       }
@@ -128,354 +129,126 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _nameController.text.trim();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Semantics(
-                label: 'Step ${_step + 1} of 3',
-                child: Row(
-                  children: List.generate(3, (i) {
-                    return Expanded(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        height: 4,
-                        margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
-                        decoration: BoxDecoration(
-                          color: i <= _step
-                              ? AppColors.accent
-                              : AppColors.border,
-                          borderRadius: AppRadius.pillAll,
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: StepMeter(done: _step + 1, total: 3),
             ),
-            Expanded(
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
               child: PageView(
                 controller: _pageController,
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) => setState(() => _step = i),
                 children: [
-                  _buildNameStep(),
-                  _buildPasswordStep(),
-                  _buildDoneStep(displayName),
+                  _nameStep(),
+                  _passwordStep(),
+                  _doneStep(displayName),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  // ── Shared pieces ───────────────────────────────────────────────
-
-  Widget _stepPage({
-    required int step,
-    required String title,
-    String? lead,
-    required List<Widget> children,
-    required Widget actions,
-  }) {
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight - 48),
-          child: IntrinsicHeight(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Step $step of 3',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Clash Display',
-                  ),
-                ),
-                if (lead != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    lead,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 15,
-                      height: 1.45,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                ...children,
-                const Spacer(),
-                const SizedBox(height: 24),
-                actions,
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _primary(String label, VoidCallback? onPressed, {IconData? icon}) {
-    return SizedBox(
-      height: 52,
-      child: FilledButton(
-        onPressed: _saving ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-        child: _saving
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.onAccent,
-                ),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label),
-                  if (icon != null) ...[
-                    const SizedBox(width: 8),
-                    Icon(icon, size: 18),
-                  ],
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _withBack(Widget primary) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 104,
-          height: 52,
-          child: OutlinedButton(
-            onPressed: _saving ? null : _prev,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.text,
-              side: BorderSide(color: AppColors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            child: const Text('Back'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: primary),
-      ],
-    );
-  }
-
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-    child: Text(
-      text,
-      style: TextStyle(
-        color: AppColors.text,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        fontFamily: 'Satoshi',
-      ),
+  Widget _nameStep() => AuthPage(
+    top: const SizedBox(height: 44),
+    title: 'What should we call you?',
+    subtitle: 'This is how your name appears to the team.',
+    button: AccentButton(
+      busy: _saving,
+      onPressed: _saveName,
+      child: const Text('Continue'),
     ),
+    children: [
+      LabeledTextField(
+        controller: _nameController,
+        label: 'Your name',
+        hint: 'Full name',
+        textInputAction: TextInputAction.done,
+      ),
+    ],
   );
 
-  Widget _check(bool ok, String text) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Row(
-      children: [
-        Icon(
-          ok ? LucideIcons.circle_check : LucideIcons.circle,
-          size: 15,
-          color: ok ? AppColors.emerald : AppColors.textFaint,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            color: ok ? AppColors.emerald : AppColors.textMuted,
-            fontSize: 13,
-            fontFamily: 'Satoshi',
-          ),
-        ),
-      ],
-    ),
-  );
-
-  // ── Step 1: Name ────────────────────────────────────────────────
-
-  Widget _buildNameStep() {
-    return _stepPage(
-      step: 1,
-      title: 'What should we call you?',
-      lead: 'This is how your name appears to the team.',
-      children: [
-        _label('Your name'),
-        TextField(
-          controller: _nameController,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _saving ? null : _saveName(),
-          decoration: const InputDecoration(hintText: 'Full name'),
-        ),
-      ],
-      actions: _primary('Continue', _saveName),
-    );
-  }
-
-  // ── Step 2: Password ────────────────────────────────────────────
-
-  Widget _buildPasswordStep() {
+  Widget _passwordStep() {
     final pw = _newPassword.text;
     final confirm = _confirmPassword.text;
-    Widget eye() => IconButton(
-      tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-      icon: Icon(
-        _obscurePassword ? LucideIcons.eye : LucideIcons.eye_off,
-        size: 18,
-      ),
-      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-    );
-    return _stepPage(
-      step: 2,
+    void toggle() => setState(() => _obscurePassword = !_obscurePassword);
+    return AuthPage(
+      top: const SizedBox(height: 44),
       title: 'Set a new password',
-      lead: 'This is your first sign-in. Pick a password only you know.',
+      subtitle: 'This is your first sign-in. Pick a password only you know.',
+      button: Row(
+        children: [
+          Expanded(
+            child: GhostButton(
+              onPressed: _saving ? null : _prev,
+              child: const Text('Back'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: AccentButton(
+              busy: _saving,
+              onPressed: _savePassword,
+              child: const Text('Continue'),
+            ),
+          ),
+        ],
+      ),
       children: [
-        _label('New password'),
-        TextField(
+        AuthField(
+          label: 'New password',
           controller: _newPassword,
-          obscureText: _obscurePassword,
+          hint: 'At least 6 characters',
+          enabled: !_saving,
+          obscure: _obscurePassword,
           textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Min. 6 characters',
-            prefixIcon: const Icon(LucideIcons.lock, size: 18),
-            suffixIcon: eye(),
-          ),
+          onToggleObscure: toggle,
         ),
-        const SizedBox(height: 16),
-        _label('Confirm password'),
-        TextField(
+        AuthField(
+          label: 'Confirm password',
           controller: _confirmPassword,
-          obscureText: _obscurePassword,
+          hint: 'Type it again',
+          enabled: !_saving,
+          error: confirm.isNotEmpty && pw != confirm,
+          obscure: _obscurePassword,
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _saving ? null : _savePassword(),
-          decoration: InputDecoration(
-            hintText: 'Re-enter your password',
-            prefixIcon: const Icon(LucideIcons.lock, size: 18),
-            suffixIcon: eye(),
-            errorText: confirm.isNotEmpty && pw != confirm
-                ? 'Passwords do not match'
-                : null,
-          ),
+          onSubmitted: (_) => _savePassword(),
         ),
-        const SizedBox(height: 8),
-        _check(pw.length >= 6, 'Min. 6 characters'),
-        _check(pw.isNotEmpty && pw == confirm, 'Passwords match'),
+        PasswordRule('At least 6 characters', pw.length >= 6),
+        PasswordRule('Passwords match', pw.isNotEmpty && pw == confirm),
       ],
-      actions: _withBack(_primary('Continue', _savePassword)),
     );
   }
 
-  // ── Step 3: Done ────────────────────────────────────────────────
-
-  Widget _buildDoneStep(String name) {
+  Widget _doneStep(String name) {
     final first = name.trim().split(RegExp(r'\s+')).first;
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight - 48),
-          child: IntrinsicHeight(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.successTint,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Icon(
-                      LucideIcons.party_popper,
-                      size: 32,
-                      color: AppColors.emerald,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  first.isEmpty ? "You're all set" : "You're all set, $first",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Clash Display',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your account is ready. Welcome to the team!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 15,
-                    height: 1.45,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-                const Spacer(),
-                const SizedBox(height: 24),
-                _primary('Enter app', _complete, icon: LucideIcons.arrow_right),
-              ],
-            ),
-          ),
+    return AuthPage(
+      top: const Padding(
+        padding: EdgeInsets.only(top: 90, bottom: 30),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: DomeIcon(LucideIcons.check),
         ),
+      ),
+      title: first.isEmpty ? "You're all set" : "You're all set, $first",
+      subtitle: 'Your account is ready. Welcome to the team.',
+      button: AccentButton(
+        busy: _saving,
+        onPressed: _complete,
+        child: const Text('Open the app'),
       ),
     );
   }

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:path_parsing/path_parsing.dart';
 
-import '../../core/theme.dart';
-
 /// Brand black, the same as the app icon and the start screen.
 const brandInk = Color(0xFF111111);
 
@@ -42,6 +40,18 @@ class _UiPath extends PathProxy {
   void close() => path.close();
 }
 
+/// The logo mark alone, in any colour.
+class CrestMark extends StatelessWidget {
+  const CrestMark({super.key, this.size = 44, this.color = Colors.white});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _MarkPainter(color));
+}
+
 /// White logo mark on a rounded black tile.
 class BrandTile extends StatelessWidget {
   const BrandTile({super.key});
@@ -53,7 +63,6 @@ class BrandTile extends StatelessWidget {
     decoration: BoxDecoration(
       color: brandInk,
       borderRadius: BorderRadius.circular(18),
-      boxShadow: AppShadows.soft,
     ),
     padding: const EdgeInsets.all(8),
     child: const CustomPaint(painter: _MarkPainter()),
@@ -61,18 +70,20 @@ class BrandTile extends StatelessWidget {
 }
 
 class _MarkPainter extends CustomPainter {
-  const _MarkPainter();
+  const _MarkPainter([this.color = Colors.white]);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 256);
-    final paint = Paint()..color = Colors.white;
+    final paint = Paint()..color = color;
     canvas.drawPath(crestTop, paint);
     canvas.drawPath(crestBand, paint);
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) => false;
+  bool shouldRepaint(_MarkPainter old) => old.color != color;
 }
 
 const _letters = [

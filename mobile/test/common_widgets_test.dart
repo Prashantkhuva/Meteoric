@@ -13,7 +13,7 @@ void main() {
     testWidgets('shows default label', (tester) async {
       await tester.pumpWidget(wrap(const LoadingView()));
       expect(find.text('Loading...'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppSpinner), findsOneWidget);
     });
 
     testWidgets('shows custom label', (tester) async {
@@ -81,7 +81,7 @@ void main() {
       );
       expect(find.text('\$5,000'), findsOneWidget);
       final text = tester.widget<Text>(find.text('\$5,000'));
-      expect(text.style?.fontWeight, FontWeight.w700);
+      expect(text.style?.fontWeight, FontWeight.w500);
     });
   });
 

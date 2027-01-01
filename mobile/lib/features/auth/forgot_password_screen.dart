@@ -4,9 +4,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/common.dart';
+import '../../shared/widgets/form_kit.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/otp_boxes.dart';
 import '../../main.dart';
-import 'login_screen.dart';
+import 'auth_kit.dart';
 
 /// Self-service password reset, fully in-app:
 /// 1. email → Supabase sends a recovery email with a one-time code
@@ -138,10 +141,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _enterApp() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const AuthGate()),
-      (_) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushAndRemoveUntil(AppMotion.page<void>(const AuthGate()), (_) => false);
   }
 
   @override
@@ -161,310 +163,118 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
     };
 
-    return UnfocusOnTap(
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.background,
-          leading: _step == _Step.done
-              ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: 'Back',
-                  icon: Icon(LucideIcons.arrow_left, color: AppColors.text),
-                  onPressed: _loading
-                      ? null
-                      : () => _step == _Step.code
-                            ? setState(() {
-                                _step = _Step.email;
-                                _error = null;
-                              })
-                            : Navigator.of(context).pop(),
+    final done = _step == _Step.done;
+    return AnimatedSwitcher(
+      duration: AppMotion.pop,
+      child: AuthPage(
+        key: ValueKey(_step),
+        top: Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: done
+              ? const Padding(
+                  padding: EdgeInsets.only(top: 44, bottom: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: DomeIcon(LucideIcons.check),
+                  ),
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: PageBack(onPressed: _loading ? () {} : _back),
                 ),
         ),
-        body: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: _step == _Step.done
-                        ? AppColors.successTint
-                        : AppColors.tint,
-                    borderRadius: AppRadius.lgAll,
-                  ),
-                  child: Icon(
-                    switch (_step) {
-                      _Step.email => LucideIcons.key_round,
-                      _Step.code => LucideIcons.mail_check,
-                      _Step.done => LucideIcons.circle_check,
-                    },
-                    size: 24,
-                    color: _step == _Step.done
-                        ? AppColors.emerald
-                        : AppColors.accent,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: AppText.display(
-                  TextStyle(
-                    color: AppColors.text,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                  ),
-                  tabular: false,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(subtitle, style: authText(14.5, color: AppColors.textMuted)),
-              const SizedBox(height: 28),
-              ..._body(),
-            ],
+        title: title,
+        subtitle: subtitle,
+        button: switch (_step) {
+          _Step.email => AccentButton(
+            busy: _loading,
+            onPressed: _sendCode,
+            child: const Text('Send code'),
           ),
-        ),
+          _Step.code => AccentButton(
+            busy: _loading,
+            onPressed: _reset,
+            child: const Text('Set new password'),
+          ),
+          _Step.done => AccentButton(
+            onPressed: _enterApp,
+            child: const Text('Continue to app'),
+          ),
+        },
+        children: _fields(),
       ),
     );
   }
 
-  List<Widget> _body() {
-    switch (_step) {
-      case _Step.email:
-        return [
-          AuthField(
-            label: 'Email',
-            icon: LucideIcons.mail,
-            controller: _email,
-            hint: 'you@withmeteoric.com',
-            enabled: !_loading,
-            error: _error != null,
-            autofocus: _email.text.isEmpty,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.send,
-            onSubmitted: (_) => _sendCode(),
-          ),
-          ..._errorLine(),
-          const SizedBox(height: 24),
-          _PrimaryButton(
-            label: 'Send code',
-            loadingLabel: 'Sending…',
-            loading: _loading,
-            onTap: _sendCode,
-          ),
-        ];
-      case _Step.code:
-        return [
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 8),
-            child: Text(
-              'Code',
-              style: authText(
-                13,
-                color: AppColors.text,
-                weight: FontWeight.w700,
-              ),
-            ),
-          ),
-          OtpBoxes(controller: _code, enabled: !_loading),
-          const SizedBox(height: 16),
-          AuthField(
-            label: 'New password',
-            icon: LucideIcons.lock,
-            controller: _password,
-            hint: 'At least 6 characters',
-            enabled: !_loading,
-            error: false,
-            obscure: _obscure,
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.next,
-            trailing: IconButton(
-              tooltip: _obscure ? 'Show password' : 'Hide password',
-              icon: Icon(
-                _obscure ? LucideIcons.eye_off : LucideIcons.eye,
-                size: 19,
-                color: AppColors.textMuted,
-              ),
-              onPressed: () => setState(() => _obscure = !_obscure),
-            ),
-          ),
-          const SizedBox(height: 16),
-          AuthField(
-            label: 'Confirm password',
-            icon: LucideIcons.lock,
-            controller: _confirm,
-            hint: 'Type it again',
-            enabled: !_loading,
-            error: false,
-            obscure: _obscure,
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _reset(),
-          ),
-          const SizedBox(height: 12),
-          _Rule('Min. 6 characters', _longEnough),
-          const SizedBox(height: 4),
-          _Rule('Passwords match', _matches),
-          ..._errorLine(),
-          const SizedBox(height: 24),
-          _PrimaryButton(
-            label: 'Set new password',
-            loadingLabel: 'Saving…',
-            loading: _loading,
-            onTap: _reset,
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton(
-              onPressed: _loading ? null : _sendCode,
-              child: Text(
-                'Send a new code',
-                style: authText(
-                  13.5,
-                  color: AppColors.accent,
-                  weight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ];
-      case _Step.done:
-        return [
-          _PrimaryButton(
-            label: 'Continue to app',
-            loadingLabel: '',
-            loading: false,
-            onTap: _enterApp,
-          ),
-        ];
-    }
-  }
+  void _back() => _step == _Step.code
+      ? setState(() {
+          _step = _Step.email;
+          _error = null;
+        })
+      : Navigator.of(context).pop();
 
-  List<Widget> _errorLine() => [
-    if (_error != null) ...[
-      const SizedBox(height: 10),
-      Semantics(
-        liveRegion: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(
-                LucideIcons.circle_alert,
-                size: 15,
-                color: AppColors.red,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                _error!,
-                style: authText(
-                  13,
-                  color: AppColors.red,
-                  weight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+  void _toggleObscure() => setState(() => _obscure = !_obscure);
+
+  List<Widget> _fields() => switch (_step) {
+    _Step.email => [
+      AuthField(
+        label: 'Email',
+        controller: _email,
+        hint: 'you@withmeteoric.com',
+        enabled: !_loading,
+        error: _error != null,
+        autofocus: _email.text.isEmpty,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        textInputAction: TextInputAction.send,
+        onSubmitted: (_) => _sendCode(),
+      ),
+      AuthError(_error),
+    ],
+    _Step.code => [
+      LabeledField(
+        label: 'Code',
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: OtpBoxes(controller: _code, enabled: !_loading),
+        ),
+      ),
+      AuthField(
+        label: 'New password',
+        controller: _password,
+        hint: 'At least 6 characters',
+        enabled: !_loading,
+        obscure: _obscure,
+        autofillHints: const [AutofillHints.newPassword],
+        textInputAction: TextInputAction.next,
+        onToggleObscure: _toggleObscure,
+      ),
+      AuthField(
+        label: 'Confirm password',
+        controller: _confirm,
+        hint: 'Type it again',
+        enabled: !_loading,
+        obscure: _obscure,
+        autofillHints: const [AutofillHints.newPassword],
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _reset(),
+      ),
+      PasswordRule('At least 6 characters', _longEnough),
+      PasswordRule('Passwords match', _matches),
+      const SizedBox(height: 4),
+      AuthError(_error),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            foregroundColor: AppColors.textMuted,
+          ),
+          onPressed: _loading ? null : _sendCode,
+          child: const Text('Send a new code'),
         ),
       ),
     ],
-  ];
-}
-
-class _Rule extends StatelessWidget {
-  const _Rule(this.text, this.ok);
-
-  final String text;
-  final bool ok;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ok ? AppColors.emerald : AppColors.textFaint;
-    return Row(
-      children: [
-        Icon(
-          ok ? LucideIcons.circle_check : LucideIcons.circle,
-          size: 15,
-          color: color,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: authText(13, color: color, weight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({
-    required this.label,
-    required this.loadingLabel,
-    required this.loading,
-    required this.onTap,
-  });
-
-  final String label;
-  final String loadingLabel;
-  final bool loading;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: Material(
-        color: loading
-            ? AppColors.accent.withValues(alpha: 0.5)
-            : AppColors.accent,
-        borderRadius: AppRadius.lgAll,
-        child: InkWell(
-          borderRadius: AppRadius.lgAll,
-          onTap: loading
-              ? null
-              : () {
-                  Haptic.tap();
-                  onTap();
-                },
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (loading) ...[
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.onAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Text(
-                  loading ? loadingLabel : label,
-                  style: authText(
-                    15,
-                    color: AppColors.onAccent,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+    _Step.done => const [],
+  };
 }

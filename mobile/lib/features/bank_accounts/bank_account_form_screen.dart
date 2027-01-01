@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/form_kit.dart';
 import '../../shared/widgets/list_kit.dart';
 
@@ -140,17 +140,9 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
         if (shouldPop && context.mounted) Navigator.pop(context);
       },
       child: UnfocusOnTap(
-        child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            leading: IconButton(
-              tooltip: 'Close',
-              icon: Icon(LucideIcons.x, size: 22, color: AppColors.text),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-            title: Text(_isEdit ? 'Edit bank account' : 'Add bank account'),
-          ),
-          bottomNavigationBar: SaveBar(
+        child: AppScaffold(
+          title: _isEdit ? 'Edit bank account' : 'Add bank account',
+          bottomBar: SaveBar(
             label: _isEdit ? 'Save changes' : 'Add account',
             saving: _saving,
             onPressed: _save,
@@ -158,7 +150,7 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 const FormSection('Account', first: true),
                 LabeledTextField(
@@ -224,7 +216,8 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
                   children: [
                     Material(
                       type: MaterialType.transparency,
-                      child: SwitchListTile.adaptive(
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
                         value: _isDefault,
                         onChanged: (v) => setState(() {
                           _isDefault = v;
@@ -235,8 +228,8 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
                           style: TextStyle(
                             color: AppColors.text,
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Satoshi',
+                            fontWeight: FontWeight.w500,
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                         subtitle: Text(
@@ -244,7 +237,7 @@ class _BankAccountFormScreenState extends State<BankAccountFormScreen> {
                           style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12.5,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                       ),

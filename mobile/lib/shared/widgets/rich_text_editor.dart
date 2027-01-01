@@ -229,17 +229,17 @@ QuillDialogTheme editorDialogTheme(BuildContext context) => QuillDialogTheme(
   labelTextStyle: TextStyle(
     color: AppColors.textMuted,
     fontSize: 13,
-    fontFamily: 'Satoshi',
+    fontFamily: 'Bricolage',
   ),
   inputTextStyle: TextStyle(
     color: AppColors.text,
     fontSize: 14,
-    fontFamily: 'Satoshi',
+    fontFamily: 'Bricolage',
   ),
   buttonTextStyle: TextStyle(
     color: AppColors.accent,
     fontSize: 13,
-    fontWeight: FontWeight.w600,
-    fontFamily: 'Satoshi',
+    fontWeight: FontWeight.w500,
+    fontFamily: 'Bricolage',
   ),
 );

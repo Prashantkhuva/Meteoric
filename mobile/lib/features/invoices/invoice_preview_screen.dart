@@ -69,7 +69,7 @@ class InvoicePreviewScreen extends StatelessWidget {
             color: previewText,
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Satoshi',
+            fontFamily: 'Bricolage',
           ),
         ),
       ),
@@ -115,7 +115,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                         color: previewText,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -155,7 +155,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                             color: previewText,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                         const Text(
@@ -164,7 +164,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                             color: previewTextMuted,
                             fontSize: 11,
                             height: 1.5,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                       ],
@@ -183,7 +183,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                             color: previewText,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                         if (client?['company'] != null &&
@@ -194,7 +194,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                               color: previewTextMuted,
                               fontSize: 11,
                               height: 1.5,
-                              fontFamily: 'Satoshi',
+                              fontFamily: 'Bricolage',
                             ),
                           ),
                         if (client?['email'] != null &&
@@ -205,7 +205,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                               color: previewTextMuted,
                               fontSize: 11,
                               height: 1.5,
-                              fontFamily: 'Satoshi',
+                              fontFamily: 'Bricolage',
                             ),
                           ),
                       ],
@@ -298,7 +298,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                                 color: previewText,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                fontFamily: 'Satoshi',
+                                fontFamily: 'Bricolage',
                               ),
                             ),
                             Text(
@@ -307,7 +307,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                                 color: previewText,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                fontFamily: 'Satoshi',
+                                fontFamily: 'Bricolage',
                               ),
                             ),
                           ],
@@ -404,7 +404,7 @@ class InvoicePreviewScreen extends StatelessWidget {
           style: const TextStyle(
             color: previewTextFaint,
             fontSize: 11,
-            fontFamily: 'Satoshi',
+            fontFamily: 'Bricolage',
           ),
           children: [
             TextSpan(
@@ -413,7 +413,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                 color: highlight ? previewGreen : previewTextFaint,
                 fontSize: 11,
                 fontWeight: highlight ? FontWeight.w600 : FontWeight.w400,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ],
@@ -437,7 +437,7 @@ class _Brand extends StatelessWidget {
               fontSize: 22,
               fontWeight: FontWeight.w600,
               color: previewText,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
           TextSpan(
@@ -445,7 +445,7 @@ class _Brand extends StatelessWidget {
             style: TextStyle(
               fontSize: 22,
               color: previewText,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
         ],
@@ -468,7 +468,7 @@ class _SectionLabel extends StatelessWidget {
         fontSize: 9,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
-        fontFamily: 'Satoshi',
+        fontFamily: 'Bricolage',
       ),
     );
   }
@@ -527,7 +527,7 @@ class StatusDot extends StatelessWidget {
               fontSize: 9,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
         ],
@@ -546,7 +546,7 @@ Widget _th(String text, {bool right = false}) => Padding(
       fontSize: 9,
       fontWeight: FontWeight.w700,
       letterSpacing: 1.2,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     ),
   ),
 );
@@ -560,7 +560,7 @@ Widget _td(Object? value, {bool right = false, bool emphasize = false}) =>
         style: TextStyle(
           color: emphasize ? previewText : previewTextMuted,
           fontSize: 11.5,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       ),
     );
@@ -575,7 +575,7 @@ Widget _totalRow(String label, String amount) => Padding(
         style: const TextStyle(
           color: previewTextMuted,
           fontSize: 11.5,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       ),
       Text(
@@ -583,7 +583,7 @@ Widget _totalRow(String label, String amount) => Padding(
         style: const TextStyle(
           color: previewTextMuted,
           fontSize: 11.5,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       ),
     ],
@@ -596,6 +596,6 @@ Widget _preWrapText(String text) => Text(
     color: previewTextMuted,
     fontSize: 11.5,
     height: 1.55,
-    fontFamily: 'Satoshi',
+    fontFamily: 'Bricolage',
   ),
 );

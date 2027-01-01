@@ -10,6 +10,7 @@ import '../../core/device_info.dart';
 import '../../core/supabase.dart';
 import '../../core/toast.dart';
 import '../../core/theme.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/form_kit.dart';
 
 class ReportIssueScreen extends StatefulWidget {
@@ -113,9 +114,9 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
         if (shouldPop && context.mounted) Navigator.pop(context);
       },
       child: UnfocusOnTap(
-        child: Scaffold(
-          appBar: AppBar(titleSpacing: 0, title: const Text('Report an issue')),
-          bottomNavigationBar: SaveBar(
+        child: AppScaffold(
+          title: 'Report an issue',
+          bottomBar: SaveBar(
             label: 'Send report',
             saving: _submitting,
             onPressed: _submit,
@@ -123,7 +124,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 const FormSection('What kind of issue?', first: true),
                 Row(
@@ -170,7 +171,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                         style: TextStyle(
                           color: AppColors.textFaint,
                           fontSize: 12,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ),
@@ -207,16 +208,16 @@ class _TypeCard extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.accentSoft : AppColors.card,
+        color: AppColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           side: BorderSide(
-            color: selected ? AppColors.accent : AppColors.border,
-            width: selected ? 1.5 : 1,
+            color: selected ? AppColors.accent : Colors.transparent,
+            width: 1.5,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           onTap: () {
             Haptic.tap();
             onTap();
@@ -233,8 +234,8 @@ class _TypeCard extends StatelessWidget {
                   style: TextStyle(
                     color: selected ? AppColors.text : AppColors.textMuted,
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ],

@@ -159,7 +159,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       onTap: _pickCountry,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        padding: const EdgeInsets.fromLTRB(0, 12, 10, 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -206,7 +206,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 const FormSection('Contact', first: true),
                 LabeledTextField(

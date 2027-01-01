@@ -9,6 +9,7 @@ import '../../core/api_client.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../features/auth/login_screen.dart';
+import 'common.dart';
 
 /// Entry point for full-screen error states. Classifies the thrown error and
 /// renders the matching premium view:
@@ -88,28 +89,6 @@ class _AutoRetryState extends State<_AutoRetry> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Bordered square icon tile used across the error views — mirrors the web
-/// admin's flat bordered-card aesthetic.
-class _ErrorIconTile extends StatelessWidget {
-  const _ErrorIconTile({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.sheetAll,
-      ),
-      child: Icon(icon, color: color, size: 26),
-    );
-  }
-}
-
 class _Eyebrow extends StatelessWidget {
   const _Eyebrow(this.text, {this.color});
 
@@ -123,8 +102,8 @@ class _Eyebrow extends StatelessWidget {
       style: TextStyle(
         color: color ?? AppColors.textMuted,
         fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        fontFamily: 'Satoshi',
+        fontWeight: FontWeight.w500,
+        fontFamily: 'Bricolage',
       ),
     );
   }
@@ -140,13 +119,7 @@ class _Headline extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: TextStyle(
-        color: AppColors.text,
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
-        fontFamily: 'Satoshi',
-      ),
+      style: AppText.display(TextStyle(color: AppColors.text, fontSize: 26)),
     );
   }
 }
@@ -165,7 +138,7 @@ class _BodyText extends StatelessWidget {
         color: AppColors.textMuted,
         fontSize: 14,
         height: 1.45,
-        fontFamily: 'Satoshi',
+        fontFamily: 'Bricolage',
       ),
     );
   }
@@ -288,7 +261,7 @@ class _NoInternetViewState extends State<NoInternetView>
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(icon: LucideIcons.wifi_off, color: AppColors.red),
+        DomeIcon(LucideIcons.wifi_off, color: AppColors.red),
         _gap(18),
         _Eyebrow('No connection', color: AppColors.red),
         _gap(8),
@@ -332,8 +305,8 @@ class _NoInternetViewState extends State<NoInternetView>
                 'Waiting for connection…',
                 style: TextStyle(
                   color: AppColors.textFaint,
-                  fontSize: 11,
-                  fontFamily: 'Satoshi',
+                  fontSize: 13,
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ],
@@ -367,7 +340,7 @@ class _AppErrorViewState extends State<AppErrorView> {
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(icon: LucideIcons.circle_alert, color: AppColors.amber),
+        DomeIcon(LucideIcons.circle_alert, color: AppColors.amber),
         _gap(18),
         const _Eyebrow('Something went wrong'),
         _gap(8),
@@ -385,11 +358,11 @@ class _AppErrorViewState extends State<AppErrorView> {
           SizedBox(
             width: 180,
             child: GhostButton(
-              height: 34,
+              height: 44,
               onPressed: () => setState(() => _showDetails = !_showDetails),
               child: Text(
                 _showDetails ? 'Hide details' : 'View details',
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: 14.5),
               ),
             ),
           ),
@@ -401,7 +374,7 @@ class _AppErrorViewState extends State<AppErrorView> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.inputFill,
-              border: Border.all(color: AppColors.borderSoft),
+              borderRadius: AppRadius.mdAll,
             ),
             child: Text(
               message,
@@ -409,7 +382,7 @@ class _AppErrorViewState extends State<AppErrorView> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textFaint,
-                fontSize: 10.5,
+                fontSize: 12,
                 height: 1.5,
                 fontFamily: 'monospace',
               ),
@@ -440,10 +413,9 @@ class SessionExpiredView extends StatelessWidget {
       // Local sign-out failure shouldn't block returning to login.
     }
     if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushAndRemoveUntil(AppMotion.page(const LoginScreen()), (route) => false);
   }
 
   @override
@@ -451,7 +423,7 @@ class SessionExpiredView extends StatelessWidget {
     return _ErrorPage(
       children: [
         _gap(24),
-        _ErrorIconTile(icon: LucideIcons.lock_keyhole, color: AppColors.sky),
+        const DomeIcon(LucideIcons.lock_keyhole),
         _gap(18),
         const _Eyebrow('Security check'),
         _gap(8),

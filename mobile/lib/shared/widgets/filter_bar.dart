@@ -43,7 +43,11 @@ class FilterBar extends StatelessWidget {
     required this.onChanged,
     this.title = 'Filter',
     this.counts,
+    this.sheetChip = true,
   });
+
+  /// False when the screen has its own filter button.
+  final bool sheetChip;
 
   final List<FilterGroup> groups;
   final Map<String, String> values;
@@ -73,7 +77,7 @@ class FilterBar extends StatelessWidget {
   bool get _sheetActive =>
       groups.skip(1).any((g) => _value(g) != _defaults[g.key]);
 
-  Future<void> _openSheet(BuildContext context) async {
+  Future<void> openSheet(BuildContext context) async {
     final result = await showAppSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
@@ -95,12 +99,12 @@ class FilterBar extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: ChipRow(
         children: [
-          if (groups.length > 1)
+          if (sheetChip && groups.length > 1)
             AppChip(
               label: 'Filters',
               icon: LucideIcons.sliders_horizontal,
               badge: _sheetActive,
-              onTap: () => _openSheet(context),
+              onTap: () => openSheet(context),
             ),
           for (final o in primary.allOptions)
             AppChip(
@@ -139,9 +143,9 @@ class _FilterSheetState extends State<_FilterSheet> {
   late final Map<String, String> _draft = {...widget.initial};
 
   TextStyle _label() => TextStyle(
-    fontFamily: 'Satoshi',
+    fontFamily: 'Bricolage',
     fontSize: 12.5,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w500,
     color: AppColors.textMuted,
   );
 
@@ -150,7 +154,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,11 +165,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                 Expanded(
                   child: Text(
                     widget.title,
-                    style: TextStyle(
-                      fontFamily: 'Satoshi',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.text,
+                    style: AppText.display(
+                      TextStyle(fontSize: 26, color: AppColors.text),
                     ),
                   ),
                 ),
@@ -202,7 +203,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           children: [
                             for (final o in g.options)
                               SizedBox(
-                                height: 34,
+                                height: 40,
                                 child: AppChip(
                                   label: o.value,
                                   selected: _draft[g.key] == o.key,
@@ -223,7 +224,6 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
             const SizedBox(height: 18),
             AccentButton(
-              height: 50,
               onPressed: () => Navigator.pop(context, _draft),
               child: const Text('Show results'),
             ),
@@ -246,7 +246,7 @@ class SheetGrabber extends StatelessWidget {
         height: 4,
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: AppColors.border,
+          color: AppColors.overlay,
           borderRadius: AppRadius.pillAll,
         ),
       ),
@@ -254,7 +254,7 @@ class SheetGrabber extends StatelessWidget {
   }
 }
 
-/// Segmented control (mockup `.seg`): grey track, white selected pill.
+/// Segmented control: grey track, and a white pill that glides to the choice.
 class SegmentedPicker extends StatelessWidget {
   const SegmentedPicker({
     super.key,
@@ -269,59 +269,76 @@ class SegmentedPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final at = options.indexWhere((o) => o.key == value);
+    final duration = AppMotion.reduce(context) ? Duration.zero : AppMotion.push;
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.overlay,
-        borderRadius: AppRadius.mdAll,
+        color: AppColors.card,
+        borderRadius: AppRadius.pillAll,
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (final o in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: o.key == value,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    Haptic.tap();
-                    onChanged(o.key);
-                  },
-                  child: AnimatedContainer(
-                    duration: AppMotion.fast,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    alignment: Alignment.center,
+          if (at >= 0)
+            Positioned.fill(
+              child: AnimatedAlign(
+                duration: duration,
+                curve: AppMotion.out,
+                alignment: options.length == 1
+                    ? Alignment.center
+                    : Alignment(-1 + 2 * at / (options.length - 1), 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / options.length,
+                  heightFactor: 1,
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: o.key == value ? AppColors.card : null,
-                      borderRadius: BorderRadius.circular(9),
-                      boxShadow: o.key == value
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x14101828),
-                                blurRadius: 2,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      o.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Satoshi',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: o.key == value
-                            ? AppColors.text
-                            : AppColors.textMuted,
-                      ),
+                      color: AppColors.accent,
+                      borderRadius: AppRadius.pillAll,
                     ),
                   ),
                 ),
               ),
             ),
+          Row(
+            children: [
+              for (final o in options)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: o.key == value,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (o.key == value) return;
+                        Haptic.tap();
+                        onChanged(o.key);
+                      },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 42),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: AppMotion.slow,
+                            style: TextStyle(
+                              fontFamily: 'Bricolage',
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500,
+                              color: o.key == value
+                                  ? AppColors.onAccent
+                                  : AppColors.textMuted,
+                            ),
+                            child: Text(
+                              o.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -110,12 +110,8 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
   Future<void> _openForm({Map<String, dynamic>? account}) async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => BankAccountFormScreen(account: account),
-      ),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(BankAccountFormScreen(account: account)));
     if (!mounted) return;
     if (changed == true) {
       DataCache.instance.invalidate('bank_accounts');
@@ -126,26 +122,19 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
   @override
   Widget build(BuildContext context) {
     return UnfocusOnTap(
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 64,
-          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
-          title: ScreenTitle(
-            'Bank accounts',
-            count: _loading ? null : _accounts.length,
+      child: AppScaffold(
+        title: 'Bank accounts',
+        actions: [
+          CircleButton(
+            icon: LucideIcons.plus,
+            tooltip: 'Add account',
+            onPressed: _openForm,
           ),
-          actions: [
-            MoreMenu(
-              actions: [MenuAction('Refresh', LucideIcons.refresh_cw, _load)],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
+          MoreMenu(
+            actions: [MenuAction('Refresh', LucideIcons.refresh_cw, _load)],
+          ),
+        ],
         body: _buildBody(),
-        floatingActionButton: AppFab(
-          onPressed: _openForm,
-          label: 'Add account',
-        ),
       ),
     );
   }
@@ -168,7 +157,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
       children: [
         if (_accounts.length > 3)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: SearchField(
               controller: _searchCtrl,
               hint: 'Search label, bank, holder',
@@ -189,9 +178,9 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                   backgroundColor: AppColors.card,
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
                     itemCount: rows.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) => EntranceFade(
                       index: i,
                       child: _AccountCard(
@@ -255,27 +244,18 @@ class _AccountCard extends StatelessWidget {
       label:
           '${_title(account)}${isDefault ? ', default' : ''}, ending ${shown.length >= 4 ? shown.substring(shown.length - 4) : shown}',
       child: Material(
-        color: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: isDefault
-                ? AppColors.accent.withValues(alpha: 0.35)
-                : AppColors.border,
-          ),
-        ),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
           onTap: onEdit,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 6, 16),
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     const IconTile(LucideIcons.landmark),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,9 +266,9 @@ class _AccountCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: AppColors.text,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Satoshi',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'Bricolage',
                             ),
                           ),
                           if (bank.isNotEmpty || holder.isNotEmpty)
@@ -301,8 +281,8 @@ class _AccountCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: AppColors.textMuted,
-                                fontSize: 12.5,
-                                fontFamily: 'Satoshi',
+                                fontSize: 13.5,
+                                fontFamily: 'Bricolage',
                               ),
                             ),
                         ],
@@ -325,7 +305,7 @@ class _AccountCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Padding(
-                  padding: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.only(right: 6),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -336,10 +316,10 @@ class _AccountCard extends StatelessWidget {
                             color: shown.isEmpty
                                 ? AppColors.textFaint
                                 : AppColors.text,
-                            fontSize: shown.isEmpty ? 13 : 20,
-                            fontWeight: FontWeight.w600,
+                            fontSize: shown.isEmpty ? 14 : 26,
+                            fontWeight: FontWeight.w300,
                             letterSpacing: 1.2,
-                            fontFamily: 'Clash Display',
+                            fontFamily: 'Bricolage',
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -359,8 +339,8 @@ class _AccountCard extends StatelessWidget {
                             style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Satoshi',
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'Bricolage',
                             ),
                           ),
                         ),
@@ -387,7 +367,7 @@ class _AccountCard extends StatelessWidget {
                           ),
                           style: const TextStyle(
                             fontSize: 12,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                     ],
@@ -423,8 +403,8 @@ class _DefaultBadge extends StatelessWidget {
             style: TextStyle(
               color: AppColors.accent,
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
         ],

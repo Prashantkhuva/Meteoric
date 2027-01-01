@@ -5,10 +5,13 @@ import 'package:intl/intl.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
+import '../../core/native.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/detail_kit.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../email/compose_email_screen.dart';
 import 'bookings_helpers.dart';
 
 /// Full-screen booking detail — opened from the bookings list/calendar.
@@ -102,10 +105,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final end = DateTime.tryParse(
       '${booking['end'] ?? booking['endTime'] ?? ''}',
     )?.toLocal();
-    final duration =
-        (booking['duration'] as num?)?.toInt() ??
-        (start != null && end != null ? end.difference(start).inMinutes : null);
-    final title = shortTitle(booking['title'] as String?);
     final location = '${booking['location'] ?? ''}'.trim();
     final description = '${booking['description'] ?? ''}'.trim();
     final timezone = '${booking['timeZone'] ?? ''}'.trim();
@@ -114,169 +113,144 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final canReject = _status != 'rejected' && _status != 'cancelled';
     final isLink = location.startsWith('http');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Booking'),
-        actions: [
-          MoreMenu(
-            actions: [
-              MenuAction('Create lead', LucideIcons.user_plus, _createLead),
-            ],
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      bottomNavigationBar: !canAccept && !canReject
+    final accepted = _status == 'accepted';
+    final now = DateTime.now();
+    final when = start == null
+        ? 'No time set'
+        : sameDay(start, now)
+        ? 'Today, ${DateFormat('d MMM').format(start)}'
+        : sameDay(start, now.add(const Duration(days: 1)))
+        ? 'Tomorrow, ${DateFormat('d MMM').format(start)}'
+        : DateFormat('EEEE, d MMM').format(start);
+    final over = end != null && end.isBefore(now);
+
+    return DetailPage(
+      actions: [
+        MoreMenu(
+          actions: [
+            MenuAction('Create lead', LucideIcons.user_plus, _createLead),
+            if (accepted && canReject)
+              MenuAction(
+                'Reject booking',
+                LucideIcons.calendar_x,
+                () => _setStatus('rejected'),
+                destructive: true,
+                dividerBefore: true,
+              ),
+          ],
+        ),
+      ],
+      bottom: accepted
+          ? isLink && !over
+                ? ActionBar(
+                    children: [
+                      AccentButton(
+                        onPressed: () => Native.openUrl(location),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.video,
+                              size: 18,
+                              color: AppColors.onAccent,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text('Join call'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : null
+          : !canAccept && !canReject
           ? null
           : ActionBar(
               children: [
                 if (canReject)
                   GhostButton(
-                    height: 50,
-                    textColor: AppColors.red,
                     onPressed: _busy ? null : () => _setStatus('rejected'),
                     child: const Text('Reject'),
                   ),
                 if (canAccept)
                   AccentButton(
-                    height: 50,
-                    onPressed: _busy ? null : () => _setStatus('accepted'),
+                    busy: _busy,
+                    onPressed: () => _setStatus('accepted'),
                     child: const Text('Accept'),
                   ),
               ],
             ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          // When — the first thing to know.
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: AppRadius.xlAll,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title.isEmpty ? 'Booking' : title,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ),
-                    StatusBadge(meta: Status.get(Status.bookings, _status)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  start == null
-                      ? 'No time set'
-                      : DateFormat('EEE, d MMM').format(start),
-                  style: AppText.display(
-                    TextStyle(
-                      color: AppColors.text,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    tabular: false,
-                  ),
-                ),
-                if (start != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      end == null
-                          ? DateFormat('h:mm a').format(start)
-                          : '${DateFormat('h:mm').format(start)} – '
-                                '${DateFormat('h:mm a').format(end)}',
-                      if (duration != null && duration > 0) '$duration min',
-                      if (timezone.isNotEmpty) timezone,
-                    ].join(' · '),
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 14,
-                      fontFamily: 'Satoshi',
+      children: [
+        Text(when, style: TextStyle(color: AppColors.textMuted, fontSize: 16)),
+        if (start != null) ...[
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text.rich(
+              TextSpan(
+                text: DateFormat('h:mm').format(start),
+                children: [
+                  TextSpan(
+                    text: ' ${DateFormat('a').format(start).toLowerCase()}',
+                    style: AppText.display(
+                      TextStyle(color: AppColors.textMuted, fontSize: 28),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-          if (location.isNotEmpty) ...[
-            const SectionHead('Where'),
-            ListGroup(
-              children: [
-                ListRow(
-                  leading: IconTile(
-                    isLink ? LucideIcons.video : LucideIcons.map_pin,
-                  ),
-                  title: location,
-                  titleMaxLines: 2,
-                ),
-              ],
-            ),
-          ],
-          const SectionHead('Who'),
-          ListGroup(
-            children: [
-              ListRow(
-                leading: Avatar(name),
-                title: name,
-                subtitle: [
-                  if (email.isNotEmpty) email,
-                  if (phone.isNotEmpty) phone,
-                ].join(' · '),
               ),
-              ListRow(
-                leading: IconTile(LucideIcons.user_plus),
-                title: 'Create lead from this booking',
-                chevron: true,
-                onTap: _busy ? null : _createLead,
-              ),
-            ],
-          ),
-          if (phone.isNotEmpty || email.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ContactButtons(phone: phone, email: email),
-          ],
-          if (description.isNotEmpty) ...[
-            const SectionHead('Notes'),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: AppRadius.lgAll,
-                border: Border.all(color: AppColors.border),
-              ),
-              child: SelectableText(
-                description,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  height: 1.5,
-                  fontFamily: 'Satoshi',
-                ),
+              style: AppText.display(
+                TextStyle(color: AppColors.text, fontSize: 84, height: 1.05),
               ),
             ),
-          ],
-          const SectionHead('Reference'),
-          KvCard(
-            rows: [
-              ('UID', '${booking['uid'] ?? '—'}'),
-              ('ID', '${_bookingId ?? booking['id'] ?? '—'}'),
-              if (createdAt != null) ('Created', Fmt.dateTime('$createdAt')),
-            ],
           ),
         ],
-      ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                eventLine(booking),
+                style: TextStyle(color: AppColors.text, fontSize: 15),
+              ),
+            ),
+            const SizedBox(width: 12),
+            StatusBadge(meta: Status.get(Status.bookings, _status)),
+          ],
+        ),
+        const SizedBox(height: 26),
+        ListGroup(
+          children: [
+            ListRow(
+              leading: Avatar(name),
+              title: name,
+              subtitle: email.isEmpty ? 'Booked through Cal.com' : email,
+            ),
+          ],
+        ),
+        if (phone.isNotEmpty || email.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ContactButtons(
+            phone: phone,
+            email: email,
+            onEmail: () =>
+                Navigator.of(context)
+                    .push(AppMotion.page(ComposeEmailScreen(initialTo: email))),
+          ),
+        ],
+        const SizedBox(height: 14),
+        KvCard(
+          rows: [
+            ('Where', location),
+            ('Their time zone', timezone),
+            if (createdAt != null) ('Booked on', Fmt.dateTime('$createdAt')),
+            ('Reference', '${booking['uid'] ?? _bookingId ?? ''}'),
+          ],
+        ),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          NoteCard(label: 'Their note', text: description),
+        ],
+      ],
     );
   }
 }

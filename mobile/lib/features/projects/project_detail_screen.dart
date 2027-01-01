@@ -8,7 +8,9 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/detail_kit.dart';
 import '../../shared/widgets/document_share.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/slide_to_confirm.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/status_flow.dart';
@@ -43,6 +45,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   List<Map<String, dynamic>> _contracts = const [];
+  bool _contractsLoading = true;
+
+  /// Changes to rebuild the slider at its start after a failed attempt.
+  int _slide = 0;
 
   Future<void> _loadContracts() async {
     try {
@@ -52,6 +58,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (mounted) setState(() => _contracts = list);
     } catch (_) {
       // Contracts are optional on this screen; the rest of the project still shows.
+    } finally {
+      if (mounted) setState(() => _contractsLoading = false);
     }
   }
 
@@ -60,7 +68,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         'sent' => 'Waiting for client',
         'viewed' => 'Opened by client',
         'signed' => 'Signed, to countersign',
-        'completed' => 'Completed',
+        'completed' => 'Signed by both sides',
         'declined' => 'Declined',
         _ => 'Cancelled',
       };
@@ -73,39 +81,33 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     _ => LucideIcons.clock,
   };
 
-  static bool _contractActionable(Map<String, dynamic> c) =>
-      const {'sent', 'viewed', 'signed'}.contains('${c['status']}');
-
-  Future<void> _contractAction(Map<String, dynamic> c) async {
-    final id = (c['id'] as num).toInt();
-    if (c['status'] == 'signed') {
-      if (!await _ensureSignature() || !mounted) return;
-      // Countersigning sends the completed copy, so it needs a deliberate drag.
-      final ok = await showSlideConfirm(
-        context,
-        title: 'Countersign version ${c['version']}?',
-        message: 'Adds Meteoric\'s signature and emails the completed copy to both sides.',
-        label: 'Slide to countersign',
-      );
-      if (!ok || !mounted) return;
-      await _runContract(
-        () => ApiClient.instance.contractCountersign(id),
+  /// Countersigning emails the completed copy, so it takes a deliberate drag.
+  Future<void> _countersign(Map<String, dynamic> c) async {
+    var ok = false;
+    if (await _ensureSignature() && mounted) {
+      ok = await _runContract(
+        () => ApiClient.instance.contractCountersign((c['id'] as num).toInt()),
         'Countersigned. Both copies emailed.',
       );
-      return;
     }
+    // Nothing was signed: put the slider back to its start.
+    if (!ok && mounted) setState(() => _slide++);
+  }
+
+  Future<void> _cancelContract(Map<String, dynamic> c) async {
     final ok = await showConfirmDialog(
       context,
       title: 'Cancel version ${c['version']}?',
       message: 'The client\'s link stops working.',
-      confirmLabel: 'Cancel contract',
+      confirmLabel: 'Cancel it',
+      cancelLabel: 'Keep it',
       destructive: true,
       icon: LucideIcons.ban,
     );
     if (!ok || !mounted) return;
     await _runContract(
-      () => ApiClient.instance.contractVoid(id),
-      'Contract cancelled',
+      () => ApiClient.instance.contractVoid((c['id'] as num).toInt()),
+      'Agreement cancelled',
     );
   }
 
@@ -117,9 +119,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
     if (!saved) {
       if (!mounted) return false;
-      final drawn = await Navigator.of(
-        context,
-      ).push<bool>(MaterialPageRoute(builder: (_) => const SignatureScreen()));
+      final drawn = await Navigator.of(context)
+          .push<bool>(AppMotion.page(const SignatureScreen()));
       if (drawn != true) return false;
     }
     return mounted;
@@ -141,17 +142,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
   }
 
-  Future<void> _runContract(
+  Future<bool> _runContract(
     Future<Map<String, dynamic>> Function() action,
     String done,
   ) async {
     setState(() => _busy = true);
     try {
       await action();
+      if (!mounted) return true;
       _snack(done);
       await _loadContracts();
+      return true;
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -222,27 +226,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     current: _project['status'] as String?,
     onSelect: _changeStatus,
     more: [
-      MenuAction(
-        'Welcome PDF',
-        LucideIcons.party_popper,
-        () => _doc('welcome'),
-      ),
-      MenuAction(
-        'Agreement PDF',
-        LucideIcons.handshake,
-        () => _doc('agreement'),
-      ),
-      MenuAction(
-        'Thank you / NOC PDF',
-        LucideIcons.file_check,
-        () => _doc('acceptance'),
-      ),
-      MenuAction(
-        'Edit project',
-        LucideIcons.pencil,
-        _edit,
-        dividerBefore: true,
-      ),
+      MenuAction('Edit project', LucideIcons.pencil, _edit),
       MenuAction(
         'Delete project',
         LucideIcons.trash,
@@ -288,170 +272,100 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_changed);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Project'),
-          actions: [
-            BarIcon(
-              icon: LucideIcons.pencil,
-              tooltip: 'Edit project',
-              onPressed: _busy ? null : _edit,
-            ),
-            BarIcon(
-              icon: LucideIcons.ellipsis_vertical,
-              tooltip: 'More',
-              onPressed: _busy ? null : _openStatusSheet,
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        bottomNavigationBar: next == null
-            ? null
-            : ActionBar(
-                children: [
-                  AccentButton(
-                    height: 50,
-                    onPressed: _busy ? null : () => _changeStatus(next),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Move to ${Status.get(Status.projects, next).label}',
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          LucideIcons.arrow_right,
-                          size: 18,
-                          color: AppColors.onAccent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            if (client != null)
-              Text(
-                '${client['name'] ?? ''}',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            const SizedBox(height: 2),
-            Text(
-              '${_project['name'] ?? 'Project'}',
-              style: AppText.display(
-                TextStyle(
-                  color: AppColors.text,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
-                tabular: false,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                StatusBadge(meta: Status.get(Status.projects, status)),
-                if (due != null)
-                  Text(
-                    due.$1,
-                    style: TextStyle(
-                      color: due.$2 ? AppColors.red : AppColors.textMuted,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            PipelineProgress(
-              flowKey: 'projects',
-              metaMap: Status.projects,
-              current: status,
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                _tile('Start', _date(_project['start_date']) ?? 'Not set'),
-                const SizedBox(width: 10),
-                _tile('Deadline', _date(_project['deadline']) ?? 'Not set'),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _tile(
-                  'Budget',
-                  budget != null && budget > 0
-                      ? Fmt.money(budget, currency: currency)
-                      : 'Not set',
-                ),
-                const SizedBox(width: 10),
-                _tile('Created', _date(_project['created_at']) ?? '—'),
-              ],
-            ),
-            if (client != null) ...[
-              const SectionHead('Client'),
-              ListGroup(
-                children: [
-                  ListRow(
-                    leading: Avatar('${client['name'] ?? '?'}'),
-                    title: '${client['name'] ?? '—'}',
-                    subtitle: '${client['email'] ?? client['company'] ?? ''}',
-                    chevron: _project['client_id'] != null,
-                    onTap: _project['client_id'] == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                            AppMotion.page(
-                              ClientDetailScreen(
-                                client: {
-                                  ...client,
-                                  'id': _project['client_id'],
-                                },
-                              ),
-                            ),
+      child: DetailPage(
+        actions: [
+          BarIcon(
+            icon: LucideIcons.pencil,
+            tooltip: 'Edit project',
+            onPressed: _busy ? null : _edit,
+          ),
+          BarIcon(
+            icon: LucideIcons.ellipsis_vertical,
+            tooltip: 'More',
+            onPressed: _busy ? null : _openStatusSheet,
+          ),
+        ],
+        children: [
+          if (client != null) ...[
+            Semantics(
+              button: _project['client_id'] != null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _project['client_id'] == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                        AppMotion.page(
+                          ClientDetailScreen(
+                            client: {...client, 'id': _project['client_id']},
                           ),
-                  ),
-                ],
+                        ),
+                      ),
+                child: Row(
+                  children: [
+                    ClientSwatch(
+                      id: _project['client_id'],
+                      name: '${client['name'] ?? '?'}',
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${client['name'] ?? 'Client'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-            // A delivered or cancelled project has nothing left to sign; keep any contract history.
-            if (!closed || _contracts.isNotEmpty) ...[
-              const SectionHead('E-signature'),
+            ),
+            const SizedBox(height: 18),
+          ],
+          DetailTitle('${_project['name'] ?? 'Project'}'),
+          const SizedBox(height: 28),
+          PipelineProgress(
+            flowKey: 'projects',
+            metaMap: Status.projects,
+            current: status,
+            next: next,
+            onNext: _busy || next == null ? null : () => _changeStatus(next),
+          ),
+          PairRow(
+            (
+              label: 'Budget',
+              value: budget != null && budget > 0
+                  ? Fmt.money(budget, currency: currency)
+                  : 'Not set',
+              color: null,
+            ),
+            (
+              label: due == null ? 'Deadline' : due.$1,
+              value: _date(_project['deadline']) ?? 'Not set',
+              color: due != null && due.$2 ? AppColors.red : null,
+            ),
+          ),
+          // A delivered or cancelled project has nothing left to sign; keep any contract history.
+          if (!closed || _contracts.isNotEmpty) ...[
+            const SectionHead('Agreement'),
+            if (_contractsLoading)
+              const SkeletonRows(count: 1)
+            else ...[
+              for (final c in _contracts)
+                if (c['status'] == 'signed') _toCountersign(c),
               ListGroup(
                 children: [
                   for (final c in _contracts)
-                    ListRow(
-                      leading: Icon(
-                        _contractIcon('${c['status']}'),
-                        size: 18,
-                        color: AppColors.textMuted,
-                      ),
-                      title: 'Version ${c['version']} · ${_contractLabel(c)}',
-                      subtitle: '${c['signer_email'] ?? ''}',
-                      chevron: _contractActionable(c),
-                      onTap: _contractActionable(c)
-                          ? () => _contractAction(c)
-                          : null,
-                    ),
+                    if (c['status'] != 'signed') _contractRow(c),
                   if (!closed)
                     ListRow(
-                      leading: Icon(
-                        LucideIcons.send,
-                        size: 18,
-                        color: AppColors.accent,
-                      ),
-                      title: 'Send for signature',
+                      leading: const IconTile(LucideIcons.send),
+                      title: _contracts.isEmpty
+                          ? 'Send for signature'
+                          : 'Send a new version',
                       subtitle: 'Emails the agreement to the client',
                       chevron: true,
                       onTap: _busy ? null : _sendContract,
@@ -459,61 +373,120 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ],
               ),
             ],
-            if (description.isNotEmpty ||
-                services.isNotEmpty ||
-                notes.isNotEmpty) ...[
-              const SectionHead('About'),
-              KvCard(
-                rows: [
-                  if (services.isNotEmpty) ('Services', services),
-                  if (description.isNotEmpty) ('Description', description),
-                  if (notes.isNotEmpty) ('Notes', notes),
-                ],
-              ),
-            ],
           ],
-        ),
+          const SectionHead('Documents'),
+          ListGroup(
+            children: [
+              for (final (type, icon, title, note) in const [
+                (
+                  'welcome',
+                  LucideIcons.party_popper,
+                  'Welcome PDF',
+                  'For the start of the project',
+                ),
+                (
+                  'agreement',
+                  LucideIcons.handshake,
+                  'Agreement PDF',
+                  'Scope, price and terms',
+                ),
+                (
+                  'acceptance',
+                  LucideIcons.file_check,
+                  'Thank-you letter',
+                  'For the end of the project',
+                ),
+              ])
+                ListRow(
+                  leading: IconTile(icon),
+                  title: title,
+                  subtitle: note,
+                  trailing: Icon(
+                    LucideIcons.share_2,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () => _doc(type),
+                ),
+            ],
+          ),
+          const SectionHead('Details'),
+          KvCard(
+            rows: [
+              ('Started', _date(_project['start_date'])),
+              ('Added', _date(_project['created_at'])),
+              ('Services', services),
+              ('Description', description),
+              ('Notes', notes),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  /// One cell of the facts grid: small label over a bold value.
-  Widget _tile(String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: AppRadius.lgAll,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  /// The client has signed: our signature is the next move.
+  Widget _toCountersign(Map<String, dynamic> c) => Container(
+    margin: const EdgeInsets.only(top: 8, bottom: 8),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(26),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Satoshi',
+            Expanded(
+              child: Text(
+                'Signed by ${c['signer_name'] ?? c['signer_email'] ?? 'the client'}',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Satoshi',
-              ),
-            ),
+            const SizedBox(width: 12),
+            StatusPill(label: 'Your turn', color: AppColors.amber),
           ],
         ),
+        const SizedBox(height: 6),
+        Text(
+          'Your signature is next. Both copies are then emailed.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+        ),
+        const SizedBox(height: 16),
+        SlideToConfirm(
+          key: ValueKey('sign-${c['id']}-$_slide'),
+          label: 'Slide to countersign',
+          onConfirmed: () => _countersign(c),
+        ),
+      ],
+    ),
+  );
+
+  Widget _contractRow(Map<String, dynamic> c) {
+    final status = '${c['status']}';
+    final open = status == 'sent' || status == 'viewed';
+    return ListRow(
+      leading: IconTile(
+        _contractIcon(status),
+        color: status == 'completed' ? AppColors.emerald : null,
       ),
+      title: _contractLabel(c),
+      subtitle: [
+        'Version ${c['version']}',
+        if ('${c['signer_email'] ?? ''}'.isNotEmpty) '${c['signer_email']}',
+      ].join(', '),
+      trailing: open
+          ? IconButton(
+              tooltip: 'Cancel agreement',
+              onPressed: _busy ? null : () => _cancelContract(c),
+              icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMuted),
+            )
+          : null,
     );
   }
 }

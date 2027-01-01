@@ -1,37 +1,40 @@
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
-import '../../core/constants.dart';
 import '../../core/data_cache.dart';
 import '../../core/formatters.dart';
 import '../../core/notification_state.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
+import '../../core/toast.dart';
+import '../../shared/widgets/brand_logo.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
-import '../../shared/widgets/rolling_number.dart';
+import '../../shared/widgets/filter_bar.dart';
+import '../../shared/widgets/hub.dart';
+import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/skeleton.dart';
-import '../../shared/widgets/common.dart' show showAppSheet;
-import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
-import '../../shared/widgets/list_kit.dart' show ListGroup, ListRow, IconTile;
+import '../bookings/booking_detail_screen.dart';
+import '../bookings/bookings_helpers.dart';
 import '../clients/client_detail_screen.dart';
-import '../clients/client_form_screen.dart';
-import '../email/compose_email_screen.dart';
-import '../projects/project_form_screen.dart';
 import '../home/home_tab.dart';
 import '../invoices/invoice_detail_screen.dart';
 import '../invoices/invoice_form_screen.dart';
-import '../lead_search/lead_search_screen.dart';
 import '../leads/lead_detail_screen.dart';
 import '../leads/lead_form_screen.dart';
+import '../more/more_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../proposals/proposal_form_screen.dart';
 import '../search/global_search_screen.dart';
+import 'home_charts.dart';
+
+/// Opens a page; [from] is the card on screen it grows out of.
+typedef OpenPage = void Function(WidgetBuilder builder, {Rect? from});
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -44,7 +47,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _data;
   List<Map<String, dynamic>> _followUps = const [];
   List<Map<String, dynamic>> _needsMove = const [];
-  bool _canSearchLeads = false;
+  List<Map<String, dynamic>> _calls = const [];
+  late final StreamSubscription<String> _changes;
   Object? _error;
   bool _loading = true;
 
@@ -52,30 +56,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _load();
-    _loadRole();
+    // A change saved anywhere in the app refreshes the numbers here.
+    _changes = DataCache.instance.changes.listen((prefix) {
+      if (prefix == 'overview') _load(silent: true);
+    });
     NotificationState.instance.addListener(_onNotifChange);
   }
 
   @override
   void dispose() {
+    _changes.cancel();
     NotificationState.instance.removeListener(_onNotifChange);
     super.dispose();
   }
 
   void _onNotifChange() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _loadRole() async {
-    final role = await AuthService.myRole;
-    if (mounted) {
-      setState(
-        () => _canSearchLeads = const {
-          'admin',
-          'superadmin',
-        }.contains(role?['role']),
-      );
-    }
   }
 
   /// [silent] keeps the current content on screen while refreshing — used
@@ -128,18 +124,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onRevalidated: revalidate((f) => _needsMove = _rows(f, 'items')),
             )
             .then((r) => r.$1),
+        // Today's calls come from Cal.com: without them the rest still shows.
+        DataCache.instance
+            .getOrFetch(
+              key: 'bookings',
+              fetch: ApiClient.instance.bookingsList,
+              ttl: const Duration(minutes: 3),
+              onRevalidated: revalidate((f) => _calls = _rows(f, 'bookings')),
+            )
+            .then((r) => r.$1)
+            .catchError((_) => <String, dynamic>{}),
       ]);
       if (mounted) {
         setState(() {
           _data = results[0] as Map<String, dynamic>;
           _followUps = _rows(results[1]);
           _needsMove = _rows(results[2], 'items');
+          _calls = _rows(results[3], 'bookings');
           _error = null;
           _loading = false;
         });
       }
     } catch (err) {
-      if (mounted) setState(() => _error = err);
+      // A failed refresh keeps the numbers that are already on screen.
+      if (!mounted) return;
+      setState(() => _error = err);
+      if (silent) Toast.error(context, '$err');
     } finally {
       if (mounted && !silent) setState(() => _loading = false);
     }
@@ -180,47 +190,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _open(WidgetBuilder builder) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: builder));
-    _load(silent: true);
-  }
+  /// Writes refresh Home through [DataCache.changes], so coming back from a
+  /// page needs no reload. [from] is the coloured card the page grows out of.
+  void _open(WidgetBuilder builder, {Rect? from}) =>
+      Navigator.of(context)
+          .push(AppMotion.bloomPage<Object?>(Builder(builder: builder), from));
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: _loading
-            ? const SkeletonDashboard()
-            : _error != null
-            ? ErrorStateView(error: _error, onRetry: _load)
-            : RefreshIndicator(
-                onRefresh: () => _load(silent: true),
-                color: AppColors.accent,
-                backgroundColor: AppColors.card,
-                child: DashboardContent(
-                  data: _data!,
-                  followUps: _followUps,
-                  needsMove: _needsMove,
-                  canSearchLeads: _canSearchLeads,
-                  unread: NotificationState.instance.unread,
-                  profileName:
-                      AuthService.user?.userMetadata?['full_name'] as String?,
-                  onOpen: _open,
-                  onSearch: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GlobalSearchScreen(),
-                    ),
-                  ),
-                  onNotifications: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
+    if (_loading) return const SkeletonDashboard();
+    if (_error != null && _data == null) {
+      return ErrorStateView(error: _error, onRetry: _load);
+    }
+    return RefreshIndicator(
+      onRefresh: () => _load(silent: true),
+      color: AppColors.accent,
+      backgroundColor: AppColors.overlay,
+      child: DashboardContent(
+        data: _data!,
+        followUps: _followUps,
+        needsMove: _needsMove,
+        calls: _calls,
+        unread: NotificationState.instance.unread,
+        profileName: AuthService.user?.userMetadata?['full_name'] as String?,
+        onOpen: _open,
+        onAccount: () => _open((_) => const MoreScreen()),
+        onSearch: () => _open((_) => const GlobalSearchScreen()),
+        onNotifications: () => _open((_) => const NotificationsScreen()),
       ),
     );
   }
@@ -235,9 +231,10 @@ class DashboardContent extends StatelessWidget {
     required this.followUps,
     required this.onOpen,
     this.needsMove = const [],
-    this.canSearchLeads = false,
+    this.calls = const [],
     this.unread = 0,
     this.profileName,
+    this.onAccount,
     this.onSearch,
     this.onNotifications,
     this.now,
@@ -248,10 +245,13 @@ class DashboardContent extends StatelessWidget {
 
   /// Open journey steps across clients ({client_id, client_name, project, label, turn}).
   final List<Map<String, dynamic>> needsMove;
-  final bool canSearchLeads;
+
+  /// Cal.com bookings; only today's are shown.
+  final List<Map<String, dynamic>> calls;
   final int unread;
   final String? profileName;
-  final void Function(WidgetBuilder) onOpen;
+  final OpenPage onOpen;
+  final VoidCallback? onAccount;
   final VoidCallback? onSearch;
   final VoidCallback? onNotifications;
   final DateTime? now;
@@ -266,98 +266,81 @@ class DashboardContent extends StatelessWidget {
     final stats = (data['stats'] as Map?)?.cast<String, dynamic>() ?? const {};
     final today = now ?? DateTime.now();
 
-    // Dashboard reads in INR. The API sends INR totals; when they are null
+    // Home reads in INR. The API sends INR totals; when they are null
     // (FX rate unavailable, or an older API) fall back to the USD totals.
     final inr = stats['totalRevenueInr'] != null;
     final currency = inr ? 'INR' : 'USD';
-    final monthlyRevenue = _maps(stats['monthlyRevenue'])
-        .map(
-          (m) => inr
-              ? {...m, 'paid': m['paidInr'], 'outstanding': m['outstandingInr']}
-              : m,
-        )
-        .toList();
-    final monthlyLeads = _maps(stats['monthlyLeadData']);
+    final monthly = _maps(stats['monthlyRevenue']);
     final overdue = _maps(stats['overdueInvoices']);
-    final overdueTotal =
+    final late =
         (stats['overdueTotalInr'] as num?)?.toDouble() ??
         overdue.fold<double>(
           0,
           (s, i) => s + ((i['total'] as num?)?.toDouble() ?? 0),
         );
+    // The API's outstanding total counts late invoices too.
+    final outstanding =
+        (stats[inr ? 'totalOutstandingInr' : 'totalOutstanding'] as num?)
+            ?.toDouble() ??
+        0;
+    final isNew =
+        ((stats['totalLeads'] as num?) ?? 0) == 0 &&
+        ((stats['totalClients'] as num?) ?? 0) == 0;
+    final mine = needsMove.where((m) => m['turn'] == 'you').toList();
 
     final sections = <Widget>[
       _Header(
         date: DateFormat('EEEE, d MMM').format(today),
         greeting: _greeting(today, profileName),
         unread: unread,
+        onAccount: onAccount,
         onSearch: onSearch,
         onNotifications: onNotifications,
       ),
-      _HeroCard(
-        collected: monthlyRevenue.isEmpty
-            ? 0
-            : (monthlyRevenue.last['paid'] as num?)?.toDouble() ?? 0,
-        series: [
-          for (final m in monthlyRevenue) (m['paid'] as num?)?.toDouble() ?? 0,
-        ],
-        mom: stats['revenueMomChange'] as num?,
-        outstanding:
-            (stats[inr ? 'totalOutstandingInr' : 'totalOutstanding'] as num?)
-                ?.toDouble() ??
-            0,
-        overdue: overdueTotal,
-        won: monthlyLeads.isEmpty
-            ? 0
-            : (monthlyLeads.last['won'] as num?)?.toInt() ?? 0,
+      _Collected(
+        periods:
+            _periods(stats['revenuePeriods'], inr) ??
+            {
+              'month': (
+                paid: monthly.isEmpty
+                    ? 0
+                    : (monthly.last[inr ? 'paidInr' : 'paid'] as num?)
+                              ?.toDouble() ??
+                          0,
+                change: (stats['revenueMomChange'] as num?)?.toDouble(),
+              ),
+            },
+        due: math.max(0, outstanding - late),
+        late: late,
         currency: currency,
-        periods: _periods(stats['revenuePeriods'], inr),
+        now: today,
       ),
-      _QuickActions(
-        actions: [
-          (LucideIcons.user_plus, 'Lead', () => const LeadFormScreen()),
-          (LucideIcons.file_plus, 'Proposal', () => const ProposalFormScreen()),
-          (LucideIcons.receipt, 'Invoice', () => const InvoiceFormScreen()),
-        ],
-        onMore: (context) => _showCreateSheet(context, canSearchLeads, onOpen),
-        onOpen: onOpen,
-      ),
-      _TodaySection(
+      if (mine.isNotEmpty)
+        _YourMove(
+          mine: mine,
+          waiting: needsMove.length - mine.length,
+          onOpen: onOpen,
+        ),
+      if (isNew) _GetStarted(onOpen: onOpen),
+      _Today(
+        calls: [
+          for (final b in calls)
+            if (bookingStart(b) case final start?
+                when sameDay(start, today) &&
+                    !const {
+                      'rejected',
+                      'cancelled',
+                    }.contains('${b['status']}'.toLowerCase()))
+              b,
+        ]..sort((a, b) => bookingStart(a)!.compareTo(bookingStart(b)!)),
         followUps: followUps,
         overdue: overdue,
-        overdueCurrency: currency,
+        now: today,
         onOpen: onOpen,
       ),
-      if (needsMove.any((m) => m['turn'] == 'you'))
-        _NeedsMoveSection(items: needsMove, onOpen: onOpen),
-      if (((stats['totalLeads'] as num?) ?? 0) == 0 &&
-          ((stats['totalClients'] as num?) ?? 0) == 0)
-        _GetStarted(onOpen: onOpen),
-      _KpiRow(
-        tiles: [
-          (
-            'Leads',
-            (stats['totalLeads'] as num?)?.toInt() ?? 0,
-            _momText(stats['leadsMomChange'] as num?),
-          ),
-          (
-            'Clients',
-            (stats['totalClients'] as num?)?.toInt() ?? 0,
-            _deltaText(stats['clientsMom'] as num?),
-          ),
-          (
-            'Projects',
-            (stats['totalProjects'] as num?)?.toInt() ?? 0,
-            '${(stats['activeProjects'] as num?)?.toInt() ?? 0} active',
-          ),
-        ],
-      ),
       if (((stats['totalLeads'] as num?) ?? 0) > 0)
-        _PipelineCard(
-          stats: stats,
-          conversionRate: '${data['conversionRate'] ?? 0}',
-        ),
-      _ActivityFeed(
+        _Pipeline(stats: stats, total: (stats['totalLeads'] as num).toInt()),
+      _Latest(
         leads: _maps(stats['recentLeads']),
         clients: _maps(stats['recentClients']),
         invoices: _maps(stats['recentInvoices']),
@@ -365,21 +348,11 @@ class DashboardContent extends StatelessWidget {
       ),
     ];
 
-    final reduce = AppMotion.reduce(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, navSpace),
       children: [
-        for (var i = 0; i < sections.length; i++)
-          reduce
-              ? sections[i]
-              : sections[i]
-                    .animate(delay: (40 * math.min(i, 8)).ms)
-                    .fadeIn(duration: 300.ms, curve: Curves.easeOutExpo)
-                    .scaleXY(
-                      begin: 0.97,
-                      duration: AppMotion.springDuration,
-                      curve: AppMotion.spring,
-                    ),
+        for (final (i, section) in sections.indexed)
+          EntranceFade(index: i, child: section),
       ],
     );
   }
@@ -396,315 +369,134 @@ class DashboardContent extends StatelessWidget {
     final first = fullName?.trim().split(RegExp(r'\s+')).first ?? '';
     return first.isEmpty ? part : '$part, $first';
   }
-
-  static String? _momText(num? pct) =>
-      pct == null ? null : '${pct >= 0 ? '+' : '−'}${pct.abs().round()}%';
-
-  static String? _deltaText(num? d) =>
-      d == null || d == 0 ? null : '${d > 0 ? '+' : '−'}${d.abs().round()}';
 }
 
-// ── Shared bits ───────────────────────────────────────────────────────────
+const _side = EdgeInsets.symmetric(horizontal: 20);
 
-TextStyle _sat(double size, {Color? color, FontWeight? weight}) => TextStyle(
-  fontFamily: 'Satoshi',
-  fontSize: size,
-  color: color ?? AppColors.text,
-  fontWeight: weight ?? FontWeight.w500,
-);
+TextStyle get _soft => TextStyle(color: AppColors.textMuted, fontSize: 13.5);
 
-/// Clash Display carries ₹ (Satoshi does not), so money uses it.
-TextStyle _money(double size, {Color? color}) => AppText.display(
-  TextStyle(
-    fontSize: size,
-    color: color ?? AppColors.text,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.3,
-  ),
-);
+/// Round 42 px lead of a row: an icon or a few characters.
+class RowGlyph extends StatelessWidget {
+  const RowGlyph({super.key, this.icon, this.text, this.color});
 
-class _SectionHead extends StatelessWidget {
-  const _SectionHead(this.title, {this.badge, this.trailing, this.onTrailing});
-
-  final String title;
-  final int? badge;
-  final String? trailing;
-  final VoidCallback? onTrailing;
+  final IconData? icon;
+  final String? text;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
-      child: Row(
-        children: [
-          Text(title, style: _sat(15, weight: FontWeight.w700)),
-          if (badge != null && badge! > 0) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: AppRadius.pillAll,
-              ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 42,
+      height: 42,
+      padding: const EdgeInsets.all(4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
+      child: icon != null
+          ? Icon(icon, size: 19, color: color ?? AppColors.text)
+          : FittedBox(
               child: Text(
-                '$badge',
-                style: _sat(
-                  11,
-                  color: AppColors.onAccent,
-                  weight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(width: 12),
-          if (trailing != null)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onTrailing == null
-                    ? null
-                    : () {
-                        Haptic.tap();
-                        onTrailing!();
-                      },
-                child: Text(
-                  trailing!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: _sat(
-                    12.5,
-                    color: onTrailing == null
-                        ? AppColors.textMuted
-                        : AppColors.accent,
-                    weight: FontWeight.w700,
+                text!,
+                style: AppText.tabular(
+                  TextStyle(
+                    color: color ?? AppColors.text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
-
-/// White card with hairline + soft shadow, rows separated by hairlines.
-class _ListCard extends StatelessWidget {
-  const _ListCard({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: AppElevation.card,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(height: 1, indent: 64, color: AppColors.borderSoft),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.leading,
-    required this.title,
-    required this.subtitle,
-    this.trailing,
-    this.onTap,
-  });
-
-  final Widget leading;
-  final String title;
-  final String subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap == null
-            ? null
-            : () {
-                Haptic.tap();
-                onTap!();
-              },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _sat(14, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _sat(12.5, color: AppColors.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-              if (onTap != null) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  LucideIcons.chevron_right,
-                  size: 18,
-                  color: AppColors.textFaint,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _IconTile extends StatelessWidget {
-  const _IconTile(this.icon, this.color);
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.mdAll,
-      ),
-      child: Icon(icon, size: 19, color: color),
-    );
-  }
-}
-
-// ── Header ────────────────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
   const _Header({
     required this.date,
     required this.greeting,
     required this.unread,
-    this.onSearch,
-    this.onNotifications,
+    required this.onAccount,
+    required this.onSearch,
+    required this.onNotifications,
   });
 
   final String date;
   final String greeting;
   final int unread;
+  final VoidCallback? onAccount;
   final VoidCallback? onSearch;
   final VoidCallback? onNotifications;
 
   @override
-  Widget build(BuildContext context) {
-    Widget iconBtn(Widget icon, String tip, VoidCallback? onTap) => IconButton(
-      onPressed: onTap == null
-          ? null
-          : () {
-              Haptic.tap();
-              onTap();
-            },
-      tooltip: tip,
-      icon: icon,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 0, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(date, style: _sat(12.5, color: AppColors.textMuted)),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    greeting,
-                    maxLines: 1,
-                    style: AppText.display(
-                      TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
-                        letterSpacing: -0.3,
-                      ),
-                      tabular: false,
-                    ),
-                  ),
+  Widget build(BuildContext context) => Padding(
+    padding: _side,
+    child: Row(
+      children: [
+        Semantics(
+          button: true,
+          label: 'Menu and account',
+          excludeSemantics: true,
+          child: Pressable(
+            scale: 0.92,
+            onPressed: onAccount,
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                shape: BoxShape.circle,
+              ),
+              child: CrestMark(size: 25, color: AppColors.onAccent),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                date,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _soft,
+              ),
+              Text(
+                greeting,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          iconBtn(
-            Icon(LucideIcons.search, size: 21, color: AppColors.text),
-            'Global search',
-            onSearch,
-          ),
-          iconBtn(
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(LucideIcons.bell, size: 21, color: AppColors.text),
-                if (unread > 0)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: AppColors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.background,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
-            onNotifications,
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(width: 8),
+        CircleButton(
+          icon: LucideIcons.search,
+          tooltip: 'Search',
+          onPressed: onSearch,
+        ),
+        const SizedBox(width: 6),
+        CircleButton(
+          icon: LucideIcons.bell,
+          tooltip: unread > 0
+              ? 'Notifications, $unread unread'
+              : 'Notifications',
+          dot: unread > 0,
+          onPressed: onNotifications,
+        ),
+      ],
+    ),
+  );
 }
 
-// ── Hero ──────────────────────────────────────────────────────────────────
-
-/// Paid total for one hero period, with change vs the previous period.
 typedef _PeriodTotal = ({double paid, num? change});
 
-/// Reads the API's `revenuePeriods` (week / month / year). Null when an
-/// older API does not send it: the hero then shows this month only.
+/// The API's period totals, or null when it is an older API without them.
 Map<String, _PeriodTotal>? _periods(Object? raw, bool inr) {
   if (raw is! Map) return null;
   final out = <String, _PeriodTotal>{};
@@ -721,449 +513,273 @@ Map<String, _PeriodTotal>? _periods(Object? raw, bool inr) {
   return out;
 }
 
-class _HeroCard extends StatefulWidget {
-  const _HeroCard({
-    required this.collected,
-    required this.series,
-    required this.mom,
-    required this.outstanding,
-    required this.overdue,
-    required this.won,
+/// Money in: the arc, the period switch and what is still to come.
+class _Collected extends StatefulWidget {
+  const _Collected({
+    required this.periods,
+    required this.due,
+    required this.late,
     required this.currency,
-    this.periods,
+    required this.now,
   });
 
-  final double collected;
-  final List<double> series;
-  final num? mom;
-  final double outstanding;
-  final double overdue;
-  final int won;
+  final Map<String, _PeriodTotal> periods;
+  final double due;
+  final double late;
   final String currency;
-  final Map<String, _PeriodTotal>? periods;
+  final DateTime now;
 
   @override
-  State<_HeroCard> createState() => _HeroCardState();
+  State<_Collected> createState() => _CollectedState();
 }
 
-class _HeroCardState extends State<_HeroCard> {
-  static const _labels = {'week': 'Week', 'month': 'Month', 'year': 'Year'};
-  static const _titles = {
-    'week': 'Collected last 7 days',
-    'month': 'Collected this month',
-    'year': 'Collected this year',
-  };
+class _CollectedState extends State<_Collected> {
   String _period = 'month';
 
-  Widget _switch() {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: AppRadius.pillAll,
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.periods[_period]!;
+    final now = widget.now;
+    String month(DateTime d) => DateFormat('MMMM').format(d);
+    final (label, before) = switch (_period) {
+      'week' => ('in the last 7 days', 'the week before'),
+      'year' => ('collected in ${now.year}', '${now.year - 1}'),
+      _ => (
+        'collected in ${month(now)}',
+        month(DateTime(now.year, now.month - 1)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final e in _labels.entries)
-            Semantics(
-              button: true,
-              selected: e.key == _period,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _period = e.key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  constraints: const BoxConstraints(minHeight: 28),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: e.key == _period ? Colors.white : Colors.transparent,
-                    borderRadius: AppRadius.pillAll,
+    };
+    final change = total.change?.round();
+    String money(num v) => Fmt.money(v, currency: widget.currency);
+
+    Widget side(String label, double value, Color color) => Expanded(
+      child: Semantics(
+        button: true,
+        label: '$label ${money(value)}. Open invoices',
+        excludeSemantics: true,
+        child: Pressable(
+          onPressed: () {
+            moneySegment.value = 0;
+            homeTab.value = 3;
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: _soft.copyWith(color: color)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  money(value),
+                  style: AppText.display(
+                    TextStyle(color: AppColors.text, fontSize: 23),
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      child: Column(
+        children: [
+          MoneyArc(
+            paid: total.paid,
+            due: widget.due,
+            late: widget.late,
+            format: money,
+            label: label,
+            note: change == null
+                ? ''
+                : change == 0
+                ? 'Same as $before'
+                : '${change.abs()}% ${change < 0 ? 'less' : 'more'} than $before',
+            good: (change ?? 0) > 0,
+          ),
+          if (widget.periods.length > 1) ...[
+            const SizedBox(height: 18),
+            SegmentedPicker(
+              options: const [
+                MapEntry('week', 'Week'),
+                MapEntry('month', 'Month'),
+                MapEntry('year', 'Year'),
+              ],
+              value: _period,
+              onChanged: (p) => setState(() => _period = p),
+            ),
+          ],
+          const SizedBox(height: 20),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                side('Due', widget.due, AppColors.textMuted),
+                VerticalDivider(width: 41, color: AppColors.border),
+                side(
+                  'Late',
+                  widget.late,
+                  widget.late > 0 ? AppColors.red : AppColors.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Clients waiting on us, as cards in their own colours.
+class _YourMove extends StatelessWidget {
+  const _YourMove({
+    required this.mine,
+    required this.waiting,
+    required this.onOpen,
+  });
+
+  final List<Map<String, dynamic>> mine;
+  final int waiting;
+  final OpenPage onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final clients = {for (final m in mine) m['client_id']}.length;
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: _side,
+          child: SectionHead(
+            'Your move',
+            padding: EdgeInsets.fromLTRB(0, 34, 0, 2),
+          ),
+        ),
+        Padding(
+          padding: _side,
+          child: Text(
+            [
+              clients == 1
+                  ? '1 client is waiting on you'
+                  : '$clients clients are waiting on you',
+              if (waiting > 0) '$waiting waiting on clients',
+            ].join(', '),
+            style: _soft,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 172 * scale,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: _side,
+            itemCount: mine.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => _MoveCard(item: mine[i], onOpen: onOpen),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MoveCard extends StatelessWidget {
+  const _MoveCard({required this.item, required this.onOpen});
+
+  final Map<String, dynamic> item;
+  final OpenPage onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = '${item['client_name']}';
+    final project = '${item['project'] ?? ''}';
+    final colour = ClientColor.of(item['client_id'] ?? name);
+    final who = project.isEmpty || project == name ? name : '$name, $project';
+    return Semantics(
+      button: true,
+      label: '$who. ${item['label']}',
+      excludeSemantics: true,
+      child: Pressable(
+        onPressed: () {
+          final box = context.findRenderObject()! as RenderBox;
+          onOpen(
+            (_) => ClientDetailScreen(
+              client: {'id': item['client_id'], 'name': item['client_name']},
+            ),
+            from: box.localToGlobal(Offset.zero) & box.size,
+          );
+        },
+        child: Container(
+          width: 252,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: colour.fill,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      who,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colour.ink,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(LucideIcons.arrow_up_right, size: 21, color: colour.ink),
+                ],
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
                   child: Text(
-                    e.value,
-                    style: _sat(
-                      12,
-                      color: e.key == _period
-                          ? AppColors.navyDeep
-                          : Colors.white.withValues(alpha: 0.75),
-                      weight: FontWeight.w700,
+                    '${item['label']}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.display(
+                      TextStyle(color: colour.ink, fontSize: 22, height: 1.12),
+                      tabular: false,
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final periods = widget.periods;
-    final current = periods?[_period];
-    final collected = current?.paid ?? widget.collected;
-    final mom = current != null ? current.change : widget.mom;
-    final series = widget.series;
-    final outstanding = widget.outstanding;
-    final overdue = widget.overdue;
-    final won = widget.won;
-    final currency = widget.currency;
-    // The 6-month trend line only makes sense next to the month figure.
-    final hasChart =
-        _period == 'month' && series.length > 1 && series.any((v) => v > 0);
-    final white60 = Colors.white.withValues(alpha: 0.62);
-    Widget sub(String label, String value, {Color? color}) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: _sat(11.5, color: white60)),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: RollingNumber(
-              value,
-              style: _money(15, color: color ?? Colors.white),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.xlAll,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.accent, AppColors.navyDeep],
-        ),
-        boxShadow: AppShadows.soft,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (periods != null) ...[_switch(), const SizedBox(height: 14)],
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _titles[_period]!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _sat(12.5, color: white60),
-                ),
-              ),
-              // Nothing collected yet: a "down 100%" badge says nothing useful.
-              if (mom != null && collected > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    borderRadius: AppRadius.pillAll,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        mom >= 0
-                            ? LucideIcons.trending_up
-                            : LucideIcons.trending_down,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${mom.abs().round()}%',
-                        style: _sat(
-                          11.5,
-                          color: Colors.white,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
             ],
           ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: RollingNumber(
-              Fmt.money(collected, currency: currency),
-              style: _money(34, color: Colors.white),
-            ),
-          ),
-          if (hasChart) ...[
-            const SizedBox(height: 10),
-            SizedBox(height: 48, child: _MiniArea(series)),
-          ],
-          const SizedBox(height: 14),
-          Container(height: 1, color: Colors.white.withValues(alpha: 0.12)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              sub('Outstanding', Fmt.money(outstanding, currency: currency)),
-              sub(
-                'Overdue',
-                Fmt.money(overdue, currency: currency),
-                color: overdue > 0 ? const Color(0xFFFFB4B4) : null,
-              ),
-              sub('Won leads', '$won'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Axis-free white area line — shape only, the hero number carries the value.
-class _MiniArea extends StatelessWidget {
-  const _MiniArea(this.values);
-
-  final List<double> values;
-
-  @override
-  Widget build(BuildContext context) {
-    final maxY = values.fold<double>(0, math.max);
-    // Grows from the baseline; new data regrows (key). fl_chart's own
-    // tween is off so the two don't fight.
-    return TweenAnimationBuilder<double>(
-      key: ValueKey('${values.join(',')}#${MotionEpoch.of(context)}'),
-      tween: Tween(begin: 0, end: 1),
-      duration: AppMotion.reduce(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 700),
-      curve: AppMotion.emphasized,
-      builder: (context, t, _) => _chart(maxY, t),
-    );
-  }
-
-  Widget _chart(double maxY, double t) {
-    final spots = [
-      for (var i = 0; i < values.length; i++)
-        FlSpot(i.toDouble(), values[i] * t),
-    ];
-    return LineChart(
-      duration: Duration.zero,
-      LineChartData(
-        minY: 0,
-        maxY: maxY > 0 ? maxY : null,
-        gridData: const FlGridData(show: false),
-        titlesData: const FlTitlesData(show: false),
-        borderData: FlBorderData(show: false),
-        lineTouchData: const LineTouchData(enabled: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            preventCurveOverShooting: true,
-            color: Colors.white,
-            barWidth: 2,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.28),
-                  Colors.white.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Quick actions ─────────────────────────────────────────────────────────
-
-/// Quick create sheet (mockup "Quick create sheet"): every create flow in
-/// one list, opened from the Home "More" quick action.
-void _showCreateSheet(
-  BuildContext context,
-  bool canSearchLeads,
-  void Function(WidgetBuilder) onOpen,
-) {
-  final items = <(IconData, String, String?, Widget Function())>[
-    (
-      LucideIcons.user_plus,
-      'Lead',
-      'Add a person or business manually',
-      () => const LeadFormScreen(),
-    ),
-    (
-      LucideIcons.file_plus,
-      'Proposal',
-      'Scope, pricing and timeline for a lead',
-      () => const ProposalFormScreen(),
-    ),
-    (
-      LucideIcons.receipt,
-      'Invoice',
-      'Bill a client, share a pay link',
-      () => const InvoiceFormScreen(),
-    ),
-    (LucideIcons.building, 'Client', null, () => const ClientFormScreen()),
-    (LucideIcons.folder_plus, 'Project', null, () => const ProjectFormScreen()),
-    (LucideIcons.mail, 'Email', null, () => const ComposeEmailScreen()),
-    if (canSearchLeads)
-      (
-        LucideIcons.scan_search,
-        'Find leads',
-        'Search businesses by city and type',
-        () => const LeadSearchScreen(),
-      ),
-  ];
-  Haptic.tap();
-  showAppSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SheetGrabber(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-              child: Text(
-                'Create',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Clash Display',
-                ),
-              ),
-            ),
-            ListGroup(
-              flat: true,
-              children: [
-                for (final it in items)
-                  ListRow(
-                    title: it.$2,
-                    subtitle: it.$3,
-                    leading: IconTile(it.$1),
-                    chevron: true,
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      onOpen((_) => it.$4());
-                    },
-                  ),
-              ],
-            ),
-          ],
         ),
       ),
-    ),
-  );
-}
-
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({
-    required this.actions,
-    required this.onOpen,
-    required this.onMore,
-  });
-
-  final List<(IconData, String, Widget Function())> actions;
-  final void Function(WidgetBuilder) onOpen;
-  final void Function(BuildContext) onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final all = [
-      ...actions,
-      (LucideIcons.layout_grid, 'More', null as Widget Function()?),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        children: [
-          for (var i = 0; i < all.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: Pressable(
-                onPressed: () {
-                  final open = all[i].$3;
-                  if (open == null) return onMore(context);
-                  Haptic.tap();
-                  onOpen((_) => open());
-                },
-                borderRadius: AppRadius.lgAll,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: AppElevation.card.copyWith(
-                    borderRadius: AppRadius.lgAll,
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: AppColors.tint,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          all[i].$1,
-                          size: 18,
-                          color: AppColors.accent,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        all[i].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _sat(12, weight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }
 
-// ── Today ─────────────────────────────────────────────────────────────────
-
-class _TodaySection extends StatelessWidget {
-  const _TodaySection({
+class _Today extends StatelessWidget {
+  const _Today({
+    required this.calls,
     required this.followUps,
     required this.overdue,
-    required this.overdueCurrency,
+    required this.now,
     required this.onOpen,
   });
 
+  final List<Map<String, dynamic>> calls;
   final List<Map<String, dynamic>> followUps;
   final List<Map<String, dynamic>> overdue;
-  final String overdueCurrency;
-  final void Function(WidgetBuilder) onOpen;
+  final DateTime now;
+  final OpenPage onOpen;
 
-  static String _dueText(Map<String, dynamic> lead) {
+  static String _dueText(Map<String, dynamic> lead, DateTime now) {
     final date = DateTime.tryParse('${lead['follow_up_at']}');
     final time = lead['follow_up_time'] as String?;
-    final now = DateTime.now();
     final isToday =
         date != null &&
         date.year == now.year &&
@@ -1183,311 +799,113 @@ class _TodaySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[
-      for (final l in followUps)
-        _Row(
-          leading: _IconTile(LucideIcons.phone_call, AppColors.amber),
-          title: 'Follow up · ${l['name'] ?? '—'}',
+      for (final b in calls)
+        ListRow(
+          leading: RowGlyph(text: DateFormat('H:mm').format(bookingStart(b)!)),
+          title: 'Call with ${attendeeOf(b)['name'] ?? 'a guest'}',
           subtitle: [
-            if ((l['company'] ?? '').toString().isNotEmpty) '${l['company']}',
-            _dueText(l),
-          ].join(' · '),
+            eventLine(b),
+            if ('${b['status']}'.toLowerCase() == 'pending') 'needs a reply',
+          ].where((t) => t.isNotEmpty).join(', '),
+          chevron: true,
+          onTap: () => onOpen((_) => BookingDetailScreen(booking: b)),
+        ),
+      for (final l in followUps)
+        ListRow(
+          leading: const RowGlyph(icon: LucideIcons.phone),
+          title: 'Follow up with ${l['name'] ?? 'a lead'}',
+          subtitle: [
+            if ('${l['company'] ?? ''}'.isNotEmpty) '${l['company']}',
+            _dueText(l, now),
+          ].join(', '),
+          chevron: true,
           onTap: () => onOpen((_) => LeadDetailScreen(lead: l)),
         ),
       for (final inv in overdue.take(3))
-        _Row(
-          leading: _IconTile(LucideIcons.circle_alert, AppColors.red),
-          title: '${inv['invoice_number'] ?? 'Invoice'} overdue',
+        ListRow(
+          leading: RowGlyph(icon: LucideIcons.receipt, color: AppColors.red),
+          title: inv['client'] is Map
+              ? '${(inv['client'] as Map)['name']} is late to pay'
+              : '${inv['invoice_number'] ?? 'Invoice'} is late',
           subtitle: [
-            if (inv['client'] is Map) '${(inv['client'] as Map)['name']}',
+            '${inv['invoice_number'] ?? 'Invoice'}',
             Fmt.moneyWithCurrency(
               (inv['total'] as num?)?.toDouble(),
               inv['currency'] as String?,
             ),
-          ].join(' · '),
+          ].join(', '),
+          chevron: true,
           onTap: () => onOpen((_) => InvoiceDetailScreen(invoice: inv)),
         ),
     ];
-    final count = followUps.length + overdue.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHead('To do', badge: count),
-        if (rows.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: AppElevation.card,
-            child: Row(
-              children: [
-                _IconTile(LucideIcons.check_check, AppColors.emerald),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'All clear',
-                        style: _sat(14, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'No follow-ups or overdue invoices.',
-                        style: _sat(12.5, color: AppColors.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          _ListCard(children: rows),
-      ],
-    );
-  }
-}
-
-// ── Needs your move ───────────────────────────────────────────────────────
-
-class _NeedsMoveSection extends StatelessWidget {
-  const _NeedsMoveSection({required this.items, required this.onOpen});
-
-  final List<Map<String, dynamic>> items;
-  final void Function(WidgetBuilder) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final mine = items.where((m) => m['turn'] == 'you').toList();
-    final waiting = items.length - mine.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHead('Needs your move', badge: mine.length),
-        _ListCard(
-          children: [
-            for (final m in mine.take(5))
-              _Row(
-                leading: _IconTile(LucideIcons.arrow_right, AppColors.accent),
-                title: m['client_name'] == m['project']
-                    ? '${m['client_name']}'
-                    : '${m['client_name']} · ${m['project']}',
-                subtitle: '${m['label']}',
-                onTap: () => onOpen(
-                  (_) => ClientDetailScreen(
-                    client: {'id': m['client_id'], 'name': m['client_name']},
-                  ),
-                ),
-              ),
-          ],
-        ),
-        if (mine.length > 5 || waiting > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, left: 4),
-            child: Text(
-              [
-                if (mine.length > 5) '+${mine.length - 5} more',
-                if (waiting > 0) '$waiting waiting on clients',
-              ].join(' · '),
-              style: _sat(12, color: AppColors.textMuted),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-// ── KPI tiles ─────────────────────────────────────────────────────────────
-
-class _KpiRow extends StatelessWidget {
-  const _KpiRow({required this.tiles});
-
-  /// (label, value, delta-or-note)
-  final List<(String, int, String?)> tiles;
-
-  @override
-  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                  decoration: AppElevation.card.copyWith(
-                    borderRadius: AppRadius.lgAll,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tiles[i].$1,
-                        style: _sat(12, color: AppColors.textMuted),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: RollingNumber(
-                          '${tiles[i].$2}',
-                          style: _money(24),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tiles[i].$3 ?? ' ',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _sat(
-                          11.5,
-                          weight: FontWeight.w700,
-                          color: tiles[i].$3 == null
-                              ? AppColors.textFaint
-                              : tiles[i].$3!.startsWith('−')
-                              ? AppColors.red
-                              : tiles[i].$3!.startsWith('+')
-                              ? AppColors.emerald
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+      padding: _side,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHead('Today'),
+          if (rows.isEmpty)
+            ListRow(
+              leading: RowGlyph(
+                icon: LucideIcons.check,
+                color: AppColors.emerald,
               ),
-            ],
-          ],
-        ),
+              title: 'All clear',
+              subtitle: 'No calls, follow-ups or late invoices.',
+            )
+          else
+            ListGroup(children: rows),
+        ],
       ),
     );
   }
 }
 
-// ── Pipeline ──────────────────────────────────────────────────────────────
-
-/// All six lead statuses as one stacked bar + a two-column legend.
-class _PipelineCard extends StatelessWidget {
-  const _PipelineCard({required this.stats, required this.conversionRate});
+class _Pipeline extends StatelessWidget {
+  const _Pipeline({required this.stats, required this.total});
 
   final Map<String, dynamic> stats;
-  final String conversionRate;
+  final int total;
 
-  static const _keys = [
-    ('inquiry', 'inquiryLeads'),
-    ('discovery', 'discoveryLeads'),
-    ('proposal', 'proposalLeads'),
-    ('in_progress', 'inProgressLeads'),
-    ('completed', 'completedLeads'),
-    ('lost', 'lostLeads'),
-  ];
+  static void _openLeads(String? stage) {
+    leadStage.value = stage;
+    leadsSegment.value = 0;
+    homeTab.value = 1;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final metas = Status.leads;
-    final parts = [
-      for (final k in _keys)
-        (metas[k.$1]!, (stats[k.$2] as num?)?.toInt() ?? 0),
-    ];
-    final total = parts.fold<int>(0, (s, p) => s + p.$2);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHead(
-          'Lead pipeline',
-          trailing: '$total leads · $conversionRate% won',
-        ),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: AppElevation.card,
-          child: Column(
-            children: [
-              ClipRRect(
-                borderRadius: AppRadius.pillAll,
-                child: SizedBox(
-                  height: 10,
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(MotionEpoch.of(context)),
-                    tween: Tween(begin: 0, end: 1),
-                    duration: AppMotion.softDuration,
-                    curve: AppMotion.soft,
-                    builder: (_, t, _) => Row(
-                      children: [
-                        for (final p in parts)
-                          if (p.$2 > 0)
-                            Expanded(
-                              flex: math.max(1, (p.$2 * 1000 * t).round()),
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 2),
-                                color: p.$1.color,
-                              ),
-                            ),
-                        if (t < 1)
-                          Expanded(
-                            flex: math.max(1, (total * 1000 * (1 - t)).round()),
-                            child: Container(color: AppColors.overlay),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                runSpacing: 8,
-                children: [
-                  for (final p in parts)
-                    FractionallySizedBox(
-                      widthFactor: 0.5,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: p.$1.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              p.$1.label,
-                              style: _sat(12.5, color: AppColors.textMuted),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: RollingNumber(
-                              '${p.$2}',
-                              style: AppText.tabular(
-                                _sat(13, weight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+    int n(String key) => (stats['${key}Leads'] as num?)?.toInt() ?? 0;
+    return Padding(
+      padding: _side,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHead(
+            'Lead pipeline',
+            action: 'See all $total',
+            onAction: () => _openLeads(null),
+          ),
+          const SizedBox(height: 14),
+          PipelineDomes(
+            stages: [
+              ('Inquiry', n('inquiry'), () => _openLeads('inquiry')),
+              ('Discovery', n('discovery'), () => _openLeads('discovery')),
+              ('Proposal', n('proposal'), () => _openLeads('proposal')),
+              ('In progress', n('inProgress'), () => _openLeads('in_progress')),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-// ── Activity ──────────────────────────────────────────────────────────────
-
-/// Recent leads, clients and invoices merged into one time-ordered feed.
-/// Zero-data dashboard: three first steps instead of empty cards.
 class _GetStarted extends StatelessWidget {
   const _GetStarted({required this.onOpen});
 
-  final void Function(WidgetBuilder) onOpen;
+  final OpenPage onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -1508,45 +926,32 @@ class _GetStarted extends StatelessWidget {
         () => const InvoiceFormScreen(),
       ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SectionHead('Get started'),
-        _ListCard(
-          children: [
-            for (final (i, st) in steps.indexed)
-              _Row(
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.tint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
+    return Padding(
+      padding: _side,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHead('Get started'),
+          ListGroup(
+            children: [
+              for (final (i, st) in steps.indexed)
+                ListRow(
+                  leading: RowGlyph(text: '${i + 1}'),
+                  chevron: true,
+                  title: st.$1,
+                  subtitle: st.$2,
+                  onTap: () => onOpen((_) => st.$3()),
                 ),
-                title: st.$1,
-                subtitle: st.$2,
-                onTap: () => onOpen((_) => st.$3()),
-              ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ActivityFeed extends StatelessWidget {
-  const _ActivityFeed({
+class _Latest extends StatelessWidget {
+  const _Latest({
     required this.leads,
     required this.clients,
     required this.invoices,
@@ -1556,7 +961,7 @@ class _ActivityFeed extends StatelessWidget {
   final List<Map<String, dynamic>> leads;
   final List<Map<String, dynamic>> clients;
   final List<Map<String, dynamic>> invoices;
-  final void Function(WidgetBuilder) onOpen;
+  final OpenPage onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -1573,58 +978,58 @@ class _ActivityFeed extends StatelessWidget {
     Widget row((String, Map<String, dynamic>) e) {
       final m = e.$2;
       final ago = Fmt.timeAgo(m['created_at'] as String?);
+      final name = '${m['name'] ?? 'No name'}';
       switch (e.$1) {
         case 'invoice':
-          final meta = Status.get(Status.invoices, m['status'] as String?);
-          return _Row(
-            leading: _IconTile(LucideIcons.receipt, AppColors.accent),
-            title: '${m['invoice_number'] ?? 'Invoice'}',
-            subtitle: [
-              if (m['client'] is Map) '${(m['client'] as Map)['name']}',
-              Fmt.moneyWithCurrency(
-                (m['total'] as num?)?.toDouble(),
-                m['currency'] as String?,
-              ),
-              ago,
-            ].join(' · '),
-            trailing: StatusBadge(meta: meta),
+          final client = m['client'] is Map
+              ? '${(m['client'] as Map)['name']}'
+              : '';
+          final number = '${m['invoice_number'] ?? 'Invoice'}';
+          final total = Fmt.moneyWithCurrency(
+            (m['total'] as num?)?.toDouble(),
+            m['currency'] as String?,
+          );
+          final paid = m['status'] == 'paid';
+          return ListRow(
+            leading: ClientSwatch(id: m['client_id'], name: client),
+            title: client.isEmpty
+                ? number
+                : paid
+                ? '$client paid $total'
+                : '$client, $total',
+            subtitle: '$number, $ago',
             onTap: () => onOpen((_) => InvoiceDetailScreen(invoice: m)),
           );
         case 'client':
-          final meta = Status.get(Status.clients, m['status'] as String?);
-          return _Row(
-            leading: _IconTile(LucideIcons.building, AppColors.violet),
-            title: '${m['name'] ?? '—'}',
-            subtitle: 'New client · $ago',
-            trailing: StatusBadge(meta: meta),
+          return ListRow(
+            leading: ClientSwatch(id: m['id'], name: name),
+            title: name,
+            subtitle: 'New client, $ago',
             onTap: () => onOpen((_) => ClientDetailScreen(client: m)),
           );
         default:
-          final meta = Status.get(Status.leads, m['status'] as String?);
-          return _Row(
-            leading: _IconTile(LucideIcons.user_round, AppColors.sky),
-            title: '${m['name'] ?? '—'}',
+          return ListRow(
+            leading: Avatar(name),
+            title: name,
             subtitle: [
               'New lead',
-              if ((m['company'] ?? '').toString().isNotEmpty) '${m['company']}',
+              if ('${m['company'] ?? ''}'.isNotEmpty) '${m['company']}',
               ago,
-            ].join(' · '),
-            trailing: StatusBadge(meta: meta),
+            ].join(', '),
             onTap: () => onOpen((_) => LeadDetailScreen(lead: m)),
           );
       }
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHead(
-          'Activity',
-          trailing: 'All leads',
-          onTrailing: () => homeTab.value = 1,
-        ),
-        _ListCard(children: [for (final e in items.take(6)) row(e)]),
-      ],
+    return Padding(
+      padding: _side,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHead('Latest'),
+          ListGroup(children: [for (final e in items.take(6)) row(e)]),
+        ],
+      ),
     );
   }
 }

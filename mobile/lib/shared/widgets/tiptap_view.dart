@@ -20,7 +20,7 @@ class TipTapView extends StatelessWidget {
           color: AppColors.textMuted,
           fontSize: 13,
           height: 1.6,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       );
     }
@@ -57,8 +57,8 @@ class TipTapView extends StatelessWidget {
             style: TextStyle(
               color: AppColors.text,
               fontSize: sizes[level] ?? 14,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Satoshi',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
         );
@@ -120,7 +120,7 @@ class TipTapView extends StatelessWidget {
             style: TextStyle(
               color: AppColors.accent,
               fontSize: 13,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
           Expanded(
@@ -160,7 +160,7 @@ class TipTapView extends StatelessWidget {
           color: AppColors.textMuted,
           fontSize: 13,
           height: 1.6,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       );
     }
@@ -179,11 +179,11 @@ class TipTapView extends StatelessWidget {
       color: AppColors.textMuted,
       fontSize: 13,
       height: 1.6,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     );
 
     if (markTypes.contains('bold')) {
-      style = style.copyWith(fontWeight: FontWeight.w700);
+      style = style.copyWith(fontWeight: FontWeight.w500);
     }
     if (markTypes.contains('italic')) {
       style = style.copyWith(fontStyle: FontStyle.italic);
@@ -208,7 +208,7 @@ class TipTapView extends StatelessWidget {
             fontSize: 13,
             height: 1.6,
             decoration: TextDecoration.underline,
-            fontFamily: 'Satoshi',
+            fontFamily: 'Bricolage',
           ),
         ),
       );

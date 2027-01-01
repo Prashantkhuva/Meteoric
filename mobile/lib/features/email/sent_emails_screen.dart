@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
-import '../../core/data_cache.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
+import '../../core/paged_list.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
-import '../../shared/widgets/bulk_actions_bar.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/filter_bar.dart';
 import '../../shared/widgets/list_kit.dart';
-import '../../shared/widgets/skeleton.dart';
-import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/list_page.dart';
 import 'compose_email_screen.dart';
 
-/// Email hub: sent emails list with a Compose FAB.
+/// Email: everything sent, with a way to write a new one.
 class SentEmailsScreen extends StatefulWidget {
   const SentEmailsScreen({super.key});
 
@@ -26,64 +24,18 @@ class SentEmailsScreen extends StatefulWidget {
 }
 
 class _SentEmailsScreenState extends State<SentEmailsScreen> {
-  static const _pageSize = 15;
-
-  List<Map<String, dynamic>> _emails = [];
-  int _total = 0;
-  int _page = 1;
-  bool _loading = true;
-  Object? _error;
-
-  final Set<int> _selected = {};
-  bool _busy = false;
-  bool _selectMode = false;
-
-  bool get _selecting => _selectMode || _selected.isNotEmpty;
+  late final _list = PagedList(
+    cacheKey: 'email_sent_',
+    fetch: (p) =>
+        ApiClient.instance.emailSent(p['page'] as int, p['pageSize'] as int),
+    filters: const {},
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void dispose() {
+    _list.dispose();
+    super.dispose();
   }
-
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) {
-      setState(() {
-        _loading = true;
-        _error = null;
-      });
-    }
-    try {
-      void apply(Map<String, dynamic> res) {
-        if (!mounted) return;
-        setState(() {
-          _emails = ((res['data'] as List?) ?? const [])
-              .map((e) => (e as Map).cast<String, dynamic>())
-              .toList();
-          _total = (res['total'] as num?)?.toInt() ?? 0;
-          _selected.clear();
-          _loading = false;
-        });
-      }
-
-      final (cached, _) = await DataCache.instance.getOrFetch(
-        key: 'email_sent_${_page}_$_pageSize',
-        fetch: () => ApiClient.instance.emailSent(_page, _pageSize),
-        ttl: const Duration(minutes: 5),
-        onRevalidated: apply,
-      );
-      apply(cached ?? const {});
-    } catch (err) {
-      if (mounted) {
-        setState(() {
-          _error = err;
-          _loading = false;
-        });
-      }
-    }
-  }
-
-  int _id(Map<String, dynamic> row) => (row['id'] as num).toInt();
 
   Future<bool> _delete(int id) async {
     final ok = await showConfirmDialog(
@@ -96,217 +48,55 @@ class _SentEmailsScreenState extends State<SentEmailsScreen> {
     if (!ok) return false;
     try {
       await ApiClient.instance.emailDelete(id);
-      if (!mounted) return true;
-      DataCache.instance.invalidatePrefix('email_sent_');
-      _snack('Email record deleted');
-      _load(silent: true);
+      if (mounted) Toast.success(context, 'Email record deleted');
       return true;
     } catch (err) {
-      if (mounted) _snack(err.toString(), isError: true);
+      if (mounted) Toast.error(context, '$err');
       return false;
     }
   }
 
-  Future<void> _bulkDelete() async {
-    final ok = await confirmBulkDelete(
-      context,
-      count: _selected.length,
-      label: 'email records',
-    );
-    if (!ok || !mounted) return;
-    setState(() => _busy = true);
-    var failed = 0;
-    for (final id in _selected.toList()) {
-      try {
-        await ApiClient.instance.emailDelete(id);
-      } catch (_) {
-        failed++;
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _selected.clear();
-      _selectMode = false;
-    });
-    DataCache.instance.invalidatePrefix('email_sent_');
-    _snack(
-      failed == 0 ? 'Deleted successfully' : 'Deleted with $failed failures',
-      isError: failed > 0,
-    );
-    _load(silent: true);
-  }
-
-  void _snack(String msg, {bool isError = false}) =>
-      isError ? Toast.error(context, msg) : Toast.success(context, msg);
-
-  void _exitSelect() => setState(() {
-    _selected.clear();
-    _selectMode = false;
-  });
-
-  Future<void> _compose() async {
-    final sent = await Navigator.of(context)
-        .push<bool>(AppMotion.page(const ComposeEmailScreen()));
-    if (!mounted) return;
-    if (sent == true) {
-      DataCache.instance.invalidatePrefix('email_sent_');
-      _page = 1;
-      _load(silent: true);
-    }
-  }
-
-  Future<void> _openDetail(Map<String, dynamic> email) async {
-    await showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _EmailSheet(
-        email: email,
-        onDelete: () => _delete(_id(email)),
-        onOpenUrl: _openUrl,
-      ),
-    );
-  }
+  void _compose() =>
+      Navigator.of(context)
+          .push(AppMotion.page<Object?>(const ComposeEmailScreen()));
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && mounted) _snack('Could not open link', isError: true);
+    if (!ok && mounted) Toast.error(context, 'Could not open link');
   }
 
   @override
-  Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 64,
-        titleSpacing: _selecting || canPop ? 0 : 16,
-        title: _selecting
-            ? Text('${_selected.length} selected')
-            : ScreenTitle('Email', count: _loading ? null : _total),
-        automaticallyImplyLeading: !_selecting,
-        leading: _selecting
-            ? IconButton(
-                tooltip: 'Cancel selection',
-                icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
-                onPressed: _exitSelect,
-              )
-            : null,
-        actions: _selecting
-            ? [
-                TextButton(
-                  onPressed: () => setState(() {
-                    if (_selected.length == _emails.length) {
-                      _selected.clear();
-                    } else {
-                      _selected
-                        ..clear()
-                        ..addAll(_emails.map(_id));
-                    }
-                  }),
-                  child: Text(
-                    _selected.length == _emails.length && _emails.isNotEmpty
-                        ? 'Clear all'
-                        : 'Select all',
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ]
-            : [
-                MoreMenu(
-                  actions: [
-                    MenuAction(
-                      'Select',
-                      LucideIcons.list_checks,
-                      () => setState(() => _selectMode = true),
-                    ),
-                    MenuAction('Refresh', LucideIcons.refresh_cw, _load),
-                  ],
-                ),
-                const SizedBox(width: 4),
-              ],
+  Widget build(BuildContext context) => ListPage(
+    list: _list,
+    title: 'Email',
+    noun: 'email records',
+    filters: const [],
+    actions: [
+      CircleButton(
+        icon: LucideIcons.pen_line,
+        tooltip: 'Write an email',
+        onPressed: _compose,
       ),
-      body: _buildBody(),
-      bottomNavigationBar: _selected.isNotEmpty
-          ? BulkActionBar(
-              count: _selected.length,
-              busy: _busy,
-              onClear: _exitSelect,
-              onDelete: _bulkDelete,
-            )
-          : (_total > _pageSize && !_selecting
-                ? PaginationBar(
-                    page: _page,
-                    total: _total,
-                    pageSize: _pageSize,
-                    onPageChanged: (p) {
-                      setState(() => _page = p);
-                      _load();
-                    },
-                  )
-                : null),
-      floatingActionButton: _selecting
-          ? null
-          : AppFab(onPressed: _compose, label: 'Compose'),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_loading) return const SkeletonList();
-    if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
-    if (_emails.isEmpty) {
-      return EmptyState(
-        title: 'No emails sent yet',
-        message: 'Emails you send to clients and leads show up here.',
-        icon: LucideIcons.send,
-        action: 'Compose email',
-        onAction: _compose,
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      color: AppColors.accent,
-      backgroundColor: AppColors.card,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-            sliver: SliverListGroup(
-              itemCount: _emails.length,
-              itemBuilder: (context, i) {
-                final email = _emails[i];
-                final id = _id(email);
-                final isSelected = _selected.contains(id);
-                return EntranceFade(
-                  index: i,
-                  child: _EmailRow(
-                    email: email,
-                    selected: isSelected,
-                    selecting: _selecting,
-                    onTap: () {
-                      if (_selecting) {
-                        setState(
-                          () => isSelected
-                              ? _selected.remove(id)
-                              : _selected.add(id),
-                        );
-                      } else {
-                        _openDetail(email);
-                      }
-                    },
-                    onLongPress: () => setState(() => _selected.add(id)),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+    ],
+    row: (email, state) => _EmailRow(email: email, state: state),
+    onOpen: (email) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _EmailSheet(
+        email: email,
+        onDelete: () => _delete(PagedList.idOf(email)),
+        onOpenUrl: _openUrl,
       ),
-    );
-  }
+    ),
+    onAdd: _compose,
+    addLabel: 'Write an email',
+    emptyTitle: 'No emails sent yet',
+    emptyMessage: 'Emails you send to clients and leads show up here.',
+    emptyIcon: LucideIcons.send,
+    onDelete: ApiClient.instance.emailDelete,
+  );
 }
 
 List<String> _recipients(Map<String, dynamic> email) {
@@ -341,61 +131,28 @@ String _toSummary(List<String> to) {
 }
 
 class _EmailRow extends StatelessWidget {
-  const _EmailRow({
-    required this.email,
-    required this.onTap,
-    required this.onLongPress,
-    this.selected = false,
-    this.selecting = false,
-  });
+  const _EmailRow({required this.email, required this.state});
 
-  final Map<String, dynamic> email;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
-  final bool selected;
-  final bool selecting;
+  final Json email;
+  final RowState state;
 
   @override
   Widget build(BuildContext context) {
     final subject = '${email['subject'] ?? ''}'.trim();
     final to = _recipients(email);
-    final hasFiles = _attachments(email).isNotEmpty;
     final status = _statusMeta(email['status'] as String?);
-
-    return ListRow(
+    final files = _attachments(email).length;
+    return RecordRow(
       semanticLabel: 'Email: $subject, to ${_toSummary(to)}, ${status.label}',
-      selected: selected,
-      onTap: onTap,
-      onLongPress: onLongPress,
-      leading: selecting
-          ? CheckMark(checked: selected)
-          : Avatar(to.isEmpty ? '?' : to.first),
-      title: subject.isEmpty ? '(No subject)' : subject,
-      titleMaxLines: 2,
-      subtitleWidget: Row(
-        children: [
-          if (hasFiles) ...[
-            Icon(LucideIcons.paperclip, size: 12, color: AppColors.textFaint),
-            const SizedBox(width: 4),
-          ],
-          Expanded(
-            child: Text(
-              'To ${_toSummary(to)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12.5,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-          ),
-        ],
-      ),
-      trailing: RowEnd(
-        top: StatusBadge(meta: status),
-        caption: Fmt.timeAgo(email['created_at'] as String?),
-      ),
+      state: state,
+      leading: Avatar(to.isEmpty ? '?' : to.first),
+      title: subject.isEmpty ? 'No subject' : subject,
+      subtitle: 'To ${_toSummary(to)}',
+      note: [
+        Fmt.timeAgo(email['created_at'] as String?),
+        if (files > 0) '$files ${files == 1 ? 'file' : 'files'}',
+      ].join(', '),
+      tail: StatusBadge(meta: status),
     );
   }
 }
@@ -440,8 +197,8 @@ class _EmailSheet extends StatelessWidget {
                     color: AppColors.text,
                     fontSize: 20,
                     height: 1.25,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Clash Display',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ),
@@ -465,7 +222,7 @@ class _EmailSheet extends StatelessWidget {
                 color: AppColors.textMuted,
                 fontSize: 13.5,
                 fontStyle: FontStyle.italic,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             )
           else
@@ -474,7 +231,7 @@ class _EmailSheet extends StatelessWidget {
                 color: AppColors.text,
                 fontSize: 14,
                 height: 1.55,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
               child: HtmlWidget(
                 body,
@@ -564,8 +321,8 @@ class FileCard extends StatelessWidget {
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                     if (ext.isNotEmpty || size != null)
@@ -577,7 +334,7 @@ class FileCard extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.textFaint,
                           fontSize: 11.5,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                   ],

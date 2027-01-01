@@ -130,7 +130,7 @@ class StatusFlowSection extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 12.5,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
             const SizedBox(height: 12),
@@ -141,27 +141,20 @@ class StatusFlowSection extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.textFaint,
                 fontSize: 12,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             )
           else if (busy)
             Row(
               children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.accent,
-                  ),
-                ),
+                const AppSpinner(size: 15),
                 const SizedBox(width: 8),
                 Text(
                   'Updating status…',
                   style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
-                    fontFamily: 'Satoshi',
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ],
@@ -198,8 +191,8 @@ class StatusFlowSection extends StatelessWidget {
           style: TextStyle(
             color: color,
             fontSize: 13,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Satoshi',
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Bricolage',
           ),
         ),
       ),
@@ -218,23 +211,25 @@ Future<bool> confirmStatus(BuildContext context, String label) =>
       icon: LucideIcons.circle_x,
     );
 
-/// Pipeline card (mockup "Lead detail"): current stage, "2 of 5 · A → Z"
-/// and a segmented bar. Off-path states (lost, overdue…) tint the bar.
+/// Current stage, "Step 2 of 5", a segmented bar and the way to the next
+/// stage. Off-path states (lost, overdue…) tint the bar.
 class PipelineProgress extends StatelessWidget {
   const PipelineProgress({
     super.key,
     required this.flowKey,
     required this.metaMap,
     required this.current,
-    this.footer,
+    this.next,
+    this.onNext,
   });
 
   final String flowKey;
   final Map<String, StatusMeta> metaMap;
   final String? current;
 
-  /// Optional line under the bar, e.g. [SentViewedLine].
-  final Widget? footer;
+  /// Stage a tap on "Move to …" leads to. Null hides the button.
+  final String? next;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -243,109 +238,66 @@ class PipelineProgress extends StatelessWidget {
     final idx = order.indexOf(current ?? '');
     final onPath = idx >= 0;
     final meta = Status.get(metaMap, current);
-    final caption = onPath
-        ? '${idx + 1} of ${order.length} · '
-              '${metaMap[order.first]?.label} → ${metaMap[order.last]?.label}'
-        : 'Off the pipeline';
-    final offColor = meta.color;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppElevation.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
                 meta.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: onPath ? AppColors.text : offColor,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  color: onPath ? AppColors.text : meta.color,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  caption,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11.5,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
+            ),
+            if (onPath)
+              Text(
+                'Step ${idx + 1} of ${order.length}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          ],
+        ),
+        const SizedBox(height: 10),
+        StepMeter(
+          done: onPath ? idx + 1 : order.length,
+          total: order.length,
+          color: onPath ? null : meta.color.withValues(alpha: 0.5),
+        ),
+        if (next != null)
           Semantics(
-            label: onPath ? 'Step ${idx + 1} of ${order.length}' : caption,
-            // Segments fill left to right; a status change fills or drains
-            // from where the bar is now.
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(
-                begin: 0,
-                end: (onPath ? idx + 1 : order.length).toDouble(),
-              ),
-              duration: AppMotion.reduce(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 650),
-              curve: AppMotion.emphasized,
-              builder: (context, v, _) => Row(
-                children: [
-                  for (var i = 0; i < order.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    Expanded(
-                      child: Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadius.pillAll,
-                          color: AppColors.overlay,
-                        ),
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: (v - i).clamp(0.0, 1.0),
-                          heightFactor: 1,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: AppRadius.pillAll,
-                              color: !onPath
-                                  ? offColor.withValues(alpha: 0.25)
-                                  : i < idx
-                                  ? AppColors.accent
-                                  : null,
-                              gradient: onPath && i == idx
-                                  ? LinearGradient(
-                                      colors: [
-                                        AppColors.accent,
-                                        AppColors.accent.withValues(
-                                          alpha: 0.45,
-                                        ),
-                                      ],
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        ),
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onNext,
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Move to ${Status.get(metaMap, next).label.toLowerCase()}',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 15,
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.arrow_right,
+                      size: 17,
+                      color: AppColors.textMuted,
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
-          if (footer != null) ...[
-            const SizedBox(height: 12),
-            Divider(height: 1, color: AppColors.borderSoft),
-            const SizedBox(height: 10),
-            footer!,
-          ],
-        ],
-      ),
+      ],
     );
   }
 }
@@ -400,7 +352,7 @@ class SentViewedLine extends StatelessWidget {
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12.5,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ],
@@ -461,8 +413,8 @@ Future<void> showStatusSheet(
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
               const SizedBox(height: 4),
@@ -471,7 +423,7 @@ Future<void> showStatusSheet(
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12.5,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
               const SizedBox(height: 14),
@@ -481,12 +433,11 @@ Future<void> showStatusSheet(
                   style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 13.5,
-                    fontFamily: 'Satoshi',
+                    fontFamily: 'Bricolage',
                   ),
                 )
               else
                 ListGroup(
-                  flat: true,
                   children: [
                     for (final k in next)
                       row(
@@ -528,13 +479,12 @@ Future<void> showStatusSheet(
                     style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                 ),
                 ListGroup(
-                  flat: true,
                   children: [
                     for (final a in more)
                       row(

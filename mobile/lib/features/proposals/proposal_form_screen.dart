@@ -233,7 +233,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 LabeledField(label: 'Lead', child: _leadField()),
                 LabeledTextField(
@@ -274,11 +274,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
                   TextButton.icon(
                     onPressed: _generating ? null : _generate,
                     icon: _generating
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const AppSpinner(size: 15)
                         : const Icon(LucideIcons.sparkles, size: 15),
                     label: Text(_generating ? 'Generating…' : 'AI generate'),
                   ),
@@ -307,7 +303,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
 
   /// Field label with an action link on the right (mockup "+ Add line").
   Widget _labelRow(String label, Widget action) => Padding(
-    padding: const EdgeInsets.only(left: 2),
+    padding: EdgeInsets.zero,
     child: Row(
       children: [
         Expanded(
@@ -316,8 +312,8 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
             style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
         ),
@@ -336,7 +332,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
               style: TextStyle(
                 color: AppColors.red,
                 fontSize: 11,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -345,18 +341,9 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
       );
     }
     if (!_leadsLoaded) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: SkeletonLoader(
-          child: Container(
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.inputFillDark,
-              borderRadius: AppRadius.mdAll,
-              border: Border.all(color: AppColors.border),
-            ),
-          ),
-        ),
+      return const Padding(
+        padding: EdgeInsets.only(bottom: 16),
+        child: SkeletonRows(count: 1),
       );
     }
 
@@ -408,7 +395,7 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
                     color: hasContent ? AppColors.text : AppColors.textFaint,
                     fontSize: 14,
                     height: 1.45,
-                    fontFamily: 'Satoshi',
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ),
@@ -448,8 +435,8 @@ class _ProposalFormScreenState extends State<ProposalFormScreen> {
 
   Future<void> _openEditor() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => RichTextEditorScreen(
+      AppMotion.page(
+        RichTextEditorScreen(
           initialContent: _content,
           title: 'Proposal content',
           onSave: (content) => setState(() {

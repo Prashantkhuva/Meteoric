@@ -10,11 +10,11 @@ void main() {
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+        MaterialApp(theme: AppTheme.dark, home: const LoginScreen()),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Meteoric Admin'), findsOneWidget);
+      expect(find.text('Sign in to\nMeteoric'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(2));
     });
@@ -24,7 +24,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
+      MaterialApp(theme: AppTheme.dark, home: const LoginScreen()),
     );
     await tester.tap(find.text('Sign in'));
     await tester.pump();

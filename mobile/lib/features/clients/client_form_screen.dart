@@ -84,9 +84,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
           (err as ApiException).message,
           action: 'Open client',
           onAction: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ClientDetailScreen(client: {'id': existingId}),
-            ),
+            AppMotion.page(ClientDetailScreen(client: {'id': existingId})),
           ),
         );
       } else if (mounted) {
@@ -125,7 +123,7 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 const FormSection('Contact', first: true),
                 LabeledTextField(

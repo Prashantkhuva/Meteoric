@@ -30,7 +30,7 @@ void main() {
       expect(find.byKey(const ValueKey('app-intro')), findsOneWidget);
       expect((taps, lifted, AppIntro.covering.value), (0, 0, true));
 
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 750));
       await tester.pump();
       expect((lifted, AppIntro.covering.value), (1, false));
       await tester.tap(find.text('Open'));

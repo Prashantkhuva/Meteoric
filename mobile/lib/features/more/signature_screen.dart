@@ -12,6 +12,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/common.dart';
 import '../../shared/widgets/form_kit.dart';
 import 'signature_ink.dart';
 
@@ -182,9 +183,9 @@ class _SignatureScreenState extends State<SignatureScreen> {
       false => 'No signature saved yet. Countersigning needs one.',
       null => 'Checking your saved signature…',
     };
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('My signature')),
-      bottomNavigationBar: SaveBar(
+    return AppScaffold(
+      title: 'My signature',
+      bottomBar: SaveBar(
         label: 'Save signature',
         saving: _saving,
         onPressed: _reading ? null : _save,
@@ -195,7 +196,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           Text(status, style: TextStyle(color: AppColors.textMuted)),
           if (_savedPng != null) ...[
@@ -205,7 +206,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.border),
               ),
               child: Image.memory(
@@ -229,7 +230,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
               builder: (context, box) {
                 _padSize = box.biggest;
                 return ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(20),
                   child: GestureDetector(
                     onPanStart: (d) =>
                         setState(() => _strokes.add([d.localPosition])),
@@ -239,7 +240,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
                       painter: _SignaturePainter(_photo, _strokes),
                       child: _reading
                           ? const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppSpinner(size: 24, color: Colors.black),
                             )
                           : const SizedBox.expand(),
                     ),

@@ -15,6 +15,7 @@ import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
 import '../../shared/widgets/form_kit.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/pin_pad.dart';
+import '../auth/auth_kit.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -171,9 +172,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openPage(Widget page) async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => page),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(page));
     if (changed == true && mounted) setState(() {});
   }
 
@@ -192,10 +192,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await AuthService.signOut();
       if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const _SignedOut()),
-          (_) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushAndRemoveUntil(AppMotion.page(const _SignedOut()), (_) => false);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -214,30 +213,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return AppScaffold(
       title: 'Settings',
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          _profileCard(displayName, email),
+          _profile(displayName, email),
           const SectionHead('Security'),
           ListGroup(
             children: [
               if (_biometricAvailable)
                 _toggle(
-                  icon: LucideIcons.fingerprint_pattern,
-                  title: 'Biometric lock',
-                  subtitle: 'Fingerprint or face to open the app',
+                  title: 'Fingerprint or face',
+                  subtitle: 'Opens the app without a PIN',
                   value: _biometricEnabled,
                   onChanged: _busy ? null : _toggleBiometric,
                 ),
               _toggle(
-                icon: LucideIcons.lock_keyhole,
                 title: 'PIN lock',
-                subtitle: '4-digit PIN to open the app',
+                subtitle: '4 digits',
                 value: _pinEnabled,
                 onChanged: _busy ? null : _togglePin,
               ),
               ListRow(
                 title: 'Change password',
-                leading: const IconTile(LucideIcons.key_round),
                 chevron: true,
                 onTap: () => _openPage(const _ChangePasswordPage()),
               ),
@@ -245,25 +241,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SectionHead('App'),
           _updatesGroup(),
-          const SizedBox(height: 28),
-          SizedBox(
-            height: 50,
-            child: OutlinedButton.icon(
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
               onPressed: _busy ? null : _signOut,
-              icon: const Icon(LucideIcons.log_out, size: 18),
-              label: const Text('Sign out'),
-              style: OutlinedButton.styleFrom(
+              style: TextButton.styleFrom(
                 foregroundColor: AppColors.red,
-                side: BorderSide(color: AppColors.red.withValues(alpha: 0.3)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                minimumSize: const Size(0, 52),
+                padding: EdgeInsets.zero,
                 textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
+              child: const Text('Sign out'),
             ),
           ),
         ],
@@ -271,60 +264,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _profileCard(String name, String email) {
-    return Material(
-      color: AppColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
-        child: Row(
+  Widget _profile(String name, String email) => Row(
+    children: [
+      Avatar(name, size: 56),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Avatar(name, size: 52),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Clash Display',
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _role.isNotEmpty ? _roleLabel(_role) : email,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
-                      fontFamily: 'Satoshi',
-                    ),
-                  ),
-                ],
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            TextButton(
-              onPressed: () => _openPage(_EditProfilePage(role: _role)),
-              child: const Text('Edit'),
+            const SizedBox(height: 2),
+            Text(
+              _role.isNotEmpty ? _roleLabel(_role) : email,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textMuted, fontSize: 14),
             ),
           ],
         ),
       ),
-    );
-  }
+      GhostButton(
+        height: 44,
+        onPressed: () => _openPage(_EditProfilePage(role: _role)),
+        child: const Text('Edit'),
+      ),
+    ],
+  );
 
   Widget _toggle({
-    required IconData icon,
     required String title,
     required String subtitle,
     required bool value,
@@ -333,14 +309,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListRow(
       title: title,
       subtitle: subtitle,
-      leading: IconTile(icon),
       semanticLabel: '$title, ${value ? 'on' : 'off'}',
       onTap: onChanged == null ? null : () => onChanged(!value),
-      trailing: Switch.adaptive(
-        value: value,
-        onChanged: onChanged,
-        activeTrackColor: AppColors.accent,
-      ),
+      trailing: Switch(value: value, onChanged: onChanged),
     );
   }
 
@@ -366,7 +337,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       status = 'A patch is ready';
       statusColor = AppColors.accent;
     } else if (failed) {
-      status = 'Check failed. Tap to retry.';
+      status = 'Could not check';
       statusColor = AppColors.red;
     } else {
       status = 'Up to date';
@@ -379,43 +350,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListGroup(
       children: [
         ListRow(
-          title: 'Updates',
-          subtitleWidget: Text(
-            status,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: statusColor ?? AppColors.textMuted,
-              fontSize: 13,
-              fontFamily: 'Satoshi',
-            ),
+          title: status,
+          titleColor: statusColor,
+          subtitle: version,
+          trailing: GhostButton(
+            height: 44,
+            busy: checking,
+            onPressed: checking || state.downloading ? null : _checkUpdates,
+            child: Text(failed ? 'Try again' : 'Check'),
           ),
-          leading: IconTile(
-            forced ? LucideIcons.triangle_alert : LucideIcons.download,
-            color: forced ? AppColors.red : null,
-          ),
-          onTap: checking || state.downloading ? null : _checkUpdates,
-          trailing: checking
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.accent,
-                  ),
-                )
-              : Text(
-                  version,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
         ),
         if (update != null && !state.downloading)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -426,21 +373,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: AppColors.textMuted,
                       fontSize: 13,
                       height: 1.4,
-                      fontFamily: 'Satoshi',
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                   const SizedBox(height: 12),
                 ],
-                FilledButton(
+                AccentButton(
                   onPressed: state.downloadAndInstall,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: forced ? AppColors.red : AppColors.accent,
-                    foregroundColor: forced ? Colors.white : AppColors.onAccent,
-                    minimumSize: const Size.fromHeight(44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
                   child: Text(forced ? 'Update now' : 'Download and install'),
                 ),
               ],
@@ -448,7 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         if (state.downloading)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -460,7 +399,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(
                           color: AppColors.text,
                           fontSize: 13,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ),
@@ -469,8 +408,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         color: AppColors.accent,
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                   ],
@@ -481,7 +420,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: LinearProgressIndicator(
                     value: (state.progress ?? 0).clamp(0.0, 1.0),
                     minHeight: 4,
-                    backgroundColor: AppColors.border,
+                    backgroundColor: AppColors.cardRaised,
                     valueColor: AlwaysStoppedAnimation(AppColors.accent),
                   ),
                 ),
@@ -490,28 +429,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         if (state.error != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Text(
               state.error!,
               style: TextStyle(
                 color: AppColors.red,
                 fontSize: 12.5,
                 height: 1.4,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
-        ListRow(
-          title: 'Last updated',
-          leading: const IconTile(LucideIcons.rotate_ccw_clock),
-          trailing: _value(AppVersion.updatedAt),
-        ),
+        ListRow(title: 'Last updated', trailing: _value(AppVersion.updatedAt)),
         if (DeviceInfo.model != 'unknown')
-          ListRow(
-            title: 'Device',
-            leading: const IconTile(LucideIcons.smartphone),
-            trailing: _value(DeviceInfo.model),
-          ),
+          ListRow(title: 'Device', trailing: _value(DeviceInfo.model)),
       ],
     );
   }
@@ -526,7 +457,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       style: TextStyle(
         color: AppColors.textMuted,
         fontSize: 13,
-        fontFamily: 'Satoshi',
+        fontFamily: 'Bricolage',
       ),
     ),
   );
@@ -615,17 +546,9 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         }
       },
       child: UnfocusOnTap(
-        child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            leading: IconButton(
-              tooltip: 'Close',
-              icon: const Icon(LucideIcons.x),
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-            title: const Text('Profile'),
-          ),
-          bottomNavigationBar: SaveBar(
+        child: AppScaffold(
+          title: 'Profile',
+          bottomBar: SaveBar(
             label: 'Save profile',
             saving: _saving,
             onPressed: _save,
@@ -633,7 +556,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 Center(child: Avatar(_name.text, size: 72)),
                 const SizedBox(height: 20),
@@ -751,7 +674,6 @@ class _ChangePasswordPageState extends State<_ChangePasswordPage> {
         onSubmitted: action == TextInputAction.done ? (_) => _save() : null,
         decoration: InputDecoration(
           errorText: error,
-          prefixIcon: const Icon(LucideIcons.lock, size: 18),
           suffixIcon: IconButton(
             tooltip: _show ? 'Hide password' : 'Show password',
             icon: Icon(_show ? LucideIcons.eye_off : LucideIcons.eye, size: 18),
@@ -775,23 +697,15 @@ class _ChangePasswordPageState extends State<_ChangePasswordPage> {
         }
       },
       child: UnfocusOnTap(
-        child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
-            leading: IconButton(
-              tooltip: 'Close',
-              icon: const Icon(LucideIcons.x),
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-            title: const Text('Change password'),
-          ),
-          bottomNavigationBar: SaveBar(
+        child: AppScaffold(
+          title: 'Change password',
+          bottomBar: SaveBar(
             label: 'Update password',
             saving: _saving,
             onPressed: _save,
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               _field(_password, 'New password'),
               _field(
@@ -800,13 +714,7 @@ class _ChangePasswordPageState extends State<_ChangePasswordPage> {
                 error: mismatch ? 'Passwords do not match' : null,
                 action: TextInputAction.done,
               ),
-              _Hint(
-                icon: _longEnough
-                    ? LucideIcons.circle_check
-                    : LucideIcons.circle,
-                text: 'At least 6 characters',
-                color: _longEnough ? AppColors.emerald : AppColors.textFaint,
-              ),
+              PasswordRule('At least 6 characters', _longEnough),
             ],
           ),
         ),
@@ -836,7 +744,7 @@ class _Hint extends StatelessWidget {
               style: TextStyle(
                 color: color,
                 fontSize: 13,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -851,16 +759,7 @@ class _SignedOut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: const Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      ),
-    );
+    return const Scaffold(body: Center(child: AppSpinner(size: 24)));
   }
 }
 
@@ -948,8 +847,8 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
             style: TextStyle(
               color: AppColors.text,
               fontSize: 20,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Clash Display',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
           const SizedBox(height: 4),
@@ -960,24 +859,17 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
             style: TextStyle(
               color: _error ? AppColors.red : AppColors.textMuted,
               fontSize: 13,
-              fontWeight: _error ? FontWeight.w600 : FontWeight.w400,
-              fontFamily: 'Satoshi',
+              fontWeight: _error ? FontWeight.w500 : FontWeight.w400,
+              fontFamily: 'Bricolage',
             ),
           ),
           const SizedBox(height: 22),
           PinDots(filled: _current.length, error: _error),
           const SizedBox(height: 24),
           if (_busy)
-            Padding(
-              padding: const EdgeInsets.all(40),
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.accent,
-                ),
-              ),
+            const Padding(
+              padding: EdgeInsets.all(40),
+              child: AppSpinner(size: 24),
             )
           else
             PinKeypad(onDigit: _onDigit, onBack: _backspace),
