@@ -42,7 +42,7 @@ Color _hex(String? hex) {
   2 => (LucideIcons.signal_high, AppColors.amber, 'High'),
   3 => (LucideIcons.signal_medium, AppColors.sky, 'Medium'),
   4 => (LucideIcons.signal_low, AppColors.textMuted, 'Low'),
-  _ => (LucideIcons.signal_zero, AppColors.textFaint, 'No priority'),
+  _ => (LucideIcons.minus, AppColors.textFaint, 'No priority'),
 };
 
 class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
