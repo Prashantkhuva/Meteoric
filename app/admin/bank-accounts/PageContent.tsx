@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useEffect, FormEvent } from "react";
 import {
-  Plus,
-  Pencil,
-  Trash2,
-  Landmark,
-  Star,
-  X,
-} from "lucide-react";
+  useState,
+  useEffect,
+  type FormEvent,
+  type InputHTMLAttributes,
+} from "react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
   getBankAccounts,
   createBankAccount,
@@ -17,7 +15,14 @@ import {
 } from "../actions";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/ToastContext";
-import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { Button } from "../components/Button";
+import { EmptyState } from "../components/EmptyState";
+import { Labelled, lineClass } from "../components/FormField";
+import { IconButton } from "../components/IconButton";
+import { Modal } from "../components/Modal";
+import { PageHeader } from "../components/PageHeader";
+import { Mark } from "../components/Row";
+import { ListSkeleton } from "../components/Skeleton";
 
 const CURRENCIES = ["USD", "INR", "EUR", "GBP", "AUD"];
 
@@ -25,10 +30,12 @@ type BankAccountActionResult =
   | { error: string; status?: number }
   | { error: string }
   | { data: BankAccount[] }
-  | { };
+  | {};
 
-function hasError(result: BankAccountActionResult): result is { error: string; status?: number } | { error: string } {
-  return 'error' in result;
+function hasError(
+  result: BankAccountActionResult,
+): result is { error: string; status?: number } | { error: string } {
+  return "error" in result;
 }
 
 interface BankAccount {
@@ -54,20 +61,16 @@ interface BankAccountFormProps {
   account?: BankAccount;
 }
 
-function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormProps) {
+function BankAccountForm({
+  open,
+  onClose,
+  onSubmit,
+  account,
+}: BankAccountFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [currency, setCurrency] = useState(account?.currency || "USD");
-  const trapRef = useFocusTrap(open);
 
-  useEffect(() => {
-    if (open) {
-      const handleEscape = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-      document.addEventListener("keydown", handleEscape);
-      return () => document.removeEventListener("keydown", handleEscape);
-    }
-  }, [open, onClose]);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitting(true);
     const fd = new FormData(e.currentTarget);
@@ -77,182 +80,83 @@ function BankAccountForm({ open, onClose, onSubmit, account }: BankAccountFormPr
     setSubmitting(false);
   }
 
-  if (!open) return null;
+  const field = (
+    name: keyof BankAccount,
+    label: string,
+    maxLength: number,
+    extra?: InputHTMLAttributes<HTMLInputElement>,
+  ) => (
+    <Labelled label={label}>
+      <input
+        name={name}
+        maxLength={maxLength}
+        defaultValue={String(account?.[name] ?? "")}
+        className={lineClass}
+        {...extra}
+      />
+    </Labelled>
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
-      <div
-        ref={trapRef}
-        className="relative w-full max-w-lg max-h-full overflow-y-auto border border-a-border bg-a-card shadow-a-float rounded-a-md"
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={account ? "Edit bank account" : "New bank account"}
+      footer={
+        <>
+          <Button type="submit" form="bank-account" loading={submitting}>
+            {account ? "Save changes" : "Add account"}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="bank-account"
+        onSubmit={handleSubmit}
+        className="grid gap-x-7 gap-y-6 sm:grid-cols-2"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4">
-          <h2 className="text-lg font-semibold tracking-tight text-a-text">
-            {account ? "Edit Bank Account" : "Add Bank Account"}
-          </h2>
-          <button onClick={onClose} className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors" aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
-        <div className="px-6 py-5">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Label *</label>
-                <input
-                  name="label"
-                  required
-                  maxLength={100}
-                  defaultValue={account?.label || ""}
-                  placeholder="e.g. Wise USD"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Bank Name</label>
-                <input
-                  name="bank_name"
-                  maxLength={100}
-                  defaultValue={account?.bank_name || ""}
-                  placeholder="e.g. Wise, HDFC"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Account Holder *</label>
-              <input
-                name="account_holder"
-                required
-                maxLength={200}
-                defaultValue={account?.account_holder || ""}
-                placeholder="Full name on account"
-                className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Account Number</label>
-                <input
-                  name="account_number"
-                  maxLength={50}
-                  defaultValue={account?.account_number || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">IBAN</label>
-                <input
-                  name="iban"
-                  maxLength={50}
-                  defaultValue={account?.iban || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">SWIFT / BIC</label>
-                <input
-                  name="swift_bic"
-                  maxLength={20}
-                  defaultValue={account?.swift_bic || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Routing Number</label>
-                <input
-                  name="routing_number"
-                  maxLength={30}
-                  defaultValue={account?.routing_number || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">IFSC</label>
-                <input
-                  name="ifsc"
-                  maxLength={20}
-                  defaultValue={account?.ifsc || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Currency</label>
-                <select
-                  name="currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                  style={{ colorScheme: "dark" }}
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">Country</label>
-                <input
-                  name="country"
-                  maxLength={50}
-                  defaultValue={account?.country || ""}
-                  placeholder="e.g. India, UK"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-            </div>
-
-            {currency === "INR" && (
-              <div>
-                <label className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">UPI ID</label>
-                <input
-                  name="upi_id"
-                  maxLength={100}
-                  defaultValue={account?.upi_id || ""}
-                  placeholder="e.g. yourname@okaxis"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text transition-all focus:border-a-accent/30 outline-none rounded-a-md"
-                />
-              </div>
-            )}
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                name="is_default"
-                defaultChecked={account?.is_default || false}
-                className="w-4 h-4 rounded border-a-border bg-a-input-fill accent-a-accent"
-              />
-              <span className="text-xs text-a-text-muted">Set as default account</span>
-            </label>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
-              >
-                {submitting ? "Saving..." : account ? "Save Changes" : "Add Account"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+        {field("label", "Name for you", 100, {
+          required: true,
+          placeholder: "Wise USD",
+        })}
+        {field("bank_name", "Bank", 100, { placeholder: "HDFC" })}
+        {field("account_holder", "Account holder", 200, { required: true })}
+        <Labelled label="Currency">
+          <select
+            name="currency"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+            className={lineClass}
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+        {field("account_number", "Account number", 50)}
+        {field("ifsc", "IFSC", 20)}
+        {currency === "INR" &&
+          field("upi_id", "UPI ID", 100, { placeholder: "yourname@okaxis" })}
+        {field("iban", "IBAN", 50)}
+        {field("swift_bic", "SWIFT / BIC", 20)}
+        {field("routing_number", "Routing number", 30)}
+        {field("country", "Country", 50, { placeholder: "India" })}
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2">
+          <input
+            type="checkbox"
+            name="is_default"
+            defaultChecked={account?.is_default || false}
+            className="h-5 w-5 accent-a-accent"
+          />
+          Use this one unless I pick another
+        </label>
+      </form>
+    </Modal>
   );
 }
 
@@ -269,17 +173,13 @@ export default function BankAccountsPage() {
     fetchAccounts();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function hasError(result: BankAccountActionResult): result is { error: string; status?: number } | { error: string } {
-  return 'error' in result;
-}
-
   async function fetchAccounts() {
     setLoading(true);
     const result = await getBankAccounts();
     if (hasError(result)) {
       addToast(result.error, "error");
     } else {
-      setAccounts('data' in result ? result.data || [] : []);
+      setAccounts("data" in result ? result.data || [] : []);
     }
     setLoading(false);
   }
@@ -320,100 +220,82 @@ export default function BankAccountsPage() {
     setIsDeleting(false);
   }
 
-  return (
-    <div className="p-5 lg:p-8 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Bank Accounts</h1>
-          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{accounts.length} account{accounts.length !== 1 ? "s" : ""}</p>
-        </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-        >
-          <Plus size={14} />
-          Add Account
-        </button>
-      </div>
+  if (loading && accounts.length === 0) return <ListSkeleton />;
 
-      {loading ? (
-        <div className="text-center py-20 text-a-text-muted text-sm">Loading...</div>
-      ) : accounts.length === 0 ? (
-        <div className="text-center py-20">
-          <Landmark size={32} className="mx-auto text-a-text-muted mb-3" />
-          <p className="text-a-text-muted text-sm">No bank accounts yet</p>
-          <p className="text-a-text-muted text-xs mt-1">Add a bank account to include in invoice payments</p>
-        </div>
+  const add = (
+    <Button icon={Plus} onClick={() => setShowForm(true)}>
+      New bank account
+    </Button>
+  );
+
+  return (
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader title="Bank accounts" actions={accounts.length > 0 && add} />
+      {accounts.length === 0 ? (
+        <EmptyState
+          title="No bank accounts yet"
+          hint="Add one and it can be printed on your invoices."
+          action={add}
+        />
       ) : (
-        <div className="space-y-2">
-          {accounts.map((account) => (
-            <div
-              key={account.id}
-              className="border border-a-border bg-a-card p-4 flex items-center justify-between hover:border-a-border transition-colors rounded-a-md"
+        <ul className="max-w-[860px]">
+          {accounts.map((a) => (
+            <li
+              key={a.id}
+              className="flex min-h-[76px] items-center gap-3.5 border-b border-a-border py-3 last:border-0"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 flex items-center justify-center bg-a-pressed-fill shrink-0">
-                  <Landmark size={16} className="text-a-text-muted" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-a-text truncate">{account.label}</p>
-                    {account.is_default && (
-                      <span className="flex items-center gap-1 text-[10px] font-semibold text-a-amber-text bg-a-amber-tint px-1.5 py-0.5 border border-a-amber/30">
-                        <Star size={9} /> Default
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-a-text-muted truncate">
-                    {account.bank_name ? `${account.bank_name} · ` : ""}
-                    {account.account_holder}
-                    {account.currency ? ` · ${account.currency}` : ""}
-                    {account.account_number ? ` · •••${account.account_number.slice(-4)}` : ""}
-                    {account.iban ? ` · ${account.iban.slice(-4)}` : ""}
-                  </p>
-                </div>
+              <Mark>{a.currency || "Any"}</Mark>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">
+                  {a.label}
+                  {a.is_default && (
+                    <span className="ml-2.5 text-sm font-normal text-a-text-muted">
+                      Used by default
+                    </span>
+                  )}
+                </p>
+                <p className="truncate text-sm text-a-text-muted">
+                  {[
+                    a.bank_name,
+                    a.account_holder,
+                    (a.account_number || a.iban) &&
+                      `ends in ${(a.account_number || a.iban)!.slice(-4)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
               </div>
-              <div className="flex items-center gap-1 shrink-0 ml-3">
-                <button
-                  onClick={() => setEditing(account)}
-                  className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
-                  aria-label="Edit"
-                >
-                  <Pencil size={13} />
-                </button>
-                <button
-                  onClick={() => setDeleteTarget(account)}
-                  className="p-1.5 text-a-text-muted hover:text-a-red-text transition-colors hover:bg-a-pressed-fill"
-                  aria-label="Delete"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
+              <IconButton
+                onClick={() => setEditing(a)}
+                icon={Pencil}
+                label={`Edit ${a.label}`}
+              />
+              <IconButton
+                onClick={() => setDeleteTarget(a)}
+                icon={Trash2}
+                label={`Delete ${a.label}`}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <BankAccountForm
-        open={showForm}
-        onClose={() => setShowForm(false)}
-        onSubmit={handleCreate}
+        key={editing?.id ?? "new"}
+        open={showForm || !!editing}
+        onClose={() => {
+          setShowForm(false);
+          setEditing(null);
+        }}
+        onSubmit={editing ? handleUpdate : handleCreate}
+        account={editing ?? undefined}
       />
-
-      {editing && (
-        <BankAccountForm
-          open={!!editing}
-          onClose={() => setEditing(null)}
-          onSubmit={handleUpdate}
-          account={editing}
-        />
-      )}
 
       <ConfirmDialog
         open={!!deleteTarget}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Bank Account"
+        title="Delete bank account"
         message={`Delete "${deleteTarget?.label}"? This cannot be undone.`}
         loading={isDeleting}
       />

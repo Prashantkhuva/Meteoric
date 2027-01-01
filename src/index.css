@@ -131,10 +131,6 @@ body:not(:has([data-admin])) {
     font-size: 17px;
   }
 }
-/* Admin menus render straight into <body>, outside the element that loads Satoshi: they use Inter. */
-body[data-admin] {
-  font-family: var(--font-inter), system-ui, sans-serif;
-}
 
 @layer base {
   :where(h1, h2, h3):not([data-admin] *) {
@@ -1013,53 +1009,57 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   scroll-margin-top: 5.5rem;
 }
 
-/* ── Admin light theme ──
-   Names mirror AppPalette.light in mobile/lib/core/theme.dart (see docs/admin-tokens.md).
+/* ── Admin dark theme ──
+   Same values as the Flutter app's look (see docs/admin-tokens.md).
    Scoped to [data-admin] so marketing tokens above are untouched. */
 [data-admin] {
-  --a-background: #f4f5f7;
-  --a-card: #ffffff;
-  --a-card-raised: #fafafb;
-  --a-overlay: #eef0f3;
-  --a-border: rgba(16, 24, 40, 0.08);
-  --a-border-soft: rgba(16, 24, 40, 0.05);
-  --a-border-faint: rgba(16, 24, 40, 0.03);
-  --a-text: #101423;
-  --a-text-muted: #5d6372;
-  --a-text-faint: #9ba1ad;
-  --a-accent: #37477c;
-  --a-accent-soft: rgba(55, 71, 124, 0.08);
-  --a-tint: #eef1f8;
-  --a-navy-deep: #232e52;
-  --a-on-accent: #ffffff;
-  --a-emerald: #0f9f6e;
-  --a-amber: #c27803;
-  --a-red: #d63b3b;
-  --a-sky: #2f6fdb;
-  --a-violet: #6e56cf;
-  --a-star-gold: #b7791f;
-  --a-input-fill: #f1f2f5;
-  --a-pressed-fill: rgba(16, 24, 40, 0.04);
-  --a-overlay-scrim: rgba(10, 14, 28, 0.42);
-  --a-shimmer-base: #eceef1;
-  --a-shimmer-highlight: #f7f8fa;
-  --a-success-tint: rgba(15, 159, 110, 0.1);
-  --a-error-tint: rgba(214, 59, 59, 0.1);
-  --a-info-tint: rgba(55, 71, 124, 0.1);
-  --a-amber-tint: rgba(194, 120, 3, 0.11);
-  --a-sky-tint: rgba(47, 111, 219, 0.1);
-  --a-violet-tint: rgba(110, 86, 207, 0.1);
-  --a-r-sm: 8px;
-  --a-r-md: 12px;
-  --a-r-lg: 16px;
-  --a-r-xl: 20px;
-  --a-r-sheet: 24px;
-  --a-shadow-card:
-    0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.05);
-  --a-shadow-float:
-    0 8px 24px rgba(16, 24, 40, 0.1), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --a-background: #0c0c0c;
+  --a-card: #171717;
+  --a-card-raised: #1c1c1c;
+  --a-overlay: #222222;
+  --a-border: #ffffff17;
+  --a-border-soft: #ffffff12;
+  --a-border-faint: #ffffff0a;
+  --a-text: #f6f6f4;
+  --a-text-muted: #a9a9a5;
+  --a-text-faint: #85857f;
+  --a-accent: #ffffff;
+  --a-accent-soft: #ffffff1a;
+  --a-tint: #222222;
+  --a-navy-deep: #dededa;
+  --a-on-accent: #111111;
+  --a-emerald: #8fd6a9;
+  --a-amber: #ecc07a;
+  --a-red: #ff8573;
+  --a-sky: #c9c9c4;
+  --a-violet: #8f8f8a;
+  --a-star-gold: #ecc07a;
+  --a-input-fill: #222222;
+  --a-pressed-fill: #ffffff0d;
+  --a-overlay-scrim: #000000a6;
+  --a-shimmer-base: #1a1a1a;
+  --a-shimmer-highlight: #2a2a2a;
+  --a-success-tint: #8fd6a91f;
+  --a-error-tint: #ff85731f;
+  --a-info-tint: #ffffff14;
+  --a-amber-tint: #ecc07a1f;
+  --a-sky-tint: #ffffff14;
+  --a-violet-tint: #ffffff0d;
+  --a-r-sm: 10px;
+  --a-r-md: 14px;
+  --a-r-lg: 24px;
+  --a-r-xl: 28px;
+  --a-r-sheet: 34px;
+  --a-shadow-card: 0 0 #0000;
+  --a-shadow-float: 0 18px 50px #00000080;
+  --a-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Nothing in the admin is set smaller than 13px. */
+  --text-xs: 13.5px;
+  --text-sm: 15px;
   color: var(--a-text);
-  font-family: var(--font-satoshi), system-ui, sans-serif;
+  color-scheme: dark;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 @theme inline {
@@ -1078,10 +1078,10 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   --color-a-tint: var(--a-tint);
   --color-a-navy-deep: var(--a-navy-deep);
   --color-a-on-accent: var(--a-on-accent);
-  --color-a-emerald-text: color-mix(in oklab, var(--a-emerald), black 30%);
-  --color-a-amber-text: color-mix(in oklab, var(--a-amber), black 30%);
-  --color-a-red-text: color-mix(in oklab, var(--a-red), black 20%);
-  --color-a-sky-text: color-mix(in oklab, var(--a-sky), black 20%);
+  --color-a-emerald-text: var(--a-emerald);
+  --color-a-amber-text: var(--a-amber);
+  --color-a-red-text: var(--a-red);
+  --color-a-sky-text: var(--a-sky);
   --color-a-emerald: var(--a-emerald);
   --color-a-amber: var(--a-amber);
   --color-a-red: var(--a-red);
@@ -1106,13 +1106,6 @@ input[type="number"]:hover::-webkit-outer-spin-button {
   --radius-a-sheet: var(--a-r-sheet);
   --shadow-a-card: var(--a-shadow-card);
   --shadow-a-float: var(--a-shadow-float);
-  --font-a-body: var(--font-satoshi), system-ui, sans-serif;
-  --font-a-display: var(--font-clash), system-ui, sans-serif;
-}
-
-/* Admin page titles use the display face, like the mobile app headers. */
-[data-admin] main h1 {
-  font-family: var(--font-clash), system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  --font-a-body: var(--font-bricolage), system-ui, sans-serif;
+  --font-a-display: var(--font-bricolage), system-ui, sans-serif;
 }

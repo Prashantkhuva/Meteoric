@@ -20,3 +20,12 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 export function getCurrencySymbol(currency: string | null | undefined): string {
   return CURRENCY_SYMBOLS[currency ?? ""] || currency || "$";
 }
+
+/** ₹1,20,000 or $2,500.50: paise and cents only when there are any. */
+export function formatMoney(
+  amount: number | string | null | undefined,
+  currency: string | null | undefined,
+): string {
+  const n = Number(amount) || 0;
+  return `${getCurrencySymbol(currency)}${n.toLocaleString(currency === "INR" ? "en-IN" : "en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

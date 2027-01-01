@@ -1,0 +1,411 @@
+/* Shapes and motion of the admin that utilities cannot express. Colours come from the --a-* tokens in src/index.css. */
+[data-admin] {
+  -webkit-font-smoothing: antialiased;
+}
+[data-admin] :where(h1) {
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+[data-admin] :where(h2, h3) {
+  letter-spacing: -0.015em;
+}
+[data-admin]
+  :where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 2px;
+}
+/* A field that is only a line shows focus on the line. */
+[data-admin] .ad-bare:focus-visible {
+  outline: none;
+}
+[data-admin] :where(input, select, textarea).border-b:focus-visible {
+  outline: none;
+  box-shadow: 0 1px 0 var(--a-accent);
+}
+[data-admin] :where(button:not(:disabled), [role="button"], summary) {
+  cursor: pointer;
+}
+[data-admin] main {
+  scrollbar-color: #3a3a3a transparent;
+}
+[data-admin] kbd {
+  font-family: inherit;
+}
+
+/* Page change. No fill-forwards: a lingering transform would trap the fixed panels inside it. */
+.ad-page {
+  animation: ad-in 0.45s var(--a-out) backwards;
+}
+@keyframes ad-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.ad-shimmer {
+  background: linear-gradient(
+      100deg,
+      var(--a-shimmer-base) 35%,
+      var(--a-shimmer-highlight) 50%,
+      var(--a-shimmer-base) 65%
+    )
+    0 / 300% 100%;
+  animation: ad-shim 1.6s linear infinite;
+}
+@keyframes ad-shim {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Sidebar: the open place unfolds its pages. */
+.ad-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s var(--a-out);
+}
+.ad-sub[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+/* The narrow sidebar has icons only; the tabs above the page list these. */
+@media (width < 80rem) {
+  .ad-sub {
+    display: none;
+  }
+}
+.ad-sub > div {
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0.3s;
+}
+.ad-sub[data-open="true"] > div {
+  visibility: visible;
+}
+
+/* Money arc */
+.ad-arc {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  container-type: inline-size;
+}
+.ad-arc path {
+  fill: none;
+  stroke-width: 15;
+  transition:
+    stroke-dasharray 0.9s var(--a-out),
+    stroke-dashoffset 0.9s var(--a-out);
+  animation: ad-sweep 1.3s var(--a-out) backwards;
+}
+@keyframes ad-sweep {
+  from {
+    stroke-dasharray: 0 300;
+  }
+}
+.ad-big {
+  font-weight: 300;
+  font-size: clamp(44px, 13.5cqi, 82px);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* Overlapping client cards */
+.ad-wall > * {
+  background: var(--c);
+  color: var(--ct);
+  border-radius: 26px;
+  min-height: 118px;
+  transition: transform 0.5s var(--a-out);
+}
+.ad-wall > * + * {
+  margin-top: -36px;
+}
+.ad-wall > *:last-child {
+  flex: 1;
+}
+.ad-wall > *:hover {
+  transform: translateY(-12px);
+}
+
+/* Domes: counts and months */
+.ad-domes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 9px;
+  align-items: end;
+}
+.ad-dome {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  height: var(--h);
+  background: var(--a-overlay);
+  border-radius: 60px 60px 0 0 / 48px 48px 0 0;
+  transform-origin: bottom;
+  animation: ad-grow 0.8s var(--a-out) backwards;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.ad-domes [data-hot="true"] .ad-dome,
+.ad-domes > :hover .ad-dome {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+@keyframes ad-grow {
+  from {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .ad-months {
+    grid-auto-columns: 58px;
+    overflow-x: auto;
+  }
+}
+
+/* Leads board */
+.ad-col {
+  background: #121212;
+  border-radius: 70px 70px 26px 26px / 42px 42px 26px 26px;
+  transition: background 0.25s;
+}
+.ad-col[data-over="true"] {
+  background: var(--a-overlay);
+}
+
+/* Client panels: the one under the pointer makes room for itself. */
+.ad-panels {
+  display: flex;
+  height: 390px;
+}
+.ad-panels:not([data-rows="1"]) {
+  height: 290px;
+}
+.ad-panels > * {
+  flex: 1;
+  min-width: 0;
+  background: var(--c);
+  color: var(--ct);
+  border-radius: 34px;
+  overflow: hidden;
+  transition: flex 0.7s var(--a-out);
+  box-shadow: -12px 0 24px #0000002e;
+}
+.ad-panels > * + * {
+  margin-inline-start: -26px;
+}
+.ad-panels > *:not(:last-child) {
+  padding-inline-end: 46px;
+}
+.ad-panels > *:is(:hover, :focus-visible),
+.ad-panels:not(:hover):not(:focus-within) > *:first-child {
+  flex: 2.1;
+}
+.ad-panels > i {
+  visibility: hidden;
+}
+@media (max-width: 1023px) {
+  .ad-panels > i {
+    display: none;
+  }
+  .ad-panels,
+  .ad-panels:not([data-rows="1"]) {
+    flex-direction: column;
+    height: auto;
+  }
+  .ad-panels > * {
+    flex: none !important;
+    min-height: 150px;
+  }
+  .ad-panels > *:not(:last-child) {
+    padding-inline-end: 22px;
+    padding-bottom: 46px;
+  }
+  .ad-panels > * + * {
+    margin: -26px 0 0;
+  }
+}
+
+/* Coloured cover of one client */
+.ad-cover {
+  background: var(--c);
+  color: var(--ct);
+  border-radius: 0 0 50% 50% / 0 0 54px 54px;
+}
+
+/* Journey */
+.ad-path {
+  display: grid;
+}
+.ad-path > li {
+  position: relative;
+  padding: 0 0 18px 30px;
+  color: var(--a-text-faint);
+}
+.ad-path > li::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--a-card);
+  box-shadow: inset 0 0 0 1.5px var(--a-text-faint);
+  z-index: 1;
+}
+.ad-path > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 18px;
+  bottom: -3px;
+  width: 1.5px;
+  background: #333;
+}
+.ad-path > li[data-state="done"] {
+  color: var(--a-text-muted);
+}
+.ad-path > li[data-state="done"]::before,
+.ad-path > li[data-state="done"]::after {
+  background: var(--a-text-muted);
+  box-shadow: none;
+}
+.ad-path > li[data-state="current"] {
+  color: var(--a-text);
+  font-weight: 500;
+}
+.ad-path > li[data-state="current"]::before {
+  background: var(--a-accent);
+  box-shadow: 0 0 0 5px #ffffff26;
+}
+
+@media (min-width: 1024px) {
+  .ad-path {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .ad-path > li {
+    padding: 30px 12px 0 0;
+  }
+  .ad-path > li::before {
+    top: 0;
+  }
+  .ad-path > li:not(:last-child)::after {
+    left: 15px;
+    top: 7px;
+    bottom: auto;
+    width: calc(100% - 15px);
+    height: 1.5px;
+  }
+}
+
+/* Money bar: each part is as wide as its amount. */
+.ad-flow > * {
+  flex: var(--w) 1 0;
+  min-width: 112px;
+  border-top: 12px solid var(--k);
+  transition:
+    flex 0.9s var(--a-out),
+    opacity 0.2s;
+}
+.ad-flow > *:first-child {
+  border-start-start-radius: 9px;
+}
+.ad-flow > *:last-child {
+  border-start-end-radius: 9px;
+}
+.ad-flow:hover > *:not(:hover) {
+  opacity: 0.55;
+}
+
+/* White paper inside the dark admin: invoices and proposals. */
+.ad-paper {
+  --a-card: #ffffff;
+  --a-text: #111111;
+  --a-text-muted: #5b5b58;
+  --a-text-faint: #767672;
+  --a-border: #1111111c;
+  --a-border-soft: #11111114;
+  --a-pressed-fill: #1111110a;
+  --a-accent: #111111;
+  --a-on-accent: #ffffff;
+  --a-emerald: #187a43;
+  --a-amber: #8a5a00;
+  --a-red: #a3341f;
+  background: #ffffff;
+  color: #111111;
+  color-scheme: light;
+  border-radius: 10px;
+}
+.ad-stamp {
+  border: 2px solid #187a43;
+  color: #187a43;
+  border-radius: 10px;
+  transform: rotate(-9deg);
+  animation: ad-stamp 0.5s var(--a-out) backwards;
+}
+@keyframes ad-stamp {
+  from {
+    transform: rotate(-9deg) scale(2);
+    opacity: 0;
+  }
+}
+
+/* Sign-in logo */
+.ad-crest path {
+  animation: ad-crest 0.9s var(--a-out) backwards;
+}
+.ad-crest path + path {
+  animation-delay: 0.14s;
+}
+@keyframes ad-crest {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-admin] *,
+  [data-admin] *::before,
+  [data-admin] *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Calls: hour lines, and a call on them. Pending is striped so it does not rest on colour alone. */
+.ad-hours {
+  background: repeating-linear-gradient(
+    transparent 0 65px,
+    var(--a-border) 65px 66px
+  );
+}
+.ad-call {
+  background: #fff;
+  color: #111;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ad-call:hover {
+  transform: scale(1.02);
+}
+.ad-call[data-pending] {
+  background: repeating-linear-gradient(
+    135deg,
+    #2b2b2b 0 7px,
+    #242424 7px 14px
+  );
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--a-amber);
+}

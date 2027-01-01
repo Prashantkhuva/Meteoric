@@ -1,25 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { initials } from "@/lib/client-color";
+import { bucketFor, type Bucket } from "@/lib/lead-followup";
+import { formatShort } from "@/lib/supabase/admin";
 import { getFollowUpWindow, getOutcomeAccess } from "../actions";
+import { Button } from "../components/Button";
+import { EmptyState } from "../components/EmptyState";
 import { LogOutcomeModal, type OutcomeLead } from "../components/LeadOutcome";
-import { bucketFor, type FollowUpState } from "@/lib/lead-followup";
+import { PageHeader } from "../components/PageHeader";
+import { Mark } from "../components/Row";
+import { ListSkeleton } from "../components/Skeleton";
 
 type Row = OutcomeLead & { company: string | null; status: string | null };
 type Result = {
   error?: string;
-  success?: boolean;
   today?: string;
-  until?: string;
   nowTime?: string;
   leads?: Row[];
 };
 
-const state = (l: Row): FollowUpState => ({
-  date: l.follow_up_at,
-  time: l.follow_up_time,
-  status: l.follow_up_status,
-});
+const GROUPS: { bucket: Bucket; title: string; color: string }[] = [
+  { bucket: "overdue", title: "Late", color: "text-a-red-text" },
+  { bucket: "today", title: "Today", color: "text-a-amber-text" },
+  { bucket: "upcoming", title: "Next 7 days", color: "text-a-text-muted" },
+];
 
 export default function FollowUpsPage() {
   const [res, setRes] = useState<Result | null>(null);
@@ -27,81 +33,104 @@ export default function FollowUpsPage() {
   const [active, setActive] = useState<OutcomeLead | null>(null);
 
   const load = useCallback(() => {
-    getFollowUpWindow(7).then((r) => setRes(r as Result));
+    getFollowUpWindow(7).then(
+      (r) => setRes(r as Result),
+      () => setRes({ error: "Check your connection." }),
+    );
   }, []);
 
   useEffect(() => {
     load();
-    getOutcomeAccess().then((a) => setCanLog(!!a.canLog));
+    getOutcomeAccess().then(
+      (a) => setCanLog(!!a.canLog),
+      () => {}, // without an answer the button stays hidden
+    );
   }, [load]);
 
-  if (!res)
-    return <p className="text-sm text-a-text-muted">Loading follow-ups...</p>;
-  if (res.error)
-    return (
-      <p className="text-sm text-a-red-text">
-        Follow-ups could not load: {res.error}
-      </p>
-    );
+  if (!res) return <ListSkeleton />;
 
-  const today = res.today ?? "";
   const rows = res.leads ?? [];
-  const bucket = (l: Row) => bucketFor(state(l), today, res.nowTime);
-  const groups: [string, Row[]][] = [
-    ["Overdue", rows.filter((l) => bucket(l) === "overdue")],
-    ["Due today", rows.filter((l) => bucket(l) === "today")],
-    ["Next 7 days", rows.filter((l) => bucket(l) === "upcoming")],
-  ];
-
   return (
-    <div className="space-y-6 p-4">
-      <h1 className="text-lg font-medium text-a-text">Follow-ups</h1>
-      <p className="text-xs text-a-text-muted">
-        IST today {today}, window to {res.until}
-      </p>
-      {groups.map(([title, list]) => (
-        <section
-          key={title}
-          className="rounded-xl border border-a-border p-4"
-          aria-label={title}
-        >
-          <h2 className="mb-2 text-sm font-medium text-a-text">
-            {title} ({list.length})
-          </h2>
-          {list.length === 0 ? (
-            <p className="text-sm text-a-text-muted">None.</p>
-          ) : (
-            <ul className="divide-y divide-a-border">
-              {list.map((l) => (
-                <li
-                  key={l.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-                >
-                  <span className="text-a-text">
-                    {l.name || "Lead"}
-                    {l.company ? (
-                      <span className="text-a-text-muted"> · {l.company}</span>
-                    ) : null}
-                    <span className="ml-2 text-a-text-muted">
-                      {l.follow_up_at} {l.follow_up_time ?? ""} ·{" "}
-                      {l.follow_up_status ?? "no status"}
-                    </span>
-                  </span>
-                  {canLog && (
-                    <button
-                      type="button"
-                      onClick={() => setActive(l)}
-                      className="rounded-md border border-a-border px-2 py-1 text-xs text-a-text hover:bg-a-pressed-fill"
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader title="Follow-ups" />
+      {res.error ? (
+        <div role="alert">
+          <p className="mb-4 text-a-red-text">
+            Follow-ups could not load. {res.error}
+          </p>
+          <Button variant="secondary" onClick={load}>
+            Try again
+          </Button>
+        </div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="Nobody to follow up"
+          hint="Set a follow-up date on a lead and it shows up here."
+        />
+      ) : (
+        <div className="max-w-[860px] space-y-11">
+          {GROUPS.map(({ bucket, title, color }) => {
+            const list = rows.filter(
+              (l) =>
+                bucketFor(
+                  {
+                    date: l.follow_up_at,
+                    time: l.follow_up_time,
+                    status: l.follow_up_status,
+                  },
+                  res.today ?? "",
+                  res.nowTime,
+                ) === bucket,
+            );
+            if (!list.length) return null;
+            return (
+              <section key={bucket} aria-label={title}>
+                <h2 className={`mb-1 text-lg font-medium ${color}`}>
+                  {title}, {list.length}
+                </h2>
+                <ul>
+                  {list.map((l) => (
+                    <li
+                      key={l.id}
+                      className="flex items-center gap-3.5 border-b border-a-border py-3.5 last:border-0"
                     >
-                      Log outcome
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+                      <Mark>{initials(l.name)}</Mark>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/admin/leads?id=${l.id}`}
+                          className="block truncate font-medium underline-offset-4 hover:underline"
+                        >
+                          {l.name || "Lead"}
+                        </Link>
+                        <p className="truncate text-sm text-a-text-muted">
+                          {[
+                            l.follow_up_at === res.today
+                              ? "today"
+                              : formatShort(l.follow_up_at),
+                            l.follow_up_time?.slice(0, 5),
+                            l.company,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      </div>
+                      {canLog && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setActive(l)}
+                        >
+                          Log outcome
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
       {active && (
         <LogOutcomeModal
           lead={active}

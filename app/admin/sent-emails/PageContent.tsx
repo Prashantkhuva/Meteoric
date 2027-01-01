@@ -8,8 +8,12 @@ import { BulkActionBar } from "../components/BulkActionBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import Checkbox from "../components/Checkbox";
 import { useToast } from "../components/ToastContext";
-import { Mail, Paperclip, ChevronDown, ChevronUp } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { EmptyState } from "../components/EmptyState";
+import { PageHeader } from "../components/PageHeader";
+import { Sheet } from "../components/Sheet";
+import { ListSkeleton } from "../components/Skeleton";
+import { formatShort, formatTime } from "@/lib/supabase/admin";
+import { Paperclip } from "lucide-react";
 import type { Tables } from "@/lib/supabase/database.types";
 import { useFilters } from "@/hooks/useFilters";
 import { useShortcuts } from "@/hooks/useShortcuts";
@@ -23,18 +27,6 @@ type ActionResult<T> =
 
 const PAGE_SIZE = 15;
 
-function formatDate(dateStr: string | undefined | null) {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
-function formatTime(dateStr: string | undefined | null) {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-}
-
 export default function SentEmailsPageContent() {
   const addToast = useToast();
   const { filters, setFilters } = useFilters();
@@ -43,7 +35,7 @@ export default function SentEmailsPageContent() {
   const [emails, setEmails] = useState<SentEmail[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [opened, setOpened] = useState<SentEmail | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkConfirm, setBulkConfirm] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -54,8 +46,8 @@ export default function SentEmailsPageContent() {
       () => ({
         "/": () => searchRef.current?.focus(),
       }),
-      []
-    )
+      [],
+    ),
   );
 
   useEffect(() => {
@@ -63,7 +55,7 @@ export default function SentEmailsPageContent() {
     setLoading(true);
     getSentEmails(page, PAGE_SIZE, search || undefined).then((res) => {
       if (!cancelled) {
-        if ('error' in res) {
+        if ("error" in res) {
           addToast(res.error, "error");
           setEmails([]);
           setTotal(0);
@@ -75,17 +67,16 @@ export default function SentEmailsPageContent() {
         setSelected(new Set());
       }
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [page, search]);
-
-  const toggleExpand = (id: number) => {
-    setExpanded(expanded === id ? null : id);
-  };
 
   function toggleSelect(id: number) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -103,14 +94,20 @@ export default function SentEmailsPageContent() {
     setIsDeleting(true);
     try {
       const results = await Promise.all(ids.map((id) => deleteSentEmail(id)));
-      const errorResult = results.find((r): r is { error: string; status?: number } | { error: string } => 'error' in r);
+      const errorResult = results.find(
+        (r): r is { error: string; status?: number } | { error: string } =>
+          "error" in r,
+      );
       if (errorResult) {
         addToast(errorResult.error, "error");
         return;
       }
       setEmails((prev) => prev.filter((e) => !ids.includes(e.id)));
       setTotal((prev) => Math.max(0, prev - ids.length));
-      addToast(`${ids.length} email${ids.length > 1 ? "s" : ""} deleted`, "success");
+      addToast(
+        `${ids.length} email${ids.length > 1 ? "s" : ""} deleted`,
+        "success",
+      );
       setSelected(new Set());
     } catch (err) {
       addToast((err as Error).message || "Failed to delete", "error");
@@ -120,152 +117,143 @@ export default function SentEmailsPageContent() {
     }
   }
 
-  const allSelected = emails.length > 0 && selected.size === emails.length;
+  const body = useMemo(
+    () => DOMPurify.sanitize(opened?.body || "<em>No text</em>"),
+    [opened],
+  );
+  const attachments = (
+    Array.isArray(opened?.attachments) ? opened.attachments : []
+  ) as { url: string; name: string }[];
 
-  const sanitizedBodies = useMemo(() => {
-    const map = new Map();
-    for (const email of emails) {
-      map.set(email.id, DOMPurify.sanitize(email.body || ""));
-    }
-    return map;
-  }, [emails]);
+  if (loading && !emails.length && !search) return <ListSkeleton />;
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-a-accent-soft flex items-center justify-center">
-            <Mail size={20} className="text-a-accent" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold text-a-text">Sent Emails</h1>
-            <p className="text-xs text-a-text-muted">{total} email{total !== 1 ? "s" : ""} sent</p>
-          </div>
-        </div>
-      </div>
-
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader title="Sent emails" />
       <Toolbar
         search={search}
         onSearchChange={(v) => setFilters({ search: v, page: 1 })}
         searchRef={searchRef}
       />
 
-      {loading && emails.length === 0 ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-a-accent/30 border-t-transparent" />
-        </div>
-      ) : emails.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="h-12 w-12 rounded-full bg-a-pressed-fill flex items-center justify-center mb-3">
-            <Mail size={20} className="text-a-text-muted" />
-          </div>
-          {search ? (
-            <>
-              <p className="text-sm text-a-text-muted">No results for &ldquo;{search}&rdquo;</p>
-              <p className="text-xs text-a-text-muted mt-1">Try a different subject, sender, or recipient</p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-a-text-muted">No emails sent yet</p>
-              <p className="text-xs text-a-text-muted mt-1">Go to Compose to send your first email</p>
-            </>
-          )}
-        </div>
+      {emails.length === 0 && !loading ? (
+        <EmptyState
+          title={search ? "No emails match" : "No emails sent yet"}
+          hint={
+            search
+              ? "Try another subject, sender or receiver."
+              : "Emails you write here show up in this list."
+          }
+        />
       ) : (
-        <div className="border border-a-border bg-a-card rounded-xl overflow-hidden">
-          <div className={`transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}>
-          {/* Table Header */}
-          <div className="grid grid-cols-[36px_150px_150px_1fr_1fr_40px] gap-3 px-4 py-3 border-b border-a-border text-[10px] uppercase tracking-wider text-a-text-muted font-medium items-center">
-            <Checkbox checked={allSelected} onChange={toggleSelectAll} label="Select all" />
-            <span>Date</span>
-            <span>From</span>
-            <span>To</span>
-            <span>Subject</span>
-            <span></span>
+        <div
+          className={`mt-5 transition-opacity duration-200 ${loading ? "pointer-events-none opacity-40" : ""}`}
+        >
+          <div className="flex items-center gap-3.5 border-b border-a-border px-2 pb-3 text-sm text-a-text-faint">
+            <Checkbox
+              checked={emails.length > 0 && selected.size === emails.length}
+              onChange={toggleSelectAll}
+              label="Select all"
+            />
+            <span aria-hidden="true">Select all</span>
           </div>
-
-          {/* Rows */}
-          {emails.map((email) => (
-            <div key={email.id}>
-              <div
-                className="grid grid-cols-[36px_150px_150px_1fr_1fr_40px] gap-3 px-4 py-3 border-b border-a-border hover:bg-a-pressed-fill transition-colors cursor-pointer items-center"
-                onClick={() => toggleExpand(email.id)}
+          <ul>
+            {emails.map((email) => (
+              <li
+                key={email.id}
+                className="relative flex min-h-[68px] items-center gap-3.5 border-b border-a-border px-2 py-3 transition-colors last:border-0 hover:bg-a-card"
               >
-                <div onClick={(e) => e.stopPropagation()}>
-                  <Checkbox checked={selected.has(email.id)} onChange={() => toggleSelect(email.id)} label={`Select email ${email.subject || ""}`} />
-                </div>
-                <div>
-                  <p className="text-sm text-a-text-muted">{formatDate(email.created_at)}</p>
-                  <p className="text-[10px] text-a-text-muted">{formatTime(email.created_at)}</p>
-                </div>
-                <p className="text-sm text-a-text-muted truncate">{email.from_address}</p>
-                <p className="text-sm text-a-text-muted truncate">
-                  {email.to_addresses?.join(", ") || "\u2014"}
-                </p>
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <p className="text-sm text-a-text truncate">{email.subject}</p>
-                  {Array.isArray(email.attachments) && email.attachments.length > 0 && (
-                    <Paperclip size={11} className="text-a-text-muted shrink-0" />
-                  )}
-                </div>
-                <div className="flex items-center justify-center">
-                  {expanded === email.id ? (
-                    <ChevronUp size={14} className="text-a-text-muted" />
-                  ) : (
-                    <ChevronDown size={14} className="text-a-text-muted" />
-                  )}
-                </div>
-              </div>
-
-              <AnimatePresence>
-                {expanded === email.id && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="border-b border-a-border overflow-hidden"
+                <span className="relative z-10">
+                  <Checkbox
+                    checked={selected.has(email.id)}
+                    onChange={() => toggleSelect(email.id)}
+                    label={`Select email ${email.subject || ""}`}
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpened(email)}
+                    className="block max-w-full truncate text-left font-medium before:absolute before:inset-0"
                   >
-                    <div className="px-5 py-4 bg-a-pressed-fill">
-                      <p className="text-[10px] uppercase tracking-wider text-a-text-muted mb-2">Body Preview</p>
-                      <div
-                        className="text-sm text-a-text-muted prose prose-invert max-w-none [&_a]:text-a-accent [&_a]:underline"
-                        dangerouslySetInnerHTML={{ __html: sanitizedBodies.get(email.id) || "<em>No body</em>" }}
-                      />
-                      {Array.isArray(email.attachments) && email.attachments.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-a-border">
-                          <p className="text-[10px] uppercase tracking-wider text-a-text-muted mb-2">Attachments</p>
-                          <div className="flex flex-wrap gap-2">
-                            {(email.attachments as Array<{ url: string; name: string }>).map((att, i) => (
-                              <a
-                                key={i}
-                                href={att.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 bg-a-pressed-fill text-xs text-a-text-muted px-3 py-1.5 rounded-lg hover:bg-a-pressed-fill transition-colors"
-                              >
-                                <Paperclip size={11} />
-                                {att.name}
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-          </div>
-
-          <Pagination current={page} total={total} pageSize={PAGE_SIZE} loading={loading} onChange={(p) => setFilters({ page: p })} />
+                    {email.subject || "No subject"}
+                  </button>
+                  <p className="truncate text-sm text-a-text-muted">
+                    {email.to_addresses?.join(", ") || "No receiver"}
+                  </p>
+                </div>
+                {Array.isArray(email.attachments) &&
+                  email.attachments.length > 0 && (
+                    <Paperclip
+                      size={17}
+                      aria-label="Has files"
+                      className="shrink-0 text-a-text-muted"
+                    />
+                  )}
+                <span className="shrink-0 text-sm text-a-text-muted">
+                  {formatShort(email.created_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            current={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            loading={loading}
+            onChange={(p) => setFilters({ page: p })}
+          />
         </div>
       )}
+
+      <Sheet
+        open={!!opened}
+        onClose={() => setOpened(null)}
+        title={opened?.subject || "No subject"}
+      >
+        {opened && (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-[60px_1fr] gap-y-1.5 break-words">
+              <dt className="text-a-text-muted">To</dt>
+              <dd>{opened.to_addresses?.join(", ")}</dd>
+              <dt className="text-a-text-muted">From</dt>
+              <dd>{opened.from_address}</dd>
+              <dt className="text-a-text-muted">Sent</dt>
+              <dd>
+                {formatShort(opened.created_at)},{" "}
+                {formatTime(opened.created_at)}
+              </dd>
+            </dl>
+            <div
+              className="ad-paper break-words p-6 leading-relaxed [&_a]:underline [&_p+p]:mt-3"
+              dangerouslySetInnerHTML={{ __html: body }}
+            />
+            {attachments.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {attachments.map((a) => (
+                  <a
+                    key={a.url}
+                    href={a.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 max-w-full items-center gap-2 rounded-full bg-a-overlay px-4 text-sm hover:bg-a-pressed-fill"
+                  >
+                    <Paperclip size={15} className="shrink-0" />
+                    <span className="truncate">{a.name}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Sheet>
 
       <BulkActionBar
         selectedCount={selected.size}
         onClear={() => setSelected(new Set())}
-        onDelete={selected.size > 0 ? () => setBulkConfirm("delete") : undefined}
+        onDelete={
+          selected.size > 0 ? () => setBulkConfirm("delete") : undefined
+        }
       />
 
       <ConfirmDialog
@@ -276,7 +264,9 @@ export default function SentEmailsPageContent() {
         destructive
         loading={isDeleting}
         onConfirm={handleBulkDelete}
-        onCancel={() => { if (!isDeleting) setBulkConfirm(null); }}
+        onCancel={() => {
+          if (!isDeleting) setBulkConfirm(null);
+        }}
       />
     </div>
   );

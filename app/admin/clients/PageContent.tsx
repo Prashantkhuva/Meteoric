@@ -2,26 +2,52 @@
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { updateClientStatus, addClient, updateClient, deleteClient, getClientsPaginated, getClientById, draftClientUpdateMessage, getClientHealth, getClientChecklist, toggleChecklistItem, getClientSummary, getClientRollups } from "../actions";
-import JourneyPanel from "./JourneyPanel";
-import { rollupText, type ClientRollup, type ProjectJourney } from "@/lib/journey";
-import { HEALTH_BAND_LABEL, HEALTH_BAND_COLOR, type ClientHealth } from "@/lib/clients/health";
+import {
+  updateClientStatus,
+  addClient,
+  updateClient,
+  deleteClient,
+  getClientsPaginated,
+  getClientById,
+  getClientRollups,
+} from "../actions";
+import { ClientCards } from "./ClientCards";
+import { ClientView, type ClientRow } from "./ClientView";
+import { Button } from "../components/Button";
+import { EmptyState } from "../components/EmptyState";
+import { PageHeader } from "../components/PageHeader";
+import { ClientMark } from "../components/Row";
+import { Seg } from "../components/Seg";
+import { useOpenOnNew } from "@/hooks/useOpenOnNew";
+import { rollupText, type ClientRollup } from "@/lib/journey";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  X, Plus, Trash2, Calendar, Building2, Mail, Phone, MessageCircle, Download,
-  ChevronUp, ChevronDown, Pencil, Sparkles, Copy, CheckCircle2, Loader2, Check,
+  X,
+  Plus,
+  Trash2,
+  Calendar,
+  Phone,
+  Download,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import { formatDate } from "@/lib/supabase/admin";
 import { useToast } from "../components/ToastContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { StatusSelect } from "../components/StatusSelect";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ListSkeleton } from "../components/Skeleton";
 import { Pagination } from "../components/Pagination";
-import { Toolbar, FilterChip, SortDropdown, ClearFiltersButton } from "../components/Toolbar";
+import {
+  Toolbar,
+  FilterChip,
+  SortDropdown,
+  ClearFiltersButton,
+} from "../components/Toolbar";
 import { BulkActionBar } from "../components/BulkActionBar";
 import Checkbox from "../components/Checkbox";
 import { useFilters } from "@/hooks/useFilters";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { downloadCSV } from "@/lib/csv-export";
@@ -29,20 +55,10 @@ import { sanitizeSearch } from "@/lib/search";
 
 const PAGE_SIZE = 15;
 
-interface ClientRow {
-  id: number;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  company: string | null;
-  status: string;
-  created_at: string;
-}
-
 const clientStatusList = [
   { value: "onboarding", label: "Onboarding" },
   { value: "active", label: "Active" },
-  { value: "at_risk", label: "At Risk" },
+  { value: "at_risk", label: "At risk" },
   { value: "inactive", label: "Inactive" },
   { value: "churned", label: "Churned" },
 ];
@@ -67,24 +83,54 @@ export default function ClientsPage() {
   const [viewClient, setViewClient] = useState<ClientRow | null>(null);
   const [rollups, setRollups] = useState<Record<number, ClientRollup>>({});
   const searchParams = useSearchParams();
-  const deepLinkRef = useRef<string | null>(null);
+  const addToast = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const viewId = searchParams.get("id");
 
-  // Deep-link (?id=123): open the record's drawer directly — used by the
-  // global search palette and shared URLs.
+  // The address says which client is open, so Back and shared links work.
+  function goTo(id: number | null) {
+    const params = new URLSearchParams(window.location.search);
+    if (id) params.set("id", String(id));
+    else params.delete("id");
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+  function openClient(client: ClientRow) {
+    setViewClient(client);
+    goTo(client.id);
+  }
+
   useEffect(() => {
-    const id = searchParams.get("id");
-    if (!id || deepLinkRef.current === id) return;
+    if (!viewId) return;
     let cancelled = false;
-    getClientById(id).then((row) => {
-      if (!cancelled && row) {
-        deepLinkRef.current = id;
-        setViewClient(row as unknown as ClientRow);
+    setViewClient((open) => (String(open?.id) === viewId ? open : null));
+    getClientById(viewId).then((row) => {
+      if (cancelled) return;
+      if (row) setViewClient(row as unknown as ClientRow);
+      else {
+        addToast("That client no longer exists", "error");
+        router.replace(pathname);
       }
     });
-    return () => { cancelled = true; };
-  }, [searchParams]);
+    return () => {
+      cancelled = true;
+    };
+  }, [viewId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  useOpenOnNew(() => setShowAdd(true));
+  const [view, setView] = useState<"Cards" | "List">(() =>
+    typeof window !== "undefined" &&
+    window.localStorage.getItem("meteoric-clients-view") === "List"
+      ? "List"
+      : "Cards",
+  );
+  function changeView(next: "Cards" | "List") {
+    setView(next);
+    setSelected(new Set());
+    window.localStorage.setItem("meteoric-clients-view", next);
+  }
   const [formResetKey, setFormResetKey] = useState(0);
   const [editingStatus, setEditingStatus] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
@@ -93,7 +139,6 @@ export default function ClientsPage() {
   const [selected, setSelected] = useState(new Set<number>());
   const [exporting, setExporting] = useState(false);
   const [bulkStatusLoading, setBulkStatusLoading] = useState(false);
-  const addToast = useToast();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const fetchIdRef = useRef(0);
 
@@ -102,21 +147,36 @@ export default function ClientsPage() {
   }, [search, statusFilter, sort, page, col, dir]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts(
-    useMemo(() => ({
-      "n": () => setShowAdd(true),
-      "/": () => searchRef.current?.focus(),
-      "Escape": () => { if (viewClient) setViewClient(null); if (showAdd) setShowAdd(false); if (editClient) setEditClient(null); },
-    }), [viewClient, showAdd]) // eslint-disable-line react-hooks/exhaustive-deps
+    useMemo(
+      () => ({
+        n: () => setShowAdd(true),
+        "/": () => searchRef.current?.focus(),
+        Escape: () => {
+          if (showAdd) setShowAdd(false);
+          else if (editClient) setEditClient(null);
+        },
+      }),
+      [showAdd, editClient],
+    ), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   async function fetchClients() {
     const fetchId = ++fetchIdRef.current;
     setSelected(new Set());
     setLoading(true);
-    const result = (await getClientsPaginated({ page, pageSize: PAGE_SIZE, search, status: statusFilter, col, dir, sort })) as unknown as { error?: string; data: ClientRow[]; total: number };
+    const result = (await getClientsPaginated({
+      page,
+      pageSize: PAGE_SIZE,
+      search,
+      status: statusFilter,
+      col,
+      dir,
+      sort,
+    })) as unknown as { error?: string; data: ClientRow[]; total: number };
     if (fetchId !== fetchIdRef.current) return;
-    if (result.error) { setError(result.error); }
-    else {
+    if (result.error) {
+      setError(result.error);
+    } else {
       setClients(result.data);
       setTotal(result.total);
       // Extra context for the rows: filled in after the list shows, so a failure costs nothing.
@@ -132,7 +192,8 @@ export default function ClientsPage() {
   function toggleSelect(id: number) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -159,10 +220,15 @@ export default function ClientsPage() {
     if (allSucceeded) {
       setClients((prev) => prev.filter((c) => !ids.includes(c.id)));
       setTotal((prev) => Math.max(0, prev - ids.length));
-      if (viewClient && ids.includes(viewClient.id)) setViewClient(null);
-      addToast(`${ids.length} client${ids.length > 1 ? "s" : ""} deleted`, "success");
+      addToast(
+        `${ids.length} client${ids.length > 1 ? "s" : ""} deleted`,
+        "success",
+      );
     } else {
-      addToast("Some clients could not be deleted. See console (F12).", "error");
+      addToast(
+        "Some clients could not be deleted. See console (F12).",
+        "error",
+      );
     }
     setSelected(new Set());
     setBulkConfirm(null);
@@ -172,13 +238,20 @@ export default function ClientsPage() {
   async function handleBulkStatusChange(newStatus: string) {
     setBulkStatusLoading(true);
     const ids = [...selected];
-    const results = await Promise.all(ids.map((id) => updateClientStatus(id, newStatus)));
-    const err = results.find(r => r?.error);
+    const results = await Promise.all(
+      ids.map((id) => updateClientStatus(id, newStatus)),
+    );
+    const err = results.find((r) => r?.error);
     if (err) {
       addToast(err.error!, "error");
     } else {
-      setClients((prev) => prev.map((c) => ids.includes(c.id) ? { ...c, status: newStatus } : c));
-      addToast(`${ids.length} client${ids.length > 1 ? "s" : ""} updated`, "success");
+      setClients((prev) =>
+        prev.map((c) => (ids.includes(c.id) ? { ...c, status: newStatus } : c)),
+      );
+      addToast(
+        `${ids.length} client${ids.length > 1 ? "s" : ""} updated`,
+        "success",
+      );
       setSelected(new Set());
     }
     setBulkStatusLoading(false);
@@ -190,17 +263,36 @@ export default function ClientsPage() {
       const supabase = createClient();
       if (!supabase) return;
       let query = supabase.from("clients").select("*");
-      if (search) { query = query.or(`name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`); }
+      if (search) {
+        query = query.or(
+          `name.ilike.%${sanitizeSearch(search)}%,email.ilike.%${sanitizeSearch(search)}%,company.ilike.%${sanitizeSearch(search)}%`,
+        );
+      }
       if (statusFilter.startsWith("move_")) {
         // Journey filters are computed on the server; export up to 100 matching clients.
-        const res = (await getClientsPaginated({ page: 1, pageSize: 100, search, status: statusFilter })) as unknown as { data?: ClientRow[] };
-        downloadCSV(res.data || [], CSV_COLUMNS, `clients-${new Date().toISOString().slice(0, 10)}.csv`);
+        const res = (await getClientsPaginated({
+          page: 1,
+          pageSize: 100,
+          search,
+          status: statusFilter,
+        })) as unknown as { data?: ClientRow[] };
+        downloadCSV(
+          res.data || [],
+          CSV_COLUMNS,
+          `clients-${new Date().toISOString().slice(0, 10)}.csv`,
+        );
         addToast("CSV exported", "success");
         return;
       }
-      if (statusFilter !== "all") { query = query.eq("status", statusFilter); }
+      if (statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
+      }
       const { data } = await query;
-      downloadCSV(data || [], CSV_COLUMNS, `clients-${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadCSV(
+        data || [],
+        CSV_COLUMNS,
+        `clients-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
       addToast("CSV exported", "success");
     } finally {
       setExporting(false);
@@ -213,7 +305,9 @@ export default function ClientsPage() {
     if (result?.error) {
       addToast(result.error, "error");
     } else {
-      setClients((prev) => prev.map((c) => (c.id === clientId ? { ...c, status: newStatus } : c)));
+      setClients((prev) =>
+        prev.map((c) => (c.id === clientId ? { ...c, status: newStatus } : c)),
+      );
       addToast("Status updated", "success");
     }
     setEditingStatus(null);
@@ -227,6 +321,10 @@ export default function ClientsPage() {
         return;
       }
       setEditClient(null);
+      if (viewId) {
+        const row = await getClientById(viewId);
+        if (row) setViewClient(row as unknown as ClientRow);
+      }
       addToast("Client updated", "success");
     } else {
       const result = await addClient(formData);
@@ -249,7 +347,7 @@ export default function ClientsPage() {
     } else {
       setClients((prev) => prev.filter((c) => c.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
-      if (viewClient?.id === id) setViewClient(null);
+      if (viewId === String(id)) goTo(null);
       addToast("Client removed", "success");
     }
     setDeleteTarget(null);
@@ -257,19 +355,12 @@ export default function ClientsPage() {
   }
 
   if (loading && !hasLoaded) {
-    return (
-      <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-muted">
-          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
-          <span className="text-sm">Loading clients...</span>
-        </div>
-      </div>
-    );
+    return <ListSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="p-5 lg:px-11 lg:py-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
           <p className="text-sm text-a-red-text">{error}</p>
         </div>
@@ -277,40 +368,116 @@ export default function ClientsPage() {
     );
   }
 
+  const modals = (
+    <>
+      <ClientFormModal
+        key={formResetKey}
+        open={showAdd || !!editClient}
+        client={editClient}
+        onClose={() => {
+          setShowAdd(false);
+          setEditClient(null);
+          setFormResetKey((k) => k + 1);
+        }}
+        onSubmit={handleAdd}
+      />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete client"
+        message="Are you sure you want to delete this client? This action cannot be undone."
+        confirmLabel="Delete"
+        destructive
+        loading={isDeleting}
+        onConfirm={() => handleDelete(deleteTarget!)}
+        onCancel={() => {
+          if (!isDeleting) setDeleteTarget(null);
+        }}
+      />
+      <ConfirmDialog
+        open={bulkConfirm === "delete"}
+        title="Delete clients"
+        message={`Are you sure you want to delete ${selected.size} client${selected.size !== 1 ? "s" : ""}? This action cannot be undone.`}
+        confirmLabel="Delete All"
+        destructive
+        loading={isDeleting}
+        onConfirm={handleBulkDelete}
+        onCancel={() => {
+          if (!isDeleting) setBulkConfirm(null);
+        }}
+      />
+    </>
+  );
+
+  if (viewId) {
+    if (!viewClient) return <ListSkeleton />;
+    return (
+      <>
+        <ClientView
+          client={viewClient}
+          onBack={() => goTo(null)}
+          onEdit={() => setEditClient(viewClient)}
+          onDelete={() => setDeleteTarget(viewClient.id)}
+        />
+        {modals}
+      </>
+    );
+  }
+
   const hasFilters = search || statusFilter !== "all";
 
   return (
-    <div className="p-5 lg:p-8 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">Clients</h1>
-          <p className="mt-1 text-sm text-a-text-muted tabular-nums">{total} client{total !== 1 ? "s" : ""}</p>
-        </div>
-        <button
-          onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-        >
-          <Plus size={15} />
-          Add Client
-        </button>
-      </div>
+    <div className="p-5 lg:px-11 lg:py-8 space-y-5">
+      <PageHeader
+        title="Clients"
+        actions={
+          <>
+            <Seg
+              label="View"
+              options={["Cards", "List"] as const}
+              value={view}
+              onChange={changeView}
+            />
+            <Button icon={Plus} onClick={() => setShowAdd(true)}>
+              New client
+            </Button>
+          </>
+        }
+      />
 
-      <Toolbar search={search} onSearchChange={(v) => setFilters({ search: v, page: 1 })} resultCount={total} searchRef={searchRef}>
-        <button
-          onClick={handleExportCSV}
-          disabled={exporting}
-          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
-          aria-label="Export CSV"
+      <Toolbar
+        search={search}
+        onSearchChange={(v) => setFilters({ search: v, page: 1 })}
+        resultCount={total}
+        searchRef={searchRef}
+      >
+        <ClearFiltersButton
+          onClick={() => setFilters({ search: "", status: "all", page: 1 })}
+          visible={hasFilters}
+        />
+        <FilterChip
+          active={statusFilter === "all"}
+          onClick={() => setFilters({ status: "all", page: 1 })}
         >
-          {exporting ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block mr-1" /> : <Download size={12} className="inline mr-1" />}
-          {exporting ? "Exporting..." : "CSV"}
-        </button>
-        <ClearFiltersButton onClick={() => setFilters({ search: "", status: "all", page: 1 })} visible={hasFilters} />
-        <FilterChip active={statusFilter === "all"} onClick={() => setFilters({ status: "all", page: 1 })}>All</FilterChip>
-        <FilterChip active={statusFilter === "move_you"} onClick={() => setFilters({ status: "move_you", page: 1 })}>Your move</FilterChip>
-        <FilterChip active={statusFilter === "move_client"} onClick={() => setFilters({ status: "move_client", page: 1 })}>Waiting on client</FilterChip>
+          All
+        </FilterChip>
+        <FilterChip
+          active={statusFilter === "move_you"}
+          onClick={() => setFilters({ status: "move_you", page: 1 })}
+        >
+          Your move
+        </FilterChip>
+        <FilterChip
+          active={statusFilter === "move_client"}
+          onClick={() => setFilters({ status: "move_client", page: 1 })}
+        >
+          Waiting on client
+        </FilterChip>
         {clientStatusList.map((s) => (
-          <FilterChip key={s.value} active={statusFilter === s.value} onClick={() => setFilters({ status: s.value, page: 1 })}>
+          <FilterChip
+            key={s.value}
+            active={statusFilter === s.value}
+            onClick={() => setFilters({ status: s.value, page: 1 })}
+          >
             {s.label}
           </FilterChip>
         ))}
@@ -324,93 +491,111 @@ export default function ClientsPage() {
             { value: "name", label: "Name" },
           ]}
         />
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={Download}
+          loading={exporting}
+          onClick={handleExportCSV}
+        >
+          {exporting ? "Exporting" : "Export"}
+        </Button>
       </Toolbar>
 
       {clients.length === 0 && !loading ? (
-        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <p className="text-sm text-a-text-muted">
-            {hasFilters ? "No clients match your filters" : "No clients yet \u2014 add your first client to get started"}
-          </p>
-          {!hasFilters && (
-            <button
-              onClick={() => setShowAdd(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-            >
-              <Plus size={15} />
-              Add Client
-            </button>
-          )}
-        </div>
+        <EmptyState
+          title={hasFilters ? "No clients match" : "No clients yet"}
+          hint={
+            hasFilters
+              ? "Try another name, or clear the filters."
+              : "Add your first client, or turn a won lead into one."
+          }
+          action={
+            !hasFilters && (
+              <Button icon={Plus} onClick={() => setShowAdd(true)}>
+                New client
+              </Button>
+            )
+          }
+        />
       ) : (
         <>
           {clients.length > 0 && (
-            <div className={`relative transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}>
-              <DesktopTable
-                clients={clients}
-                rollups={rollups}
-                onView={setViewClient}
-                onStatusChange={handleStatusChange}
-                onDelete={setDeleteTarget}
-                editingStatus={editingStatus}
-                selected={selected}
-                onToggleSelect={toggleSelect}
-                onToggleSelectAll={toggleSelectAll}
-                col={col}
-                dir={dir}
-                onColSort={toggleColSort}
-              />
-              <MobileCards
-                clients={clients}
-                rollups={rollups}
-                onView={setViewClient}
-                onStatusChange={handleStatusChange}
-                onDelete={setDeleteTarget}
-                editingStatus={editingStatus}
-                selected={selected}
-                onToggleSelect={toggleSelect}
-              />
+            <div
+              className={`relative transition-opacity duration-200 ${loading ? "opacity-40 pointer-events-none select-none" : ""}`}
+            >
+              {view === "Cards" ? (
+                <ClientCards
+                  clients={clients}
+                  rollups={rollups}
+                  onView={openClient}
+                />
+              ) : (
+                <>
+                  {" "}
+                  <DesktopTable
+                    clients={clients}
+                    rollups={rollups}
+                    onView={openClient}
+                    onStatusChange={handleStatusChange}
+                    onDelete={setDeleteTarget}
+                    editingStatus={editingStatus}
+                    selected={selected}
+                    onToggleSelect={toggleSelect}
+                    onToggleSelectAll={toggleSelectAll}
+                    col={col}
+                    dir={dir}
+                    onColSort={toggleColSort}
+                  />
+                  <MobileCards
+                    clients={clients}
+                    rollups={rollups}
+                    onView={openClient}
+                    onStatusChange={handleStatusChange}
+                    onDelete={setDeleteTarget}
+                    editingStatus={editingStatus}
+                    selected={selected}
+                    onToggleSelect={toggleSelect}
+                  />
+                </>
+              )}
             </div>
           )}
-          <Pagination current={page} total={total} pageSize={PAGE_SIZE} loading={loading} onChange={(p) => setFilters({ page: p })} />
+          <Pagination
+            current={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            loading={loading}
+            onChange={(p) => setFilters({ page: p })}
+          />
         </>
       )}
 
       <BulkActionBar
         selectedCount={selected.size}
         onClear={() => setSelected(new Set())}
-        onDelete={selected.size > 0 ? () => setBulkConfirm("delete") : undefined}
+        onDelete={
+          selected.size > 0 ? () => setBulkConfirm("delete") : undefined
+        }
         onStatusChange={handleBulkStatusChange}
         statusOptions={clientStatusList}
         loading={bulkStatusLoading}
       />
 
-      <ClientFormModal key={formResetKey} open={showAdd || !!editClient} client={editClient} onClose={() => { setShowAdd(false); setEditClient(null); setFormResetKey(k => k + 1); }} onSubmit={handleAdd} />
-      <ClientDetailDrawer client={viewClient} onClose={() => setViewClient(null)} onEdit={(client) => { setViewClient(null); setEditClient(client); }} onDelete={setDeleteTarget} />
-      <ConfirmDialog
-        open={!!deleteTarget}
-        title="Delete client"
-        message="Are you sure you want to delete this client? This action cannot be undone."
-        confirmLabel="Delete"
-        destructive
-        loading={isDeleting}
-        onConfirm={() => handleDelete(deleteTarget!)}
-        onCancel={() => { if (!isDeleting) setDeleteTarget(null) }}
-      />
-      <ConfirmDialog
-        open={bulkConfirm === "delete"}
-        title="Delete clients"
-        message={`Are you sure you want to delete ${selected.size} client${selected.size !== 1 ? "s" : ""}? This action cannot be undone.`}
-        confirmLabel="Delete All"
-        destructive
-        loading={isDeleting}
-        onConfirm={handleBulkDelete}
-        onCancel={() => { if (!isDeleting) setBulkConfirm(null) }}
-      />
+      {modals}
     </div>
   );
 }
 
-function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
+function SortIcon({
+  column,
+  col,
+  dir,
+}: {
+  column: string;
+  col: string;
+  dir: string;
+}) {
   if (col !== column) return null;
   return dir === "asc" ? (
     <ChevronUp size={11} className="inline ml-0.5 text-a-accent" />
@@ -419,7 +604,20 @@ function SortIcon({ column, col, dir }: { column: string; col: string; dir: stri
   );
 }
 
-function DesktopTable({ clients, rollups, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect, onToggleSelectAll, col, dir, onColSort }: {
+function DesktopTable({
+  clients,
+  rollups,
+  onView,
+  onStatusChange,
+  onDelete,
+  editingStatus,
+  selected,
+  onToggleSelect,
+  onToggleSelectAll,
+  col,
+  dir,
+  onColSort,
+}: {
   clients: ClientRow[];
   rollups: Record<number, ClientRollup>;
   onView: (client: ClientRow) => void;
@@ -436,95 +634,132 @@ function DesktopTable({ clients, rollups, onView, onStatusChange, onDelete, edit
   const allSelected = clients.length > 0 && selected.size === clients.length;
 
   return (
-    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
+    <div className="hidden sm:block overflow-x-auto -mx-3">
       <table className="w-full text-left text-sm min-w-max">
-          <thead>
-            <tr className="border-b border-a-border">
-              <th className="px-5 py-3.5 w-10">
+        <thead>
+          <tr className="border-b border-a-border">
+            <th className="w-10 px-3 py-4">
+              <Checkbox
+                checked={allSelected}
+                onChange={onToggleSelectAll}
+                label="Select all"
+              />
+            </th>
+            <th
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
+              onClick={() => onColSort("name")}
+            >
+              Name
+              <SortIcon column="name" col={col} dir={dir} />
+            </th>
+            <th
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
+              onClick={() => onColSort("email")}
+            >
+              Email
+              <SortIcon column="email" col={col} dir={dir} />
+            </th>
+            <th
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
+              onClick={() => onColSort("status")}
+            >
+              Status
+              <SortIcon column="status" col={col} dir={dir} />
+            </th>
+            <th
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
+              onClick={() => onColSort("created_at")}
+            >
+              Created
+              <SortIcon column="created_at" col={col} dir={dir} />
+            </th>
+            <th className="px-3 py-4" />
+          </tr>
+        </thead>
+        <tbody>
+          {clients.map((client) => (
+            <tr
+              key={client.id}
+              className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0"
+            >
+              <td className="px-3 py-4">
                 <Checkbox
-                  checked={allSelected}
-                  onChange={onToggleSelectAll}
-                  label="Select all"
+                  checked={selected.has(client.id)}
+                  onChange={() => onToggleSelect(client.id)}
+                  label={`Select ${client.name || "client"}`}
                 />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("name")}>
-                Name<SortIcon column="name" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("email")}>
-                Email<SortIcon column="email" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("status")}>
-                Status<SortIcon column="status" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors" onClick={() => onColSort("created_at")}>
-                Created<SortIcon column="created_at" col={col} dir={dir} />
-              </th>
-              <th className="px-5 py-3.5" />
-            </tr>
-          </thead>
-          <tbody>
-            {clients.map((client) => (
-              <tr key={client.id} className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0">
-                <td className="px-5 py-3.5">
-                  <Checkbox
-                    checked={selected.has(client.id)}
-                    onChange={() => onToggleSelect(client.id)}
-                    label={`Select ${client.name || "client"}`}
-                  />
-                </td>
-                <td className="px-5 py-4">
-                  <button
-                    onClick={() => onView(client)}
-                    className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
-                  >
-                    {client.name || client.company || "\u2014"}
-                  </button>
-                  {client.company && client.name && (
-                    <span className="block text-xs text-a-text-muted">{client.company}</span>
-                  )}
-                  {rollupText(rollups[client.id]) && (
-                    <span className="block text-xs text-a-text-muted">{rollupText(rollups[client.id])}</span>
-                  )}
-                </td>
-                <td className="px-5 py-4">
-                  {client.email ? (
-                    <a href={`mailto:${client.email}`} className="text-xs text-a-text-muted transition-colors hover:text-a-accent">
-                      {client.email}
-                    </a>
-                  ) : "\u2014"}
-                </td>
-                <td className="px-5 py-4">
-                  <StatusSelect
-                    value={client.status}
-                    onChange={(val) => onStatusChange(client.id, val)}
-                    disabled={editingStatus === client.id}
-                    options={clientStatusList}
-                  />
-                </td>
-                <td className="px-5 py-4 text-xs text-a-text-muted tabular-nums">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={11} className="text-a-text-muted" />
-                    {formatDate(client.created_at)}
+              </td>
+              <td className="px-5 py-4">
+                <button
+                  onClick={() => onView(client)}
+                  className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
+                >
+                  {client.name || client.company || "\u2014"}
+                </button>
+                {client.company && client.name && (
+                  <span className="block text-xs text-a-text-muted">
+                    {client.company}
                   </span>
-                </td>
-                <td className="px-5 py-4 text-right">
-                  <button
-                    onClick={() => onDelete(client.id)}
-                    className="p-2 text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
-                    aria-label={`Delete ${client.name || "client"}`}
+                )}
+                {rollupText(rollups[client.id]) && (
+                  <span className="block text-xs text-a-text-muted">
+                    {rollupText(rollups[client.id])}
+                  </span>
+                )}
+              </td>
+              <td className="px-5 py-4">
+                {client.email ? (
+                  <a
+                    href={`mailto:${client.email}`}
+                    className="text-xs text-a-text-muted transition-colors hover:text-a-accent"
                   >
-                    <Trash2 size={14} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    {client.email}
+                  </a>
+                ) : (
+                  "\u2014"
+                )}
+              </td>
+              <td className="px-5 py-4">
+                <StatusSelect
+                  value={client.status}
+                  onChange={(val) => onStatusChange(client.id, val)}
+                  disabled={editingStatus === client.id}
+                  options={clientStatusList}
+                />
+              </td>
+              <td className="px-5 py-4 text-xs text-a-text-muted tabular-nums">
+                <span className="flex items-center gap-1.5">
+                  <Calendar size={11} className="text-a-text-muted" />
+                  {formatDate(client.created_at)}
+                </span>
+              </td>
+              <td className="px-5 py-4 text-right">
+                <button
+                  onClick={() => onDelete(client.id)}
+                  className="text-a-red-text hover:bg-a-error-tint hover:text-a-red-text rounded-full p-2.5 transition-colors"
+                  aria-label={`Delete ${client.name || "client"}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editingStatus, selected, onToggleSelect }: {
+function MobileCards({
+  clients,
+  rollups,
+  onView,
+  onStatusChange,
+  onDelete,
+  editingStatus,
+  selected,
+  onToggleSelect,
+}: {
   clients: ClientRow[];
   rollups: Record<number, ClientRollup>;
   onView: (client: ClientRow) => void;
@@ -537,7 +772,7 @@ function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editi
   return (
     <div className="sm:hidden space-y-3">
       {clients.map((client) => (
-        <div key={client.id} className="border border-a-border bg-a-card p-4 rounded-a-md">
+        <div key={client.id} className="bg-a-card p-4 rounded-a-lg">
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -553,10 +788,14 @@ function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editi
                   {client.name || client.company || "\u2014"}
                 </button>
                 {client.company && client.name && (
-                  <p className="text-xs text-a-text-muted mt-0.5">{client.company}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">
+                    {client.company}
+                  </p>
                 )}
                 {rollupText(rollups[client.id]) && (
-                  <p className="text-xs text-a-text-muted mt-0.5">{rollupText(rollups[client.id])}</p>
+                  <p className="text-xs text-a-text-muted mt-0.5">
+                    {rollupText(rollups[client.id])}
+                  </p>
                 )}
               </div>
             </div>
@@ -571,12 +810,12 @@ function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editi
             {client.email && <span>{client.email}</span>}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-a-text-muted tabular-nums">
+            <span className="text-xs text-a-text-muted tabular-nums">
               {formatDate(client.created_at)}
             </span>
             <button
               onClick={() => onDelete(client.id)}
-              className="p-2 text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-all"
+              className="text-a-red-text hover:text-a-red-text hover:bg-a-error-tint rounded-full p-2.5 transition-colors"
             >
               <Trash2 size={14} />
             </button>
@@ -587,7 +826,12 @@ function MobileCards({ clients, rollups, onView, onStatusChange, onDelete, editi
   );
 }
 
-function ClientFormModal({ open, client, onClose, onSubmit }: {
+function ClientFormModal({
+  open,
+  client,
+  onClose,
+  onSubmit,
+}: {
   open: boolean;
   client?: ClientRow | null;
   onClose: () => void;
@@ -598,7 +842,9 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
   const isEdit = !!client;
 
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => { if (e.key === "Escape" && open) onClose(); };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && open) onClose();
+    };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onClose]);
@@ -622,72 +868,92 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
           aria-modal="true"
           aria-labelledby="add-client-title"
         >
-          <div className="absolute inset-0 bg-a-overlay-scrim" onClick={onClose} />
+          <div
+            className="absolute inset-0 bg-a-overlay-scrim"
+            onClick={onClose}
+          />
           <motion.div
             ref={trapRef}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
+            className="relative w-full max-w-md bg-a-card p-6 shadow-a-float rounded-[30px]"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
+              className="absolute right-4 top-4 text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill rounded-full p-2.5 transition-colors"
               aria-label="Close dialog"
             >
               <X size={16} />
             </button>
-            <h2 id="add-client-title" className="text-lg font-semibold tracking-tight text-a-text mb-6">{isEdit ? "Edit Client" : "Add Client"}</h2>
+            <h2
+              id="add-client-title"
+              className="text-lg font-medium text-a-text mb-6"
+            >
+              {isEdit ? "Edit Client" : "Add Client"}
+            </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               {isEdit && <input type="hidden" name="id" value={client?.id} />}
               <div>
-                <label htmlFor="client-name" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="client-name"
+                  className="block text-a-text-muted mb-1.5 text-sm"
+                >
                   Name <span className="text-a-red-text">*</span>
                 </label>
                 <input
                   id="client-name"
                   name="name"
                   required
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                   placeholder="John Doe"
                   defaultValue={client?.name || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-email" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="client-email"
+                  className="block text-a-text-muted mb-1.5 text-sm"
+                >
                   Email
                 </label>
                 <input
                   id="client-email"
                   name="email"
                   type="email"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                   placeholder="john@example.com"
                   defaultValue={client?.email || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-phone" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="client-phone"
+                  className="block text-a-text-muted mb-1.5 text-sm"
+                >
                   Phone / WhatsApp
                 </label>
                 <input
                   id="client-phone"
                   name="phone"
                   type="tel"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                   placeholder="+1 555 123 4567"
                   defaultValue={client?.phone || ""}
                 />
               </div>
               <div>
-                <label htmlFor="client-company" className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+                <label
+                  htmlFor="client-company"
+                  className="block text-a-text-muted mb-1.5 text-sm"
+                >
                   Company
                 </label>
                 <input
                   id="client-company"
                   name="company"
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                   placeholder="Acme Inc."
                   defaultValue={client?.company || ""}
                 />
@@ -696,367 +962,25 @@ function ClientFormModal({ open, client, onClose, onSubmit }: {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
+                  className="flex-1 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
+                  className="flex-1 bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-50 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                 >
-                  {submitting ? "Saving..." : isEdit ? "Save Changes" : "Add Client"}
+                  {submitting
+                    ? "Saving..."
+                    : isEdit
+                      ? "Save Changes"
+                      : "Add Client"}
                 </button>
               </div>
             </form>
           </motion.div>
         </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-function ClientDetailDrawer({ client, onClose, onEdit, onDelete }: {
-  client: ClientRow | null;
-  onClose: () => void;
-  onEdit: (client: ClientRow) => void;
-  onDelete: (id: number) => void;
-}) {
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [draftBusy, setDraftBusy] = useState(false);
-  const [draftData, setDraftData] = useState<{
-    whatsapp: string;
-    email: string;
-    subject: string;
-    source?: string;
-    model?: string | null;
-  } | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [health, setHealth] = useState<ClientHealth | null>(null);
-  const [healthLoading, setHealthLoading] = useState(false);
-  const [checklist, setChecklist] = useState<Array<{ id: number; title: string; done: boolean }>>([]);
-  const [checklistBusyId, setChecklistBusyId] = useState<number | null>(null);
-  const [journey, setJourney] = useState<{ journeys: ProjectJourney[]; rollup: ClientRollup; leadId: number | null } | null>(null);
-  const trapRef = useFocusTrap(!!client);
-
-  useEffect(() => {
-    if (!client) return;
-    let cancelled = false;
-    setHealthLoading(true);
-    setHealth(null);
-    setJourney(null);
-    getClientSummary(client.id).then((res) => {
-      if (cancelled) return;
-      const r = res as { journeys?: ProjectJourney[]; rollup?: ClientRollup; lead_id?: number | null };
-      if (r.journeys && r.rollup) setJourney({ journeys: r.journeys, rollup: r.rollup, leadId: r.lead_id ?? null });
-    });
-    getClientHealth(client.id).then((res) => {
-      if (cancelled) return;
-      const r = res as { data?: ClientHealth };
-      if (r?.data) setHealth(r.data);
-      setHealthLoading(false);
-    });
-    getClientChecklist(client.id).then((res) => {
-      if (cancelled) return;
-      const r = res as { data?: Array<{ id: number; title: string; done: boolean }> };
-      if (r?.data) setChecklist(r.data);
-    });
-    return () => { cancelled = true; };
-  }, [client?.id]);
-
-  useEffect(() => {
-    if (!client) return;
-    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [client, onClose]);
-
-  if (!client) return null;
-
-  async function loadDraft() {
-    if (!client || draftBusy) return;
-    setDraftBusy(true);
-    try {
-      const res = await draftClientUpdateMessage(client.id);
-      const r = res as { data?: { whatsapp: string; email: string; subject: string; source?: string; model?: string | null } };
-      if (r?.data) setDraftData(r.data);
-    } finally {
-      setDraftBusy(false);
-    }
-  }
-
-  async function copyText(key: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1500);
-    } catch {
-      /* clipboard blocked */
-    }
-  }
-
-  return (
-    <AnimatePresence>
-      {client && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-a-overlay-scrim"
-            onClick={onClose}
-          />
-          <motion.div
-            ref={trapRef}
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="client-detail-title"
-          >
-            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
-              <h2 id="client-detail-title" className="text-base font-semibold tracking-tight text-a-text">
-                Client Details
-              </h2>
-              <button
-                onClick={onClose}
-                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
-                aria-label="Close panel"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
-                  {(client.name || client.company || "?").charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-a-text">{client.name || client.company || "Unnamed"}</h3>
-                  <StatusBadge status={client.status} className="mt-0.5" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { label: "New project", href: `/admin/projects?new=1&clientId=${client.id}` },
-                  { label: "New proposal", href: `/admin/proposals?new=1${journey?.leadId ? `&leadId=${journey.leadId}` : ""}` },
-                  { label: "New invoice", href: `/admin/invoices?new=1&clientId=${client.id}` },
-                  ...(client.email ? [{ label: "Email client", href: `mailto:${client.email}` }] : []),
-                ].map((a) => (
-                  <a key={a.label} href={a.href} className="border border-a-border bg-a-input-fill px-3 py-2.5 text-center text-xs font-semibold text-a-text rounded-a-md transition-colors hover:border-a-accent/30 hover:text-a-accent">
-                    {a.label}
-                  </a>
-                ))}
-              </div>
-
-              {journey && <JourneyPanel clientId={client.id} journeys={journey.journeys} rollup={journey.rollup} />}
-
-              {(healthLoading || health) && (
-                <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
-                      Health
-                    </span>
-                    {health && (
-                      <span className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${HEALTH_BAND_COLOR[health.band]}`}>
-                        {HEALTH_BAND_LABEL[health.band]} · {health.score}
-                      </span>
-                    )}
-                  </div>
-                  {healthLoading && !health ? (
-                    <div className="h-1.5 w-full bg-a-pressed-fill overflow-hidden">
-                      <div className="h-full w-1/3 bg-a-accent-soft animate-pulse" />
-                    </div>
-                  ) : health ? (
-                    <>
-                      <div className="h-1.5 w-full bg-a-pressed-fill overflow-hidden">
-                        <div
-                          className={`h-full transition-all duration-500 ${
-                            health.band === "healthy" ? "bg-a-success-tint" :
-                            health.band === "watch" ? "bg-a-amber-tint" :
-                            health.band === "at_risk" ? "bg-a-error-tint" : "bg-a-overlay"
-                          }`}
-                          style={{ width: `${health.score}%` }}
-                        />
-                      </div>
-                      {health.reasons.length > 0 && (
-                        <ul className="space-y-1">
-                          {health.reasons.map((r) => (
-                            <li key={r} className="flex items-start gap-1.5 text-[11px] text-a-text-muted">
-                              <span className="mt-1.5 h-1 w-1 shrink-0 bg-a-overlay" />
-                              {r}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  ) : null}
-                </div>
-              )}
-
-              {checklist.length > 0 && (
-                <div className="border border-a-border bg-a-input-fill p-4 space-y-2 rounded-a-md">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
-                      Onboarding
-                    </span>
-                    <span className="text-[10px] text-a-text-muted tabular-nums">
-                      {checklist.filter((c) => c.done).length}/{checklist.length}
-                    </span>
-                  </div>
-                  <ul className="space-y-1">
-                    {checklist.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          onClick={async () => {
-                            setChecklistBusyId(item.id);
-                            const next = !item.done;
-                            setChecklist((prev) => prev.map((c) => c.id === item.id ? { ...c, done: next } : c));
-                            const res = await toggleChecklistItem(item.id, next);
-                            if (res?.error) {
-                              setChecklist((prev) => prev.map((c) => c.id === item.id ? { ...c, done: !next } : c));
-                            }
-                            setChecklistBusyId(null);
-                          }}
-                          disabled={checklistBusyId === item.id}
-                          className="flex w-full items-center gap-2 py-1 text-left transition-colors disabled:opacity-50"
-                        >
-                          <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${
-                              item.done
-                                ? "border-a-accent/30 bg-a-accent-soft text-a-accent"
-                                : "border-a-border bg-transparent text-transparent"
-                            }`}
-                          >
-                            <Check size={10} />
-                          </span>
-                          <span className={`text-[12px] transition-colors ${item.done ? "text-a-text-faint line-through" : "text-a-text-muted"}`}>
-                            {item.title}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                {[
-                  { icon: Mail, label: "Email", value: client.email, href: client.email ? `mailto:${client.email}` : null },
-                  { icon: Phone, label: "Phone", value: client.phone, href: client.phone ? `tel:${client.phone}` : null },
-                  { icon: MessageCircle, label: "WhatsApp", value: client.phone ? `wa.me/${client.phone.replace(/[^0-9]/g, "")}` : null, href: client.phone ? `https://wa.me/${client.phone.replace(/[^0-9]/g, "")}` : null },
-                  { icon: Building2, label: "Company", value: client.company },
-                ].map((f) => {
-                  if (!f.value) return null;
-                  const Icon = f.icon;
-                  return (
-                    <div key={f.label} className="flex items-center gap-3 border-b border-a-border py-3 last:border-0">
-                      <Icon size={13} className="text-a-text-muted shrink-0" />
-                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase w-16 shrink-0">
-                        {f.label}
-                      </span>
-                      {f.href ? (
-                        <a href={f.href} className="text-sm text-a-text-muted transition-colors hover:text-a-accent">
-                          {f.value}
-                        </a>
-                      ) : (
-                        <span className="text-sm text-a-text-muted">{f.value}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
-                <Calendar size={11} />
-                Created {formatDate(client.created_at)}
-              </div>
-
-              <div className="border-t border-a-border pt-4 space-y-3">
-                <button
-                  onClick={loadDraft}
-                  disabled={draftBusy}
-                  className="inline-flex items-center gap-1.5 border border-a-accent/30 bg-a-accent-soft px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-accent transition-all hover:bg-a-accent-soft disabled:opacity-40"
-                >
-                  {draftBusy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                  {draftBusy ? "Drafting…" : "AI Draft Update"}
-                </button>
-                {draftData && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
-                        Draft {draftData.source === "template" ? "· template" : draftData.model ? `· ${draftData.model.split("/").pop()}` : ""}
-                      </span>
-                      <button
-                        onClick={() => setDraftData(null)}
-                        className="text-[10px] text-a-text-faint hover:text-a-text-muted"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                    <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">WhatsApp</span>
-                        <button
-                          onClick={() => copyText("wa", draftData.whatsapp)}
-                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
-                        >
-                          {copiedKey === "wa" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
-                          {copiedKey === "wa" ? "Copied" : "Copy"}
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.whatsapp}</p>
-                    </div>
-                    <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">Email · {draftData.subject}</span>
-                        <button
-                          onClick={() => copyText("em", draftData.email)}
-                          className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
-                        >
-                          {copiedKey === "em" ? <CheckCircle2 size={10} /> : <Copy size={10} />}
-                          {copiedKey === "em" ? "Copied" : "Copy"}
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">{draftData.email}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 border-t border-a-border pt-4">
-                <button
-                  onClick={() => onEdit(client)}
-                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
-                >
-                  <Pencil size={13} />
-                  Edit
-                </button>
-                <button
-                  onClick={async () => {
-                    setDeleteLoading(true);
-                    try {
-                      onDelete(client.id);
-                      onClose();
-                    } finally {
-                      setDeleteLoading(false);
-                    }
-                  }}
-                  disabled={deleteLoading}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text disabled:opacity-40 disabled:pointer-events-none"
-                >
-                  {deleteLoading ? <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block" /> : <Trash2 size={13} />}
-                  {deleteLoading ? "Deleting..." : "Delete"}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </>
       )}
     </AnimatePresence>
   );

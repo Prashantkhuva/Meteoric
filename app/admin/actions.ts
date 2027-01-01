@@ -1,5 +1,6 @@
 "use server";
 
+import { getInrRevenue } from "@/lib/dashboard-inr";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { after } from "next/server";
@@ -2115,7 +2116,8 @@ export async function deleteProject(id: number | string) {
       // 23503 = foreign key violation: contracts are signed records, so they block the delete on purpose.
       if (error.code === "23503") {
         return {
-          error: "This project has contracts, so it cannot be deleted. Mark it cancelled instead.",
+          error:
+            "This project has contracts, so it cannot be deleted. Mark it cancelled instead.",
         };
       }
       return { error: error.message };
@@ -2219,7 +2221,8 @@ export async function getLeadsPaginated(params: unknown) {
       query = query.gte("ai_score", 40).lt("ai_score", 70);
     else if (scoreFilter === "cold")
       query = query.gte("ai_score", 0).lt("ai_score", 40);
-    else if (scoreFilter === "scored") query = query.not("ai_score", "is", null);
+    else if (scoreFilter === "scored")
+      query = query.not("ai_score", "is", null);
     else if (scoreFilter === "unscored") query = query.is("ai_score", null);
     const order = resolveOrder(col, dir, sort);
     if (lostLast) query = query.order("is_lost", { ascending: true });
@@ -2239,6 +2242,31 @@ export async function getLeadsPaginated(params: unknown) {
   return { data: data || [], total: count || 0 };
 }
 
+/** The open stages of the leads board in one call (the browser runs server actions one after another). */
+export async function getLeadsBoard(params: {
+  search: string;
+  score: string;
+  source: string;
+  sort: string;
+}) {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const stages = ["inquiry", "discovery", "proposal", "in_progress"];
+  // shortcut: each stage shows its first 50 leads; add "show more" when a stage outgrows that
+  const results = await Promise.all(
+    stages.map((status) =>
+      getLeadsPaginated({ ...params, status, page: 1, pageSize: 50 }),
+    ),
+  );
+  const columns: Record<string, { leads: unknown[]; total: number }> = {};
+  for (const [i, r] of results.entries()) {
+    if ("error" in r && r.error) return { error: r.error };
+    const { data, total } = r as { data: unknown[]; total: number };
+    columns[stages[i]] = { leads: data, total };
+  }
+  return { columns };
+}
+
 /** Lead count per status, for the mobile status chips. Follows the search box; ignores other filters. */
 export async function getLeadStatusCounts(search?: string) {
   const denied = await assertCan("view");
@@ -2248,7 +2276,9 @@ export async function getLeadStatusCounts(search?: string) {
   let query = supabase.from("leads").select("status");
   if (search) {
     const s = sanitizeSearch(search);
-    query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,company.ilike.%${s}%`);
+    query = query.or(
+      `name.ilike.%${s}%,email.ilike.%${s}%,company.ilike.%${s}%`,
+    );
   }
   const { data, error } = await query;
   if (error) return { error: error.message };
@@ -2351,18 +2381,28 @@ export async function getClientRollups(ids: unknown) {
   const projectIds = (projects || []).map((p) => p.id);
   const [contracts, invoices] = await Promise.all([
     projectIds.length
-      ? supabase.from("contracts").select("project_id, status").in("project_id", projectIds)
+      ? supabase
+          .from("contracts")
+          .select("project_id, status")
+          .in("project_id", projectIds)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from("invoices").select("id, project_id, status, client_id").in("client_id", clientIds),
+    supabase
+      .from("invoices")
+      .select("id, project_id, status, client_id")
+      .in("client_id", clientIds),
   ]);
-  if (contracts.error || invoices.error) return { error: (contracts.error || invoices.error)!.message };
-  const rollups: Record<number, ReturnType<typeof buildJourneys>["rollup"]> = {};
+  if (contracts.error || invoices.error)
+    return { error: (contracts.error || invoices.error)!.message };
+  const rollups: Record<number, ReturnType<typeof buildJourneys>["rollup"]> =
+    {};
   for (const id of clientIds) {
     const mine = (projects || []).filter((p) => p.client_id === id);
     const mineIds = new Set(mine.map((p) => p.id));
     rollups[id] = buildJourneys({
       projects: mine,
-      contracts: (contracts.data || []).filter((c) => mineIds.has(c.project_id)),
+      contracts: (contracts.data || []).filter((c) =>
+        mineIds.has(c.project_id),
+      ),
       invoices: (invoices.data || []).filter((i) => i.client_id === id),
     }).rollup;
   }
@@ -2370,13 +2410,31 @@ export async function getClientRollups(ids: unknown) {
 }
 
 /** Open steps across every client, your moves first. Three batched queries, capped at 500 projects. */
+/** Numbers beside the sidebar links: invoices past due, and projects waiting on Meteoric. */
+export async function getNavCounts() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const supabase = await getSupabase();
+  const [late, moves] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "overdue"),
+    loadNeedsMove(supabase),
+  ]);
+  if (late.error) return { error: late.error.message };
+  return { late: late.count ?? 0, move: "you" in moves ? moves.you : 0 };
+}
+
 export async function getNeedsMove() {
   const denied = await assertCan("view");
   if (denied) return denied;
   return loadNeedsMove(await getSupabase());
 }
 
-async function loadNeedsMove(supabase: Awaited<ReturnType<typeof getSupabase>>) {
+async function loadNeedsMove(
+  supabase: Awaited<ReturnType<typeof getSupabase>>,
+) {
   const { data: projects, error: pErr } = await supabase
     .from("projects")
     .select("id, name, status, client_id")
@@ -2391,8 +2449,14 @@ async function loadNeedsMove(supabase: Awaited<ReturnType<typeof getSupabase>>) 
   const clientIds = [...new Set(rows.map((p) => p.client_id as number))];
   const [clients, contracts, invoices] = await Promise.all([
     supabase.from("clients").select("id, name").in("id", clientIds),
-    supabase.from("contracts").select("project_id, status").in("project_id", projectIds),
-    supabase.from("invoices").select("id, project_id, status, client_id").in("client_id", clientIds),
+    supabase
+      .from("contracts")
+      .select("project_id, status")
+      .in("project_id", projectIds),
+    supabase
+      .from("invoices")
+      .select("id, project_id, status, client_id")
+      .in("client_id", clientIds),
   ]);
   const err = clients.error || contracts.error || invoices.error;
   if (err) return { error: err.message };
@@ -2421,7 +2485,11 @@ export async function getClientsPaginated(params: unknown) {
     const moves = await loadNeedsMove(supabase);
     if ("error" in moves) return { data: [], total: 0, error: moves.error };
     const turn = status === "move_you" ? "you" : "client";
-    const ids = [...new Set(moves.items.filter((i) => i.turn === turn).map((i) => i.client_id))];
+    const ids = [
+      ...new Set(
+        moves.items.filter((i) => i.turn === turn).map((i) => i.client_id),
+      ),
+    ];
     if (!ids.length) return { data: [], total: 0 };
     query = query.in("id", ids);
   } else if (status !== "all") query = query.eq("status", status);
@@ -2468,6 +2536,24 @@ export async function getProposalsPaginated(params: unknown) {
     return { data: [], total: 0, error: error.message };
   }
   return { data: data || [], total: count || 0 };
+}
+
+/** Money late, waiting, in drafts and paid this month, for the bar above the invoice list. */
+export async function getInvoiceTotals() {
+  const denied = await assertCan("view");
+  if (denied) return denied;
+  const m = await getInrRevenue(await getSupabase());
+  const rupees = m.totalOutstandingInr !== null;
+  const late = (rupees ? m.overdueTotalInr : m.overdueTotalUsd) ?? 0;
+  const open = (rupees ? m.totalOutstandingInr : m.totalOutstandingUsd) ?? 0;
+  const month = m.revenuePeriods.month;
+  return {
+    currency: rupees ? "INR" : "USD",
+    late,
+    waiting: open - late,
+    drafts: (rupees ? m.draftTotalInr : m.draftTotalUsd) ?? 0,
+    paid: (rupees ? month.paidInr : month.paid) ?? 0,
+  };
 }
 
 export async function getInvoicesPaginated(params: unknown) {

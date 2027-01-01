@@ -4,7 +4,10 @@ import { Suspense, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { z } from "zod";
-import Logo from "@/components/sections/Logo";
+import { Button } from "../admin/components/Button";
+import { Labelled, lineClass } from "../admin/components/FormField";
+import { Crest } from "../admin/components/Crest";
+import "../admin/admin.css";
 
 const loginSchema = z.object({
   email: z
@@ -62,7 +65,6 @@ function LoginForm() {
   );
   const [loading, setLoading] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect") || "/admin";
@@ -70,19 +72,10 @@ function LoginForm() {
 
   const [isLocked, setIsLocked] = useState(false);
 
-  const checkLockout = useCallback(() => {
-    if (lockoutUntil && Date.now() < lockoutUntil) {
-      setIsLocked(true);
-      return true;
-    }
-    setIsLocked(false);
-    return false;
-  }, [lockoutUntil]);
-
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-      if (checkLockout()) return;
+      if (isLocked) return;
 
       setError(null);
       setFieldErrors({});
@@ -117,7 +110,11 @@ function LoginForm() {
         setAttempts(nextAttempts);
 
         if (nextAttempts >= MAX_ATTEMPTS) {
-          setLockoutUntil(Date.now() + LOCKOUT_MS);
+          setIsLocked(true);
+          setTimeout(() => {
+            setIsLocked(false);
+            setError(null);
+          }, LOCKOUT_MS);
           setAttempts(0);
           setError("Too many failed attempts. Locked for 60 seconds.");
         } else {
@@ -145,154 +142,106 @@ function LoginForm() {
       router.push(redirect);
       router.refresh();
     },
-    [email, password, attempts, checkLockout, redirect, router],
+    [email, password, attempts, isLocked, redirect, router],
   );
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-[#070707] px-4 overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <div
-          className="absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.35) 1px, transparent 0)`,
-            backgroundSize: "32px 32px",
-          }}
-        />
-        <div className="absolute top-[20%] left-[10%] w-[500px] h-[500px] bg-[#EAEFFF]/[0.025] blur-[180px] rounded-full" />
-        <div className="absolute bottom-[20%] right-[10%] w-[400px] h-[400px] bg-[#EAEFFF]/[0.015] blur-[140px] rounded-full" />
-        <div className="absolute top-[60%] left-[50%] -translate-x-1/2 w-[600px] h-[300px] bg-[#EAEFFF]/[0.01] blur-[200px] rounded-full" />
+    <div
+      data-admin
+      className="grid min-h-dvh bg-a-background font-a-body text-a-text lg:grid-cols-2"
+    >
+      <div className="hidden place-items-center rounded-r-[50%] bg-a-accent text-a-on-accent lg:grid">
+        <Crest className="ad-crest w-[44%]" />
       </div>
 
-      <div className="relative w-full max-w-[380px]">
-        <div className="mb-12 text-center">
-          <h1>
-            <Logo className="mx-auto !block w-[180px]" />
-          </h1>
-          <p className="mt-4 text-[13px] text-white/60 tracking-wide">
-            Admin Dashboard
-          </p>
-        </div>
-
+      <main className="grid place-items-center px-6 py-10">
         <form
           onSubmit={handleSubmit}
-          className="relative rounded-2xl border border-white/[0.06] bg-[#0a0a0a]/90 backdrop-blur-2xl p-7 shadow-[0_0_80px_rgba(234,239,255,0.02)]"
+          className="w-full max-w-[380px]"
           noValidate
         >
-          <div className="space-y-5">
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-[11px] font-semibold tracking-[0.08em] text-white/30 uppercase mb-2"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (fieldErrors.email)
-                    setFieldErrors((p) => ({ ...p, email: null }));
-                }}
-                className={`w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-[14px] text-white/90 placeholder-white/15 transition-all duration-200 focus:outline-none focus:bg-white/[0.04] ${
-                  fieldErrors.email
-                    ? "border-red-500/30 focus:border-red-500/40"
-                    : "border-white/[0.06] focus:border-[#EAEFFF]/20"
-                }`}
-                placeholder="you@example.com"
-              />
-              {fieldErrors.email && (
-                <p className="mt-1.5 text-[12px] text-red-400/70">
-                  {fieldErrors.email}
-                </p>
-              )}
-            </div>
+          <Crest className="ad-crest mb-8 w-16 lg:hidden" />
+          <h1 className="text-balance text-[46px] leading-none">
+            Sign in to Meteoric
+          </h1>
+          <p className="mb-9 mt-3.5 text-a-text-muted">
+            Leads, proposals and invoices in one place.
+          </p>
 
+          <div className="space-y-6">
             <div>
-              <label
-                htmlFor="password"
-                className="block text-[11px] font-semibold tracking-[0.08em] text-white/30 uppercase mb-2"
+              <Labelled label="Email">
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email)
+                      setFieldErrors((p) => ({ ...p, email: null }));
+                  }}
+                  aria-invalid={!!fieldErrors.email}
+                  aria-describedby="email-error"
+                  className={lineClass}
+                />
+              </Labelled>
+              <p
+                id="email-error"
+                role="alert"
+                className="mt-2 text-sm text-a-red-text empty:hidden"
               >
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password)
-                    setFieldErrors((p) => ({ ...p, password: null }));
-                }}
-                className={`w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-[14px] text-white/90 placeholder-white/15 transition-all duration-200 focus:outline-none focus:bg-white/[0.04] ${
-                  fieldErrors.password
-                    ? "border-red-500/30 focus:border-red-500/40"
-                    : "border-white/[0.06] focus:border-[#EAEFFF]/20"
-                }`}
-                placeholder="Enter your password"
-              />
-              {fieldErrors.password && (
-                <p className="mt-1.5 text-[12px] text-red-400/70">
-                  {fieldErrors.password}
-                </p>
-              )}
+                {fieldErrors.email}
+              </p>
+            </div>
+            <div>
+              <Labelled label="Password">
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password)
+                      setFieldErrors((p) => ({ ...p, password: null }));
+                  }}
+                  aria-invalid={!!fieldErrors.password}
+                  aria-describedby="password-error"
+                  className={lineClass}
+                />
+              </Labelled>
+              <p
+                id="password-error"
+                role="alert"
+                className="mt-2 text-sm text-a-red-text empty:hidden"
+              >
+                {fieldErrors.password}
+              </p>
             </div>
           </div>
 
-          {error && (
-            <div className="mt-4 rounded-xl border border-red-500/10 bg-red-500/[0.04] px-4 py-3">
-              <p className="text-[13px] text-red-400/80">{error}</p>
-            </div>
-          )}
+          <p role="alert" className="mt-6 text-sm text-a-red-text empty:hidden">
+            {error}
+          </p>
 
-          <button
+          <Button
             type="submit"
-            disabled={loading || isLocked}
-            className="mt-6 w-full rounded-xl bg-[#EAEFFF] px-4 py-3 text-[14px] font-semibold text-[#121212] transition-all duration-200 hover:bg-white active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100"
+            loading={loading}
+            disabled={isLocked}
+            className="mt-9 h-[52px] w-full"
           >
-            {isLocked ? (
-              "Locked — try again shortly"
-            ) : loading ? (
-              <span className="inline-flex items-center gap-2">
-                <svg
-                  className="animate-spin h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                Signing in...
-              </span>
-            ) : (
-              "Sign in"
-            )}
-          </button>
+            {isLocked
+              ? "Locked, try again shortly"
+              : loading
+                ? "Signing in"
+                : "Sign in"}
+          </Button>
         </form>
-
-        <p className="mt-8 text-center text-[11px] text-white/15 tracking-wide">
-          Protected area — authorized personnel only
-        </p>
-      </div>
+      </main>
     </div>
   );
 }

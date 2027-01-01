@@ -1,21 +1,23 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Crest } from "./Crest";
 
 interface EmptyStateProps {
-  icon: ComponentType<{ size?: number | string; className?: string }>;
   title: string;
   hint?: string;
   action?: ReactNode;
 }
 
-export function EmptyState({ icon: Icon, title, hint, action }: EmptyStateProps) {
+export function EmptyState({ title, hint, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-a-tint text-a-accent">
-        <Icon size={20} />
-      </div>
-      <p className="text-sm font-semibold text-a-text">{title}</p>
-      {hint && <p className="max-w-xs text-xs text-a-text-muted">{hint}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className="flex flex-col items-center px-5 py-20 text-center">
+      <Crest className="mb-5 w-[86px] text-a-overlay" />
+      <p className="text-[26px] font-light leading-tight tracking-[-0.035em]">
+        {title}
+      </p>
+      {hint && (
+        <p className="mt-2 max-w-[42ch] text-sm text-a-text-muted">{hint}</p>
+      )}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
