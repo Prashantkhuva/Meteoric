@@ -261,11 +261,15 @@ class SegmentedPicker extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.onReselect,
   });
 
   final List<MapEntry<String, String>> options;
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// The selected option was tapped again.
+  final VoidCallback? onReselect;
 
   @override
   Widget build(BuildContext context) {
@@ -309,7 +313,10 @@ class SegmentedPicker extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        if (o.key == value) return;
+                        if (o.key == value) {
+                          onReselect?.call();
+                          return;
+                        }
                         Haptic.tap();
                         onChanged(o.key);
                       },

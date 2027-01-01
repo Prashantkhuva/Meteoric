@@ -129,6 +129,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _nameController.text.trim();
 
     return Scaffold(
+      // Each step is an AuthPage and makes its own room for the keyboard.
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           SafeArea(
