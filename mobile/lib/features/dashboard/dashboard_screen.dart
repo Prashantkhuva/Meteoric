@@ -310,6 +310,7 @@ class DashboardContent extends StatelessWidget {
                 change: (stats['revenueMomChange'] as num?)?.toDouble(),
               ),
             },
+        payments: _payments(stats['payments'], inr),
         due: math.max(0, outstanding - late),
         late: late,
         currency: currency,
@@ -500,7 +501,7 @@ typedef _PeriodTotal = ({double paid, num? change});
 Map<String, _PeriodTotal>? _periods(Object? raw, bool inr) {
   if (raw is! Map) return null;
   final out = <String, _PeriodTotal>{};
-  for (final key in const ['week', 'month', 'year']) {
+  for (final key in const ['month', 'year']) {
     final p = raw[key];
     if (p is! Map) return null;
     final paid = (p[inr ? 'paidInr' : 'paid'] as num?)?.toDouble() ?? 0;
@@ -513,10 +514,25 @@ Map<String, _PeriodTotal>? _periods(Object? raw, bool inr) {
   return out;
 }
 
+typedef _Payment = ({DateTime at, double amount});
+
+/// Every payment, or null when it is an older API without them.
+List<_Payment>? _payments(Object? raw, bool inr) => raw is! List
+    ? null
+    : [
+        for (final p in raw.cast<Map>())
+          if (DateTime.tryParse('${p['at']}') case final at?)
+            (
+              at: at.toLocal(),
+              amount: (p[inr ? 'paidInr' : 'paid'] as num?)?.toDouble() ?? 0,
+            ),
+      ];
+
 /// Money in: the arc, the period switch and what is still to come.
 class _Collected extends StatefulWidget {
   const _Collected({
     required this.periods,
+    required this.payments,
     required this.due,
     required this.late,
     required this.currency,
@@ -524,6 +540,9 @@ class _Collected extends StatefulWidget {
   });
 
   final Map<String, _PeriodTotal> periods;
+
+  /// For dates the user picks; null hides that choice.
+  final List<_Payment>? payments;
   final double due;
   final double late;
   final String currency;
@@ -533,18 +552,161 @@ class _Collected extends StatefulWidget {
   State<_Collected> createState() => _CollectedState();
 }
 
-class _CollectedState extends State<_Collected> {
-  String _period = 'month';
+/// Ready-made dates for Custom. Pops the range, or a null range for the calendar.
+class _RangeSheet extends StatelessWidget {
+  const _RangeSheet({required this.ranges, required this.selected});
+
+  final Map<String, DateTimeRange> ranges;
+  final DateTimeRange? selected;
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.periods[_period]!;
+    final day = DateFormat('d MMM y');
+    final own = selected != null && !ranges.containsValue(selected);
+    // The row's own selected fill is the colour of the sheet.
+    final tick = Icon(LucideIcons.check, size: 18, color: AppColors.text);
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SheetGrabber(),
+            ListGroup(
+              children: [
+                for (final MapEntry(key: name, value: r) in ranges.entries)
+                  ListRow(
+                    title: name,
+                    subtitle: '${day.format(r.start)} to ${day.format(r.end)}',
+                    selected: r == selected,
+                    trailing: r == selected ? tick : null,
+                    onTap: () => Navigator.pop(context, (range: r)),
+                  ),
+                ListRow(
+                  title: 'Choose dates',
+                  subtitle: 'Pick any days from the calendar',
+                  selected: own,
+                  trailing: own ? tick : null,
+                  onTap: () =>
+                      Navigator.pop(context, (range: null as DateTimeRange?)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CollectedState extends State<_Collected> {
+  String _period = 'month';
+
+  /// Picked days, both included. Used when [_period] is 'custom'.
+  DateTimeRange? _range;
+
+  /// Shortcuts first, or any dates from the calendar.
+  Future<void> _pickRange() async {
+    final now = widget.now;
+    final today = DateTime(now.year, now.month, now.day);
+    DateTime monthsBack(int n) {
+      final start = DateTime(now.year, now.month - n, now.day + 1);
+      // 31 May less 3 months is 1 Mar, not 4 Mar.
+      final next = DateTime(now.year, now.month - n + 1);
+      return start.isAfter(next) ? next : start;
+    }
+
+    final choice = await showAppSheet<({DateTimeRange? range})>(
+      context: context,
+      builder: (_) => _RangeSheet(
+        selected: _period == 'custom' ? _range : null,
+        ranges: {
+          'Last month': DateTimeRange(
+            start: DateTime(now.year, now.month - 1),
+            end: DateTime(now.year, now.month, 0),
+          ),
+          'Last 3 months': DateTimeRange(start: monthsBack(3), end: today),
+          'Last 6 months': DateTimeRange(start: monthsBack(6), end: today),
+          'Last 365 days': DateTimeRange(
+            start: DateTime(now.year, now.month, now.day - 364),
+            end: today,
+          ),
+        },
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final picked = choice.range ?? await _pickDates(today);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _range = picked;
+      _period = 'custom';
+    });
+  }
+
+  Future<DateTimeRange?> _pickDates(DateTime today) => showDateRangePicker(
+    context: context,
+    // Starts on the last 30 days, so the picker never opens on an empty month.
+    initialDateRange:
+        _range ??
+        DateTimeRange(
+          start: DateTime(today.year, today.month, today.day - 29),
+          end: today,
+        ),
+    currentDate: today,
+    firstDate: DateTime(2024),
+    lastDate: today,
+    helpText: 'Money collected between',
+    saveText: 'Show',
+  );
+
+  /// Money in on [days] days from [first].
+  double _paid(DateTime first, int days) {
+    final end = DateTime(first.year, first.month, first.day + days);
+    return [
+      for (final p in widget.payments ?? const <_Payment>[])
+        if (!p.at.isBefore(first) && p.at.isBefore(end)) p.amount,
+    ].fold(0, (a, b) => a + b);
+  }
+
+  /// The picked days against as many days just before them.
+  (_PeriodTotal, String label, String before) _custom(DateTimeRange r) {
+    final s = r.start, e = r.end;
+    // UTC, so a clock change cannot shorten a day.
+    final days =
+        DateTime.utc(
+          e.year,
+          e.month,
+          e.day,
+        ).difference(DateTime.utc(s.year, s.month, s.day)).inDays +
+        1;
+    final paid = _paid(s, days);
+    final prev = _paid(DateTime(s.year, s.month, s.day - days), days);
+    String day(DateTime d) => DateFormat(
+      s.year == widget.now.year && e.year == widget.now.year
+          ? 'd MMM'
+          : 'd MMM y',
+    ).format(d);
+    return (
+      (paid: paid, change: prev > 0 ? (paid - prev) / prev * 100 : null),
+      days == 1 ? 'collected on ${day(s)}' : '${day(s)} to ${day(e)}',
+      days == 1 ? 'the day before' : 'the $days days before',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final now = widget.now;
     String month(DateTime d) => DateFormat('MMMM').format(d);
-    final (label, before) = switch (_period) {
-      'week' => ('in the last 7 days', 'the week before'),
-      'year' => ('collected in ${now.year}', '${now.year - 1}'),
+    final (total, label, before) = switch (_period) {
+      'custom' => _custom(_range!),
+      'year' => (
+        widget.periods['year']!,
+        'collected in ${now.year}',
+        '${now.year - 1}',
+      ),
       _ => (
+        widget.periods['month']!,
         'collected in ${month(now)}',
         month(DateTime(now.year, now.month - 1)),
       ),
@@ -603,13 +765,16 @@ class _CollectedState extends State<_Collected> {
           if (widget.periods.length > 1) ...[
             const SizedBox(height: 18),
             SegmentedPicker(
-              options: const [
-                MapEntry('week', 'Week'),
-                MapEntry('month', 'Month'),
-                MapEntry('year', 'Year'),
+              options: [
+                const MapEntry('month', 'Month'),
+                const MapEntry('year', 'Year'),
+                if (widget.payments != null) const MapEntry('custom', 'Custom'),
               ],
               value: _period,
-              onChanged: (p) => setState(() => _period = p),
+              onChanged: (p) =>
+                  p == 'custom' ? _pickRange() : setState(() => _period = p),
+              // Tap Custom again to change the dates.
+              onReselect: _period == 'custom' ? _pickRange : null,
             ),
           ],
           const SizedBox(height: 20),

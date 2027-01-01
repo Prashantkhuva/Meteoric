@@ -18,6 +18,7 @@ export async function getInrRevenue(supabase: SupabaseClient) {
 
   const now = new Date();
   const DAY = 86_400_000;
+  // `week` is unused by the current app; versions up to 0.32.0 patch 1 need it.
   const periodStart = {
     week: now.getTime() - 7 * DAY,
     month: new Date(now.getFullYear(), now.getMonth(), 1).getTime(),
@@ -36,6 +37,9 @@ export async function getInrRevenue(supabase: SupabaseClient) {
     Period,
     { paid: number; prev: number; paidInr: number; prevInr: number }
   >;
+
+  // Every payment, so the app can total any dates the user picks.
+  const payments: Array<{ at: string; paid: number; paidInr: number }> = [];
 
   let totalOutstandingInr = 0;
   let totalRevenueInr = 0;
@@ -77,6 +81,7 @@ export async function getInrRevenue(supabase: SupabaseClient) {
     if (inv.status === "paid") {
       totalRevenueInr += amtInr;
       monthBuckets[key].paidInr += amtInr;
+      payments.push({ at: d.toISOString(), paid: amt, paidInr: amtInr });
       const t = d.getTime();
       for (const p of periods) {
         if (t >= periodStart[p]) {
@@ -105,6 +110,10 @@ export async function getInrRevenue(supabase: SupabaseClient) {
     totalRevenueInr: available ? totalRevenueInr : null,
     overdueTotalInr: available ? overdueTotalInr : null,
     monthlyRevenueInr,
+    payments: payments.map((p) => ({
+      ...p,
+      paidInr: available ? p.paidInr : null,
+    })),
     revenuePeriods: Object.fromEntries(
       periods.map((p) => [
         p,

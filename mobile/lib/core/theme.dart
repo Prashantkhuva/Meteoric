@@ -636,6 +636,9 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: AppRadius.sheetAll),
         dayShape: const WidgetStatePropertyAll(CircleBorder()),
         todayBorder: BorderSide(color: AppColors.accent),
+        rangeSelectionBackgroundColor: AppColors.border,
+        // Two dates with their years must fit a 360 wide phone at the largest text size.
+        rangePickerHeaderHeadlineStyle: body(15),
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
