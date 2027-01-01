@@ -1,19 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
+import '../../core/data_cache.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
-import '../../shared/widgets/skeleton.dart';
-import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/csv_export.dart';
+import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/skeleton.dart';
 import 'booking_detail_screen.dart';
 import 'bookings_helpers.dart';
 
+/// Calls booked through Cal.com: a week to tap through, then the day's calls.
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
 
@@ -21,27 +26,17 @@ class BookingsScreen extends StatefulWidget {
   State<BookingsScreen> createState() => _BookingsScreenState();
 }
 
-/// Normalizes a raw Cal.com v2 booking row:
-/// - attendee lives in the `attendees` array (first entry)
-/// - `id` is numeric, `uid` is the string key
-DateTime? _startOf(Map<String, dynamic> booking) {
-  final s = booking['start'] ?? booking['startTime'];
-  if (s == null) return null;
-  return DateTime.tryParse('$s')?.toLocal();
-}
-
-bool _sameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
-
 class _BookingsScreenState extends State<BookingsScreen> {
   List<Map<String, dynamic>> _bookings = [];
   bool _loading = true;
   Object? _error;
+  late final StreamSubscription<String> _changes;
 
   final _search = TextEditingController();
+  bool _searching = false;
   String _status = 'all';
-  bool _calendarMode = false;
-  DateTime _selectedDay = DateTime.now();
+  bool _month = false;
+  DateTime _day = DateTime.now();
 
   /// Booking uids with an inline accept/reject in flight.
   final Set<String> _acting = {};
@@ -50,13 +45,22 @@ class _BookingsScreenState extends State<BookingsScreen> {
   void initState() {
     super.initState();
     _load();
+    _changes = DataCache.instance.changes.listen((prefix) {
+      if (prefix == 'bookings') _load(silent: true);
+    });
   }
 
   @override
   void dispose() {
+    _changes.cancel();
     _search.dispose();
     super.dispose();
   }
+
+  void _apply(Map<String, dynamic> res) => _bookings = [
+    for (final e in (res['bookings'] as List?) ?? const [])
+      (e as Map).cast<String, dynamic>(),
+  ];
 
   /// [silent] keeps current content on screen while refreshing.
   Future<void> _load({bool silent = false}) async {
@@ -67,77 +71,68 @@ class _BookingsScreenState extends State<BookingsScreen> {
       });
     }
     try {
-      final res = await ApiClient.instance.bookingsList();
-      if (mounted) {
-        setState(() {
-          _bookings = ((res['bookings'] as List?) ?? const [])
-              .map((e) => (e as Map).cast<String, dynamic>())
-              .toList();
-          _loading = false;
-        });
-      }
+      final res = silent
+          ? await DataCache.instance.fetchFresh(
+              key: 'bookings',
+              fetch: ApiClient.instance.bookingsList,
+            )
+          : (await DataCache.instance.getOrFetch(
+              key: 'bookings',
+              fetch: ApiClient.instance.bookingsList,
+              ttl: const Duration(minutes: 3),
+              onRevalidated: (fresh) {
+                if (mounted) setState(() => _apply(fresh));
+              },
+            )).$1;
+      if (!mounted) return;
+      setState(() {
+        _apply(res ?? const {});
+        _error = null;
+        _loading = false;
+      });
     } catch (err) {
-      if (mounted) {
-        setState(() {
-          _error = err;
-          _loading = false;
-        });
+      if (!mounted) return;
+      // A failed refresh keeps the calls that are already on screen.
+      if (silent && _bookings.isNotEmpty) {
+        Toast.error(context, '$err');
+        return;
       }
+      setState(() {
+        _error = err;
+        _loading = false;
+      });
     }
   }
 
-  /// Opens the detail screen; refreshes silently when it reports changes.
-  Future<void> _openDetail(Map<String, dynamic> booking) async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => BookingDetailScreen(booking: booking)),
-    );
-    if (!mounted) return;
-    if (changed == true) _load(silent: true);
-  }
+  void _openDetail(Map<String, dynamic> booking) =>
+      Navigator.of(context)
+          .push<bool>(AppMotion.page(BookingDetailScreen(booking: booking)));
 
-  List<Map<String, dynamic>> get _filtered {
+  bool get _filtering => _status != 'all' || _search.text.trim().isNotEmpty;
+
+  /// Calls that match the search and status, soonest first.
+  List<Map<String, dynamic>> get _matching {
     final q = _search.text.trim().toLowerCase();
     return _bookings.where((b) {
       final status = '${b['status'] ?? 'pending'}'.toLowerCase();
-      if (_status != 'all' && status != _status) {
-        return false;
-      }
+      if (_status != 'all' && status != _status) return false;
       if (q.isEmpty) return true;
       final attendee = attendeeOf(b);
-      final haystack = [
+      return [
         attendee['name'],
         attendee['email'],
         b['title'],
         b['description'],
         b['location'],
         b['eventTypeId'],
-      ].where((v) => v != null).map((v) => '$v'.toLowerCase()).join(' ');
-      return haystack.contains(q);
-    }).toList()..sort((a, b) {
-      final sa = '${a['start'] ?? a['startTime'] ?? ''}';
-      final sb = '${b['start'] ?? b['startTime'] ?? ''}';
-      return sb.compareTo(sa);
-    });
-  }
-
-  /// Bookings falling on the selected calendar day, chronological order.
-  List<Map<String, dynamic>> get _selectedDayBookings {
-    final rows =
-        _bookings.where((b) {
-          final start = _startOf(b);
-          return start != null && _sameDay(start, _selectedDay);
-        }).toList()..sort((a, b) {
-          final sa = _startOf(a)!;
-          final sb = _startOf(b)!;
-          return sa.compareTo(sb);
-        });
-    return rows;
+      ].any((v) => v != null && '$v'.toLowerCase().contains(q));
+    }).toList()..sort(_cmpStart);
   }
 
   Future<void> _exportCsv() async {
     try {
       Toast.info(context, 'Exporting...');
-      final rows = _calendarMode ? _selectedDayBookings : _filtered;
+      final rows = _matching;
       await CsvExport.share(
         filename: CsvExport.datedName('bookings'),
         rows: [
@@ -184,7 +179,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
         context,
         status == 'accepted' ? 'Booking accepted' : 'Booking rejected',
       );
-      await _load(silent: true);
+      // The write marks the cache stale, which reloads this list.
     } catch (err) {
       if (mounted) Toast.error(context, err.toString());
     } finally {
@@ -192,233 +187,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return UnfocusOnTap(
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 64,
-          titleSpacing: 16,
-          title: ScreenTitle(
-            'Bookings',
-            count: _loading || _error != null ? null : _bookings.length,
-          ),
-          actions: [
-            BarIcon(
-              icon: _calendarMode
-                  ? LucideIcons.list
-                  : LucideIcons.calendar_days,
-              tooltip: _calendarMode ? 'List view' : 'Calendar view',
-              onPressed: () => setState(() => _calendarMode = !_calendarMode),
-            ),
-            MoreMenu(
-              actions: [
-                MenuAction('Export CSV', LucideIcons.file_down, _exportCsv),
-                MenuAction('Refresh', LucideIcons.refresh_cw, _load),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        body: _loading
-            ? const SkeletonList()
-            : _error != null
-            ? ErrorStateView(error: _error, onRetry: _load)
-            : _calendarMode
-            ? _buildCalendarBody()
-            : _buildListBody(),
-      ),
-    );
-  }
-
-  // ── Calendar mode ───────────────────────────────────────────────────────
-
-  Widget _buildCalendarBody() {
-    final dayRows = _selectedDayBookings;
-    return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      color: AppColors.accent,
-      backgroundColor: AppColors.card,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          _MonthCalendar(
-            bookings: _bookings,
-            selected: _selectedDay,
-            onSelect: (d) => setState(() => _selectedDay = d),
-          ),
-          SectionHead(_dayLabel(_selectedDay)),
-          if (dayRows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'No bookings on ${DateFormat('MMM d').format(_selectedDay)}.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 14,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            )
-          else
-            ListGroup(
-              children: [
-                for (final b in dayRows)
-                  _AgendaRow(booking: b, onTap: () => _openDetail(b)),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-
-  // ── List mode ───────────────────────────────────────────────────────────
-
-  Widget _buildListBody() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: SearchField(
-            controller: _search,
-            hint: 'Search name, email, event',
-            onChanged: (_) => setState(() {}),
-            onClear: () => setState(_search.clear),
-          ),
-        ),
-        SizedBox(
-          height: 38,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              for (final entry in const [
-                MapEntry('all', 'All'),
-                MapEntry('pending', 'Pending'),
-                MapEntry('accepted', 'Accepted'),
-                MapEntry('rejected', 'Rejected'),
-                MapEntry('cancelled', 'Cancelled'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: AppChip(
-                    label: entry.value,
-                    selected: _status == entry.key,
-                    onTap: () => setState(() => _status = entry.key),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Expanded(child: _buildList()),
-      ],
-    );
-  }
-
   static String _dayLabel(DateTime d) {
     final now = DateTime.now();
-    if (_sameDay(d, now)) return 'Today';
-    if (_sameDay(d, now.add(const Duration(days: 1)))) return 'Tomorrow';
-    if (_sameDay(d, now.subtract(const Duration(days: 1)))) return 'Yesterday';
-    return DateFormat('EEE, d MMM yyyy').format(d);
-  }
-
-  Widget _buildList() {
-    final rows = _filtered;
-    if (rows.isEmpty) {
-      final filtered = _status != 'all' || _search.text.trim().isNotEmpty;
-      return filtered
-          ? EmptyState(
-              title: 'No bookings match',
-              message: 'Nothing matches this status or search.',
-              icon: LucideIcons.funnel_x,
-              action: 'Clear filters',
-              onAction: () => setState(() {
-                _search.clear();
-                _status = 'all';
-              }),
-            )
-          : const EmptyState(
-              title: 'No bookings yet',
-              message: 'Calls booked through Cal.com show up here.',
-              icon: LucideIcons.calendar,
-            );
-    }
-
-    // Pending pinned on top (soonest first); the rest as an agenda:
-    // upcoming days ascending, then past days newest first.
-    final today = DateTime.now();
-    final startOfToday = DateTime(today.year, today.month, today.day);
-    // A pending booking whose time has passed can't be accepted any more:
-    // it drops into the agenda instead of asking for a reply.
-    bool needsReply(Map<String, dynamic> b) =>
-        _isPending(b) && !(_startOf(b)?.isBefore(today) ?? false);
-    final pending = rows.where(needsReply).toList()..sort(_cmpStart);
-    final rest = rows.where((b) => !needsReply(b)).toList();
-    final upcoming =
-        rest
-            .where((b) => !(_startOf(b)?.isBefore(startOfToday) ?? true))
-            .toList()
-          ..sort(_cmpStart);
-    final past =
-        rest.where((b) => _startOf(b)?.isBefore(startOfToday) ?? true).toList()
-          ..sort((a, b) => _cmpStart(b, a));
-
-    final children = <Widget>[];
-    if (pending.isNotEmpty) {
-      children
-        ..add(SectionHead('Needs a reply · ${pending.length}'))
-        ..add(
-          ListGroup(
-            children: [
-              for (final b in pending)
-                _PendingRow(
-                  booking: b,
-                  busy: _acting.contains('${b['uid'] ?? b['id'] ?? ''}'),
-                  onTap: () => _openDetail(b),
-                  onAccept: () => _reply(b, 'accepted'),
-                  onReject: () => _reply(b, 'rejected'),
-                ),
-            ],
-          ),
-        );
-    }
-    void addDays(List<Map<String, dynamic>> list) {
-      DateTime? day;
-      var group = <Widget>[];
-      void flush() {
-        if (group.isEmpty) return;
-        children
-          ..add(SectionHead(day == null ? 'No date' : _dayLabel(day)))
-          ..add(ListGroup(children: group));
-        group = <Widget>[];
-      }
-
-      for (final b in list) {
-        final s = _startOf(b);
-        final d = s == null ? null : DateTime(s.year, s.month, s.day);
-        if (group.isNotEmpty && d != day) flush();
-        day = d;
-        group.add(_AgendaRow(booking: b, onTap: () => _openDetail(b)));
-      }
-      flush();
-    }
-
-    addDays(upcoming);
-    addDays(past);
-
-    return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      color: AppColors.accent,
-      backgroundColor: AppColors.card,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: children,
-      ),
-    );
+    if (sameDay(d, now)) return 'Today';
+    if (sameDay(d, now.add(const Duration(days: 1)))) return 'Tomorrow';
+    if (sameDay(d, now.subtract(const Duration(days: 1)))) return 'Yesterday';
+    return DateFormat(d.year == now.year ? 'EEEE, d MMM' : 'EEEE, d MMM yyyy')
+        .format(d);
   }
 
   static bool _isPending(Map<String, dynamic> b) {
@@ -427,106 +202,404 @@ class _BookingsScreenState extends State<BookingsScreen> {
   }
 
   static int _cmpStart(Map<String, dynamic> a, Map<String, dynamic> b) {
-    final sa = _startOf(a);
-    final sb = _startOf(b);
+    final sa = bookingStart(a);
+    final sb = bookingStart(b);
     // Undated rows sink to the end.
     if (sa == null || sb == null) {
       return (sa == null ? 1 : 0) - (sb == null ? 1 : 0);
     }
     return sa.compareTo(sb);
   }
-}
 
-/// Start time as a two-line column: "11:30" over "AM".
-class _TimeColumn extends StatelessWidget {
-  const _TimeColumn(this.start);
+  void _closeSearch() => setState(() {
+    _searching = false;
+    _search.clear();
+    _status = 'all';
+  });
 
-  final DateTime? start;
+  Widget _card(Map<String, dynamic> b) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: _CallCard(
+      booking: b,
+      // A call whose time has passed can't be accepted any more.
+      asksReply:
+          _isPending(b) &&
+          !(bookingStart(b)?.isBefore(DateTime.now()) ?? false),
+      busy: _acting.contains('${b['uid'] ?? b['id'] ?? ''}'),
+      onTap: () => _openDetail(b),
+      onAccept: () => _reply(b, 'accepted'),
+      onReject: () => _reply(b, 'rejected'),
+    ),
+  );
+
+  List<Widget> _dayView() {
+    final day = [
+      for (final b in _bookings)
+        if (bookingStart(b) case final start? when sameDay(start, _day)) b,
+    ]..sort(_cmpStart);
+    final now = DateTime.now();
+    final waiting = [
+      for (final b in _bookings)
+        if (_isPending(b) &&
+            !(bookingStart(b)?.isBefore(now) ?? false) &&
+            !day.contains(b))
+          b,
+    ]..sort(_cmpStart);
+    final next = [
+      for (final b in _bookings)
+        if (bookingStart(b) case final start?
+            when start.isAfter(now) &&
+                !sameDay(start, _day) &&
+                !_isPending(b) &&
+                '${b['status']}'.toLowerCase() == 'accepted')
+          b,
+    ]..sort(_cmpStart);
+
+    return [
+      AnimatedSize(
+        duration: AppMotion.reduce(context) ? Duration.zero : AppMotion.push,
+        curve: AppMotion.out,
+        alignment: Alignment.topCenter,
+        child: _month
+            ? _MonthCalendar(
+                bookings: _bookings,
+                selected: _day,
+                onSelect: (d) => setState(() => _day = d),
+              )
+            : _WeekStrip(
+                bookings: _bookings,
+                selected: _day,
+                onSelect: (d) => setState(() => _day = d),
+              ),
+      ),
+      SectionHead(_dayLabel(_day)),
+      const SizedBox(height: 6),
+      AnimatedSwitcher(
+        duration: AppMotion.reduce(context) ? Duration.zero : AppMotion.slow,
+        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+        child: Column(
+          key: ValueKey('${_day.year}-${_day.month}-${_day.day}'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final b in day) _card(b),
+            if (day.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  'No calls this day.',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 16),
+                ),
+              ),
+          ],
+        ),
+      ),
+      if (waiting.isNotEmpty) ...[
+        SectionHead('Needs a reply', action: '${waiting.length}'),
+        const SizedBox(height: 6),
+        for (final b in waiting) _card(b),
+      ],
+      if (next.isNotEmpty) ...[
+        const SectionHead('Coming up'),
+        const SizedBox(height: 6),
+        for (final b in next.take(5)) _card(b),
+      ],
+    ];
+  }
+
+  /// Search results across every day: coming calls first, then the past.
+  List<Widget> _results() {
+    final rows = _matching;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    bool past(Map<String, dynamic> b) =>
+        bookingStart(b)?.isBefore(today) ?? true;
+    final ordered = [
+      ...rows.where((b) => !past(b)),
+      ...rows.where(past).toList().reversed,
+    ];
+    if (ordered.isEmpty) {
+      return [
+        const SizedBox(height: 60),
+        Text(
+          'Nothing matches this search.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textMuted, fontSize: 16),
+        ),
+      ];
+    }
+    final out = <Widget>[];
+    String? group;
+    for (final b in ordered) {
+      final start = bookingStart(b);
+      final label = start == null ? 'No date' : _dayLabel(start);
+      if (label != group) {
+        out
+          ..add(SectionHead(label))
+          ..add(const SizedBox(height: 6));
+        group = label;
+      }
+      out.add(_card(b));
+    }
+    return out;
+  }
+
+  Widget _searchBar() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SearchField(
+        controller: _search,
+        hint: 'Name, email or event',
+        autofocus: true,
+        onChanged: (_) => setState(() {}),
+        onClear: () => setState(_search.clear),
+      ),
+      const SizedBox(height: 12),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          children: [
+            for (final e in const [
+              MapEntry('all', 'All'),
+              MapEntry('pending', 'Pending'),
+              MapEntry('accepted', 'Accepted'),
+              MapEntry('rejected', 'Rejected'),
+              MapEntry('cancelled', 'Cancelled'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: AppChip(
+                  label: e.value,
+                  selected: _status == e.key,
+                  onTap: () => setState(() => _status = e.key),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            start == null ? '—' : DateFormat('h:mm').format(start!),
-            style: AppText.display(
-              TextStyle(
-                color: AppColors.text,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-              tabular: true,
-            ),
+    final List<Widget> content;
+    if (_loading) {
+      content = const [_CallsSkeleton()];
+    } else if (_error != null) {
+      content = [
+        SizedBox(
+          height: 420,
+          child: ErrorStateView(error: _error, onRetry: _load),
+        ),
+      ];
+    } else if (_bookings.isEmpty) {
+      content = const [
+        SizedBox(
+          height: 420,
+          child: EmptyState(
+            title: 'No calls yet',
+            message: 'Calls booked through Cal.com show up here.',
+            icon: LucideIcons.calendar,
           ),
-          if (start != null)
-            Text(
-              DateFormat('a').format(start!),
-              style: TextStyle(
-                color: AppColors.textFaint,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Satoshi',
+        ),
+      ];
+    } else {
+      content = [
+        if (_searching) _searchBar(),
+        if (_searching && _filtering) ..._results() else ..._dayView(),
+      ];
+    }
+
+    return UnfocusOnTap(
+      child: RefreshIndicator(
+        onRefresh: () => _load(silent: true),
+        color: AppColors.accent,
+        backgroundColor: AppColors.overlay,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: PageHead(
+                title: 'Calls',
+                actions: [
+                  CircleButton(
+                    icon: _searching ? LucideIcons.x : LucideIcons.search,
+                    tooltip: _searching ? 'Close search' : 'Search',
+                    onPressed: _searching
+                        ? _closeSearch
+                        : () => setState(() => _searching = true),
+                  ),
+                  CircleButton(
+                    icon: _month
+                        ? LucideIcons.calendar_range
+                        : LucideIcons.calendar_days,
+                    tooltip: _month ? 'Show the week' : 'Show the month',
+                    onPressed: () => setState(() => _month = !_month),
+                  ),
+                  MoreMenu(
+                    filled: true,
+                    actions: [
+                      MenuAction(
+                        'Export CSV',
+                        LucideIcons.file_down,
+                        _exportCsv,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-        ],
+            HubReveal(
+              sliver: SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, navSpace),
+                sliver: SliverList.list(children: content),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-String _eventLine(Map<String, dynamic> booking) {
-  // "Discovery call with Nikhil Rao" -> "Discovery call": the row shows the name.
-  final name = '${attendeeOf(booking)['name'] ?? ''}';
-  var title = shortTitle(booking['title'] as String?);
-  if (name.isNotEmpty && title.endsWith(' with $name')) {
-    title = title.substring(0, title.length - ' with $name'.length);
+/// Seven days from Monday; swipe for other weeks. The chosen day is a white
+/// pill and a dot marks days with a call.
+class _WeekStrip extends StatefulWidget {
+  const _WeekStrip({
+    required this.bookings,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<Map<String, dynamic>> bookings;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+
+  @override
+  State<_WeekStrip> createState() => _WeekStripState();
+}
+
+class _WeekStripState extends State<_WeekStrip> {
+  // A middle page, so weeks run in both directions.
+  static const _middle = 520;
+  late final DateTime _monday = _mondayOf(DateTime.now());
+  late final _pages = PageController(initialPage: _pageOf(widget.selected));
+
+  static DateTime _mondayOf(DateTime d) =>
+      DateTime(d.year, d.month, d.day - (d.weekday - 1));
+
+  int _pageOf(DateTime d) =>
+      _middle + (_mondayOf(d).difference(_monday).inHours / 168).round();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
   }
-  final duration = (booking['duration'] as num?)?.toInt() ?? _minutes(booking);
-  return [
-    if (title.isNotEmpty) title,
-    if (duration != null && duration > 0) '$duration min',
-  ].join(' · ');
-}
-
-int? _minutes(Map<String, dynamic> b) {
-  final s = _startOf(b);
-  final e = DateTime.tryParse('${b['end'] ?? b['endTime'] ?? ''}');
-  if (s == null || e == null) return null;
-  return e.toLocal().difference(s).inMinutes;
-}
-
-class _AgendaRow extends StatelessWidget {
-  const _AgendaRow({required this.booking, required this.onTap});
-
-  final Map<String, dynamic> booking;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final attendee = attendeeOf(booking);
-    final name = '${attendee['name'] ?? '—'}';
-    final status = Status.get(
-      Status.bookings,
-      '${booking['status'] ?? 'pending'}'.toLowerCase(),
+    final marked = {
+      for (final b in widget.bookings)
+        if (bookingStart(b) case final s?) DateTime(s.year, s.month, s.day),
+    };
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    return SizedBox(
+      height: 78 * scale,
+      child: PageView.builder(
+        controller: _pages,
+        itemBuilder: (_, page) => Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: _day(
+                  DateTime(
+                    _monday.year,
+                    _monday.month,
+                    _monday.day + (page - _middle) * 7 + i,
+                  ),
+                  marked,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
-    final line = _eventLine(booking);
-    return ListRow(
-      semanticLabel: 'Booking with $name, ${status.label}',
-      onTap: onTap,
-      leading: _TimeColumn(_startOf(booking)),
-      title: name,
-      subtitle: line.isEmpty ? '${attendee['email'] ?? ''}' : line,
-      trailing: StatusBadge(meta: status),
+  }
+
+  Widget _day(DateTime d, Set<DateTime> marked) {
+    final on = sameDay(d, widget.selected);
+    final today = sameDay(d, DateTime.now());
+    final ink = on
+        ? AppColors.onAccent
+        : today
+        ? AppColors.text
+        : AppColors.textMuted;
+    return Semantics(
+      button: true,
+      selected: on,
+      label:
+          '${DateFormat('EEEE d MMMM').format(d)}'
+          '${marked.contains(d) ? ', has calls' : ''}',
+      excludeSemantics: true,
+      child: Pressable(
+        onPressed: () {
+          Haptic.tap();
+          widget.onSelect(d);
+        },
+        child: AnimatedContainer(
+          duration: AppMotion.reduce(context) ? Duration.zero : AppMotion.slow,
+          curve: AppMotion.out,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: on
+                ? AppColors.accent
+                : AppColors.accent.withValues(alpha: 0),
+            borderRadius: AppRadius.pillAll,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                DateFormat('E').format(d).substring(0, 1),
+                style: TextStyle(color: ink, fontSize: 12.5, height: 1.2),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${d.day}',
+                style: AppText.tabular(
+                  TextStyle(
+                    color: on ? AppColors.onAccent : AppColors.text,
+                    fontSize: 17,
+                    height: 1.2,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: marked.contains(d)
+                      ? (on ? AppColors.onAccent : AppColors.accent)
+                      : Colors.transparent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _PendingRow extends StatelessWidget {
-  const _PendingRow({
+/// One call: big time, who and what, and a reply when it is still open.
+class _CallCard extends StatelessWidget {
+  const _CallCard({
     required this.booking,
+    required this.asksReply,
     required this.busy,
     required this.onTap,
     required this.onAccept,
@@ -534,6 +607,7 @@ class _PendingRow extends StatelessWidget {
   });
 
   final Map<String, dynamic> booking;
+  final bool asksReply;
   final bool busy;
   final VoidCallback onTap;
   final VoidCallback onAccept;
@@ -542,72 +616,120 @@ class _PendingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final attendee = attendeeOf(booking);
-    final name = '${attendee['name'] ?? '—'}';
-    final start = _startOf(booking);
-    final when = start == null
-        ? 'No time set'
-        : '${_BookingsScreenState._dayLabel(start)} · '
-              '${DateFormat('h:mm a').format(start)}';
-    final line = _eventLine(booking);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListRow(
-          semanticLabel: 'Pending booking with $name',
-          onTap: onTap,
-          leading: Avatar(name),
-          title: name,
-          subtitle: [when, if (line.isNotEmpty) line].join(' · '),
-          chevron: true,
+    final name = '${attendee['name'] ?? 'No name'}';
+    final start = bookingStart(booking);
+    final line = eventLine(booking);
+    final status = Status.get(
+      Status.bookings,
+      '${booking['status'] ?? 'pending'}'.toLowerCase(),
+    );
+    return Pressable(
+      scale: 0.985,
+      onPressed: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(24),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: OutlinedButton(
-                    onPressed: busy ? null : onReject,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.red,
-                      side: BorderSide(color: AppColors.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.inputAll,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    start == null
+                        ? 'No time'
+                        : DateFormat('H:mm').format(start),
+                    style: AppText.display(
+                      TextStyle(
+                        color: AppColors.text,
+                        fontSize: 32,
+                        height: 1.1,
                       ),
                     ),
-                    child: const Text('Reject'),
                   ),
                 ),
+                StatusBadge(meta: status),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: FilledButton(
-                    onPressed: busy ? null : onAccept,
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.inputAll,
-                      ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              [
+                // The reply list mixes days, so its cards carry the date.
+                if (asksReply && start != null)
+                  _BookingsScreenState._dayLabel(start),
+                if (line.isEmpty) '${attendee['email'] ?? ''}' else line,
+              ].where((t) => t.isNotEmpty).join(', '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+            ),
+            if (asksReply) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: GhostButton(
+                      height: 44,
+                      onPressed: busy ? null : onReject,
+                      child: const Text('Reject'),
                     ),
-                    child: busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Accept'),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AccentButton(
+                      height: 44,
+                      busy: busy,
+                      onPressed: busy ? null : onAccept,
+                      child: const Text('Accept'),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+class _CallsSkeleton extends StatelessWidget {
+  const _CallsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SkeletonLoader(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SkeletonBlock(height: 78, borderRadius: BorderRadius.circular(24)),
+        const SizedBox(height: 34),
+        const SkeletonBlock(width: 80, height: 17),
+        const SizedBox(height: 16),
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SkeletonBlock(
+              height: 128,
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 // ── Month calendar ────────────────────────────────────────────────────────
@@ -637,7 +759,7 @@ class _MonthCalendarState extends State<_MonthCalendar> {
   @override
   void didUpdateWidget(covariant _MonthCalendar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sameDay(widget.selected, oldWidget.selected) ||
+    if (!sameDay(widget.selected, oldWidget.selected) ||
         widget.selected.month != _month.month ||
         widget.selected.year != _month.year) {
       _month = DateTime(widget.selected.year, widget.selected.month);
@@ -655,7 +777,7 @@ class _MonthCalendarState extends State<_MonthCalendar> {
     // Days of this month that contain at least one booking.
     final markedDays = <int>{};
     for (final b in widget.bookings) {
-      final start = _startOf(b);
+      final start = bookingStart(b);
       if (start != null &&
           start.year == _month.year &&
           start.month == _month.month) {
@@ -697,8 +819,8 @@ class _MonthCalendarState extends State<_MonthCalendar> {
                   style: TextStyle(
                     color: AppColors.text,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ),
@@ -724,8 +846,8 @@ class _MonthCalendarState extends State<_MonthCalendar> {
                       style: TextStyle(
                         color: AppColors.textFaint,
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                   ),
@@ -763,8 +885,8 @@ class _MonthCalendarState extends State<_MonthCalendar> {
       return const Expanded(child: SizedBox(height: 46));
     }
     final date = DateTime(_month.year, _month.month, dayNum);
-    final isToday = _sameDay(date, now);
-    final isSelected = _sameDay(date, widget.selected);
+    final isToday = sameDay(date, now);
+    final isSelected = sameDay(date, widget.selected);
     final hasBookings = markedDays.contains(dayNum);
 
     return Expanded(
@@ -798,10 +920,10 @@ class _MonthCalendarState extends State<_MonthCalendar> {
                         : AppColors.text,
                     fontSize: 13.5,
                     fontWeight: isSelected || isToday
-                        ? FontWeight.w700
+                        ? FontWeight.w500
                         : FontWeight.w500,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    fontFamily: 'Satoshi',
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ),

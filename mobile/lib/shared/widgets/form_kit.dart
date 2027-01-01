@@ -18,7 +18,7 @@ void onTextChanged(TextEditingController c, VoidCallback onChange) {
   });
 }
 
-/// Group heading inside a form (mockup "CONTACT", "DEAL").
+/// Group heading inside a form.
 class FormSection extends StatelessWidget {
   const FormSection(this.title, {super.key, this.first = false});
 
@@ -28,22 +28,19 @@ class FormSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(2, first ? 2 : 20, 2, 10),
+      padding: EdgeInsets.fromLTRB(0, first ? 4 : 26, 0, 14),
       child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          color: AppColors.textFaint,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
-          fontFamily: 'Satoshi',
+        title,
+        style: AppText.display(
+          TextStyle(color: AppColors.text, fontSize: 17),
+          tabular: false,
         ),
       ),
     );
   }
 }
 
-/// Label above a field (mockup `.field .lbl`), with a gap below.
+/// Small label above a field, with a gap below.
 class LabeledField extends StatelessWidget {
   const LabeledField({
     super.key,
@@ -59,12 +56,21 @@ class LabeledField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 6),
+            // Text fields bring their own space above the text; pills do not.
+            padding: EdgeInsets.only(
+              bottom:
+                  child is SegmentedPicker ||
+                      child is ChoiceChips ||
+                      child is Column ||
+                      child is Wrap
+                  ? 10
+                  : 2,
+            ),
             child: Text.rich(
               TextSpan(
                 text: label,
@@ -79,8 +85,8 @@ class LabeledField extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Satoshi',
+                fontWeight: FontWeight.w400,
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -147,6 +153,11 @@ class LabeledTextField extends StatelessWidget {
         onTap: onTap,
         enabled: enabled,
         onChanged: onChanged,
+        style: TextStyle(
+          color: AppColors.text,
+          fontSize: 17,
+          fontFamily: 'Bricolage',
+        ),
         autovalidateMode: AutovalidateMode.onUserInteraction,
         validator:
             validator ??
@@ -189,7 +200,7 @@ class ChoiceChips extends StatelessWidget {
       children: [
         for (final o in options)
           SizedBox(
-            height: 34,
+            height: 40,
             child: AppChip(
               label: o.value,
               selected: o.key == value,
@@ -223,19 +234,7 @@ class SaveBar extends StatelessWidget {
     return ActionBar(
       children: [
         ?secondary,
-        AccentButton(
-          onPressed: saving ? null : onPressed,
-          child: saving
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.onAccent,
-                  ),
-                )
-              : Text(label),
-        ),
+        AccentButton(busy: saving, onPressed: onPressed, child: Text(label)),
       ],
     );
   }
@@ -368,7 +367,7 @@ class _PickerSheetState extends State<_PickerSheet> {
       initialChildSize: 0.75,
       maxChildSize: 0.92,
       builder: (context, scroll) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
         child: Column(
           children: [
             const SheetGrabber(),
@@ -393,7 +392,6 @@ class _PickerSheetState extends State<_PickerSheet> {
                       ),
                     ),
                   ListGroup(
-                    flat: true,
                     children: [
                       if (q.isEmpty && widget.noneLabel != null)
                         ListRow(
@@ -468,13 +466,12 @@ class LineItemsCard extends StatelessWidget {
     final label = TextStyle(
       color: AppColors.textMuted,
       fontSize: 13,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     );
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.border),
+        borderRadius: AppRadius.xlAll,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -488,7 +485,7 @@ class LineItemsCard extends StatelessWidget {
                 style: TextStyle(
                   color: AppColors.textFaint,
                   fontSize: 13,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ),
@@ -536,19 +533,15 @@ class LineItemsCard extends StatelessWidget {
                   style: TextStyle(
                     color: AppColors.text,
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
                 const Spacer(),
                 Text(
                   Fmt.money(total ?? lineItemsTotal(items), currency: currency),
                   style: AppText.display(
-                    TextStyle(
-                      color: AppColors.text,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    TextStyle(color: AppColors.text, fontSize: 22),
                     tabular: true,
                   ),
                 ),
@@ -567,7 +560,7 @@ class LineItemsCard extends StatelessWidget {
         ((item['rate'] as num?)?.toDouble() ?? 0);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 6, 16),
       child: Column(
         children: [
           Row(
@@ -640,8 +633,8 @@ class LineItemsCard extends StatelessWidget {
                   style: TextStyle(
                     color: AppColors.text,
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ),

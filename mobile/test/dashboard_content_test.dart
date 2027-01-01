@@ -113,7 +113,7 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
       home: MediaQuery(
         data: MediaQueryData(
           size: const Size(360, 820),
@@ -124,11 +124,10 @@ Future<void> _pump(
             data: data,
             followUps: followUps,
             needsMove: needsMove,
-            canSearchLeads: true,
             unread: 3,
             profileName: 'Prashant Khuva',
             now: DateTime(2026, 12, 4, 19),
-            onOpen: (_) {},
+            onOpen: (_, {from}) {},
           ),
         ),
       ),
@@ -159,19 +158,18 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('Good evening, Prashant'), findsOneWidget);
-      expect(find.text('Follow up · Aarav Mehta'), findsOneWidget);
-      expect(find.text('INV-0042 overdue'), findsOneWidget);
+      expect(find.text('Follow up with Aarav Mehta'), findsOneWidget);
       expect(
-        find.text('More'),
+        find.text('Northwind Foods Private Limited is late to pay'),
         findsOneWidget,
-      ); // opens Create sheet (Find leads lives there)
+      );
 
       // Scroll the rest into view; overflow would throw here too.
       await tester.drag(find.byType(ListView), const Offset(0, -2000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Lead pipeline'), findsOneWidget);
-      expect(find.text('Activity'), findsOneWidget);
+      expect(find.text('Latest'), findsOneWidget);
     });
   }
 
@@ -179,20 +177,23 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _fixture());
-    expect(find.text('Collected this month'), findsOneWidget);
-    expect(find.text('18%'), findsOneWidget); // (248500 - 210000) / 210000
+    expect(find.text('collected in December'), findsOneWidget);
+    expect(
+      find.text('18% more than November'),
+      findsOneWidget,
+    ); // (248500 - 210000) / 210000
 
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    expect(find.text('Collected this year'), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('collected in 2026'), findsOneWidget);
+    expect(find.text('100% more than 2025'), findsOneWidget);
 
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    expect(find.text('Collected last 7 days'), findsOneWidget);
+    expect(find.text('in the last 7 days'), findsOneWidget);
     // No previous-week income, so no change badge.
-    expect(find.text('100%'), findsNothing);
-    expect(find.text('18%'), findsNothing);
+    expect(find.textContaining('100%'), findsNothing);
+    expect(find.textContaining('18%'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -203,7 +204,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('All clear'), findsOneWidget);
     expect(find.text('Lead pipeline'), findsNothing);
-    expect(find.text('Activity'), findsNothing);
+    expect(find.text('Latest'), findsNothing);
   });
 
   testWidgets(
@@ -230,10 +231,13 @@ void main() {
         ],
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Needs your move'), findsOneWidget);
-      expect(find.text('Asha · Site'), findsOneWidget);
-      expect(find.text('Ravi · App'), findsNothing);
-      expect(find.text('1 waiting on clients'), findsOneWidget);
+      expect(find.text('Your move'), findsOneWidget);
+      expect(find.text('Asha, Site'), findsOneWidget);
+      expect(find.text('Ravi, App'), findsNothing);
+      expect(
+        find.text('1 client is waiting on you, 1 waiting on clients'),
+        findsOneWidget,
+      );
     },
   );
 
@@ -241,6 +245,6 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _fixture());
-    expect(find.text('Needs your move'), findsNothing);
+    expect(find.text('Your move'), findsNothing);
   });
 }

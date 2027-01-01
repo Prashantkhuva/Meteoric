@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/biometric_service.dart';
@@ -198,49 +197,67 @@ class _AppLockViewState extends State<AppLockView>
       messageColor = AppColors.textMuted;
     }
 
+    final reduce = AppMotion.reduce(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 48, 24, 16),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight - 64),
-              child: Column(
-                children: [
-                  _buildLogoArea(),
-                  const SizedBox(height: 8),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: Text(
-                      message,
-                      key: ValueKey(message),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: messageColor,
-                        fontSize: 14,
-                        fontWeight: messageColor == AppColors.red
-                            ? FontWeight.w700
-                            : FontWeight.w400,
-                        fontFamily: 'Satoshi',
+      body: CustomPaint(
+        painter: const _GroundPainter(),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: box.maxHeight,
+                  minWidth: box.maxWidth - 48,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        0,
+                        (box.maxHeight * 0.1).clamp(16, 90),
+                        0,
+                        24,
+                      ),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: reduce ? 1 : 0, end: 1),
+                        duration: const Duration(milliseconds: 800),
+                        curve: AppMotion.out,
+                        builder: (context, t, child) => Opacity(
+                          opacity: t.clamp(0, 1),
+                          child: Transform.translate(
+                            offset: Offset(0, 24 * (1 - t)),
+                            child: child,
+                          ),
+                        ),
+                        child: _head(message, messageColor),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  AnimatedBuilder(
-                    animation: _shakeCtl,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(_shakeOffset.value, 0),
-                      child: child,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: PinKeypad(
+                        enabled: !_isLockedOut,
+                        onDigit: _onDigit,
+                        onBack: _backspace,
+                        corner: _biometricAvailable && _biometricEnabled
+                            ? IconButton(
+                                tooltip: 'Use fingerprint or face',
+                                onPressed: _busy || _isLockedOut
+                                    ? null
+                                    : _tryBiometric,
+                                icon: Icon(
+                                  LucideIcons.fingerprint_pattern,
+                                  size: 28,
+                                  color: AppColors.text,
+                                ),
+                              )
+                            : null,
+                      ),
                     ),
-                    child: _buildDots(),
-                  ),
-                  const SizedBox(height: 32),
-                  _buildKeypad(),
-                  const SizedBox(height: 24),
-                  _buildBiometricButton(),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -249,62 +266,56 @@ class _AppLockViewState extends State<AppLockView>
     );
   }
 
-  Widget _buildLogoArea() {
-    return Column(
-      children: [
-        Semantics(
-          label: 'Meteoric logo',
-          child: const BrandTile(),
-        ).animate().scale(
-          duration: 400.ms,
-          curve: Curves.easeOutBack,
-          begin: const Offset(0.7, 0.7),
-          end: const Offset(1, 1),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          'Unlock Meteoric Admin',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Clash Display',
-          ),
-        ),
-      ],
-    ).animate().fadeIn(duration: 300.ms);
-  }
-
-  Widget _buildDots() => PinDots(filled: _pin.length, error: _error);
-
-  Widget _buildKeypad() =>
-      PinKeypad(enabled: !_isLockedOut, onDigit: _onDigit, onBack: _backspace);
-
-  Widget _buildBiometricButton() {
-    if (!_biometricAvailable || !_biometricEnabled) {
-      return const SizedBox.shrink();
-    }
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: FilledButton.tonalIcon(
-        onPressed: _busy || _isLockedOut ? null : _tryBiometric,
-        icon: const Icon(LucideIcons.fingerprint_pattern, size: 20),
-        label: const Text('Use biometrics'),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.tint,
-          foregroundColor: AppColors.accent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Satoshi',
-          ),
+  Widget _head(String message, Color messageColor) => Column(
+    children: [
+      Semantics(label: 'Meteoric logo', child: const CrestMark(size: 66)),
+      const SizedBox(height: 20),
+      Text(
+        'Welcome back',
+        style: AppText.display(
+          TextStyle(color: AppColors.text, fontSize: 32, height: 1.05),
+          tabular: false,
         ),
       ),
-    ).animate().fadeIn(duration: 400.ms, delay: 200.ms);
+      const SizedBox(height: 10),
+      AnimatedSwitcher(
+        duration: AppMotion.slow,
+        child: Text(
+          message,
+          key: ValueKey(message),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: messageColor, fontSize: 16),
+        ),
+      ),
+      const SizedBox(height: 32),
+      AnimatedBuilder(
+        animation: _shakeCtl,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(_shakeOffset.value, 0),
+          child: child,
+        ),
+        child: PinDots(filled: _pin.length, error: _error),
+      ),
+    ],
+  );
+}
+
+/// The curved ground of the logo, rising behind the keypad.
+class _GroundPainter extends CustomPainter {
+  const _GroundPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height * 1.32),
+        width: size.width * 2.1,
+        height: size.height * 1.5,
+      ),
+      Paint()..color = AppColors.card,
+    );
   }
+
+  @override
+  bool shouldRepaint(_GroundPainter old) => false;
 }

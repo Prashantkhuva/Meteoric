@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/theme.dart';
+import 'common.dart';
+import 'form_kit.dart';
 import 'rich_text_editor.dart';
 
 /// Full-screen wrapper around [InlineRichEditor] with Save/Close chrome.
@@ -32,6 +33,7 @@ class RichTextEditorScreen extends StatefulWidget {
 
 class _RichTextEditorScreenState extends State<RichTextEditorScreen> {
   late dynamic _value = widget.initialContent;
+  bool _changed = false;
 
   void _save() {
     widget.onSave(_value);
@@ -40,36 +42,30 @@ class _RichTextEditorScreenState extends State<RichTextEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.card,
-      appBar: AppBar(
-        backgroundColor: AppColors.card,
-        title: Text(widget.title),
-        leading: IconButton(
-          tooltip: 'Close without saving',
-          icon: Icon(LucideIcons.x, size: 20, color: AppColors.text),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await confirmDiscard(context) && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: AppScaffold(
+        title: widget.title,
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(
-              onPressed: _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(64, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: const Text('Done'),
-            ),
-          ),
+          AccentButton(height: 44, onPressed: _save, child: const Text('Done')),
+          const SizedBox(width: 12),
         ],
-      ),
-      body: InlineRichEditor(
-        initialContent: widget.initialContent,
-        onChanged: (value) => _value = value,
-        outputFormat: widget.outputFormat,
-        placeholder: 'Write something…',
-        toolbarAtBottom: true,
+        body: InlineRichEditor(
+          initialContent: widget.initialContent,
+          onChanged: (value) {
+            _value = value;
+            if (!_changed) setState(() => _changed = true);
+          },
+          outputFormat: widget.outputFormat,
+          placeholder: 'Write something…',
+          toolbarAtBottom: true,
+        ),
       ),
     );
   }

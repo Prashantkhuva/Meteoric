@@ -72,9 +72,15 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
   }
 
   Future<void> _load({bool append = false, bool silent = false}) async {
+    final status = _status;
+    final query = _search.text.trim();
+    // An answer for a filter that has since changed is dropped.
+    bool current() =>
+        mounted && status == _status && query == _search.text.trim();
     setState(() {
+      _loadingMore = append;
       if (append) {
-        _loadingMore = true;
+        // Keep the rows on screen.
       } else if (!silent) {
         _loading = true;
         _error = null;
@@ -82,11 +88,11 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
     });
     try {
       final res = await ApiClient.instance.linearIssues(
-        status: _status,
-        search: _search.text.trim(),
+        status: status,
+        search: query,
         after: append ? _cursor : null,
       );
-      if (mounted) {
+      if (current()) {
         final newIssues = ((res['issues'] as List?) ?? const [])
             .map((e) => (e as Map).cast<String, dynamic>())
             .toList();
@@ -102,7 +108,7 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
         });
       }
     } catch (err) {
-      if (mounted) {
+      if (current()) {
         setState(() {
           if (append) {
             Toast.error(context, err.toString());
@@ -143,29 +149,20 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
   @override
   Widget build(BuildContext context) {
     return UnfocusOnTap(
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 64,
-          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
-          title: const ScreenTitle('Issues'),
-          actions: [
-            MoreMenu(
-              actions: [
-                MenuAction(
-                  'Open Linear',
-                  LucideIcons.external_link,
-                  _openLinear,
-                ),
-                MenuAction('Refresh', LucideIcons.refresh_cw, _load),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
+      child: AppScaffold(
+        title: 'Issues',
+        actions: [
+          MoreMenu(
+            actions: [
+              MenuAction('Open Linear', LucideIcons.external_link, _openLinear),
+              MenuAction('Refresh', LucideIcons.refresh_cw, _load),
+            ],
+          ),
+        ],
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: SearchField(
                 controller: _search,
                 hint: 'Search issues',
@@ -195,7 +192,7 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
   }
 
   Widget _buildList() {
-    if (_loading && _issues.isEmpty) return const SkeletonList();
+    if (_loading) return const SkeletonList();
     if (_error != null) return ErrorStateView(error: _error, onRetry: _load);
     if (_issues.isEmpty) {
       final filtered = _status != 'all' || _search.text.trim().isNotEmpty;
@@ -209,12 +206,12 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(silent: true),
       color: AppColors.accent,
       backgroundColor: AppColors.card,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           ListGroup(
             children: [
@@ -227,11 +224,7 @@ class _LinearIssuesScreenState extends State<LinearIssuesScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Center(
                 child: _loadingMore
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const AppSpinner(size: 22)
                     : TextButton(
                         onPressed: () => _load(append: true),
                         child: const Text('Load more'),
@@ -337,8 +330,8 @@ class _IssueSheetState extends State<_IssueSheet> {
   TextStyle get _label => TextStyle(
     color: AppColors.textMuted,
     fontSize: 13,
-    fontWeight: FontWeight.w700,
-    fontFamily: 'Satoshi',
+    fontWeight: FontWeight.w500,
+    fontFamily: 'Bricolage',
   );
 
   @override
@@ -362,8 +355,8 @@ class _IssueSheetState extends State<_IssueSheet> {
                   style: TextStyle(
                     color: AppColors.textFaint,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
                 const Spacer(),
@@ -384,8 +377,8 @@ class _IssueSheetState extends State<_IssueSheet> {
                 color: AppColors.text,
                 fontSize: 19,
                 height: 1.3,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Clash Display',
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Bricolage',
               ),
             ),
             if (issue['assignee'] != null || labels.isNotEmpty) ...[
@@ -398,7 +391,7 @@ class _IssueSheetState extends State<_IssueSheet> {
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12.5,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ],
@@ -411,7 +404,7 @@ class _IssueSheetState extends State<_IssueSheet> {
               children: [
                 for (final s in widget.states)
                   SizedBox(
-                    height: 34,
+                    height: 40,
                     child: AppChip(
                       label: '${s['name']}',
                       selected: _selectedState == s['name'],
@@ -452,17 +445,9 @@ class _IssueSheetState extends State<_IssueSheet> {
             ),
             const SizedBox(height: 20),
             AccentButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.onAccent,
-                      ),
-                    )
-                  : const Text('Update issue'),
+              busy: _saving,
+              onPressed: _save,
+              child: const Text('Update issue'),
             ),
           ],
         ),

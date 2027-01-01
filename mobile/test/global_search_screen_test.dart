@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteoric_admin/core/theme.dart';
 import 'package:meteoric_admin/features/search/global_search_screen.dart';
+import 'package:meteoric_admin/shared/widgets/skeleton.dart';
 
 void main() {
   Widget wrap() =>
@@ -43,7 +44,7 @@ void main() {
       find.text('Type at least 2 characters to search everything.'),
       findsNothing,
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SkeletonList), findsOneWidget);
     // Fire debounce; mocked HTTP client fails fast → error state, no crash
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);

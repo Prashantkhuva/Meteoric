@@ -27,7 +27,6 @@ Future<void> main() async {
     AuthService.init(),
     DeviceInfo.init(),
     DataCache.instance.init(),
-    ThemeController.load(),
   ]);
   ErrorReporter.init();
   runApp(const MeteoricAdminApp());
@@ -44,8 +43,8 @@ class MeteoricAdminApp extends StatelessWidget {
       title: 'Meteoric Admin',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const _NoStretchScroll(),
-      theme: AppTheme.light,
-      themeMode: ThemeMode.light,
+      theme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       navigatorKey: _navKey,
       navigatorObservers: [_routeObserver],
       localizationsDelegates: const [

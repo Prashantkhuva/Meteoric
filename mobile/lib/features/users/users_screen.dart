@@ -73,7 +73,7 @@ Future<String?> _pickRole(
     builder: (ctx) => SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,8 +86,8 @@ Future<String?> _pickRole(
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Clash Display',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ),
@@ -127,14 +127,14 @@ class _RoleOption extends StatelessWidget {
       child: Material(
         color: selected ? AppColors.accentSoft : AppColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(
             color: selected ? AppColors.accent : AppColors.border,
             width: selected ? 1.5 : 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -160,8 +160,8 @@ class _RoleOption extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.text,
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Satoshi',
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -171,7 +171,7 @@ class _RoleOption extends StatelessWidget {
                           color: AppColors.textMuted,
                           fontSize: 12.5,
                           height: 1.35,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ],
@@ -387,23 +387,21 @@ class _UsersScreenState extends State<UsersScreen> {
         .toList();
 
     return UnfocusOnTap(
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 64,
-          titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
-          title: ScreenTitle('Team', count: _loading ? null : _users.length),
-          actions: [
-            MoreMenu(
-              actions: [
-                MenuAction('Refresh', LucideIcons.refresh_cw, _loadUsers),
-              ],
+      child: AppScaffold(
+        title: 'Team',
+        actions: [
+          if (_canManageUsers)
+            CircleButton(
+              icon: LucideIcons.user_plus,
+              tooltip: 'Invite a member',
+              onPressed: _showInviteSheet,
             ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        floatingActionButton: _canManageUsers
-            ? AppFab(onPressed: _showInviteSheet, label: 'Invite')
-            : null,
+          MoreMenu(
+            actions: [
+              MenuAction('Refresh', LucideIcons.refresh_cw, _loadUsers),
+            ],
+          ),
+        ],
         body: _loading
             ? const SkeletonList()
             : _users.isEmpty
@@ -417,7 +415,7 @@ class _UsersScreenState extends State<UsersScreen> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                     child: SearchField(
                       controller: _search,
                       hint: 'Search name or email',
@@ -456,16 +454,16 @@ class _UsersScreenState extends State<UsersScreen> {
                             backgroundColor: AppColors.card,
                             child: ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                               children: [
                                 if (members.isNotEmpty) ...[
                                   SectionHead(
                                     'Members · ${members.length}',
                                     padding: const EdgeInsets.fromLTRB(
-                                      2,
-                                      4,
-                                      2,
-                                      10,
+                                      0,
+                                      14,
+                                      0,
+                                      6,
                                     ),
                                   ),
                                   ListGroup(
@@ -477,14 +475,12 @@ class _UsersScreenState extends State<UsersScreen> {
                                 if (pending.isNotEmpty) ...[
                                   SectionHead(
                                     'Pending invites · ${pending.length}',
-                                    padding: members.isEmpty
-                                        ? const EdgeInsets.fromLTRB(2, 4, 2, 10)
-                                        : const EdgeInsets.fromLTRB(
-                                            2,
-                                            22,
-                                            2,
-                                            10,
-                                          ),
+                                    padding: EdgeInsets.fromLTRB(
+                                      0,
+                                      members.isEmpty ? 14 : 34,
+                                      0,
+                                      6,
+                                    ),
                                   ),
                                   ListGroup(
                                     children: [
@@ -518,11 +514,7 @@ class _UsersScreenState extends State<UsersScreen> {
       title: _nameOf(u),
       subtitle: name.isNotEmpty ? email : null,
       trailing: busy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const AppSpinner()
           : RowEnd(
               top: StatusBadge(meta: _roleMeta(role)),
               bottom: !onboarded && _canManageUsers && id != null
@@ -535,8 +527,8 @@ class _UsersScreenState extends State<UsersScreen> {
                           style: TextStyle(
                             color: AppColors.accent,
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Satoshi',
+                            fontWeight: FontWeight.w500,
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                       ),
@@ -577,7 +569,7 @@ class _MemberSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -597,8 +589,8 @@ class _MemberSheet extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.text,
                           fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Clash Display',
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                       if (email.isNotEmpty && email != _nameOf(user))
@@ -609,7 +601,7 @@ class _MemberSheet extends StatelessWidget {
                           style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 13,
-                            fontFamily: 'Satoshi',
+                            fontFamily: 'Bricolage',
                           ),
                         ),
                       const SizedBox(height: 6),
@@ -633,7 +625,7 @@ class _MemberSheet extends StatelessWidget {
             if (perms.isNotEmpty) ...[
               SectionHead(
                 'What ${_roleMeta(role).label.toLowerCase()}s can do',
-                padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+                padding: const EdgeInsets.fromLTRB(0, 24, 0, 8),
               ),
               for (final p in perms)
                 Padding(
@@ -651,7 +643,7 @@ class _MemberSheet extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.text,
                           fontSize: 13.5,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ],
@@ -661,7 +653,6 @@ class _MemberSheet extends StatelessWidget {
             if (canManage || canDelete) ...[
               const SizedBox(height: 14),
               ListGroup(
-                flat: true,
                 children: [
                   if (canManage && role.isNotEmpty)
                     ListRow(
@@ -753,7 +744,7 @@ class _InviteSheetState extends State<_InviteSheet> {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Form(
           key: _formKey,
           child: Column(
@@ -766,8 +757,8 @@ class _InviteSheetState extends State<_InviteSheet> {
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Clash Display',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
               const SizedBox(height: 4),
@@ -776,7 +767,7 @@ class _InviteSheetState extends State<_InviteSheet> {
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
               const SizedBox(height: 18),
@@ -821,17 +812,9 @@ class _InviteSheetState extends State<_InviteSheet> {
                 ),
               ),
               AccentButton(
-                onPressed: _busy ? null : _invite,
-                child: _busy
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.onAccent,
-                        ),
-                      )
-                    : const Text('Send invite'),
+                busy: _busy,
+                onPressed: _invite,
+                child: const Text('Send invite'),
               ),
             ],
           ),

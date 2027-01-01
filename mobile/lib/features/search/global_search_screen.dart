@@ -17,7 +17,9 @@ import '../projects/project_detail_screen.dart';
 import '../proposals/proposal_detail_screen.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/error_views.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Global search across leads, clients, invoices, proposals, projects,
 /// bookings and sent emails. Debounced server search (300ms, min 2 chars) via
@@ -158,35 +160,19 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final navigator = Navigator.of(context);
     switch (groupKey) {
       case 'leads':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => LeadDetailScreen(lead: row)),
-        );
+        navigator.push(AppMotion.page(LeadDetailScreen(lead: row)));
       case 'clients':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => ClientDetailScreen(client: row)),
-        );
+        navigator.push(AppMotion.page(ClientDetailScreen(client: row)));
       case 'invoices':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => InvoiceDetailScreen(invoice: row)),
-        );
+        navigator.push(AppMotion.page(InvoiceDetailScreen(invoice: row)));
       case 'proposals':
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => ProposalDetailScreen(proposal: row),
-          ),
-        );
+        navigator.push(AppMotion.page(ProposalDetailScreen(proposal: row)));
       case 'projects':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => ProjectDetailScreen(project: row)),
-        );
+        navigator.push(AppMotion.page(ProjectDetailScreen(project: row)));
       case 'bookings':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => BookingDetailScreen(booking: row)),
-        );
+        navigator.push(AppMotion.page(BookingDetailScreen(booking: row)));
       case 'sent_emails':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const SentEmailsScreen()),
-        );
+        navigator.push(AppMotion.page(const SentEmailsScreen()));
     }
   }
 
@@ -242,23 +228,34 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final q = _search.text.trim();
     return UnfocusOnTap(
       child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SearchField(
-              controller: _search,
-              autofocus: true,
-              hint: 'Search leads, clients, invoices…',
-              onChanged: (v) {
-                if (_type != 'all') setState(() => _type = 'all');
-                _onChanged(v);
-              },
-              onClear: _clear,
-            ),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Row(
+                  children: [
+                    if (Navigator.of(context).canPop()) const PageBack(),
+                    Expanded(
+                      child: SearchField(
+                        controller: _search,
+                        autofocus: true,
+                        hint: 'Leads, clients, invoices',
+                        onChanged: (v) {
+                          if (_type != 'all') setState(() => _type = 'all');
+                          _onChanged(v);
+                        },
+                        onClear: _clear,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _buildResults(q)),
+            ],
           ),
         ),
-        body: _buildResults(q),
       ),
     );
   }
@@ -268,24 +265,21 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       final hint = _hint('Type at least 2 characters to search everything.');
       if (_recents.isEmpty) return hint;
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           SectionHead(
-            'Recent searches',
+            'Recent',
             action: 'Clear',
             onAction: _clearRecents,
-            padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+            padding: const EdgeInsets.fromLTRB(0, 10, 0, 6),
           ),
           ListGroup(
             children: [
               for (final r in _recents)
                 ListRow(
-                  leading: Icon(
-                    LucideIcons.clock,
-                    size: 18,
-                    color: AppColors.textFaint,
-                  ),
+                  leading: const IconTile(LucideIcons.rotate_ccw_clock),
                   title: r,
+                  subtitle: 'Search again',
                   onTap: () {
                     _search.text = r;
                     _onChanged(r);
@@ -306,13 +300,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       );
     }
     if (_loading) {
-      return const Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
+      return const SkeletonList();
     }
     if (_groups.isEmpty) {
       return EmptyState(
@@ -359,7 +347,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               for (final g in shown) ...[
                 SectionHead(
@@ -371,7 +359,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   children: [
                     for (final item in rowsOf(g))
                       ListRow(
-                        leading: IconTile(_groupIcon('${g['key']}')),
+                        leading: _leading('${g['key']}', item),
                         title: (item['title'] as String?) ?? '',
                         subtitle: _combinedSubtitle(item),
                         trailing: switch (_statusMeta(
@@ -391,6 +379,18 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         ),
       ],
     );
+  }
+
+  Widget _leading(String group, Map<String, dynamic> item) {
+    final title = (item['title'] as String?) ?? '?';
+    return switch (group) {
+      'leads' => Avatar(title),
+      'clients' => ClientSwatch(
+        id: item['data'] is Map ? (item['data'] as Map)['id'] : null,
+        name: title,
+      ),
+      _ => IconTile(_groupIcon(group)),
+    };
   }
 
   String? _combinedSubtitle(Map<String, dynamic> item) {
@@ -419,7 +419,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           style: TextStyle(
             color: AppColors.textFaint,
             fontSize: 13,
-            fontFamily: 'Satoshi',
+            fontFamily: 'Bricolage',
           ),
         ),
       ),

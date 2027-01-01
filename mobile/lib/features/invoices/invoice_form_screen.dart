@@ -284,7 +284,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 const FormSection('Bill', first: true),
                 _refsField(),
@@ -374,9 +374,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               _taxValue != 0 ? 'Total incl. tax' : 'Total',
               style: TextStyle(
                 color: AppColors.textFaint,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Satoshi',
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Bricolage',
               ),
             ),
             FittedBox(
@@ -387,8 +387,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 style: AppText.display(
                   TextStyle(
                     color: AppColors.text,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w300,
                   ),
                   tabular: true,
                 ),
@@ -397,17 +397,9 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           ],
         ),
         AccentButton(
-          onPressed: _saving ? null : _save,
-          child: _saving
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.onAccent,
-                  ),
-                )
-              : Text(_isEdit ? 'Save changes' : 'Create invoice'),
+          busy: _saving,
+          onPressed: _save,
+          child: Text(_isEdit ? 'Save changes' : 'Create invoice'),
         ),
       ],
     );
@@ -422,9 +414,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
         borderRadius: AppRadius.inputAll,
         child: InputDecorator(
           decoration: InputDecoration(
-            prefixIcon: Icon(LucideIcons.calendar, size: 17),
             suffixIcon: _dueDate == null
-                ? null
+                ? const Icon(LucideIcons.calendar, size: 17)
                 : IconButton(
                     tooltip: 'Clear due date',
                     icon: Icon(LucideIcons.x, size: 16),
@@ -442,8 +433,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: _dueDate == null ? AppColors.textFaint : AppColors.text,
-              fontSize: 14,
-              fontFamily: 'Satoshi',
+              fontSize: 17,
+              fontFamily: 'Bricolage',
             ),
           ),
         ),
@@ -452,7 +443,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   }
 
   Widget _labelRow(String label, Widget action) => Padding(
-    padding: const EdgeInsets.only(left: 2),
+    padding: EdgeInsets.zero,
     child: Row(
       children: [
         Expanded(
@@ -461,8 +452,8 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
             style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
         ),
@@ -481,7 +472,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
               style: TextStyle(
                 color: AppColors.red,
                 fontSize: 12,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -490,16 +481,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       );
     }
     if (!_clientsLoaded) {
-      return SkeletonLoader(
-        child: Container(
-          height: 180,
-          decoration: BoxDecoration(
-            color: AppColors.inputFillDark,
-            borderRadius: AppRadius.lgAll,
-            border: Border.all(color: AppColors.border),
-          ),
-        ),
-      );
+      return const SkeletonRows(count: 4);
     }
 
     final client = _find(_clients, _clientId);

@@ -26,16 +26,17 @@ class PinDots extends StatelessWidget {
           final on = i < filled;
           final color = error ? AppColors.red : AppColors.accent;
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 14,
-            height: 14,
-            margin: const EdgeInsets.symmetric(horizontal: 7),
+            duration: AppMotion.slow,
+            curve: AppMotion.out,
+            width: 13,
+            height: 13,
+            margin: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: on || error ? color : Colors.transparent,
               border: Border.all(
-                color: on || error ? color : AppColors.borderSoft,
-                width: 2,
+                color: on || error ? color : AppColors.textMuted,
+                width: 1.5,
               ),
             ),
           );
@@ -45,18 +46,22 @@ class PinDots extends StatelessWidget {
   }
 }
 
-/// Big 3x4 numeric keypad: digits, empty slot, backspace.
+/// Big 3x4 numeric keypad: digits, a free [corner], backspace.
 class PinKeypad extends StatelessWidget {
   const PinKeypad({
     super.key,
     required this.onDigit,
     required this.onBack,
     this.enabled = true,
+    this.corner,
   });
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBack;
   final bool enabled;
+
+  /// Key left of the zero, e.g. the fingerprint button.
+  final Widget? corner;
 
   static const _rows = [
     ['1', '2', '3'],
@@ -92,20 +97,26 @@ class PinKeypad extends StatelessWidget {
   }
 
   Widget _key(String label) {
-    if (label.isEmpty) return const SizedBox(height: 56);
+    if (label.isEmpty) return SizedBox(height: 66, child: corner);
     final back = label == 'back';
     return Semantics(
       button: true,
       label: back ? 'Delete' : label,
       excludeSemantics: true,
       child: Material(
-        color: back ? Colors.transparent : AppColors.inputFill,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: enabled ? (back ? onBack : () => onDigit(label)) : null,
+        type: MaterialType.transparency,
+        child: InkResponse(
+          radius: 38,
+          highlightColor: AppColors.cardRaised,
+          splashColor: Colors.transparent,
+          onTap: enabled
+              ? () {
+                  Haptic.tap();
+                  back ? onBack() : onDigit(label);
+                }
+              : null,
           child: SizedBox(
-            height: 56,
+            height: 66,
             child: Center(
               child: back
                   ? Icon(
@@ -115,11 +126,8 @@ class PinKeypad extends StatelessWidget {
                     )
                   : Text(
                       label,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Clash Display',
+                      style: AppText.display(
+                        TextStyle(color: AppColors.text, fontSize: 30),
                       ),
                     ),
             ),

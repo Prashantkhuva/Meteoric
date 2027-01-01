@@ -9,7 +9,7 @@ void main() {
     tester.view.physicalSize = const Size(720, 1640);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: home));
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: home));
     await tester.pumpAndSettle();
   }
 

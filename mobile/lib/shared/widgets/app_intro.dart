@@ -35,10 +35,6 @@ class _AppIntroState extends State<AppIntro>
     with SingleTickerProviderStateMixin {
   static const _liftAt = 0.6;
 
-  static const _darkIcons = SystemUiOverlayStyle(
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
-  );
   static const _lightIcons = SystemUiOverlayStyle(
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
@@ -46,7 +42,7 @@ class _AppIntroState extends State<AppIntro>
 
   late final AnimationController _ctl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1700),
+    duration: const Duration(milliseconds: 1900),
     // Reduced motion still plays, as a plain fade. See [_IntroPainter].
     animationBehavior: AnimationBehavior.preserve,
   );
@@ -87,7 +83,7 @@ class _AppIntroState extends State<AppIntro>
         Positioned.fill(
           // Screens without an app bar set no icon colour of their own.
           child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: _darkIcons,
+            value: _lightIcons,
             child: RepaintBoundary(child: widget.child),
           ),
         ),
@@ -126,8 +122,11 @@ class _IntroPainter extends CustomPainter {
   static const markStart = 96.0;
   static const logoWidth = 224.0;
 
-  static const _out = Cubic(0.16, 1, 0.3, 1);
-  static const _inOut = Cubic(0.65, 0, 0.35, 1);
+  static const _inOut = Cubic(0.7, 0, 0.2, 1);
+
+  /// The sheet starts as the native start screen's black and warms to a grey
+  /// that stands out from the app's own black when it lifts.
+  static const _sheet = Color(0xFF242424);
 
   double _at(double from, double to, Curve curve) =>
       Interval(from, to, curve: curve).transform(t.value);
@@ -156,7 +155,7 @@ class _IntroPainter extends CustomPainter {
         ..lineTo(w, 1.5 * h)
         ..quadraticBezierTo(w / 2, 1.15 * h, 0, 1.5 * h)
         ..close(),
-      Paint()..color = brandInk,
+      Paint()..color = Color.lerp(brandInk, _sheet, _at(0.1, 0.5, _inOut))!,
     );
     canvas.restore();
 
@@ -173,7 +172,7 @@ class _IntroPainter extends CustomPainter {
     final paint = Paint()..color = Colors.white.withValues(alpha: 1 - leave);
     for (var i = 0; i < logoLetters.length; i++) {
       final start = 0.2 + i * 0.014;
-      final rise = _at(start, start + 0.24, _out);
+      final rise = _at(start, start + 0.24, AppMotion.out);
       canvas.drawPath(logoLetters[i].shift(Offset(0, 176 * (1 - rise))), paint);
     }
     canvas.restore();

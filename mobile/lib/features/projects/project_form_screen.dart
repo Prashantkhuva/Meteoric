@@ -216,7 +216,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
           body: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 LabeledTextField(
                   controller: _name,
@@ -295,21 +295,20 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                     minHeight: 0,
                   ),
                   prefix: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 4),
+                    padding: const EdgeInsets.only(right: 4),
                     child: Text(
                       Fmt.symbol(_currency),
                       // Same font and line height as the typed amount, so the symbol sits on its baseline.
                       strutStyle: const StrutStyle(
-                        fontFamily: 'Satoshi',
+                        fontFamily: 'Bricolage',
                         fontSize: 15,
                         forceStrutHeight: true,
                       ),
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
-                        fontFamilyFallback: AppText.fallback,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                   ),
@@ -339,7 +338,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               style: TextStyle(
                 color: AppColors.red,
                 fontSize: 12,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -348,15 +347,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       );
     }
     if (!_clientsLoaded) {
-      return SkeletonLoader(
-        child: Container(
-          height: 64,
-          decoration: BoxDecoration(
-            color: AppColors.inputFillDark,
-            borderRadius: AppRadius.lgAll,
-          ),
-        ),
-      );
+      return const SkeletonRows(count: 1);
     }
     Map<String, dynamic>? client;
     for (final c in _clients) {
@@ -412,7 +403,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
             style: TextStyle(
               color: value == null ? AppColors.textFaint : AppColors.text,
               fontSize: 14,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
         ),

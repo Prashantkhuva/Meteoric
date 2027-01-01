@@ -27,7 +27,7 @@ Future<void> showShareSheet(
       return SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -39,20 +39,20 @@ Future<void> showShareSheet(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: 18,
+                  vertical: 14,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.overlay,
-                  borderRadius: AppRadius.mdAll,
+                  borderRadius: AppRadius.pillAll,
                 ),
                 child: Row(
                   children: [
@@ -70,7 +70,7 @@ Future<void> showShareSheet(
                         style: TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12.5,
-                          fontFamily: 'Satoshi',
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ),
@@ -142,11 +142,11 @@ class _ShareTile extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 52,
-                  height: 52,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
                     color: AppColors.accentSoft,
-                    borderRadius: BorderRadius.circular(16),
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(icon, size: 21, color: AppColors.accent),
                 ),
@@ -156,8 +156,8 @@ class _ShareTile extends StatelessWidget {
                   style: TextStyle(
                     color: AppColors.text,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Satoshi',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Bricolage',
                   ),
                 ),
               ],

@@ -22,6 +22,30 @@ class DataCache {
   SharedPreferences? _prefs;
   bool _initialized = false;
 
+  /// Keys or key prefixes that just went stale. Open lists listen and reload.
+  Stream<String> get changes => _changes.stream;
+  final _changes = StreamController<String>.broadcast();
+
+  /// Goes up with every write, so a read that started before it is not kept
+  /// as fresh.
+  int _writes = 0;
+
+  /// The cached copy, however old, without fetching.
+  Map<String, dynamic>? peek(String key) =>
+      _memCache[key]?.data ?? _getDisk(key);
+
+  /// A write touched these: the next read goes to the network. Copies stay
+  /// for offline use.
+  void markStale(Iterable<String> prefixes) {
+    _writes++;
+    for (final p in prefixes) {
+      for (final e in _memCache.entries) {
+        if (e.key.startsWith(p)) e.value.expiresAt = DateTime(0);
+      }
+      _changes.add(p);
+    }
+  }
+
   Future<void> init() async {
     if (_initialized) return;
     _prefs = await SharedPreferences.getInstance();
@@ -45,10 +69,11 @@ class DataCache {
     if (onRevalidated != null) {
       final cached = _memCache[key]?.data ?? _getDisk(key);
       if (cached != null) {
+        final before = _writes;
         unawaited(
           fetch()
               .then((fresh) {
-                _set(key, fresh, ttl);
+                _set(key, fresh, ttl, before);
                 onRevalidated(fresh);
               })
               .catchError((_) {}),
@@ -64,9 +89,10 @@ class DataCache {
     }
 
     // 3. Fetch from network
+    final before = _writes;
     try {
       final data = await fetch();
-      _set(key, data, ttl);
+      _set(key, data, ttl, before);
       return (data, false);
     } catch (err) {
       // 3. Fall back to stale memory cache
@@ -80,6 +106,24 @@ class DataCache {
         return (disk, true);
       }
 
+      rethrow;
+    }
+  }
+
+  /// Always asks the network; the cached copy only answers when that fails.
+  Future<Map<String, dynamic>> fetchFresh({
+    required String key,
+    required Future<Map<String, dynamic>> Function() fetch,
+    Duration ttl = const Duration(minutes: 5),
+  }) async {
+    final before = _writes;
+    try {
+      final data = await fetch();
+      _set(key, data, ttl, before);
+      return data;
+    } catch (_) {
+      final cached = peek(key);
+      if (cached != null) return cached;
       rethrow;
     }
   }
@@ -114,10 +158,16 @@ class DataCache {
     }
   }
 
-  void _set(String key, Map<String, dynamic> data, Duration ttl) {
+  void _set(
+    String key,
+    Map<String, dynamic> data,
+    Duration ttl, [
+    int? writesBefore,
+  ]) {
+    final outdated = writesBefore != null && writesBefore != _writes;
     _memCache[key] = _CacheEntry(
       data: data,
-      expiresAt: DateTime.now().add(ttl),
+      expiresAt: outdated ? DateTime(0) : DateTime.now().add(ttl),
     );
     _saveDisk(key, data);
   }
@@ -165,7 +215,7 @@ class DataCache {
 
 class _CacheEntry {
   final Map<String, dynamic> data;
-  final DateTime expiresAt;
+  DateTime expiresAt;
 
   _CacheEntry({required this.data, required this.expiresAt});
 

@@ -7,7 +7,7 @@ import 'package:meteoric_admin/features/proposals/proposal_form_screen.dart';
 void main() {
   testWidgets('InvoiceFormScreen: Add item adds a row', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const InvoiceFormScreen()),
+      MaterialApp(theme: AppTheme.dark, home: const InvoiceFormScreen()),
     );
     // Allow initState network calls to fail fast (no host in tests).
     await tester.pump(const Duration(milliseconds: 100));
@@ -32,18 +32,27 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const InvoiceFormScreen()),
+      MaterialApp(theme: AppTheme.dark, home: const InvoiceFormScreen()),
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
 
     // Focus something first — keyboard-open path.
+    await tester.scrollUntilVisible(
+      find.byType(TextFormField),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     final taxField = find.byType(TextFormField).first;
     await tester.tap(taxField);
     await tester.pump();
 
     // Focusing scrolls the list; bring the button back before tapping.
-    await tester.ensureVisible(find.text('Add item'));
+    await tester.scrollUntilVisible(
+      find.text('Add item'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(find.text('Add item'));
     await tester.pump();
@@ -53,7 +62,7 @@ void main() {
 
   testWidgets('ProposalFormScreen: Add line adds a row', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const ProposalFormScreen()),
+      MaterialApp(theme: AppTheme.dark, home: const ProposalFormScreen()),
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();

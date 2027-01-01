@@ -4,37 +4,62 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/native.dart';
 import '../../core/theme.dart';
+import 'hub.dart';
+import 'list_kit.dart';
 
-/// Standard screen scaffold: dark background, optional title, back button.
+/// Screen with a back arrow, a big title and its own scrolling [body]. The
+/// title folds away while the keyboard is up, so the fields keep the room.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
     required this.title,
     this.actions,
     this.body,
-    this.floating,
     this.bottomBar,
-    this.automaticallyImplyLeading = true,
   });
 
   final String title;
   final List<Widget>? actions;
   final Widget? body;
-  final Widget? floating;
   final Widget? bottomBar;
-  final bool automaticallyImplyLeading;
 
   @override
   Widget build(BuildContext context) {
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: actions,
-        automaticallyImplyLeading: automaticallyImplyLeading,
-      ),
-      body: body,
       bottomNavigationBar: bottomBar,
-      floatingActionButton: floating,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+              child: Row(
+                children: [
+                  if (Navigator.of(context).canPop()) const PageBack(),
+                  const Spacer(),
+                  ...?actions,
+                ],
+              ),
+            ),
+            AnimatedSize(
+              duration: AppMotion.reduce(context)
+                  ? Duration.zero
+                  : AppMotion.pop,
+              curve: AppMotion.out,
+              alignment: Alignment.bottomCenter,
+              child: typing
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                      child: ScreenTitle(title),
+                    ),
+            ),
+            Expanded(child: body ?? const SizedBox.shrink()),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -72,8 +97,6 @@ class KpiCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: AppRadius.xlAll,
-          border: Border.all(color: AppColors.borderSoft),
-          boxShadow: AppShadows.subtle,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,8 +111,8 @@ class KpiCard extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                 ),
@@ -113,9 +136,9 @@ class KpiCard extends StatelessWidget {
                 TextStyle(
                   color: AppColors.text,
                   fontSize: 24,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: -0.5,
-                  fontFamily: 'Clash Display',
+                  fontFamily: 'Bricolage',
                   height: 1.1,
                 ),
               ),
@@ -141,7 +164,7 @@ class KpiCard extends StatelessWidget {
                       style: TextStyle(
                         color: subColor ?? AppColors.textMuted,
                         fontSize: 11,
-                        fontFamily: 'Satoshi',
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                   ),
@@ -156,35 +179,6 @@ class KpiCard extends StatelessWidget {
       card = Pressable(onPressed: onTap, child: card);
     }
     return card;
-  }
-}
-
-/// Dark navy gradient hero card — exactly one primary metric per screen.
-class HeroCard extends StatelessWidget {
-  const HeroCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF37477C), Color(0xFF2C3961)],
-        ),
-        borderRadius: AppRadius.xlAll,
-        boxShadow: AppShadows.soft,
-      ),
-      child: child,
-    );
   }
 }
 
@@ -221,8 +215,8 @@ class SectionCard extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Satoshi',
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                   ?trailing,
@@ -234,6 +228,40 @@ class SectionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Icon resting on a half-circle, the shape of the logo: empty and error
+/// states.
+class DomeIcon extends StatelessWidget {
+  const DomeIcon(this.icon, {super.key, this.color});
+
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: AppMotion.reduce(context) ? 1 : 0, end: 1),
+    duration: const Duration(milliseconds: 800),
+    curve: AppMotion.out,
+    builder: (context, t, child) => Opacity(
+      opacity: t.clamp(0, 1),
+      child: Transform.scale(
+        scaleY: 0.3 + 0.7 * t,
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
+    ),
+    child: Container(
+      width: 132,
+      height: 66,
+      padding: const EdgeInsets.only(top: 14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(66)),
+      ),
+      child: Icon(icon, color: color ?? AppColors.text, size: 28),
+    ),
+  );
 }
 
 /// Empty state placeholder — centered in parent.
@@ -273,31 +301,18 @@ class EmptyState extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: AppRadius.sheetAll,
-                        border: Border.all(color: AppColors.border),
-                        boxShadow: AppShadows.subtle,
-                      ),
-                      child: Icon(icon, color: AppColors.accent, size: 30),
-                    ),
-                    const SizedBox(height: 16),
+                    DomeIcon(icon!),
+                    const SizedBox(height: 20),
                   ],
                   if (title != null) ...[
                     Text(
                       title!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Satoshi',
+                      style: AppText.display(
+                        TextStyle(color: AppColors.text, fontSize: 24),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                   ],
                   Text(
                     message,
@@ -306,7 +321,7 @@ class EmptyState extends StatelessWidget {
                       color: AppColors.textMuted,
                       fontSize: 14,
                       height: 1.45,
-                      fontFamily: 'Satoshi',
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                   if (action != null && onAction != null) ...[
@@ -358,22 +373,23 @@ class PaginationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget arrow(IconData icon, String tip, int? to) => IconButton.outlined(
+    Widget arrow(IconData icon, String tip, int? to) => IconButton.filled(
       tooltip: tip,
       onPressed: to == null ? null : () => onPageChanged(to),
       style: IconButton.styleFrom(
         backgroundColor: AppColors.card,
-        side: BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        disabledBackgroundColor: AppColors.card,
+        minimumSize: const Size(44, 44),
       ),
-      icon: Icon(icon, size: 18, color: AppColors.text),
+      icon: Icon(
+        icon,
+        size: 18,
+        color: to == null ? AppColors.textFaint : AppColors.text,
+      ),
     );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
+      color: AppColors.background,
       child: SafeArea(
         top: false,
         child: Row(
@@ -390,8 +406,8 @@ class PaginationBar extends StatelessWidget {
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ),
@@ -434,7 +450,7 @@ class DetailRow extends StatelessWidget {
             style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 13.5,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
           const SizedBox(width: 16),
@@ -445,9 +461,9 @@ class DetailRow extends StatelessWidget {
               style: TextStyle(
                 color: valueColor ?? AppColors.text,
                 fontSize: strong ? 15 : 13.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 height: 1.4,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),
@@ -532,8 +548,8 @@ class _ContactActionChip extends StatelessWidget {
               style: TextStyle(
                 color: AppColors.accent,
                 fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Satoshi',
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Bricolage',
               ),
             ),
           ],
@@ -555,18 +571,14 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
-            width: 32,
-            height: 32,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
+          const AppSpinner(size: 32),
           const SizedBox(height: 16),
           Text(
             label,
             style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 13,
-              fontFamily: 'Satoshi',
+              fontFamily: 'Bricolage',
             ),
           ),
         ],
@@ -575,7 +587,7 @@ class LoadingView extends StatelessWidget {
   }
 }
 
-/// Unified status chip: tinted pill + optional leading dot.
+/// A status: coloured dot and word, no box. Drafts get a hollow dot.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -592,42 +604,40 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: dense ? 7 : 9,
-        vertical: dense ? 3 : 4,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.pillAll,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: dense ? 10.5 : 11.5,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: label == 'Draft' ? null : color,
+              border: Border.all(color: color, width: 1.5),
+              shape: BoxShape.circle,
             ),
           ),
+          const SizedBox(width: 6),
         ],
-      ),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontSize: dense ? 12.5 : 13,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Staggered entrance for list items: fade + 4px rise, 30ms stagger, cap 8.
+/// Staggered entrance for list items: fade + 14px rise, 30ms stagger, cap 8.
 /// Wrap each item on first load only.
 class EntranceFade extends StatelessWidget {
   const EntranceFade({super.key, required this.index, required this.child});
@@ -638,19 +648,20 @@ class EntranceFade extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final delay = (index.clamp(0, 8) * 30);
+    if (AppMotion.reduce(context)) return child;
     return child
         .animate(delay: Duration(milliseconds: delay))
-        .fadeIn(duration: AppMotion.base, curve: AppMotion.enter)
-        .slideY(
-          begin: 0.04,
+        .fadeIn(duration: const Duration(milliseconds: 300))
+        .moveY(
+          begin: 14,
           end: 0,
-          duration: AppMotion.base,
-          curve: AppMotion.enter,
+          duration: AppMotion.push,
+          curve: AppMotion.out,
         );
   }
 }
 
-/// Accent FAB: glow, hairline border, scale-in entrance. Snappy, no bounce.
+/// White pill that floats over a list: its one main action.
 class AppFab extends StatelessWidget {
   const AppFab({
     super.key,
@@ -674,9 +685,7 @@ class AppFab extends StatelessWidget {
       onPressed();
     }
 
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-    );
+    const shape = StadiumBorder();
     final fab = label == null
         ? FloatingActionButton(
             tooltip: tooltip,
@@ -700,9 +709,9 @@ class AppFab extends StatelessWidget {
             label: Text(
               label!,
               style: const TextStyle(
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           );
@@ -723,7 +732,7 @@ class AppFab extends StatelessWidget {
   }
 }
 
-/// Premium dialog: 180ms scale-in (0.96→1) + fade. Drop-in for showDialog.
+/// Dialog: rises a little, settles softly. Drop-in for showDialog.
 Future<T?> showAppDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -734,40 +743,38 @@ Future<T?> showAppDialog<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).dialogLabel,
     barrierColor: AppColors.overlayScrim,
-    transitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: const Duration(milliseconds: 350),
     pageBuilder: (ctx, _, _) => builder(ctx),
     transitionBuilder: (ctx, animation, _, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.enter,
-        reverseCurve: AppMotion.exit,
-      );
-      return FadeTransition(
-        opacity: curved,
+      final fade = FadeTransition(opacity: animation, child: child);
+      if (AppMotion.reduce(ctx)) return fade;
+      final curved = animation.drive(CurveTween(curve: AppMotion.out));
+      return SlideTransition(
+        position: curved.drive(
+          Tween(begin: const Offset(0, 0.04), end: Offset.zero),
+        ),
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
-          child: child,
+          scale: curved.drive(Tween(begin: 0.94, end: 1)),
+          child: fade,
         ),
       );
     },
   );
 }
 
-/// Bottom sheet: slides up from the bottom edge (300ms ease-out quint), the
-/// scrim fades behind it, drag down to close. Reduced motion: fade only.
+/// Bottom sheet with the curved top of the logo. It rises with a long soft
+/// landing; drag down to close. Reduced motion: fade only.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
-  Color? color,
-  BorderRadius? radius,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).closeButtonLabel,
     barrierColor: AppColors.overlayScrim,
-    transitionDuration: const Duration(milliseconds: 300),
+    transitionDuration: AppMotion.sheet,
     pageBuilder: (ctx, _, _) {
       final mq = MediaQuery.of(ctx);
       return Align(
@@ -781,16 +788,12 @@ Future<T?> showAppSheet<T>({
             child: _SheetDrag(
               child: Material(
                 type: MaterialType.transparency,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: color ?? AppColors.card,
-                    borderRadius:
-                        radius ??
-                        const BorderRadius.vertical(
-                          top: Radius.circular(AppRadius.sheet),
-                        ),
+                child: CustomPaint(
+                  painter: const _CurvedSheetPainter(),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: _sheetCurve * 0.6),
+                    child: builder(ctx),
                   ),
-                  child: builder(ctx),
                 ),
               ),
             ),
@@ -799,23 +802,45 @@ Future<T?> showAppSheet<T>({
       );
     },
     transitionBuilder: (ctx, animation, _, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.emphasized,
-        reverseCurve: AppMotion.exit,
-      );
       if (AppMotion.reduce(ctx)) {
-        return FadeTransition(opacity: curved, child: child);
+        return FadeTransition(opacity: animation, child: child);
       }
       return SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(curved),
+        position: animation.drive(
+          Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: AppMotion.out)),
+        ),
         child: child,
       );
     },
   );
+}
+
+const _sheetCurve = 40.0;
+
+/// Sheet fill whose top edge is a shallow arc.
+class _CurvedSheetPainter extends CustomPainter {
+  const _CurvedSheetPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, _sheetCurve)
+      ..arcToPoint(
+        Offset(size.width, _sheetCurve),
+        radius: Radius.elliptical(size.width / 2, _sheetCurve),
+      )
+      // Past the bottom edge, so a hard flick never shows a gap.
+      ..lineTo(size.width, size.height + 60)
+      ..lineTo(0, size.height + 60)
+      ..close();
+    canvas.drawPath(path, Paint()..color = AppColors.card);
+  }
+
+  @override
+  bool shouldRepaint(_CurvedSheetPainter old) => false;
 }
 
 /// Drag a sheet down to close it: past a quarter of its height or a quick
@@ -831,10 +856,15 @@ class _SheetDrag extends StatefulWidget {
 
 class _SheetDragState extends State<_SheetDrag>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _back = AnimationController(
-    vsync: this,
-    duration: AppMotion.slow,
-  )..addListener(() => setState(() => _dy = _from * (1 - _back.value)));
+  late final AnimationController _back =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 450),
+      )..addListener(
+        () => setState(
+          () => _dy = _from * (1 - AppMotion.out.transform(_back.value)),
+        ),
+      );
   double _dy = 0;
   double _from = 0;
 
@@ -883,35 +913,22 @@ Future<bool> showConfirmDialog(
     builder: (ctx) => Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+        padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                icon ??
-                    (destructive
-                        ? LucideIcons.trash
-                        : LucideIcons.circle_check),
-                size: 20,
-                color: color,
-              ),
+            Icon(
+              icon ??
+                  (destructive ? LucideIcons.trash : LucideIcons.circle_check),
+              size: 26,
+              color: color,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
               title,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Satoshi',
+              style: AppText.display(
+                TextStyle(color: AppColors.text, fontSize: 24, height: 1.15),
               ),
             ),
             if (message != null) ...[
@@ -922,7 +939,7 @@ Future<bool> showConfirmDialog(
                   color: AppColors.textMuted,
                   fontSize: 14,
                   height: 1.45,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ],
@@ -940,10 +957,7 @@ Future<bool> showConfirmDialog(
                   child: AccentButton(
                     backgroundColor: color,
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(
-                      confirmLabel,
-                      style: const TextStyle(color: Colors.white),
-                    ),
+                    child: Text(confirmLabel),
                   ),
                 ),
               ],

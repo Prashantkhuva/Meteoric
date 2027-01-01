@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/api_client.dart';
 import 'journey_widgets.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
+import '../../core/native.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/list_page.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/status_flow.dart';
 import '../email/compose_email_screen.dart';
 import '../invoices/invoice_detail_screen.dart';
@@ -29,126 +34,10 @@ class ClientDetailScreen extends StatefulWidget {
   State<ClientDetailScreen> createState() => _ClientDetailScreenState();
 }
 
-class _ContractRow extends StatelessWidget {
-  const _ContractRow({
-    required this.title,
-    required this.status,
-    this.signedAt,
-    this.onTap,
-  });
-
-  final String title;
-  final String status;
-  final String? signedAt;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final signed = signedAt != null && signedAt!.isNotEmpty;
-    // Same word the project screen uses for a voided contract.
-    final label = status == 'voided'
-        ? 'Cancelled'
-        : status.isEmpty
-        ? ''
-        : '${status[0].toUpperCase()}${status.substring(1)}';
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              signed ? LucideIcons.circle_check : LucideIcons.file_text,
-              size: 20,
-              color: signed ? AppColors.accent : AppColors.textFaint,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12.5,
-                fontFamily: 'Satoshi',
-              ),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: 6),
-              Icon(
-                LucideIcons.chevron_right,
-                size: 16,
-                color: AppColors.textFaint,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChecklistRow extends StatelessWidget {
-  const _ChecklistRow({
-    required this.title,
-    required this.done,
-    required this.onTap,
-  });
-
-  final String title;
-  final bool done;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      checked: done,
-      button: true,
-      label: '$title${done ? ', done' : ''}',
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(
-                done ? LucideIcons.circle_check : LucideIcons.circle,
-                size: 20,
-                color: done ? AppColors.accent : AppColors.textFaint,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: done ? AppColors.textMuted : AppColors.text,
-                    fontSize: 14,
-                    fontFamily: 'Satoshi',
-                    decoration: done ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ClientDetailScreenState extends State<ClientDetailScreen> {
   late Map<String, dynamic> _client;
   bool _busy = false;
+  bool _loaded = false;
 
   /// This client's invoices and projects; empty until loaded or on error.
   List<Map<String, dynamic>> _invoices = const [];
@@ -158,9 +47,8 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   /// Onboarding checklist rows (id, title, done, position).
   List<Map<String, dynamic>> _checklist = const [];
 
-  /// Per-project journey and the client roll-up, worked out on the server.
+  /// Per-project journey, worked out on the server.
   List<Map<String, dynamic>> _journeys = const [];
-  Map<String, dynamic>? _rollup;
 
   /// The lead with this client's email: proposals start from a lead.
   String? _leadId;
@@ -196,12 +84,14 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
         _payments = rows(res['payments']);
         _checklist = rows(res['checklist']);
         _journeys = rows(res['journeys']);
-        _rollup = (res['rollup'] as Map?)?.cast<String, dynamic>();
         _leadId = res['lead_id']?.toString();
       });
+      setState(() => _loaded = true);
       await _loadContracts();
     } catch (_) {
       // The summary is extra context; the page still works without it.
+    } finally {
+      if (mounted) setState(() => _loaded = true);
     }
   }
 
@@ -264,7 +154,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   Widget _quickActions(String email) {
     final id = '${_client['id']}';
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 12),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -346,39 +236,23 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
     }).toList();
     if (late.isEmpty) return null;
     final names = late.map((p) => '${p['name'] ?? 'Project'}').join(', ');
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.errorTint,
-          borderRadius: AppRadius.lgAll,
-        ),
-        child: Row(
-          children: [
-            Icon(LucideIcons.clock_alert, size: 18, color: AppColors.red),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Delayed · ${late.length} ${late.length == 1 ? 'project' : 'projects'}: $names',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.red,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Satoshi',
-                ),
-              ),
-            ),
-          ],
-        ),
+    return ListRow(
+      leading: CircleAvatar(
+        radius: 21,
+        backgroundColor: AppColors.card,
+        child: Icon(LucideIcons.clock_alert, size: 19, color: AppColors.red),
       ),
+      title: late.length == 1
+          ? 'A project is past its deadline'
+          : '${late.length} projects are past their deadline',
+      titleColor: AppColors.red,
+      subtitle: names,
+      subtitleMaxLines: 2,
     );
   }
 
-  /// Billed / Paid / Outstanding. Null when invoices mix currencies.
-  Widget? _moneyTiles() {
+  /// Billed and still open. Null when invoices mix currencies.
+  (String, String)? _money() {
     final live = _invoices
         .where((i) => i['status'] != 'draft' && i['status'] != 'cancelled')
         .toList();
@@ -407,22 +281,7 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
     final billed = sum((_) => true);
     final open = (billed - paid).clamp(0, double.infinity).toDouble();
     String m(double v) => Fmt.compactMoney(v, currency: currency);
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        children: [
-          InvoiceKpi('Billed', m(billed)),
-          const SizedBox(width: 8),
-          InvoiceKpi('Paid', m(paid)),
-          const SizedBox(width: 8),
-          InvoiceKpi(
-            'Outstanding',
-            m(open),
-            danger: live.any((i) => i['status'] == 'overdue'),
-          ),
-        ],
-      ),
-    );
+    return (m(billed), open > 0 ? '${m(open)} open' : 'All paid');
   }
 
   Future<void> _changeStatus(String status) async {
@@ -491,190 +350,391 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
-  @override
-  Widget build(BuildContext context) {
-    final name = '${_client['name'] ?? '—'}';
+  /// Top of the page in the client's colour, with a curved bottom edge.
+  Widget _cover(ClientColor colour, String name, String email, String phone) {
     final company = '${_client['company'] ?? ''}'.trim();
-    final email = '${_client['email'] ?? ''}'.trim();
-    final phone = '${_client['phone'] ?? ''}'.trim();
     final status = Status.get(Status.clients, _client['status']);
+    final tel = phone.replaceAll(RegExp(r'[^\d+]'), '');
+    final money = _money();
+    Widget contact(IconData icon, String tooltip, VoidCallback onPressed) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: CircleButton(
+            icon: icon,
+            tooltip: tooltip,
+            fill: colour.ink,
+            color: colour.fill,
+            onPressed: onPressed,
+          ),
+        );
 
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          BarIcon(
-            icon: LucideIcons.pencil,
-            tooltip: 'Edit client',
-            onPressed: _busy ? null : _edit,
-          ),
-          MoreMenu(
-            actions: [
-              MenuAction(
-                'Change status',
-                LucideIcons.arrow_left_right,
-                _openStatusSheet,
-              ),
-              MenuAction(
-                'Delete client',
-                LucideIcons.trash,
-                _delete,
-                destructive: true,
-                dividerBefore: true,
-              ),
-            ],
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          Row(
-            children: [
-              Avatar(name, size: 56),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: AppText.display(
-                        TextStyle(
-                          color: AppColors.text,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        tabular: false,
-                      ),
+    return ClipPath(
+      clipper: const _CurvedBottom(),
+      child: Container(
+        color: colour.fill,
+        padding: EdgeInsets.fromLTRB(
+          20,
+          MediaQuery.paddingOf(context).top + 4,
+          20,
+          _CurvedBottom.depth + 22,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                PageBack(color: colour.ink),
+                const Spacer(),
+                IconButton(
+                  onPressed: _busy ? null : _edit,
+                  tooltip: 'Edit client',
+                  icon: Icon(LucideIcons.pencil, size: 20, color: colour.ink),
+                ),
+                MoreMenu(
+                  color: colour.ink,
+                  actions: [
+                    MenuAction(
+                      'Change status',
+                      LucideIcons.arrow_left_right,
+                      _openStatusSheet,
                     ),
-                    if (company.isNotEmpty && company != name) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        company,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12.5,
-                          fontFamily: 'Satoshi',
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 6),
-                    // Tap the status to change it. An id-only open has no status
-                    // until the summary loads; hold the space, no "Unknown".
-                    if (_client['status'] == null)
-                      const SizedBox(height: 28)
-                    else
-                      Semantics(
-                        button: true,
-                        label: 'Status ${status.label}. Change status',
-                        child: InkWell(
-                          onTap: _busy ? null : _openStatusSheet,
-                          borderRadius: AppRadius.pillAll,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              StatusBadge(meta: status),
-                              const SizedBox(width: 4),
-                              Icon(
-                                LucideIcons.chevron_down,
-                                size: 15,
-                                color: AppColors.textFaint,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    MenuAction(
+                      'Delete client',
+                      LucideIcons.trash,
+                      _delete,
+                      destructive: true,
+                      dividerBefore: true,
+                    ),
                   ],
                 ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            // An id-only open has no status until the summary loads; hold the
+            // space, no "Unknown".
+            if (_client['status'] == null)
+              const SizedBox(height: 28)
+            else
+              Semantics(
+                button: true,
+                label: 'Status ${status.label}. Change status',
+                excludeSemantics: true,
+                child: Pressable(
+                  onPressed: _busy ? null : _openStatusSheet,
+                  child: SizedBox(
+                    height: 28,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            company.isNotEmpty && company != name
+                                ? '$company, ${status.label.toLowerCase()}'
+                                : status.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colour.ink, fontSize: 16),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          LucideIcons.chevron_down,
+                          size: 16,
+                          color: colour.ink,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ],
+            const SizedBox(height: 4),
+            Text(
+              name,
+              style: AppText.display(
+                TextStyle(color: colour.ink, fontSize: 40, height: 1.04),
+                tabular: false,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                if (tel.isNotEmpty) ...[
+                  contact(
+                    LucideIcons.phone,
+                    'Call',
+                    () => Native.openUrl('tel:$tel'),
+                  ),
+                  contact(
+                    LucideIcons.message_circle,
+                    'WhatsApp',
+                    () => Native.openUrl(
+                      'https://wa.me/${tel.replaceAll('+', '')}',
+                    ),
+                  ),
+                ],
+                if (email.isNotEmpty)
+                  contact(
+                    LucideIcons.mail,
+                    'Email',
+                    () => _open(ComposeEmailScreen(initialTo: email)),
+                  ),
+                if (money != null)
+                  Expanded(
+                    child: MergeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Billed, ${money.$2[0].toLowerCase()}${money.$2.substring(1)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colour.ink, fontSize: 13.5),
+                          ),
+                          Text(
+                            money.$1,
+                            style: AppText.tabular(
+                              TextStyle(
+                                color: colour.ink,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What happens next with this client, and the button that does it.
+  Widget? _nextStep() {
+    final journey = leadingJourney(_journeys);
+    if (journey == null) return null;
+    final next = journey['next'] as Map;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            next['turn'] == 'you' ? 'Your move' : 'Waiting on client',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
           ),
-          if (phone.isNotEmpty || email.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            ContactButtons(phone: phone, email: email),
-          ],
-          ?_moneyTiles(),
-          ?_delayRow(),
-          _quickActions(email),
-          JourneySection(
-            journeys: _journeys,
-            rollup: _rollup,
-            onAction: _openNextStep,
+          const SizedBox(height: 5),
+          Text(
+            '${next['label']}',
+            style: AppText.display(
+              TextStyle(color: AppColors.text, fontSize: 25, height: 1.12),
+              tabular: false,
+            ).copyWith(fontWeight: FontWeight.w300),
           ),
-          if (_projects.isNotEmpty) ...[
-            const SectionHead('Projects'),
-            ListGroup(
-              children: [
-                for (final p in _projects.take(5))
-                  ProjectRow(
-                    project: p,
-                    onTap: () => _open(ProjectDetailScreen(project: p)),
-                    onLongPress: () {},
-                  ),
-              ],
+          const SizedBox(height: 16),
+          AccentButton(
+            height: 44,
+            onPressed: () => _openNextStep(journey),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(journeyActionLabel(journey)),
             ),
-          ],
-          if (_invoices.isNotEmpty) ...[
-            const SectionHead('Invoices'),
-            ListGroup(
-              children: [
-                for (final i in _invoices.take(5))
-                  InvoiceRow(
-                    invoice: i,
-                    total: invoiceTotal(i),
-                    onTap: () => _open(InvoiceDetailScreen(invoice: i)),
-                    onLongPress: () {},
-                  ),
-              ],
-            ),
-          ],
-          if (_contracts.isNotEmpty) ...[
-            const SectionHead('Contracts'),
-            ListGroup(
-              children: [
-                for (final c in _contracts)
-                  _ContractRow(
-                    title:
-                        'v${c['version'] ?? '?'} · ${c['project_name'] ?? 'Project'}',
-                    status: '${c['status'] ?? ''}',
-                    signedAt: c['signed_at'] as String?,
-                    // Contract actions (countersign, cancel) live on the project.
-                    onTap: () {
-                      final p = _projects.firstWhere(
-                        (p) => p['id'] == c['project_id'],
-                        orElse: () => const {},
-                      );
-                      if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
-                    },
-                  ),
-              ],
-            ),
-          ],
-          if (_checklist.isNotEmpty) ...[
-            const SectionHead('Checklist'),
-            ListGroup(
-              children: [
-                for (final c in _checklist)
-                  _ChecklistRow(
-                    title: '${c['title'] ?? ''}',
-                    done: c['done'] == true,
-                    onTap: () => _toggleItem(c),
-                  ),
-              ],
-            ),
-          ],
-          const SectionHead('Details'),
-          KvCard(
-            rows: [
-              ('Email', email.isEmpty ? null : email),
-              ('Phone', phone.isEmpty ? null : phone),
-              ('Company', company.isEmpty ? null : company),
-              ('Added', Fmt.date(_client['created_at'] as String?)),
-            ],
           ),
         ],
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = '${_client['name'] ?? 'Client'}';
+    final company = '${_client['company'] ?? ''}'.trim();
+    final email = '${_client['email'] ?? ''}'.trim();
+    final phone = '${_client['phone'] ?? ''}'.trim();
+    final colour = ClientColor.of(_client['id'] ?? name);
+
+    RowState open(Widget Function() page) => RowState(
+      selected: false,
+      selecting: false,
+      onTap: () => _open(page()),
+      onLongPress: () {},
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The status bar sits on the client's colour.
+      value: colour.ink.computeLuminance() > 0.5
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: _loadSummary,
+          color: AppColors.accent,
+          backgroundColor: AppColors.overlay,
+          child: ListView(
+            padding: EdgeInsets.only(
+              bottom: 32 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              _cover(colour, name, email, phone),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: !_loaded
+                    ? const Padding(
+                        padding: EdgeInsets.only(top: 20),
+                        child: SkeletonRows(count: 5),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ?_nextStep(),
+                          const SizedBox(height: 12),
+                          _quickActions(email),
+                          ?_delayRow(),
+                          JourneySection(
+                            journeys: _journeys,
+                            onAction: _openNextStep,
+                          ),
+                          if (_projects.isNotEmpty) ...[
+                            const SectionHead('Projects'),
+                            ListGroup(
+                              children: [
+                                for (final p in _projects.take(5))
+                                  ProjectRow(
+                                    project: p,
+                                    state: open(
+                                      () => ProjectDetailScreen(project: p),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (_invoices.isNotEmpty) ...[
+                            const SectionHead('Invoices'),
+                            ListGroup(
+                              children: [
+                                for (final i in _invoices.take(5))
+                                  InvoiceRow(
+                                    invoice: i,
+                                    state: open(
+                                      () => InvoiceDetailScreen(invoice: i),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (_contracts.isNotEmpty) ...[
+                            const SectionHead('Agreements'),
+                            ListGroup(
+                              children: [
+                                for (final c in _contracts) _contractRow(c),
+                              ],
+                            ),
+                          ],
+                          if (_checklist.isNotEmpty) ...[
+                            SectionHead(
+                              'Checklist',
+                              action:
+                                  '${_checklist.where((c) => c['done'] == true).length} of ${_checklist.length} done',
+                            ),
+                            ListGroup(
+                              children: [
+                                for (final c in _checklist) _checkRow(c),
+                              ],
+                            ),
+                          ],
+                          const SectionHead('Contact'),
+                          KvCard(
+                            rows: [
+                              ('Email', email.isEmpty ? null : email),
+                              ('Phone', phone.isEmpty ? null : phone),
+                              ('Company', company.isEmpty ? null : company),
+                              (
+                                'Added',
+                                Fmt.date(_client['created_at'] as String?),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _contractRow(Map<String, dynamic> c) {
+    final signed = '${c['signed_at'] ?? ''}'.isNotEmpty;
+    final status = '${c['status'] ?? ''}';
+    return ListRow(
+      leading: CircleAvatar(
+        radius: 21,
+        backgroundColor: AppColors.card,
+        child: Icon(
+          signed ? LucideIcons.check : LucideIcons.file_text,
+          size: 19,
+          color: signed ? AppColors.emerald : AppColors.text,
+        ),
+      ),
+      title: '${c['project_name'] ?? 'Project'}',
+      subtitle: [
+        'Version ${c['version'] ?? '?'}',
+        // Same word the project screen uses for a voided contract.
+        if (status.isNotEmpty) status == 'voided' ? 'cancelled' : status,
+      ].join(', '),
+      chevron: true,
+      // Countersign and cancel live on the project.
+      onTap: () {
+        final p = _projects.firstWhere(
+          (p) => p['id'] == c['project_id'],
+          orElse: () => const {},
+        );
+        if (p.isNotEmpty) _open(ProjectDetailScreen(project: p));
+      },
+    );
+  }
+
+  Widget _checkRow(Map<String, dynamic> c) {
+    final done = c['done'] == true;
+    final title = '${c['title'] ?? ''}';
+    return Semantics(
+      checked: done,
+      child: ListRow(
+        semanticLabel: title,
+        leading: CheckMark(checked: done),
+        title: title,
+        titleColor: done ? AppColors.textMuted : null,
+        titleMaxLines: 3,
+        onTap: () {
+          Haptic.tap();
+          _toggleItem(c);
+        },
+      ),
+    );
+  }
+}
+
+/// Bottom edge that bows down in the middle, like a page being turned.
+class _CurvedBottom extends CustomClipper<Path> {
+  const _CurvedBottom();
+
+  static const depth = 28.0;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..lineTo(0, size.height - depth)
+    ..quadraticBezierTo(
+      size.width / 2,
+      size.height + depth,
+      size.width,
+      size.height - depth,
+    )
+    ..lineTo(size.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(_CurvedBottom old) => false;
 }

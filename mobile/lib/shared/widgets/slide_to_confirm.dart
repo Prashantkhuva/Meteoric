@@ -24,7 +24,7 @@ class SlideToConfirm extends StatefulWidget {
 
 class _SlideToConfirmState extends State<SlideToConfirm> {
   static const _height = 60.0;
-  static const _knob = 52.0;
+  static const _knob = 50.0;
 
   double _at = 0; // 0..1 along the track
   bool _dragging = false;
@@ -44,7 +44,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
   @override
   Widget build(BuildContext context) {
     final still = _dragging || AppMotion.reduce(context);
-    final duration = still ? Duration.zero : AppMotion.springDuration;
+    final duration = still ? Duration.zero : const Duration(milliseconds: 450);
     return Semantics(
       button: true,
       label: widget.label,
@@ -52,27 +52,26 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, box) {
-          final travel = box.maxWidth - _knob - 8;
+          final travel = box.maxWidth - _knob - 10;
           return Container(
             height: _height,
             decoration: BoxDecoration(
-              color: AppColors.card,
+              color: AppColors.cardRaised,
               borderRadius: AppRadius.pillAll,
-              border: Border.all(color: AppColors.borderSoft),
             ),
             child: Stack(
               children: [
-                // Filled trail behind the knob.
+                // Green trail behind the knob, stronger the further it goes.
                 AnimatedPositioned(
                   duration: duration,
-                  curve: AppMotion.spring,
+                  curve: AppMotion.out,
                   left: 0,
                   top: 0,
                   bottom: 0,
-                  width: _knob + 8 + travel * _at,
+                  width: _knob + 10 + travel * _at,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.18),
+                      color: AppColors.emerald.withValues(alpha: _at),
                       borderRadius: AppRadius.pillAll,
                     ),
                   ),
@@ -83,19 +82,19 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                     child: Text(
                       widget.label,
                       style: TextStyle(
-                        fontFamily: 'Satoshi',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textMuted,
+                        fontFamily: 'Bricolage',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.text,
                       ),
                     ),
                   ),
                 ),
                 AnimatedPositioned(
                   duration: duration,
-                  curve: AppMotion.spring,
-                  left: 3 + travel * _at,
-                  top: (_height - _knob) / 2 - 1,
+                  curve: AppMotion.out,
+                  left: 5 + travel * _at,
+                  top: (_height - _knob) / 2,
                   child: GestureDetector(
                     key: const Key('slide-knob'),
                     onHorizontalDragStart: (_) {
@@ -122,10 +121,18 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                         color: AppColors.accent,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        _done ? LucideIcons.check : LucideIcons.chevrons_right,
-                        color: AppColors.onAccent,
-                        size: 22,
+                      child: AnimatedSwitcher(
+                        duration: AppMotion.slow,
+                        transitionBuilder: (child, a) =>
+                            ScaleTransition(scale: a, child: child),
+                        child: Icon(
+                          _done
+                              ? LucideIcons.check
+                              : LucideIcons.chevrons_right,
+                          key: ValueKey(_done),
+                          color: AppColors.onAccent,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ),
@@ -160,7 +167,9 @@ Future<bool> showSlideConfirm(
             const SizedBox(height: 14),
             Text(
               title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: AppText.display(
+                TextStyle(fontSize: 26, color: AppColors.text),
+              ),
             ),
             const SizedBox(height: 6),
             Text(message, style: TextStyle(color: AppColors.textMuted)),

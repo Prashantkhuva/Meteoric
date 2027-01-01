@@ -4,21 +4,26 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/biometric_service.dart';
 import '../../core/fcm_service.dart';
-import '../../core/nav_order.dart';
 import '../../core/notification_state.dart';
 import '../../core/pin_lock_service.dart';
+import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../core/update_state.dart';
 import '../../core/updater.dart';
 import '../../shared/widgets/app_intro.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/update_dialog.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../leads/leads_screen.dart';
-import '../proposals/proposals_screen.dart';
+import '../bookings/bookings_screen.dart';
+import '../clients/clients_screen.dart';
 import '../invoices/invoices_screen.dart';
-import '../more/more_screen.dart';
+import '../lead_search/lead_search_screen.dart';
+import '../projects/projects_screen.dart';
+import '../proposals/proposals_screen.dart';
 import 'app_lock_view.dart';
+import 'create_sheet.dart';
 import 'home_tab.dart';
 
 class HomeShell extends StatefulWidget {
@@ -36,27 +41,20 @@ class _HomeShellState extends State<HomeShell>
   bool _locked = false;
   DateTime? _lastUnlockTime;
 
-  // Tab switch: 160ms fade + 12px rise. IndexedStack keeps tab state — only
-  // opacity/offset animate, children never unmount.
+  // Tab switch: a short rise and fade. IndexedStack keeps tab state, so only
+  // opacity and offset animate and children never unmount.
   late final AnimationController _tabFade = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 160),
+    duration: AppMotion.pop,
     value: 1,
   );
 
   // Replay counter per tab, bumped when the tab is shown again.
-  final _epochs = List.filled(5, 0);
+  final _epochs = List.filled(4, 0);
   int _shown = -1;
-  // Bottom-nav slots, most-opened first (applied on launch). More is always last.
-  List<int> _navOrder = NavOrder.defaultOrder;
 
-  static const _tabs = [
-    DashboardScreen(),
-    LeadsScreen(),
-    ProposalsScreen(),
-    InvoicesScreen(),
-    MoreScreen(),
-  ];
+  /// Searching for leads spends a paid quota, so only admins get it.
+  bool _canSearchLeads = false;
 
   @override
   void initState() {
@@ -69,12 +67,7 @@ class _HomeShellState extends State<HomeShell>
     _updater.addListener(_onForceUpgrade);
     _checkBiometricOnResume();
     homeTab.addListener(_onTabChanged);
-    homeTab.addListener(_onTabOpened);
-    NavOrder.load().then((taps) {
-      if (mounted) {
-        setState(() => _navOrder = NavOrder.homeFirst(taps));
-      }
-    });
+    _loadRole();
     FcmService.instance.init();
     if (AppIntro.covering.value) {
       // The entrance played unseen under the logo opening: play it again.
@@ -84,7 +77,20 @@ class _HomeShellState extends State<HomeShell>
     }
   }
 
+  Future<void> _loadRole() async {
+    final role = await AuthService.myRole;
+    if (mounted) {
+      setState(
+        () => _canSearchLeads = const {
+          'admin',
+          'superadmin',
+        }.contains(role?['role']),
+      );
+    }
+  }
+
   void _onTabChanged() {
+    if (AppMotion.reduce(context)) return;
     _tabFade.forward(from: 0);
   }
 
@@ -99,21 +105,14 @@ class _HomeShellState extends State<HomeShell>
     if (AppMotion.reduce(context)) {
       _tabFade.value = 1;
     } else {
-      _tabFade.animateTo(
-        1,
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-      );
+      _tabFade.animateTo(1, duration: AppMotion.push);
     }
   }
-
-  void _onTabOpened() => NavOrder.recordOpen(homeTab.value);
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     homeTab.removeListener(_onTabChanged);
-    homeTab.removeListener(_onTabOpened);
     _tabFade.dispose();
     _updater.removeListener(_onForceUpgrade);
     _notif.stopPolling();
@@ -224,61 +223,74 @@ class _HomeShellState extends State<HomeShell>
         return Stack(
           children: [
             Scaffold(
+              // The navigation floats over the content, and the keyboard
+              // covers it instead of pushing it up.
+              resizeToAvoidBottomInset: false,
               body: Stack(
                 children: [
-                  Column(
-                    children: [
-                      Expanded(
-                        child: AnimatedBuilder(
-                          animation: _tabFade,
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(0, 12 * (1 - _tabFade.value)),
-                            child: child,
-                          ),
-                          child: FadeTransition(
-                            opacity: _tabFade,
-                            child: IndexedStack(
-                              index: index,
-                              children: [
-                                for (var i = 0; i < _tabs.length; i++)
-                                  MotionEpoch(
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _tabFade,
+                      builder: (context, child) => Transform.translate(
+                        offset: Offset(
+                          0,
+                          14 * (1 - AppMotion.out.transform(_tabFade.value)),
+                        ),
+                        child: child,
+                      ),
+                      child: FadeTransition(
+                        opacity: _tabFade,
+                        child: SafeArea(
+                          bottom: false,
+                          child: IndexedStack(
+                            index: index,
+                            children: [
+                              for (final (i, tab) in _tabs.indexed)
+                                // A tab out of sight must not run its
+                                // entrance or shimmer.
+                                TickerMode(
+                                  enabled: i == index,
+                                  child: MotionEpoch(
                                     epoch: _epochs[i],
-                                    child: _tabs[i],
+                                    child: tab,
                                   ),
-                              ],
-                            ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
-                      if (_updater.showShorebirdBanner) _buildShorebirdBanner(),
-                    ],
-                  ),
-                ],
-              ),
-              bottomNavigationBar: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  border: Border(top: BorderSide(color: AppColors.borderSoft)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                    child: Stack(
-                      children: [
-                        // Positioned: the pill expands to fill the Stack and
-                        // must not set the nav bar's height.
-                        Positioned.fill(child: _navPill(index)),
-                        Row(
-                          children: [
-                            for (final tab in _navOrder) _navSlot(index, tab),
-                            _navTab(index, 4, LucideIcons.layout_grid, 'More'),
-                          ],
-                        ),
-                      ],
                     ),
                   ),
-                ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: navHidden,
+                      builder: (context, hidden, nav) => IgnorePointer(
+                        ignoring: hidden,
+                        child: AnimatedSlide(
+                          offset: Offset(0, hidden ? 1 : 0),
+                          duration: AppMotion.reduce(context)
+                              ? Duration.zero
+                              : AppMotion.pop,
+                          curve: AppMotion.out,
+                          child: nav,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_updater.showShorebirdBanner)
+                            _buildShorebirdBanner(),
+                          AppNav(
+                            index: index,
+                            onSelect: (i) => homeTab.value = i,
+                            onCreate: () => showCreateSheet(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             // Covers the whole screen (nav bar included) and fades out on
@@ -308,83 +320,31 @@ class _HomeShellState extends State<HomeShell>
     );
   }
 
-  Widget _navSlot(int current, int tab) => switch (tab) {
-    0 => _navTab(current, 0, LucideIcons.house, 'Home'),
-    1 => _navTab(current, 1, LucideIcons.users, 'Leads'),
-    2 => _navTab(current, 2, LucideIcons.file_text, 'Proposals'),
-    _ => _navTab(current, 3, LucideIcons.receipt, 'Invoices'),
-  };
-
-  /// The single active indicator. It slides with a spring to the selected slot.
-  Widget _navPill(int current) {
-    final slots = [..._navOrder, 4];
-    final at = slots.indexOf(current).clamp(0, slots.length - 1);
-    return AnimatedAlign(
-      duration: AppMotion.reduce(context)
-          ? Duration.zero
-          : AppMotion.springDuration,
-      curve: AppMotion.spring,
-      alignment: Alignment(-1 + 2 * at / (slots.length - 1), -1),
-      child: FractionallySizedBox(
-        widthFactor: 1 / slots.length,
-        // Top: the slot is icon box + label; the pill must sit on the icon box.
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Container(
-            width: 54,
-            height: 30,
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: AppRadius.pillAll,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// One bottom-nav slot: vertical cell (indicator pill + icon, label under).
-  /// Active state = navy pill behind icon only; label color/weight shifts.
-  Widget _navTab(int current, int i, IconData icon, String label) {
-    final selected = current == i;
-    return Expanded(
-      child: Pressable(
-        onPressed: () {
-          Haptic.tap();
-          homeTab.value = i;
-        },
-        borderRadius: AppRadius.pillAll,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 54,
-                height: 30,
-                child: Icon(
-                  icon,
-                  size: 21,
-                  color: selected ? AppColors.onAccent : AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  fontFamily: 'Satoshi',
-                  color: selected ? AppColors.accent : AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  List<Widget> get _tabs => [
+    const DashboardScreen(),
+    Hub(
+      title: 'Leads',
+      segment: leadsSegment,
+      labels: ['Leads', 'Calls', if (_canSearchLeads) 'Find'],
+      children: [
+        LeadsScreen(canSearchLeads: _canSearchLeads),
+        const BookingsScreen(),
+        if (_canSearchLeads) const LeadSearchScreen(),
+      ],
+    ),
+    Hub(
+      title: 'Clients',
+      segment: clientsSegment,
+      labels: const ['Clients', 'Projects'],
+      children: const [ClientsScreen(), ProjectsScreen()],
+    ),
+    Hub(
+      title: 'Money',
+      segment: moneySegment,
+      labels: const ['Invoices', 'Proposals'],
+      children: const [InvoicesScreen(), ProposalsScreen()],
+    ),
+  ];
 
   /// Compact Shorebird patch banner — sits above the bottom nav.
   Widget _buildShorebirdBanner() {
@@ -393,174 +353,156 @@ class _HomeShellState extends State<HomeShell>
     final error = _updater.shorebirdError;
 
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: AppColors.overlay,
+        borderRadius: BorderRadius.circular(24),
       ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        12,
-        16,
-        12 + MediaQuery.of(context).padding.bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (restartReady) ...[
-              Row(
-                children: [
-                  Icon(
-                    LucideIcons.circle_check,
-                    size: 16,
-                    color: AppColors.emerald,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Update ready — restart to apply',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: _updater.dismissShorebird,
-                    child: Icon(
-                      LucideIcons.x,
-                      size: 16,
-                      color: AppColors.textFaint,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: AccentButton(
-                  height: 38,
-                  onPressed: () async {
-                    final ok = await showConfirmDialog(
-                      context,
-                      title: 'Restart the app?',
-                      message: 'The app restarts to apply the update.',
-                      confirmLabel: 'Restart',
-                      cancelLabel: 'Later',
-                      icon: LucideIcons.rotate_cw,
-                    );
-                    if (ok) _showRestartOverlay();
-                  },
-                  child: const Text('Apply and restart'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (restartReady) ...[
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.circle_check,
+                  size: 16,
+                  color: AppColors.emerald,
                 ),
-              ),
-            ] else if (updating) ...[
-              Row(
-                children: [
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.accent,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Update ready. Restart to apply it.',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Applying update...',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ] else if (error != null) ...[
-              Row(
-                children: [
-                  Icon(
-                    LucideIcons.circle_alert,
+                ),
+                GestureDetector(
+                  onTap: _updater.dismissShorebird,
+                  child: Icon(
+                    LucideIcons.x,
                     size: 16,
-                    color: AppColors.red,
+                    color: AppColors.textFaint,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      error,
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                        fontFamily: 'Satoshi',
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: _updater.dismissShorebird,
-                    child: Icon(
-                      LucideIcons.x,
-                      size: 16,
-                      color: AppColors.textFaint,
-                    ),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: AccentButton(
+                height: 44,
+                onPressed: () async {
+                  final ok = await showConfirmDialog(
+                    context,
+                    title: 'Restart the app?',
+                    message: 'The app restarts to apply the update.',
+                    confirmLabel: 'Restart',
+                    cancelLabel: 'Later',
+                    icon: LucideIcons.rotate_cw,
+                  );
+                  if (ok) _showRestartOverlay();
+                },
+                child: const Text('Apply and restart'),
               ),
-            ] else ...[
-              // Patch available — compact banner
-              Row(
-                children: [
-                  Icon(LucideIcons.download, size: 16, color: AppColors.accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Patch available',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: 'Satoshi',
-                      ),
+            ),
+          ] else if (updating) ...[
+            Row(
+              children: [
+                const AppSpinner(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Applying the update',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
-                  GestureDetector(
-                    onTap: _updater.dismissShorebird,
-                    child: Icon(
-                      LucideIcons.x,
-                      size: 16,
-                      color: AppColors.textFaint,
+                ),
+              ],
+            ),
+          ] else if (error != null) ...[
+            Row(
+              children: [
+                Icon(LucideIcons.circle_alert, size: 16, color: AppColors.red),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    error,
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: GhostButton(
-                      height: 36,
-                      onPressed: _updater.dismissShorebird,
-                      child: const Text('Later'),
+                ),
+                GestureDetector(
+                  onTap: _updater.dismissShorebird,
+                  child: Icon(
+                    LucideIcons.x,
+                    size: 16,
+                    color: AppColors.textFaint,
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            // Patch available — compact banner
+            Row(
+              children: [
+                Icon(LucideIcons.download, size: 16, color: AppColors.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'An update is ready',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AccentButton(
-                      height: 36,
-                      onPressed: _updater.applyShorebirdPatch,
-                      child: const Text('Apply'),
-                    ),
+                ),
+                GestureDetector(
+                  onTap: _updater.dismissShorebird,
+                  child: Icon(
+                    LucideIcons.x,
+                    size: 16,
+                    color: AppColors.textFaint,
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: GhostButton(
+                    height: 44,
+                    onPressed: _updater.dismissShorebird,
+                    child: const Text('Later'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AccentButton(
+                    height: 44,
+                    onPressed: _updater.applyShorebirdPatch,
+                    child: const Text('Apply'),
+                  ),
+                ),
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -636,8 +578,8 @@ class _RestartCountdownState extends State<_RestartCountdown> {
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 28,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Clash Display',
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                 ),
@@ -648,8 +590,8 @@ class _RestartCountdownState extends State<_RestartCountdown> {
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Clash Display',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
               const SizedBox(height: 4),
@@ -658,10 +600,150 @@ class _RestartCountdownState extends State<_RestartCountdown> {
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 14,
-                  fontFamily: 'Satoshi',
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating navigation: four tabs around a white "create" button. Content
+/// fades into the ground colour behind it.
+class AppNav extends StatelessWidget {
+  const AppNav({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    required this.onCreate,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 30, 16, inset > 20 ? inset : 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.background.withValues(alpha: 0),
+            AppColors.background,
+          ],
+          stops: const [0, 0.62],
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1D1D1D),
+          borderRadius: AppRadius.pillAll,
+        ),
+        child: Row(
+          children: [
+            _slot(context, 0, LucideIcons.house, 'Home'),
+            _slot(context, 1, LucideIcons.users, 'Leads'),
+            SizedBox(
+              width: 62,
+              child: Center(
+                child: Semantics(
+                  button: true,
+                  label: 'Create',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    scale: 0.9,
+                    onPressed: () {
+                      Haptic.tap();
+                      onCreate();
+                    },
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.plus,
+                        size: 23,
+                        color: AppColors.onAccent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _slot(context, 2, LucideIcons.layers, 'Clients'),
+            _slot(context, 3, LucideIcons.wallet, 'Money'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _slot(BuildContext context, int i, IconData icon, String label) {
+    final selected = index == i;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: 0.94,
+          onPressed: () {
+            if (selected) return;
+            Haptic.tap();
+            onSelect(i);
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: TweenAnimationBuilder<Color?>(
+              duration: AppMotion.reduce(context)
+                  ? Duration.zero
+                  : AppMotion.slow,
+              tween: ColorTween(
+                end: selected ? AppColors.text : AppColors.textFaint,
+              ),
+              builder: (_, color, _) => Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 21,
+                    color: color,
+                    // The icon font has one weight: a hairline shadow in the
+                    // same colour thickens the stroke of the open tab.
+                    shadows: selected
+                        ? [Shadow(color: color!, blurRadius: 0.6)]
+                        : null,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    // The labels stay inside the pill at any text size.
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.2),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

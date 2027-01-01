@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
-export '../core/theme.dart' show AppRadius, AppSpacing, AppShadows;
+import '../shared/widgets/common.dart' show StatusPill;
+export '../core/theme.dart' show AppRadius, AppSpacing;
 
 class StatusMeta {
   const StatusMeta(this.label, this.color);
@@ -30,15 +31,15 @@ class Status {
 
   static Map<String, StatusMeta> get proposals => {
     'draft': StatusMeta('Draft', AppColors.textMuted),
-    'sent': StatusMeta('Sent', AppColors.sky),
-    'viewed': StatusMeta('Viewed', AppColors.violet),
+    'sent': StatusMeta('Sent', AppColors.amber),
+    'viewed': StatusMeta('Viewed', AppColors.amber),
     'accepted': StatusMeta('Accepted', AppColors.emerald),
     'rejected': StatusMeta('Rejected', AppColors.red),
   };
 
   static Map<String, StatusMeta> get invoices => {
     'draft': StatusMeta('Draft', AppColors.textMuted),
-    'sent': StatusMeta('Sent', AppColors.sky),
+    'sent': StatusMeta('Sent', AppColors.amber),
     'paid': StatusMeta('Paid', AppColors.emerald),
     'partial': StatusMeta('Partly paid', AppColors.amber),
     'overdue': StatusMeta('Overdue', AppColors.red),
@@ -69,11 +70,11 @@ class Status {
   };
 
   static Map<String, StatusMeta> get leadSources => {
-    'website': StatusMeta('Website', AppColors.sky),
-    'cal.com': StatusMeta('Cal.com', AppColors.violet),
+    'website': StatusMeta('Website', AppColors.textMuted),
+    'cal.com': StatusMeta('Cal.com', AppColors.textMuted),
     'manual': StatusMeta('Manual', AppColors.textMuted),
-    'csv_import': StatusMeta('CSV', AppColors.amber),
-    'whatsapp': StatusMeta('WhatsApp', AppColors.emerald),
+    'csv_import': StatusMeta('CSV', AppColors.textMuted),
+    'whatsapp': StatusMeta('WhatsApp', AppColors.textMuted),
     'other': StatusMeta('Other', AppColors.textMuted),
   };
 
@@ -82,7 +83,7 @@ class Status {
   }
 }
 
-/// Status pill: tinted fill, leading dot, sentence case (mockup `.pill`).
+/// A record's status as a coloured dot and word.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.meta, this.dot = true});
 
@@ -90,41 +91,6 @@ class StatusBadge extends StatelessWidget {
   final bool dot;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      decoration: BoxDecoration(
-        color: meta.color.withValues(alpha: 0.1),
-        borderRadius: AppRadius.pillAll,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: meta.color,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 5),
-          ],
-          Text(
-            meta.label,
-            maxLines: 1,
-            style: TextStyle(
-              color: meta.color,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              height: 1.1,
-              fontFamily: 'Satoshi',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      StatusPill(label: meta.label, color: meta.color, dot: dot);
 }

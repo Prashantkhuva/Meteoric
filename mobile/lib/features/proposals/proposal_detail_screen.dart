@@ -8,11 +8,12 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/detail_kit.dart';
 import '../../shared/widgets/list_kit.dart';
 import '../../shared/widgets/share_sheet.dart';
 import '../../shared/widgets/status_flow.dart';
 import '../../shared/widgets/tiptap_view.dart';
-import '../../shared/widgets/rolling_number.dart';
+import '../email/compose_email_screen.dart';
 import 'proposal_form_screen.dart';
 import 'proposal_preview_screen.dart';
 
@@ -150,22 +151,17 @@ class _ProposalDetailScreenState extends State<ProposalDetailScreen> {
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
   Future<void> _edit() async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ProposalFormScreen(proposal: _proposal),
-      ),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(ProposalFormScreen(proposal: _proposal)));
     if (changed == true && mounted) {
       _changed = true;
       await _reload();
     }
   }
 
-  void _preview() => Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => ProposalPreviewScreen(proposal: _proposal),
-    ),
-  );
+  void _preview() =>
+      Navigator.of(context)
+          .push(AppMotion.page(ProposalPreviewScreen(proposal: _proposal)));
 
   void _openStatusSheet() => showStatusSheet(
     context,
@@ -220,24 +216,11 @@ class _ProposalDetailScreenState extends State<ProposalDetailScreen> {
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 14),
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: AppRadius.pillAll,
-              ),
-            ),
-          ),
           Text(
             title,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Satoshi',
+            style: AppText.display(
+              TextStyle(color: AppColors.text, fontSize: 26),
+              tabular: false,
             ),
           ),
           const SizedBox(height: 14),
@@ -247,48 +230,63 @@ class _ProposalDetailScreenState extends State<ProposalDetailScreen> {
     ),
   );
 
-  Widget _pricingTable(double total) {
-    TextStyle st(Color c, {FontWeight w = FontWeight.w500}) =>
-        TextStyle(color: c, fontSize: 14, fontWeight: w, fontFamily: 'Satoshi');
-    return Column(
+  Widget _priceLine(
+    String label,
+    String value, {
+    String? sub,
+    bool big = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    child: Row(
       children: [
-        for (final item in _pricingList)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${item['description'] ?? '—'} × ${item['quantity'] ?? 1}',
-                    style: st(AppColors.textMuted),
-                  ),
-                ),
-                Text(
-                  Fmt.money(
-                    ((item['rate'] as num?)?.toDouble() ?? 0) *
-                        ((item['quantity'] as num?)?.toDouble() ?? 1),
-                    currency: _currency,
-                  ),
-                  style: st(AppColors.text, w: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        Divider(color: AppColors.border, height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Total',
-                style: st(AppColors.text, w: FontWeight.w700),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(color: AppColors.text, fontSize: 15),
               ),
-            ),
-            Text(
-              Fmt.money(total, currency: _currency),
-              style: st(AppColors.text, w: FontWeight.w700),
-            ),
-          ],
+              if (sub != null)
+                Text(
+                  sub,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13.5),
+                ),
+            ],
+          ),
         ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: AppText.display(
+            TextStyle(color: AppColors.text, fontSize: big ? 23 : 15),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// Draft, Sent, Viewed, Accepted, with the dates known so far.
+  Widget _progress(String? status) {
+    final sent = _proposal['sent_at'] as String?;
+    final viewed = _proposal['viewed_at'] as String?;
+    final rejected = status == 'rejected';
+    return StepPath(
+      current: rejected
+          ? 3
+          : const ['draft', 'sent', 'viewed', 'accepted'].indexOf(status ?? ''),
+      steps: [
+        ('Draft', 'Created ${Fmt.date(_proposal['created_at'] as String?)}'),
+        ('Sent', sent == null ? null : Fmt.date(sent)),
+        (
+          'Viewed',
+          viewed != null
+              ? Fmt.date(viewed)
+              : status == 'sent'
+              ? 'Not opened yet'
+              : null,
+        ),
+        (rejected ? 'Rejected' : 'Accepted', null),
       ],
     );
   }
@@ -307,52 +305,11 @@ class _ProposalDetailScreenState extends State<ProposalDetailScreen> {
               ((item['quantity'] as num?)?.toDouble() ?? 1),
     );
     final leadName = '${lead?['name'] ?? ''}'.trim();
-    final headerSub = [
-      '${lead?['company'] ?? ''}'.trim(),
-      leadName,
-    ].where((e) => e.isNotEmpty).join(' · ');
+    final company = '${lead?['company'] ?? ''}'.trim();
+    String money(num v) => Fmt.money(v, currency: _currency);
     final content = _excerpt(_proposal['content']);
     final timeline = _excerpt(_proposal['timeline']);
     final terms = _excerpt(_proposal['terms']);
-
-    final Widget primary = status == 'draft'
-        ? AccentButton(
-            height: 50,
-            onPressed: _sending || _busy ? null : _send,
-            child: _sending
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.onAccent,
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.send,
-                        size: 17,
-                        color: AppColors.onAccent,
-                      ),
-                      const SizedBox(width: 8),
-                      const Text('Send to lead'),
-                    ],
-                  ),
-          )
-        : AccentButton(
-            height: 50,
-            onPressed: _busy ? null : _share,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.share_2, size: 17, color: AppColors.onAccent),
-                const SizedBox(width: 8),
-                const Text('Share'),
-              ],
-            ),
-          );
 
     return PopScope(
       canPop: false,
@@ -360,165 +317,130 @@ class _ProposalDetailScreenState extends State<ProposalDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_changed);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Proposal'),
-          actions: [
+      child: DetailPage(
+        actions: [
+          if (status == 'draft')
             BarIcon(
               icon: LucideIcons.share_2,
               tooltip: 'Share',
               onPressed: _busy ? null : _share,
             ),
-            BarIcon(
-              icon: LucideIcons.ellipsis_vertical,
-              tooltip: 'More',
-              onPressed: _busy ? null : _openStatusSheet,
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        bottomNavigationBar: ActionBar(
+          BarIcon(
+            icon: LucideIcons.ellipsis_vertical,
+            tooltip: 'More',
+            onPressed: _busy ? null : _openStatusSheet,
+          ),
+        ],
+        bottom: ActionBar(
           children: [
             GhostButton(
-              height: 50,
               onPressed: _busy ? null : _preview,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.eye, size: 17, color: AppColors.text),
-                  const SizedBox(width: 8),
-                  const Text('Preview'),
-                ],
-              ),
+              child: const Text('Preview'),
             ),
-            primary,
+            if (status == 'draft')
+              AccentButton(
+                busy: _sending,
+                onPressed: _busy ? null : _send,
+                child: const Text('Send to lead'),
+              )
+            else
+              AccentButton(
+                onPressed: _busy ? null : _share,
+                child: const Text('Share'),
+              ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            if (headerSub.isNotEmpty)
-              Text(
-                headerSub,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                  fontFamily: 'Satoshi',
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  leadName.isEmpty ? company : leadName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 16),
                 ),
               ),
-            const SizedBox(height: 2),
-            Text(
-              '${_proposal['title'] ?? 'Untitled'}',
-              style: AppText.display(
-                TextStyle(
-                  color: AppColors.text,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
-                tabular: false,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                RollingNumber(
-                  Fmt.money(total, currency: _currency),
-                  style: AppText.display(
-                    TextStyle(
-                      color: AppColors.text,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
+              const SizedBox(width: 12),
+              StatusBadge(meta: Status.get(Status.proposals, status)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          DetailTitle('${_proposal['title'] ?? 'Untitled'}'),
+          PairRow(
+            (label: 'Price', value: money(total), color: null),
+            // A long timeline is a text of its own, further down.
+            timeline.isNotEmpty && timeline.length <= 16
+                ? (label: 'Time', value: timeline, color: null)
+                : (
+                    label: 'Created',
+                    value: Fmt.date(_proposal['created_at'] as String?),
+                    color: null,
                   ),
-                ),
-                StatusBadge(meta: Status.get(Status.proposals, status)),
-                Text(
-                  Fmt.date(_proposal['created_at'] as String?),
-                  style: TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 12,
-                    fontFamily: 'Satoshi',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            PipelineProgress(
-              flowKey: 'proposals',
-              metaMap: Status.proposals,
-              current: status,
-              footer: SentViewedLine(
-                sentAt: _proposal['sent_at'] as String?,
-                viewedAt: _proposal['viewed_at'] as String?,
-                awaiting: status == 'sent',
-              ),
-            ),
-            const SectionHead('Content'),
+          ),
+          const SectionHead('Progress'),
+          _progress(status),
+          const SectionHead('Pricing'),
+          if (_pricingList.isEmpty)
+            Text('No items yet', style: TextStyle(color: AppColors.textMuted))
+          else
             ListGroup(
               children: [
-                ListRow(
-                  leading: const IconTile(LucideIcons.list_checks),
-                  title: 'Content',
-                  subtitle: content.isEmpty ? 'Not written yet' : content,
-                  chevron: true,
-                  onTap: () => _openSection(
-                    'Content',
-                    _proposal['content'] == null
-                        ? const Text('Not written yet')
-                        : TipTapView(content: _proposal['content']),
+                for (final item in _pricingList)
+                  _priceLine(
+                    '${item['description'] ?? '—'}',
+                    money(
+                      ((item['rate'] as num?)?.toDouble() ?? 0) *
+                          ((item['quantity'] as num?)?.toDouble() ?? 1),
+                    ),
+                    sub: (item['quantity'] as num? ?? 1) == 1
+                        ? null
+                        : '${item['quantity']} × ${money(item['rate'] as num? ?? 0)}',
                   ),
-                ),
-                ListRow(
-                  leading: const IconTile(LucideIcons.indian_rupee),
-                  title: 'Pricing',
-                  subtitle: _pricingList.isEmpty
-                      ? 'No items'
-                      : '${_pricingList.length} ${_pricingList.length == 1 ? 'item' : 'items'} · ${Fmt.money(total, currency: _currency)}',
-                  chevron: true,
-                  onTap: () => _openSection('Pricing', _pricingTable(total)),
-                ),
-                ListRow(
-                  leading: const IconTile(LucideIcons.calendar_range),
-                  title: 'Timeline',
-                  subtitle: timeline.isEmpty ? '—' : timeline,
-                  chevron: true,
-                  onTap: () => _openSection(
-                    'Timeline',
-                    TipTapView(content: _proposal['timeline'] ?? '—'),
-                  ),
-                ),
-                ListRow(
-                  leading: const IconTile(LucideIcons.scroll_text),
-                  title: 'Terms',
-                  subtitle: terms.isEmpty ? '—' : terms,
-                  chevron: true,
-                  onTap: () => _openSection(
-                    'Terms',
-                    TipTapView(content: _proposal['terms'] ?? '—'),
-                  ),
-                ),
+                _priceLine('Total', money(total), big: true),
               ],
             ),
-            if (lead != null) ...[
-              const SectionHead('Lead'),
-              ListGroup(
-                children: [
-                  ListRow(
-                    leading: Avatar(leadName.isEmpty ? '?' : leadName),
-                    title: leadName.isEmpty ? '—' : leadName,
-                    subtitle: [
-                      '${lead['email'] ?? ''}'.trim(),
-                      '${lead['phone'] ?? ''}'.trim(),
-                    ].where((e) => e.isNotEmpty).join(' · '),
-                  ),
-                ],
-              ),
+          const SectionHead('What it says'),
+          ListGroup(
+            children: [
+              for (final (title, icon, text, field) in [
+                ('Content', LucideIcons.list_checks, content, 'content'),
+                ('Timeline', LucideIcons.calendar_range, timeline, 'timeline'),
+                ('Terms', LucideIcons.scroll_text, terms, 'terms'),
+              ])
+                ListRow(
+                  leading: IconTile(icon),
+                  title: title,
+                  subtitle: text.isEmpty ? 'Not written yet' : text,
+                  chevron: text.isNotEmpty,
+                  onTap: text.isEmpty
+                      ? null
+                      : () => _openSection(
+                          title,
+                          TipTapView(content: _proposal[field]),
+                        ),
+                ),
             ],
+          ),
+          if (lead != null) ...[
+            const SectionHead('Lead'),
+            ListRow(
+              leading: Avatar(leadName.isEmpty ? '?' : leadName),
+              title: leadName.isEmpty ? 'No name' : leadName,
+              subtitle: company.isEmpty ? null : company,
+            ),
+            const SizedBox(height: 8),
+            ContactButtons(
+              phone: '${lead['phone'] ?? ''}',
+              email: '${lead['email'] ?? ''}',
+              onEmail: () => Navigator.of(context).push(
+                AppMotion.page(
+                  ComposeEmailScreen(initialTo: '${lead['email'] ?? ''}'),
+                ),
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

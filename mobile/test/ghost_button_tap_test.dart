@@ -10,7 +10,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         home: UnfocusOnTap(
           child: AppScaffold(
             title: 'New invoice',
@@ -49,7 +49,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         home: UnfocusOnTap(
           child: Scaffold(
             body: ListView(
@@ -74,7 +74,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         home: UnfocusOnTap(
           child: AppScaffold(
             title: 'New invoice',

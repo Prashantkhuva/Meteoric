@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 
-// ── Pulse base ───────────────────────────────────────────────────────────
-
-/// Skeleton placeholder — soft opacity pulse (0.45 → 0.85, 900ms).
+/// Loading placeholders. One band of light sweeps across all blocks under a
+/// [SkeletonLoader] together, so the page reads as one surface.
 class SkeletonLoader extends StatefulWidget {
   const SkeletonLoader({super.key, required this.child});
 
@@ -16,39 +15,65 @@ class SkeletonLoader extends StatefulWidget {
 
 class _SkeletonLoaderState extends State<SkeletonLoader>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduce(context)) {
+      _sweep.stop();
+    } else if (!_sweep.isAnimating) {
+      _sweep.repeat();
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _sweep.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = Curves.easeInOut.transform(_controller.value);
-          return Opacity(opacity: 0.45 + 0.40 * t, child: child);
-        },
-        child: widget.child,
+  Widget build(BuildContext context) => Semantics(
+    label: 'Loading',
+    child: ExcludeSemantics(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _sweep,
+          builder: (context, child) => ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (rect) => LinearGradient(
+              begin: const Alignment(-1, -0.25),
+              end: const Alignment(1, 0.25),
+              colors: [
+                AppColors.shimmerBase,
+                AppColors.shimmerHighlight,
+                AppColors.shimmerBase,
+              ],
+              stops: const [0.35, 0.5, 0.65],
+              transform: _Slide(_sweep.value * 2.4 - 1.2),
+            ).createShader(rect),
+            child: child,
+          ),
+          child: widget.child,
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-// ── Primitives ───────────────────────────────────────────────────────────
+class _Slide extends GradientTransform {
+  const _Slide(this.by);
+
+  final double by;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
+      Matrix4.translationValues(bounds.width * by, 0, 0);
+}
 
 /// A single skeleton block.
 class SkeletonBlock extends StatelessWidget {
@@ -57,412 +82,221 @@ class SkeletonBlock extends StatelessWidget {
     this.width,
     this.height = 12,
     this.borderRadius,
-    this.color,
   });
 
   final double? width;
   final double height;
   final BorderRadius? borderRadius;
-  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color ?? AppColors.borderSoft,
-        borderRadius: borderRadius ?? AppRadius.smAll,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: AppColors.shimmerBase,
+      borderRadius: borderRadius ?? AppRadius.smAll,
+    ),
+  );
 }
 
 /// Circle skeleton (avatar, icon placeholder).
 class SkeletonCircle extends StatelessWidget {
-  const SkeletonCircle({super.key, this.size = 40});
+  const SkeletonCircle({super.key, this.size = 42});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return SkeletonBlock(
-      width: size,
-      height: size,
-      borderRadius: BorderRadius.circular(size / 2),
-    );
-  }
+  Widget build(BuildContext context) => SkeletonBlock(
+    width: size,
+    height: size,
+    borderRadius: BorderRadius.circular(size / 2),
+  );
 }
 
-// ── List card skeleton ───────────────────────────────────────────────────
-
-/// Skeleton matching the standard list card (name + subtitle + status badge).
+/// Skeleton of one list row: avatar, two lines, a short end.
 class SkeletonListCard extends StatelessWidget {
-  const SkeletonListCard({super.key});
+  const SkeletonListCard({super.key, this.index = 0});
+
+  /// Varies the line lengths so rows do not look stamped.
+  final int index;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          const SkeletonCircle(size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FractionallySizedBox(
-                  widthFactor: 0.6,
-                  child: SkeletonBlock(
-                    height: 12,
-                    borderRadius: AppRadius.smAll,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FractionallySizedBox(
-                  widthFactor: 0.4,
-                  child: SkeletonBlock(
-                    height: 10,
-                    borderRadius: AppRadius.smAll,
-                  ),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 15),
+    child: Row(
+      children: [
+        const SkeletonCircle(),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FractionallySizedBox(
+                widthFactor: const [0.62, 0.48, 0.7, 0.55][index % 4],
+                child: const SkeletonBlock(height: 15),
+              ),
+              const SizedBox(height: 9),
+              FractionallySizedBox(
+                widthFactor: const [0.44, 0.6, 0.38, 0.5][index % 4],
+                child: const SkeletonBlock(height: 12),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          SkeletonBlock(width: 64, height: 20, borderRadius: AppRadius.pillAll),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(width: 14),
+        const SkeletonBlock(width: 56, height: 13),
+      ],
+    ),
+  );
 }
 
-/// Skeleton rows in one card, shaped like the real list rows.
+/// Skeleton rows, shaped like the real list rows.
 class SkeletonList extends StatelessWidget {
-  const SkeletonList({super.key, this.count = 6});
+  const SkeletonList({super.key, this.count = 7});
 
   final int count;
 
   @override
-  Widget build(BuildContext context) {
-    return SkeletonLoader(
-      child: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Container(
-          decoration: AppElevation.card,
-          child: Column(
-            children: [
-              for (var i = 0; i < count; i++) ...[
-                if (i > 0) Divider(height: 1, color: AppColors.borderSoft),
-                const SkeletonListCard(),
-              ],
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => SkeletonLoader(
+    child: SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      child: Column(
+        children: [for (var i = 0; i < count; i++) SkeletonListCard(index: i)],
       ),
-    );
-  }
+    ),
+  );
 }
 
-// ── Detail header skeleton ───────────────────────────────────────────────
+/// The same rows inside a page that scrolls and pads by itself.
+class SkeletonRows extends StatelessWidget {
+  const SkeletonRows({super.key, this.count = 7});
 
-/// Skeleton placeholder for a detail screen header.
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => SkeletonLoader(
+    child: Column(
+      children: [for (var i = 0; i < count; i++) SkeletonListCard(index: i)],
+    ),
+  );
+}
+
+/// Skeleton for a detail screen: big title, a number, then rows.
 class SkeletonDetail extends StatelessWidget {
   const SkeletonDetail({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SkeletonLoader(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header row
-            Row(
-              children: [
-                SkeletonBlock(width: 140, height: 20),
-                const Spacer(),
-                SkeletonBlock(
-                  width: 64,
-                  height: 28,
-                  borderRadius: AppRadius.smAll,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Subtitle
-            SkeletonBlock(width: 200, height: 12),
-            const SizedBox(height: 24),
-            // Content blocks
-            ...List.generate(
-              5,
-              (_) => Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SkeletonBlock(width: 90, height: 10),
-                    const SizedBox(height: 10),
-                    SkeletonBlock(width: double.infinity, height: 14),
-                    const SizedBox(height: 6),
-                    SkeletonBlock(
-                      width: MediaQuery.of(context).size.width * 0.65,
-                      height: 14,
-                    ),
-                  ],
-                ),
+  Widget build(BuildContext context) => SkeletonLoader(
+    child: SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkeletonBlock(width: 220, height: 36),
+          const SizedBox(height: 12),
+          const SkeletonBlock(width: 140, height: 14),
+          const SizedBox(height: 26),
+          SkeletonBlock(height: 132, borderRadius: AppRadius.xlAll),
+          const SizedBox(height: 26),
+          for (final w in const [90.0, 120.0, 70.0, 104.0, 84.0])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              child: Row(
+                children: [
+                  SkeletonBlock(width: w, height: 14),
+                  const Spacer(),
+                  SkeletonBlock(width: 200 - w, height: 14),
+                ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-// ── Dashboard skeleton ───────────────────────────────────────────────────
-
-/// Full dashboard skeleton matching the actual layout.
+/// Skeleton of Home: the money arc, the switch, two amounts and the rail.
 class SkeletonDashboard extends StatelessWidget {
   const SkeletonDashboard({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SkeletonLoader(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Welcome text
-          SkeletonBlock(width: 180, height: 17),
-          const SizedBox(height: 6),
-          SkeletonBlock(width: 120, height: 12),
-          const SizedBox(height: 24),
-
-          // Analytics hero card
-          _buildHeroCard(context),
-          const SizedBox(height: 16),
-
-          // Stat strip (3 columns)
-          _buildStatStrip(),
-          const SizedBox(height: 16),
-
-          // Pipeline card
-          _buildPipelineCard(),
-          const SizedBox(height: 24),
-
-          // Recent section 1
-          _buildRecentSection(),
-          const SizedBox(height: 16),
-
-          // Recent section 2
-          _buildRecentSection(),
-          const SizedBox(height: 16),
-
-          // Recent section 3
-          _buildRecentSection(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Eyebrow + toggle
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SkeletonBlock(width: 70, height: 10),
-              SkeletonBlock(
-                width: 90,
-                height: 24,
-                borderRadius: AppRadius.smAll,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Big number
-          SkeletonBlock(width: 140, height: 32),
-          const SizedBox(height: 8),
-          // Trend badge + subtitle
-          Row(
-            children: [
-              SkeletonBlock(
-                width: 80,
-                height: 20,
-                borderRadius: AppRadius.smAll,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SkeletonBlock(width: double.infinity, height: 11),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          // Chart area
-          SkeletonBlock(
-            width: double.infinity,
-            height: 170,
-            borderRadius: AppRadius.smAll,
-          ),
-          const SizedBox(height: 12),
-          // Legend
-          Row(
-            children: [
-              SkeletonCircle(size: 8),
-              const SizedBox(width: 6),
-              SkeletonBlock(width: 50, height: 10),
-              const SizedBox(width: 14),
-              SkeletonCircle(size: 8),
-              const SizedBox(width: 6),
-              SkeletonBlock(width: 70, height: 10),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatStrip() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadius.mdAll,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0)
-              Container(width: 1, height: 52, color: AppColors.borderSoft),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 12,
-                ),
-                child: Column(
-                  children: [
-                    SkeletonBlock(width: 40, height: 9),
-                    const SizedBox(height: 8),
-                    SkeletonBlock(width: 32, height: 20),
-                    const SizedBox(height: 6),
-                    SkeletonBlock(width: 60, height: 10),
-                  ],
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => SkeletonLoader(
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      children: [
+        const Row(
+          children: [
+            SkeletonCircle(size: 44),
+            SizedBox(width: 12),
+            SkeletonBlock(width: 150, height: 16),
+            Spacer(),
+            SkeletonCircle(size: 44),
+            SizedBox(width: 8),
+            SkeletonCircle(size: 44),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: 26),
+        AspectRatio(
+          aspectRatio: 350 / 176,
+          child: CustomPaint(painter: _ArcSkeletonPainter()),
+        ),
+        const SizedBox(height: 22),
+        SkeletonBlock(height: 50, borderRadius: AppRadius.pillAll),
+        const SizedBox(height: 26),
+        const Row(
+          children: [
+            Expanded(child: SkeletonBlock(height: 44)),
+            SizedBox(width: 20),
+            Expanded(child: SkeletonBlock(height: 44)),
+          ],
+        ),
+        const SizedBox(height: 34),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: SkeletonBlock(width: 96, height: 17),
+        ),
+        const SizedBox(height: 14),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: Row(
+            children: [
+              for (var i = 0; i < 2; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SkeletonBlock(
+                    width: 252,
+                    height: 172,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ArcSkeletonPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2 - 8.5;
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(size.width / 2, r + 8.5), radius: r),
+      3.14159,
+      3.14159,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 17
+        ..color = AppColors.shimmerBase,
     );
   }
 
-  Widget _buildPipelineCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SkeletonBlock(width: 90, height: 14),
-              SkeletonBlock(width: 120, height: 10),
-            ],
-          ),
-          const SizedBox(height: 18),
-          // 5 pipeline rows
-          ...List.generate(5, (i) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SkeletonBlock(width: 70 + i * 5.0, height: 11),
-                      SkeletonBlock(width: 20, height: 12),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  SkeletonBlock(width: double.infinity, height: 4),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentSection() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Section header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SkeletonBlock(width: 100, height: 14),
-              SkeletonBlock(width: 55, height: 10),
-            ],
-          ),
-          const SizedBox(height: 14),
-          // 4 recent rows
-          ...List.generate(4, (_) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  SkeletonCircle(size: 34),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SkeletonBlock(width: double.infinity, height: 13),
-                        const SizedBox(height: 5),
-                        SkeletonBlock(width: 140, height: 10),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SkeletonBlock(width: 50, height: 12),
-                      const SizedBox(height: 4),
-                      SkeletonBlock(width: 40, height: 10),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(_ArcSkeletonPainter old) => false;
 }

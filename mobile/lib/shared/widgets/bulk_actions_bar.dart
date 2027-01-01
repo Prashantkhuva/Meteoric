@@ -18,10 +18,14 @@ class BulkActionBar extends StatelessWidget {
     this.statusOptions,
     this.onStatus,
     this.busy = false,
+    this.allSelected = false,
+    this.onToggleAll,
   });
 
   final int count;
   final VoidCallback onClear;
+  final bool allSelected;
+  final VoidCallback? onToggleAll;
   final VoidCallback? onDelete;
 
   /// When set, shows a status picker button with these options.
@@ -46,11 +50,8 @@ class BulkActionBar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(
                   'Move $count to…',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Satoshi',
+                  style: AppText.display(
+                    TextStyle(color: AppColors.text, fontSize: 26),
                   ),
                 ),
               ),
@@ -62,8 +63,8 @@ class BulkActionBar extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Satoshi',
+                      fontWeight: FontWeight.w500,
+                      fontFamily: 'Bricolage',
                     ),
                   ),
                   onTap: () => Navigator.pop(sheetContext, opt.key),
@@ -83,18 +84,11 @@ class BulkActionBar extends StatelessWidget {
       top: false,
       minimum: const EdgeInsets.only(bottom: 12),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12),
-        padding: const EdgeInsets.fromLTRB(4, 6, 6, 6),
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
         decoration: BoxDecoration(
-          color: AppColors.text,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33101828),
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
+          color: AppColors.accent,
+          borderRadius: AppRadius.pillAll,
         ),
         child: Row(
           children: [
@@ -106,38 +100,41 @@ class BulkActionBar extends StatelessWidget {
             Expanded(
               child: Text(
                 '$count selected',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppColors.onAccent,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Satoshi',
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Bricolage',
                 ),
               ),
             ),
             if (busy)
               const Padding(
                 padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                ),
+                child: AppSpinner(color: AppPalette.ink),
+              ),
+            if (onToggleAll != null && !busy)
+              _BarIcon(
+                icon: allSelected
+                    ? LucideIcons.square_minus
+                    : LucideIcons.list_checks,
+                tooltip: allSelected ? 'Clear all' : 'Select all',
+                onPressed: onToggleAll,
               ),
             if (statusOptions != null && onStatus != null)
               _BarIcon(
                 icon: LucideIcons.arrow_right_left,
                 tooltip: 'Change status',
-                onPressed: busy ? null : () => _pickStatus(context),
+                onPressed: busy || count == 0
+                    ? null
+                    : () => _pickStatus(context),
               ),
             if (onDelete != null)
               _BarIcon(
                 icon: LucideIcons.trash,
                 tooltip: 'Delete selected',
-                color: const Color(0xFFFFB4B4),
-                onPressed: busy ? null : onDelete,
+                color: const Color(0xFFC2321F),
+                onPressed: busy || count == 0 ? null : onDelete,
               ),
           ],
         ),
@@ -151,7 +148,7 @@ class _BarIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     this.onPressed,
-    this.color = Colors.white,
+    this.color = AppPalette.ink,
   });
 
   final IconData icon;

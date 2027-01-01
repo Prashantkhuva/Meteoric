@@ -76,8 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         homeTab.value = 1;
         Navigator.of(context).popUntil((r) => r.isFirst);
       case 'new_booking':
-        Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const BookingsScreen()));
+        Navigator.of(context).push(AppMotion.page(const BookingsScreen()));
       case 'payment_received' || 'invoice_overdue':
         _openInvoice(entityId);
       case 'lead_follow_up':
@@ -85,11 +84,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'contract_unsigned' || 'contract_countersign':
         // The client screen shows the journey and the next step.
         if (entityId != null) {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ClientDetailScreen(client: {'id': entityId}),
-            ),
-          );
+          Navigator.of(
+            context,
+          ).push(AppMotion.page(ClientDetailScreen(client: {'id': entityId})));
         }
     }
   }
@@ -101,10 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final lead = res['data'];
       if (lead is Map && mounted) {
         await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                LeadDetailScreen(lead: lead.cast<String, dynamic>()),
-          ),
+          AppMotion.page(LeadDetailScreen(lead: lead.cast<String, dynamic>())),
         );
       } else if (mounted) {
         Toast.error(context, 'This lead no longer exists.');
@@ -121,9 +115,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final invoice = res['data'];
       if (invoice is Map && mounted) {
         await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                InvoiceDetailScreen(invoice: invoice.cast<String, dynamic>()),
+          AppMotion.page(
+            InvoiceDetailScreen(invoice: invoice.cast<String, dynamic>()),
           ),
         );
       } else if (mounted) {
@@ -160,28 +153,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 64,
-        titleSpacing: Navigator.of(context).canPop() ? 0 : 16,
-        title: ScreenTitle(
-          'Notifications',
-          count: !_state.loaded || _unread == 0 ? null : _unread,
-        ),
-        actions: [
-          if (_unread > 0)
-            TextButton(
-              onPressed: _markingAll
-                  ? null
-                  : () {
-                      Haptic.tap();
-                      _markAllRead();
-                    },
-              child: Text(_markingAll ? 'Marking…' : 'Mark all read'),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
+    return AppScaffold(
+      title: 'Notifications',
+      actions: [
+        if (_unread > 0)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.textMuted),
+            onPressed: _markingAll
+                ? null
+                : () {
+                    Haptic.tap();
+                    _markAllRead();
+                  },
+            child: Text(_markingAll ? 'Marking…' : 'Mark all read'),
+          ),
+      ],
       body: _state.error != null
           ? ErrorStateView(error: _state.error, onRetry: _state.refresh)
           : !_state.loaded
@@ -216,7 +202,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final items = groups[g];
       if (items == null || items.isEmpty) continue;
       rows
-        ..add(SectionHead(g))
+        ..add(
+          SectionHead(
+            g,
+            padding: EdgeInsets.fromLTRB(0, rows.isEmpty ? 14 : 34, 0, 6),
+          ),
+        )
         ..add(
           ListGroup(
             children: [
@@ -229,7 +220,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       children: rows,
     );
   }
@@ -242,13 +233,13 @@ class _NotificationRow extends StatelessWidget {
   final VoidCallback onTap;
 
   (IconData, Color) get _kind => switch ('${item['type']}') {
-    'new_lead' => (LucideIcons.user_plus, AppColors.sky),
-    'new_booking' => (LucideIcons.calendar, AppColors.violet),
+    'new_lead' => (LucideIcons.user_plus, AppColors.text),
+    'new_booking' => (LucideIcons.calendar, AppColors.text),
     'payment_received' => (LucideIcons.banknote, AppColors.emerald),
     'invoice_overdue' => (LucideIcons.clock_alert, AppColors.red),
     'lead_follow_up' => (LucideIcons.phone_call, AppColors.amber),
     'contract_unsigned' => (LucideIcons.pencil, AppColors.amber),
-    'contract_countersign' => (LucideIcons.pencil, AppColors.sky),
+    'contract_countersign' => (LucideIcons.pencil, AppColors.text),
     _ => (LucideIcons.bell, AppColors.textMuted),
   };
 
@@ -262,24 +253,24 @@ class _NotificationRow extends StatelessWidget {
       button: true,
       label: '${unread ? 'Unread: ' : ''}${item['title'] ?? ''}',
       child: Material(
-        color: unread ? AppColors.tint : Colors.transparent,
+        color: Colors.transparent,
         child: InkWell(
           onTap: () {
             Haptic.tap();
             onTap();
           },
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 42,
+                  height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.cardRaised,
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(icon, size: 18, color: color),
                 ),
@@ -294,11 +285,9 @@ class _NotificationRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: AppColors.text,
-                          fontSize: 14,
-                          fontWeight: unread
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          fontFamily: 'Satoshi',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                       if (body.isNotEmpty)
@@ -310,8 +299,8 @@ class _NotificationRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: AppColors.textMuted,
-                              fontSize: 12.5,
-                              fontFamily: 'Satoshi',
+                              fontSize: 13.5,
+                              fontFamily: 'Bricolage',
                             ),
                           ),
                         ),
@@ -320,8 +309,8 @@ class _NotificationRow extends StatelessWidget {
                         Fmt.timeAgo('${item['created_at']}'),
                         style: TextStyle(
                           color: AppColors.textFaint,
-                          fontSize: 11.5,
-                          fontFamily: 'Satoshi',
+                          fontSize: 13,
+                          fontFamily: 'Bricolage',
                         ),
                       ),
                     ],
@@ -334,7 +323,7 @@ class _NotificationRow extends StatelessWidget {
                     margin: const EdgeInsets.only(left: 8, top: 6),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.accent,
+                      color: AppColors.red,
                     ),
                   ),
               ],

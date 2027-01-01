@@ -8,7 +8,9 @@ import '../../core/formatters.dart';
 import '../../core/native.dart';
 import '../../core/theme.dart';
 import '../../core/toast.dart';
+import '../../shared/widgets/brand_logo.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/detail_kit.dart';
 import '../../shared/widgets/document_share.dart';
 import '../../shared/widgets/filter_bar.dart' show SheetGrabber;
 import '../../shared/widgets/list_kit.dart';
@@ -34,15 +36,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   bool _busy = false;
   bool _changed = false;
 
+  /// Paid on this screen just now: the stamp lands instead of being there.
+  bool _justPaid = false;
+
+  /// Changes to rebuild the slider at its start after a failed attempt.
+  int _slide = 0;
+
   @override
   void initState() {
     super.initState();
     _invoice = widget.invoice;
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   Map<String, dynamic>? get _client {
@@ -91,12 +94,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     final amount = await showAppSheet<double>(
       context: context,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          20 + MediaQuery.of(ctx).viewInsets.bottom,
-        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,22 +102,22 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             const SheetGrabber(),
             const SizedBox(height: 12),
             Text(
-              'Record payment',
+              'Part payment',
               style: AppText.display(
                 TextStyle(
                   color: AppColors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Balance ${_money(_total)} until paid in full.',
+              'The invoice is for ${_money(_total)}.',
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
             const SizedBox(height: 16),
@@ -148,6 +146,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     );
     ctrl.dispose();
     if (amount == null || amount <= 0 || !mounted) return;
+    setState(() => _busy = true);
     try {
       final res = await ApiClient.instance.invoiceRecordPayment(id, amount);
       if (res['error'] != null) {
@@ -156,30 +155,25 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       }
       final status = '${res['status'] ?? 'paid'}';
       final balance = (res['balance'] as num?)?.toDouble();
-      setState(() => _invoice = {..._invoice, 'status': status});
+      if (!mounted) return;
+      setState(() {
+        _invoice = {..._invoice, 'status': status};
+        _changed = true;
+        _justPaid = status == 'paid';
+      });
       _snack(
         status == 'paid'
-            ? 'Paid in full · project completed'
-            : 'Recorded · balance ${_money(balance)}',
+            ? 'Paid in full. Project completed.'
+            : 'Recorded. ${_money(balance)} left to pay.',
       );
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _markPaid() async {
-    final client = '${_client?['name'] ?? ''}'.trim();
-    final number = '${_invoice['invoice_number'] ?? ''}'.trim();
-    final ok = await showSlideConfirm(
-      context,
-      title: 'Mark ${_money(_total)} as paid?',
-      message: [
-        [client, number].where((e) => e.isNotEmpty).join(' · '),
-        'Status moves to Paid.',
-      ].where((e) => e.isNotEmpty).join('\n'),
-      label: 'Slide to mark paid',
-    );
-    if (!ok || !mounted) return;
     setState(() => _busy = true);
     try {
       final res = await ApiClient.instance.invoiceMarkPaid(
@@ -188,14 +182,22 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _invoice = {..._invoice, 'status': 'paid'};
+        _invoice = {
+          ..._invoice,
+          'status': 'paid',
+          'paid_at': DateTime.now().toIso8601String(),
+        };
         _changed = true;
+        _justPaid = true;
       });
       _snack('Invoice marked as paid');
       final wa = res['whatsappUrl'];
       if (wa is String && wa.isNotEmpty) Native.openUrl(wa);
     } catch (err) {
-      if (mounted) _snack(err.toString(), isError: true);
+      if (mounted) {
+        _snack(err.toString(), isError: true);
+        setState(() => _slide++);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -302,18 +304,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
   Future<void> _edit() async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => InvoiceFormScreen(invoice: _invoice)),
-    );
+    final changed = await Navigator.of(context)
+        .push<bool>(AppMotion.page(InvoiceFormScreen(invoice: _invoice)));
     if (changed == true && mounted) {
       _changed = true;
       await _reload();
     }
   }
 
-  void _preview() => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => InvoicePreviewScreen(invoice: _invoice)),
-  );
+  void _preview() =>
+      Navigator.of(context)
+          .push(AppMotion.page(InvoicePreviewScreen(invoice: _invoice)));
 
   void _openStatusSheet() => showStatusSheet(
     context,
@@ -344,116 +345,70 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     fileName: 'meteoric-receipt-$_docName',
   );
 
-  Widget _barButton(
-    String label,
-    IconData icon,
-    VoidCallback onPressed, {
-    bool primary = false,
-  }) {
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
+  Widget? _bottom(Object? status) => switch (status) {
+    'draft' => ActionBar(
       children: [
-        Icon(
-          icon,
-          size: 17,
-          color: primary ? AppColors.onAccent : AppColors.text,
+        GhostButton(
+          onPressed: _busy ? null : _preview,
+          child: const Text('Preview'),
         ),
-        const SizedBox(width: 8),
-        Text(label),
+        AccentButton(
+          busy: _busy,
+          onPressed: _send,
+          child: const Text('Send invoice'),
+        ),
       ],
-    );
-    return primary
-        ? AccentButton(
-            height: 50,
-            onPressed: _busy ? null : onPressed,
-            child: row,
-          )
-        : GhostButton(
-            height: 50,
-            onPressed: _busy ? null : onPressed,
-            child: row,
-          );
-  }
+    ),
+    'sent' || 'overdue' || 'partial' => ActionBar(
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SlideToConfirm(
+              key: ValueKey('pay-$_slide'),
+              label: 'Slide to mark paid',
+              onConfirmed: _markPaid,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                for (final (label, tap) in [
+                  ('Send again', _send),
+                  ('Part payment', _recordPayment),
+                ])
+                  Expanded(
+                    child: TextButton(
+                      onPressed: _busy ? null : tap,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textMuted,
+                        minimumSize: const Size(0, 44),
+                      ),
+                      child: Text(label),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+    'paid' => ActionBar(
+      children: [
+        GhostButton(
+          busy: _busy,
+          onPressed: _resendReceipt,
+          child: const Text('Send receipt again'),
+        ),
+      ],
+    ),
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final client = _client;
     final status = _invoice['status'];
     final (due, late) = invoiceDueLabel(_invoice);
-    final dueDate = _invoice['due_date'] as String?;
-    final tax = (_invoice['tax'] as num?)?.toDouble() ?? 0;
-    final items = parseJsonList(_invoice['items']);
-    TextStyle sat(
-      double size, {
-      Color? color,
-      FontWeight w = FontWeight.w500,
-    }) => TextStyle(
-      color: color ?? AppColors.text,
-      fontSize: size,
-      fontWeight: w,
-      fontFamily: 'Satoshi',
-    );
-    Widget line(String k, String v, {String? sub, bool strong = false}) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      k,
-                      style: sat(
-                        14,
-                        color: strong ? AppColors.text : AppColors.textMuted,
-                        w: strong ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                    if (sub != null)
-                      Text(sub, style: sat(12, color: AppColors.textFaint)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                v,
-                style: strong
-                    ? AppText.display(
-                        TextStyle(
-                          color: AppColors.text,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      )
-                    : sat(14, w: FontWeight.w700),
-              ),
-            ],
-          ),
-        );
-
-    final List<Widget> bar = switch (status) {
-      'draft' => [
-        _barButton('Preview', LucideIcons.eye, _preview),
-        _barButton('Send', LucideIcons.send, _send, primary: true),
-      ],
-      'sent' || 'overdue' || 'partial' => [
-        _barButton('Resend', LucideIcons.send, _send),
-        _barButton('Record payment', LucideIcons.wallet, _recordPayment),
-        _barButton('Mark paid', LucideIcons.check, _markPaid, primary: true),
-      ],
-      'paid' => [
-        _barButton('Preview', LucideIcons.eye, _preview),
-        _barButton(
-          'Resend receipt',
-          LucideIcons.mail_check,
-          _resendReceipt,
-          primary: true,
-        ),
-      ],
-      _ => const [],
-    };
+    final client = '${_client?['name'] ?? ''}'.trim();
 
     return PopScope(
       canPop: false,
@@ -461,181 +416,296 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_changed);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            '${_invoice['invoice_number'] ?? 'Invoice #${_invoice['id']}'}',
+      child: DetailPage(
+        actions: [
+          BarIcon(
+            icon: LucideIcons.share_2,
+            tooltip: 'Share',
+            onPressed: _busy ? null : _share,
           ),
-          actions: [
-            BarIcon(
-              icon: LucideIcons.share_2,
-              tooltip: 'Share',
-              onPressed: _busy ? null : _share,
-            ),
-            MoreMenu(
-              actions: [
-                MenuAction('Edit', LucideIcons.pencil, _edit),
-                MenuAction('Preview', LucideIcons.eye, _preview),
-                MenuAction('Invoice PDF', LucideIcons.file_text, _invoicePdf),
-                if (status == 'partial' || status == 'paid')
-                  MenuAction('Receipt PDF', LucideIcons.receipt, _receiptPdf),
-                if (status == 'paid')
-                  MenuAction(
-                    'Resend receipt',
-                    LucideIcons.mail_check,
-                    _resendReceipt,
-                  ),
-                MenuAction(
-                  'Change status',
-                  LucideIcons.arrow_right_left,
-                  _openStatusSheet,
-                ),
-                MenuAction(
-                  'Delete invoice',
-                  LucideIcons.trash,
-                  _delete,
-                  destructive: true,
-                  dividerBefore: true,
-                ),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        bottomNavigationBar: bar.isEmpty ? null : ActionBar(children: bar),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: AppRadius.xlAll,
-                border: Border.all(color: AppColors.border),
+          MoreMenu(
+            actions: [
+              MenuAction('Edit', LucideIcons.pencil, _edit),
+              MenuAction('Preview', LucideIcons.eye, _preview),
+              MenuAction('Invoice PDF', LucideIcons.file_text, _invoicePdf),
+              if (status == 'partial' || status == 'paid')
+                MenuAction('Receipt PDF', LucideIcons.receipt, _receiptPdf),
+              MenuAction(
+                'Change status',
+                LucideIcons.arrow_right_left,
+                _openStatusSheet,
               ),
-              child: Column(
-                children: [
-                  StatusBadge(meta: Status.get(Status.invoices, status)),
-                  const SizedBox(height: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: RollingNumber(
-                      _money(_total),
-                      style: AppText.display(
-                        TextStyle(
-                          color: AppColors.text,
-                          fontSize: 36,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        if (dueDate != null && dueDate.isNotEmpty)
-                          TextSpan(text: 'Due ${Fmt.shortDate(dueDate)}'),
-                        if (late) ...[
-                          const TextSpan(text: ' · '),
-                          TextSpan(
-                            text: due,
-                            style: TextStyle(
-                              color: AppColors.red,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ] else if (status == 'paid' && due.isNotEmpty) ...[
-                          const TextSpan(text: ' · '),
-                          TextSpan(text: due),
-                        ],
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: sat(13, color: AppColors.textMuted),
-                  ),
-                  if (status == 'sent' ||
-                      status == 'overdue' ||
-                      status == 'partial') ...[
-                    const SizedBox(height: 10),
-                    SentViewedLine(
-                      sentAt: _invoice['sent_at'] as String?,
-                      viewedAt: _invoice['viewed_at'] as String?,
-                      awaiting: true,
-                      center: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (client != null) ...[
-              const SectionHead('Bill to'),
-              ListGroup(
-                children: [
-                  ListRow(
-                    leading: const IconTile(LucideIcons.building),
-                    title: '${client['name'] ?? '—'}',
-                    subtitle: [
-                      '${client['email'] ?? ''}'.trim(),
-                      '${client['phone'] ?? ''}'.trim(),
-                    ].where((e) => e.isNotEmpty).join(' · '),
-                  ),
-                ],
+              MenuAction(
+                'Delete invoice',
+                LucideIcons.trash,
+                _delete,
+                destructive: true,
+                dividerBefore: true,
               ),
             ],
-            const SectionHead('Items'),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: AppRadius.lgAll,
-                border: Border.all(color: AppColors.border),
+          ),
+        ],
+        bottom: _bottom(status),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  client.isEmpty ? 'No client' : client,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 15),
+                ),
               ),
-              child: Column(
-                children: [
-                  for (final item in items) ...[
-                    line(
-                      '${item['description'] ?? '—'}',
-                      _money(
-                        ((item['rate'] as num?)?.toDouble() ?? 0) *
-                            ((item['quantity'] as num?)?.toDouble() ?? 1),
-                      ),
-                      sub:
-                          '${item['quantity'] ?? 1} × ${_money(item['rate'] as num? ?? 0)}',
-                    ),
-                    Divider(height: 1, color: AppColors.borderSoft),
-                  ],
-                  line('Subtotal', _money(_subtotal)),
-                  if (tax > 0) ...[
-                    Divider(height: 1, color: AppColors.borderSoft),
-                    line('Tax', _money(tax)),
-                  ],
-                  Container(
-                    color: AppColors.cardRaised,
-                    child: line('Total', _money(_total), strong: true),
-                  ),
-                ],
+              const SizedBox(width: 12),
+              StatusBadge(meta: Status.get(Status.invoices, status)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RollingNumber(
+              _money(_total),
+              style: AppText.display(
+                TextStyle(color: AppColors.text, fontSize: 50, height: 1.1),
               ),
             ),
-            const SectionHead('Details'),
-            KvCard(
-              rows: [
-                (
-                  'Issued',
-                  Fmt.date(
-                    _invoice['issue_date'] as String? ??
-                        _invoice['created_at'] as String?,
-                  ),
-                ),
-                ('Due', dueDate == null ? null : Fmt.date(dueDate)),
-                ('Currency', _currency),
-                ('Notes', _invoice['notes'] as String?),
-                ('Terms', _invoice['terms'] as String?),
-              ],
+          ),
+          if (due.isNotEmpty && status != 'draft') ...[
+            const SizedBox(height: 4),
+            Text(
+              due,
+              style: TextStyle(
+                color: late ? AppColors.red : AppColors.textMuted,
+                fontSize: 15,
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+          _Paper(
+            invoice: _invoice,
+            subtotal: _subtotal,
+            total: _total,
+            money: _money,
+            stampLands: _justPaid,
+          ),
+          if (status == 'sent' || status == 'overdue' || status == 'partial')
+            Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: SentViewedLine(
+                sentAt: _invoice['sent_at'] as String?,
+                viewedAt: _invoice['viewed_at'] as String?,
+                awaiting: true,
+              ),
+            ),
+          const SizedBox(height: 14),
+          KvCard(
+            rows: [
+              (
+                'Issued',
+                Fmt.date(
+                  _invoice['issue_date'] as String? ??
+                      _invoice['created_at'] as String?,
+                ),
+              ),
+              ('Email', '${_client?['email'] ?? ''}'),
+              ('Phone', '${_client?['phone'] ?? ''}'),
+              ('Notes', _invoice['notes'] as String?),
+              ('Terms', _invoice['terms'] as String?),
+            ],
+          ),
+        ],
       ),
     );
   }
+}
+
+/// The invoice as the sheet of paper the client gets. Always light, in the
+/// dark app too.
+class _Paper extends StatelessWidget {
+  const _Paper({
+    required this.invoice,
+    required this.subtotal,
+    required this.total,
+    required this.money,
+    required this.stampLands,
+  });
+
+  final Map<String, dynamic> invoice;
+  final double subtotal;
+  final double total;
+  final String Function(num?) money;
+  final bool stampLands;
+
+  static const _ink = Color(0xFF111111);
+  static const _soft = Color(0xFF5E5E5A);
+  static const _line = Color(0x1F111111);
+
+  @override
+  Widget build(BuildContext context) {
+    final client = invoice['client'] is Map ? invoice['client'] as Map : null;
+    final tax = (invoice['tax'] as num?)?.toDouble() ?? 0;
+    final due = '${invoice['due_date'] ?? ''}';
+    final paid = invoice['status'] == 'paid';
+    const soft = TextStyle(color: _soft, fontSize: 13.5);
+    const ink = TextStyle(color: _ink, fontSize: 15);
+    final bold = ink.copyWith(fontWeight: FontWeight.w500);
+
+    Widget line(String label, String value, {String? sub}) => Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: _line)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: ink),
+                if (sub != null) Text(sub, style: soft),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(value, style: AppText.tabular(ink)),
+        ],
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const CrestMark(size: 34, color: _ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${invoice['invoice_number'] ?? 'Invoice ${invoice['id']}'}',
+                      textAlign: TextAlign.right,
+                      style: bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 26),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Bill to', style: soft),
+                        Text('${client?['name'] ?? 'No client'}', style: bold),
+                      ],
+                    ),
+                  ),
+                  if (!paid && due.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text('Due', style: soft),
+                        Text(Fmt.date(due), style: bold),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              for (final item in parseJsonList(invoice['items']))
+                line(
+                  '${item['description'] ?? '—'}',
+                  money(
+                    ((item['rate'] as num?)?.toDouble() ?? 0) *
+                        ((item['quantity'] as num?)?.toDouble() ?? 1),
+                  ),
+                  sub: (item['quantity'] as num? ?? 1) == 1
+                      ? null
+                      : '${item['quantity']} × ${money(item['rate'] as num? ?? 0)}',
+                ),
+              if (tax > 0) ...[
+                line('Subtotal', money(subtotal)),
+                line('Tax', money(tax)),
+              ],
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: _ink, width: 1.5)),
+                ),
+                child: Row(
+                  children: [
+                    Text('Total', style: bold),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          money(total),
+                          style: AppText.display(
+                            const TextStyle(color: _ink, fontSize: 24),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (paid)
+            Positioned(top: 52, right: 0, child: _PaidStamp(lands: stampLands)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Green "Paid" stamp, tilted. [lands] makes it drop onto the paper.
+class _PaidStamp extends StatelessWidget {
+  const _PaidStamp({required this.lands});
+
+  final bool lands;
+
+  static const _green = Color(0xFF1C7A45);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: lands && !AppMotion.reduce(context) ? 0 : 1, end: 1),
+    duration: AppMotion.push,
+    curve: AppMotion.out,
+    builder: (context, t, child) => Opacity(
+      opacity: t.clamp(0, 1),
+      child: Transform.rotate(
+        angle: -0.157, // 9 degrees
+        child: Transform.scale(scale: 2 - t, child: child),
+      ),
+    ),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: _green, width: 2.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        'Paid',
+        style: AppText.display(
+          const TextStyle(color: _green, fontSize: 26),
+          tabular: false,
+        ).copyWith(fontWeight: FontWeight.w500),
+      ),
+    ),
+  );
 }

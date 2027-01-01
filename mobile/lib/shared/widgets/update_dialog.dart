@@ -18,9 +18,9 @@ class UpdateDialog extends StatefulWidget {
       context: context,
       barrierDismissible: false,
       barrierLabel: 'Update',
-      transitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: AppMotion.pop,
       transitionBuilder: (ctx, a1, a2, child) {
-        final curved = CurvedAnimation(parent: a1, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(parent: a1, curve: AppMotion.out);
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
@@ -84,14 +84,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
       canPop: !_state.downloading && !_state.forceUpgrade,
       child: Dialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 200),
+              duration: AppMotion.slow,
+              curve: AppMotion.out,
               child: _buildContent(),
             ),
           ),
@@ -121,8 +122,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
+            color: AppColors.cardRaised,
+            shape: BoxShape.circle,
           ),
           child: Icon(icon, size: 22, color: color),
         ),
@@ -132,8 +133,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
           style: TextStyle(
             color: AppColors.text,
             fontSize: 20,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Clash Display',
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Bricolage',
           ),
         ),
         if (sub != null) ...[const SizedBox(height: 6), sub],
@@ -147,7 +148,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       color: AppColors.textMuted,
       fontSize: 14,
       height: 1.45,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     ),
   );
 
@@ -157,14 +158,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
       children: [
         TextSpan(
           text: 'v$next',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w500),
         ),
       ],
     ),
     style: TextStyle(
       color: AppColors.textMuted,
       fontSize: 14,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     ),
   );
 
@@ -184,7 +185,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
           color: AppColors.text,
           fontSize: 13,
           height: 1.55,
-          fontFamily: 'Satoshi',
+          fontFamily: 'Bricolage',
         ),
       ),
     );
@@ -208,7 +209,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     final small = TextStyle(
       color: AppColors.textMuted,
       fontSize: 12.5,
-      fontFamily: 'Satoshi',
+      fontFamily: 'Bricolage',
     );
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -219,7 +220,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
             borderRadius: AppRadius.pillAll,
             child: LinearProgressIndicator(
               value: progress > 0 ? progress : null,
-              minHeight: 6,
+              minHeight: 4,
               backgroundColor: AppColors.overlay,
               valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
             ),
@@ -245,46 +246,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
     String label,
     VoidCallback? onPressed, {
     bool primary = true,
-    Color? color,
-  }) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-    );
-    const text = TextStyle(
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
-      fontFamily: 'Satoshi',
-    );
-    if (!primary) {
-      return OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          foregroundColor: AppColors.text,
-          side: BorderSide(color: AppColors.border),
-          shape: shape,
-          textStyle: text,
-        ),
-        child: Text(label),
-      );
-    }
-    final bg = color ?? AppColors.accent;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        backgroundColor: bg,
-        foregroundColor: color != null ? Colors.white : AppColors.onAccent,
-        disabledBackgroundColor: bg.withValues(alpha: 0.45),
-        disabledForegroundColor: Colors.white,
-        shape: shape,
-        textStyle: text,
-      ),
-      child: Text(label),
-    );
-  }
+  }) => primary
+      ? AccentButton(onPressed: onPressed, child: Text(label))
+      : GhostButton(onPressed: onPressed, child: Text(label));
 
   Widget _pair(Widget left, Widget right) => Padding(
     padding: const EdgeInsets.only(top: 18),
@@ -307,22 +271,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: AppColors.accent,
-            ),
-          ),
+          AppSpinner(size: 22),
           const SizedBox(width: 14),
           Text(
             'Checking for updates…',
             style: TextStyle(
               color: AppColors.text,
               fontSize: 15,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Satoshi',
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Bricolage',
             ),
           ),
         ],
@@ -426,7 +383,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               style: TextStyle(
                 color: AppColors.red,
                 fontSize: 13,
-                fontFamily: 'Satoshi',
+                fontFamily: 'Bricolage',
               ),
             ),
           ),

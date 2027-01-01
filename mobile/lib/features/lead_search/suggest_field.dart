@@ -118,9 +118,7 @@ class _SuggestFieldState extends State<SuggestField> {
         return Align(
           alignment: Alignment.topLeft,
           child: Material(
-            elevation: 6,
-            shadowColor: const Color(0x33101828),
-            color: AppColors.card,
+            color: AppColors.cardRaised,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
@@ -141,8 +139,8 @@ class _SuggestFieldState extends State<SuggestField> {
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Satoshi',
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Bricolage',
                       ),
                     ),
                     onTap: () {
