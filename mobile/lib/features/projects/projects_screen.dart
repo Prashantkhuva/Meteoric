@@ -125,7 +125,10 @@ class ProjectRow extends StatelessWidget {
     return RecordRow(
       semanticLabel: 'Project: $name, ${status.label}',
       state: state,
-      leading: ClientSwatch(id: project['client_id'], name: client),
+      leading: ClientSwatch(
+        id: project['client_id'],
+        name: client.isEmpty ? name : client,
+      ),
       title: name,
       end: budget is num && budget > 0
           ? Fmt.compactMoney(

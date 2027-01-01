@@ -397,7 +397,9 @@ class _ListPageState extends State<ListPage> {
                           padding: const EdgeInsets.only(top: 16),
                           sliver: SliverToBoxAdapter(child: bar),
                         ),
-                      ),
+                      )
+                    else
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
                     for (final sliver in _content())
                       HubReveal(
                         sliver: SliverPadding(

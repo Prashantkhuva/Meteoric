@@ -350,6 +350,46 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
   void _snack(String msg, {bool isError = false}) =>
       isError ? Toast.error(context, msg) : Toast.success(context, msg);
 
+  /// Stays put while the page scrolls, so the status bar keeps the client's
+  /// colour behind it and Back is always in reach.
+  Widget _bar(ClientColor colour) => Container(
+    color: colour.fill,
+    padding: EdgeInsets.fromLTRB(
+      20,
+      MediaQuery.paddingOf(context).top + 4,
+      20,
+      0,
+    ),
+    child: Row(
+      children: [
+        PageBack(color: colour.ink),
+        const Spacer(),
+        IconButton(
+          onPressed: _busy ? null : _edit,
+          tooltip: 'Edit client',
+          icon: Icon(LucideIcons.pencil, size: 20, color: colour.ink),
+        ),
+        MoreMenu(
+          color: colour.ink,
+          actions: [
+            MenuAction(
+              'Change status',
+              LucideIcons.arrow_left_right,
+              _openStatusSheet,
+            ),
+            MenuAction(
+              'Delete client',
+              LucideIcons.trash,
+              _delete,
+              destructive: true,
+              dividerBefore: true,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
   /// Top of the page in the client's colour, with a curved bottom edge.
   Widget _cover(ClientColor colour, String name, String email, String phone) {
     final company = '${_client['company'] ?? ''}'.trim();
@@ -372,44 +412,10 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
       clipper: const _CurvedBottom(),
       child: Container(
         color: colour.fill,
-        padding: EdgeInsets.fromLTRB(
-          20,
-          MediaQuery.paddingOf(context).top + 4,
-          20,
-          _CurvedBottom.depth + 22,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 10, 20, _CurvedBottom.depth + 22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                PageBack(color: colour.ink),
-                const Spacer(),
-                IconButton(
-                  onPressed: _busy ? null : _edit,
-                  tooltip: 'Edit client',
-                  icon: Icon(LucideIcons.pencil, size: 20, color: colour.ink),
-                ),
-                MoreMenu(
-                  color: colour.ink,
-                  actions: [
-                    MenuAction(
-                      'Change status',
-                      LucideIcons.arrow_left_right,
-                      _openStatusSheet,
-                    ),
-                    MenuAction(
-                      'Delete client',
-                      LucideIcons.trash,
-                      _delete,
-                      destructive: true,
-                      dividerBefore: true,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
             // An id-only open has no status until the summary loads; hold the
             // space, no "Unknown".
             if (_client['status'] == null)
@@ -568,99 +574,114 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: _loadSummary,
-          color: AppColors.accent,
-          backgroundColor: AppColors.overlay,
-          child: ListView(
-            padding: EdgeInsets.only(
-              bottom: 32 + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              _cover(colour, name, email, phone),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: !_loaded
-                    ? const Padding(
-                        padding: EdgeInsets.only(top: 20),
-                        child: SkeletonRows(count: 5),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ?_nextStep(),
-                          const SizedBox(height: 12),
-                          _quickActions(email),
-                          ?_delayRow(),
-                          JourneySection(
-                            journeys: _journeys,
-                            onAction: _openNextStep,
-                          ),
-                          if (_projects.isNotEmpty) ...[
-                            const SectionHead('Projects'),
-                            ListGroup(
+        body: Column(
+          children: [
+            _bar(colour),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _loadSummary,
+                color: AppColors.accent,
+                backgroundColor: AppColors.overlay,
+                child: ListView(
+                  padding: EdgeInsets.only(
+                    bottom: 32 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: [
+                    _cover(colour, name, email, phone),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: !_loaded
+                          ? const Padding(
+                              padding: EdgeInsets.only(top: 20),
+                              child: SkeletonRows(count: 5),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                for (final p in _projects.take(5))
-                                  ProjectRow(
-                                    project: p,
-                                    state: open(
-                                      () => ProjectDetailScreen(project: p),
-                                    ),
+                                ?_nextStep(),
+                                const SizedBox(height: 12),
+                                _quickActions(email),
+                                ?_delayRow(),
+                                JourneySection(
+                                  journeys: _journeys,
+                                  onAction: _openNextStep,
+                                ),
+                                if (_projects.isNotEmpty) ...[
+                                  const SectionHead('Projects'),
+                                  ListGroup(
+                                    children: [
+                                      for (final p in _projects.take(5))
+                                        ProjectRow(
+                                          project: p,
+                                          state: open(
+                                            () =>
+                                                ProjectDetailScreen(project: p),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                              ],
-                            ),
-                          ],
-                          if (_invoices.isNotEmpty) ...[
-                            const SectionHead('Invoices'),
-                            ListGroup(
-                              children: [
-                                for (final i in _invoices.take(5))
-                                  InvoiceRow(
-                                    invoice: i,
-                                    state: open(
-                                      () => InvoiceDetailScreen(invoice: i),
-                                    ),
+                                ],
+                                if (_invoices.isNotEmpty) ...[
+                                  const SectionHead('Invoices'),
+                                  ListGroup(
+                                    children: [
+                                      for (final i in _invoices.take(5))
+                                        InvoiceRow(
+                                          invoice: i,
+                                          state: open(
+                                            () =>
+                                                InvoiceDetailScreen(invoice: i),
+                                          ),
+                                        ),
+                                    ],
                                   ),
+                                ],
+                                if (_contracts.isNotEmpty) ...[
+                                  const SectionHead('Agreements'),
+                                  ListGroup(
+                                    children: [
+                                      for (final c in _contracts)
+                                        _contractRow(c),
+                                    ],
+                                  ),
+                                ],
+                                if (_checklist.isNotEmpty) ...[
+                                  SectionHead(
+                                    'Checklist',
+                                    action:
+                                        '${_checklist.where((c) => c['done'] == true).length} of ${_checklist.length} done',
+                                  ),
+                                  ListGroup(
+                                    children: [
+                                      for (final c in _checklist) _checkRow(c),
+                                    ],
+                                  ),
+                                ],
+                                const SectionHead('Contact'),
+                                KvCard(
+                                  rows: [
+                                    ('Email', email.isEmpty ? null : email),
+                                    ('Phone', phone.isEmpty ? null : phone),
+                                    (
+                                      'Company',
+                                      company.isEmpty ? null : company,
+                                    ),
+                                    (
+                                      'Added',
+                                      Fmt.date(
+                                        _client['created_at'] as String?,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
-                          ],
-                          if (_contracts.isNotEmpty) ...[
-                            const SectionHead('Agreements'),
-                            ListGroup(
-                              children: [
-                                for (final c in _contracts) _contractRow(c),
-                              ],
-                            ),
-                          ],
-                          if (_checklist.isNotEmpty) ...[
-                            SectionHead(
-                              'Checklist',
-                              action:
-                                  '${_checklist.where((c) => c['done'] == true).length} of ${_checklist.length} done',
-                            ),
-                            ListGroup(
-                              children: [
-                                for (final c in _checklist) _checkRow(c),
-                              ],
-                            ),
-                          ],
-                          const SectionHead('Contact'),
-                          KvCard(
-                            rows: [
-                              ('Email', email.isEmpty ? null : email),
-                              ('Phone', phone.isEmpty ? null : phone),
-                              ('Company', company.isEmpty ? null : company),
-                              (
-                                'Added',
-                                Fmt.date(_client['created_at'] as String?),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
