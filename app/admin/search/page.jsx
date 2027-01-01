@@ -1,3 +1,5 @@
+import { EmptyState } from "../components/EmptyState";
+import { PageHeader } from "../components/PageHeader";
 import { redirect } from "next/navigation";
 import { getCallerPermissions } from "@/lib/admin-permissions";
 import { canRunSearch } from "@/lib/lead-hunter/search";
@@ -13,13 +15,19 @@ export default async function SearchPage() {
 
   if (!canRunSearch(caller.role)) {
     return (
-      <div className="p-6 text-a-text">
-        <h1 className="text-lg font-semibold tracking-tight text-a-text">Not allowed</h1>
-        <p className="mt-2 text-sm text-a-text-muted">Lead search is for superadmin and admin accounts only.</p>
+      <div className="p-5 lg:px-11 lg:py-8">
+        <PageHeader title="Find leads" />
+        <EmptyState
+          title="You cannot open this page"
+          hint="Only superadmin and admin accounts can."
+        />
       </div>
     );
   }
 
-  const [jobs, usage] = await Promise.all([getRecentSearchJobs(), getMonthlyUsage()]);
+  const [jobs, usage] = await Promise.all([
+    getRecentSearchJobs(),
+    getMonthlyUsage(),
+  ]);
   return <SearchPageContent initialJobs={jobs} initialUsage={usage} />;
 }

@@ -2,7 +2,16 @@
 
 import { createContext, useContext } from "react";
 
-export type AddToast = (message: string, type?: string) => void;
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export type AddToast = (
+  message: string,
+  type?: string,
+  action?: ToastAction,
+) => void;
 
 export const ToastContext = createContext<AddToast | null>(null);
 

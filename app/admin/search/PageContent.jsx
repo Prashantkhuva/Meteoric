@@ -17,11 +17,14 @@ import {
   normalizeCategoryQuery,
   normalizeCityQuery,
 } from "@/lib/lead-hunter/search";
+import { Button } from "../components/Button";
+import { Labelled, lineClass } from "../components/FormField";
+import { PageHeader } from "../components/PageHeader";
 
 const BAR_COLOR = {
   ok: "bg-a-accent",
-  warning: "bg-a-amber-tint",
-  blocked: "bg-a-error-tint",
+  warning: "bg-a-amber",
+  blocked: "bg-a-red",
 };
 const SUGGEST_DEBOUNCE_MS = 200;
 
@@ -94,8 +97,8 @@ function SuggestField({
   }
 
   return (
-    <div className="relative grid gap-1 text-sm">
-      <label htmlFor={id} className="text-a-text-muted">
+    <div className="relative">
+      <label htmlFor={id} className="text-sm text-a-text-muted">
         {label}
       </label>
       <input
@@ -115,13 +118,13 @@ function SuggestField({
         maxLength={80}
         required
         placeholder={placeholder}
-        className="rounded-md border border-a-border bg-a-card px-3 py-2 text-a-text"
+        className={lineClass}
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-md border border-a-border bg-a-card py-1 shadow-a-float"
+          className="absolute left-0 right-0 top-full z-10 mt-2 max-h-72 overflow-auto rounded-[24px] bg-a-overlay p-2 shadow-a-float"
         >
           {options.map((option, i) => (
             <li
@@ -132,7 +135,7 @@ function SuggestField({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(option)}
               onMouseEnter={() => setIndex(i)}
-              className={`cursor-pointer px-3 py-2 ${i === index ? "bg-a-overlay text-a-text" : "text-a-text"}`}
+              className={`flex min-h-11 cursor-pointer items-center rounded-[16px] px-3.5 ${i === index ? "bg-a-pressed-fill" : ""}`}
             >
               {labelOf(option)}
             </li>
@@ -169,135 +172,149 @@ export default function SearchPageContent({ initialJobs, initialUsage }) {
         setMessage({ type: "error", text: result.error });
         return;
       }
-      setMessage({ type: "ok", text: "Search requested. The worker will pick it up shortly." });
+      setMessage({
+        type: "ok",
+        text: "Search started. New leads show up in a few minutes.",
+      });
       setJobs(await getRecentSearchJobs());
       setUsage(await getMonthlyUsage());
     });
   }
 
   return (
-    <div className="p-6 space-y-8 text-a-text">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight text-a-text">Run lead search</h1>
-        <p className="mt-1 text-sm text-a-text-muted">
-          Finds businesses on Google Maps and stores them as new prospects. Nothing is sent to anyone.
-        </p>
-      </div>
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader
+        title="Find leads"
+        subtitle="Looks for businesses on Google Maps and keeps them under Found leads. Nobody gets a message."
+      />
 
-      <section className="max-w-xl">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-a-text-muted">
-            This month&apos;s SerpAPI searches
-          </span>
-          <span className="text-a-text-muted">
-            {usage?.used ?? 0} / {SEARCH_MONTHLY_LIMIT}
-          </span>
-        </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-a-pressed-fill">
-          <div
-            className={`h-full ${BAR_COLOR[usage?.level ?? "ok"]}`}
-            style={{ width: `${usage?.percent ?? 0}%` }}
+      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <form onSubmit={submit} className="space-y-7">
+          <SuggestField
+            id="lh-category"
+            label="Kind of business"
+            value={category}
+            onValueChange={setCategory}
+            search={searchCategories}
+            normalize={normalizeCategoryQuery}
+            labelOf={(option) => option}
+            placeholder="Dental clinic"
           />
-        </div>
-        {usage?.level === "warning" && (
-          <p className="mt-2 text-sm text-a-amber-text">
-            80% se zyada use ho gaya hai.
-          </p>
-        )}
-        {blocked && (
-          <p className="mt-2 text-sm text-a-red-text">
-            Is mahine ki limit khatam ho gayi hai. Agle mahine try karein.
-          </p>
-        )}
-      </section>
-
-      <form onSubmit={submit} className="grid max-w-xl gap-4">
-        <SuggestField
-          id="lh-city"
-          label="City"
-          value={city}
-          onValueChange={setCity}
-          search={searchCities}
-          normalize={normalizeCityQuery}
-          labelOf={(option) => option.label}
-          placeholder="e.g. Rajkot"
-        />
-
-        <SuggestField
-          id="lh-category"
-          label="Business type"
-          value={category}
-          onValueChange={setCategory}
-          search={searchCategories}
-          normalize={normalizeCategoryQuery}
-          labelOf={(option) => option}
-          placeholder="e.g. Dental clinic"
-        />
-
-        <label className="grid gap-1 text-sm">
-          <span className="text-a-text-muted">
-            Max results ({MAX_RESULTS_MIN}–{MAX_RESULTS_MAX})
-          </span>
-          <input
-            type="number"
-            min={MAX_RESULTS_MIN}
-            max={MAX_RESULTS_MAX}
-            step={1}
-            value={maxResults}
-            onChange={(e) => setMaxResults(e.target.value)}
-            className="rounded-md border border-a-border bg-a-card px-3 py-2 text-a-text"
+          <SuggestField
+            id="lh-city"
+            label="City"
+            value={city}
+            onValueChange={setCity}
+            search={searchCities}
+            normalize={normalizeCityQuery}
+            labelOf={(option) => option.label}
+            placeholder="Rajkot"
           />
-        </label>
-
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={forceRefresh}
-            onChange={(e) => setForceRefresh(e.target.checked)}
-          />
-          <span className="text-a-text-muted">
-            Force refresh (cache ignore karein; ye bhi budget mein ginta hai)
-          </span>
-        </label>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={pending || blocked}
-            className="rounded-md bg-a-accent px-4 py-2 text-sm font-medium text-a-on-accent disabled:opacity-50"
+          <Labelled
+            label={`How many, from ${MAX_RESULTS_MIN} to ${MAX_RESULTS_MAX}`}
           >
-            {pending ? "Requesting..." : "Run search"}
-          </button>
-          {message && (
-            <span className={message.type === "error" ? "text-sm text-a-red-text" : "text-sm text-a-emerald-text"}>
-              {message.text}
+            <input
+              type="number"
+              min={MAX_RESULTS_MIN}
+              max={MAX_RESULTS_MAX}
+              step={1}
+              value={maxResults}
+              onChange={(e) => setMaxResults(e.target.value)}
+              className={lineClass}
+            />
+          </Labelled>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={forceRefresh}
+              onChange={(e) => setForceRefresh(e.target.checked)}
+              className="h-[18px] w-[18px] shrink-0 accent-[var(--a-accent)]"
+            />
+            <span>
+              Search again, even if we have saved results
+              <span className="block text-sm text-a-text-muted">
+                This also counts towards the monthly limit.
+              </span>
             </span>
-          )}
-        </div>
-      </form>
+          </label>
 
-      <section>
-        <h2 className="text-sm font-medium text-a-text">Recent searches</h2>
-        {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-a-text-muted">No searches yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-a-border rounded-md border border-a-border">
-            {jobs.map((job) => (
-              <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <span className="text-a-text">
-                  {job.category} · {job.city}
-                </span>
-                <span className="text-a-text-muted">
-                  {jobStatusLabel(job.status)}
-                  {typeof job.result_count === "number" ? ` · ${job.result_count} results` : ""}
-                  {job.from_cache ? " · from cache" : ""}
-                  {job.error ? ` · ${job.error}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button type="submit" loading={pending} disabled={blocked}>
+              Find leads
+            </Button>
+            <p
+              role="status"
+              className={
+                message?.type === "error"
+                  ? "text-sm text-a-red-text"
+                  : "text-sm text-a-emerald-text"
+              }
+            >
+              {message?.text}
+            </p>
+          </div>
+        </form>
+
+        <div>
+          <section>
+            <p className="text-sm text-a-text-muted">Searches this month</p>
+            <p className="text-[32px] font-light tracking-[-0.045em]">
+              {usage?.used ?? 0}{" "}
+              <span className="text-a-text-faint">
+                of {SEARCH_MONTHLY_LIMIT}
+              </span>
+            </p>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-a-overlay">
+              <div
+                className={`h-full rounded-full ${BAR_COLOR[usage?.level ?? "ok"]}`}
+                style={{ width: `${usage?.percent ?? 0}%` }}
+              />
+            </div>
+            {usage?.level === "warning" && (
+              <p className="mt-2 text-sm text-a-amber-text">
+                More than 80% of this month&apos;s searches are used.
+              </p>
+            )}
+            {blocked && (
+              <p className="mt-2 text-sm text-a-red-text">
+                This month&apos;s searches are used up. They start again next
+                month.
+              </p>
+            )}
+          </section>
+
+          <section className="mt-11">
+            <h2 className="text-[26px]">Last searches</h2>
+            {jobs.length === 0 ? (
+              <p className="mt-2 text-a-text-muted">None yet.</p>
+            ) : (
+              <ul className="mt-2">
+                {jobs.map((job) => (
+                  <li
+                    key={job.id}
+                    className="border-b border-a-border py-3.5 last:border-0"
+                  >
+                    <p className="font-medium">
+                      {job.category} in {job.city}
+                    </p>
+                    <p className="text-sm text-a-text-muted">
+                      {[
+                        jobStatusLabel(job.status),
+                        typeof job.result_count === "number" &&
+                          `${job.result_count} found`,
+                        job.from_cache && "from saved results",
+                        job.error,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

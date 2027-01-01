@@ -4,7 +4,7 @@ import { useState } from "react";
 import { COUNTRY_CODES, joinPhone, splitPhone } from "@/lib/phone";
 
 const FIELD =
-  "border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md";
+  "rounded-a-md border border-transparent bg-a-input-fill px-4 py-3 text-[15px] text-a-text placeholder-a-text-faint transition-colors focus:border-a-accent outline-none";
 
 /** Country code and number. The form receives one `phone` value, such as "+91 9876543210". */
 export function PhoneField({
@@ -31,7 +31,7 @@ export function PhoneField({
     <div>
       <label
         htmlFor="field-phone"
-        className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+        className="block mb-1.5 text-sm text-a-text-muted"
       >
         Phone
       </label>

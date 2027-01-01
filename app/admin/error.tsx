@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "./components/Button";
+import { Crest } from "./components/Crest";
+
 interface ErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -7,19 +10,21 @@ interface ErrorProps {
 
 export default function Error({ error, reset }: ErrorProps) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-8">
-      <p className="text-a-red-text text-sm font-mono max-w-xl text-center break-words">
+    <div
+      role="alert"
+      className="flex min-h-[60vh] flex-col items-center justify-center p-8 text-center"
+    >
+      <Crest className="mb-5 w-[86px] text-[#2a2a2a]" />
+      <h1 className="text-[26px]">This page could not load</h1>
+      <p className="mt-2 max-w-md break-words text-sm text-a-text-muted">
         {error.message || "An unexpected error occurred"}
       </p>
-      <p className="text-xs text-a-text-muted font-mono">
-        Digest: {error.digest}
-      </p>
-      <button
-        onClick={reset}
-        className="rounded-a-md border border-a-border bg-a-card px-4 py-2 text-sm text-a-text-muted shadow-a-card transition-colors hover:text-a-text"
-      >
+      {error.digest && (
+        <p className="mt-1 text-xs text-a-text-faint">Code {error.digest}</p>
+      )}
+      <Button onClick={reset} className="mt-5">
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

@@ -103,18 +103,18 @@ export function LeadFormModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md border border-a-border bg-a-card p-6 shadow-a-float rounded-a-md"
+            className="relative w-full max-w-md bg-a-card p-6 shadow-a-float rounded-[30px]"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
+              className="absolute right-4 top-4 text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill rounded-full p-2.5 transition-colors"
               aria-label="Close dialog"
             >
               <X size={16} />
             </button>
             <h2
               id="add-lead-title"
-              className="text-lg font-semibold tracking-tight text-a-text mb-6"
+              className="text-lg font-medium text-a-text mb-6"
             >
               {isEdit ? "Edit Lead" : "Add Lead"}
             </h2>
@@ -187,7 +187,7 @@ export function LeadFormModal({
                 <div>
                   <label
                     htmlFor="field-follow_up_status"
-                    className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                    className="block text-a-text-muted mb-1.5 text-sm"
                   >
                     Follow-up status
                   </label>
@@ -195,7 +195,7 @@ export function LeadFormModal({
                     id="field-follow_up_status"
                     name="follow_up_status"
                     defaultValue={lead?.follow_up_status || "pending"}
-                    className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                    className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                   >
                     <option value="pending">Pending</option>
                     <option value="completed">Completed</option>
@@ -215,7 +215,7 @@ export function LeadFormModal({
               <div>
                 <label
                   htmlFor="field-timeline"
-                  className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                  className="block text-a-text-muted mb-1.5 text-sm"
                 >
                   Timeline
                 </label>
@@ -223,7 +223,7 @@ export function LeadFormModal({
                   id="field-timeline"
                   name="timeline"
                   defaultValue={lead?.timeline || ""}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                 >
                   {timelineList.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -235,7 +235,7 @@ export function LeadFormModal({
               <div>
                 <label
                   htmlFor="field-source"
-                  className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5"
+                  className="block text-a-text-muted mb-1.5 text-sm"
                 >
                   Source
                 </label>
@@ -243,7 +243,7 @@ export function LeadFormModal({
                   id="field-source"
                   name="source"
                   defaultValue={lead?.source || "manual"}
-                  className="w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none rounded-a-md"
+                  className="w-full bg-a-input-fill text-a-text placeholder-a-text-faint outline-none border border-transparent rounded-a-md px-4 py-3 text-[15px] transition-colors focus:border-a-accent"
                 >
                   {sourceList.map((s) => (
                     <option key={s.value} value={s.value}>
@@ -256,14 +256,14 @@ export function LeadFormModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
+                  className="flex-1 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-50"
+                  className="flex-1 bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-50 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                 >
                   {submitting
                     ? "Saving..."

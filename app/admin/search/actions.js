@@ -99,7 +99,9 @@ export async function getRecentSearchJobs() {
   if (!supabase) return [];
   const { data } = await supabase
     .from("search_jobs")
-    .select("id, city, category, status, result_count, from_cache, error, created_at, finished_at")
+    .select(
+      "id, city, category, status, result_count, from_cache, error, created_at, finished_at",
+    )
     .order("created_at", { ascending: false })
     .limit(15);
   return data ?? [];

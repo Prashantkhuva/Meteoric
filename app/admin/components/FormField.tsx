@@ -1,6 +1,28 @@
 "use client";
 
-import type { ChangeEventHandler } from "react";
+import type { ChangeEventHandler, ReactNode } from "react";
+
+export const inputClass =
+  "w-full resize-none rounded-a-md border border-transparent bg-a-input-fill px-4 py-3 text-[15px] text-a-text placeholder-a-text-faint transition-colors focus:border-a-accent outline-none disabled:opacity-40";
+
+/** A field that is only a line, for the full-page forms. */
+export const lineClass =
+  "w-full min-w-0 border-b border-a-border bg-transparent py-2 text-lg text-a-text outline-none transition-colors placeholder:text-a-text-faint focus:border-a-accent [color-scheme:dark] [&>option]:bg-a-overlay";
+
+export function Labelled({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span className="text-sm text-a-text-muted">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 type FormFieldInputProps = {
   id: string;
@@ -27,7 +49,18 @@ interface FormFieldProps {
   rows?: number;
 }
 
-export function FormField({ label, name, type = "text", placeholder, defaultValue, value, onChange, required, disabled, rows }: FormFieldProps) {
+export function FormField({
+  label,
+  name,
+  type = "text",
+  placeholder,
+  defaultValue,
+  value,
+  onChange,
+  required,
+  disabled,
+  rows,
+}: FormFieldProps) {
   const inputId = `field-${name}`;
   const inputProps: FormFieldInputProps = {
     id: inputId,
@@ -35,7 +68,7 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
     required,
     disabled,
     placeholder,
-    className: "w-full border border-a-border bg-a-input-fill px-3.5 py-2.5 text-sm text-a-text placeholder-a-text-faint transition-all focus:border-a-accent/30 outline-none resize-none disabled:opacity-30 rounded-a-md",
+    className: inputClass,
   };
   if (value !== undefined) {
     inputProps.value = value;
@@ -45,7 +78,10 @@ export function FormField({ label, name, type = "text", placeholder, defaultValu
   }
   return (
     <div>
-      <label htmlFor={inputId} className="block text-xs font-medium tracking-wider text-a-text-muted uppercase mb-1.5">
+      <label
+        htmlFor={inputId}
+        className="block mb-1.5 text-sm text-a-text-muted"
+      >
         {label}
         {required && <span className="text-a-red-text ml-0.5">*</span>}
       </label>

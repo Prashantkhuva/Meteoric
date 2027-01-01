@@ -11,13 +11,25 @@ interface StatusSelectProps {
   options: { value: string; label?: string }[];
 }
 
-export function StatusSelect({ value, onChange, disabled, options }: StatusSelectProps) {
+export function StatusSelect({
+  value,
+  onChange,
+  disabled,
+  options,
+}: StatusSelectProps) {
   return (
-    <Select.Root value={value as string} onValueChange={onChange} disabled={disabled}>
-      <Select.Trigger className="inline-flex items-center gap-1.5 text-xs font-medium text-a-text-muted hover:text-a-text transition-colors outline-none group">
+    <Select.Root
+      value={value as string}
+      onValueChange={onChange}
+      disabled={disabled}
+    >
+      <Select.Trigger className="group inline-flex min-h-9 items-center gap-1.5 rounded-full text-a-text-muted transition-colors hover:text-a-text">
         <StatusBadge status={value} />
         <Select.Icon>
-          <ChevronDown size={10} className="opacity-30 group-hover:opacity-60 transition-opacity" />
+          <ChevronDown
+            size={14}
+            className="opacity-50 transition-opacity group-hover:opacity-100"
+          />
         </Select.Icon>
       </Select.Trigger>
 
@@ -25,15 +37,14 @@ export function StatusSelect({ value, onChange, disabled, options }: StatusSelec
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-[9999] min-w-[160px] border border-a-border bg-a-card py-1.5 shadow-a-float rounded-a-md"
+          className="z-[9999] min-w-[160px] rounded-[20px] bg-a-overlay p-1.5 shadow-a-float"
         >
           <Select.Viewport>
-            {options.map((option, i) => (
+            {options.map((option) => (
               <div key={option.value}>
-                {i > 0 && <div className="mx-3 my-1 h-px bg-a-pressed-fill" />}
                 <Select.Item
                   value={option.value}
-                  className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium transition-colors hover:bg-a-overlay text-a-text-muted radix-highlighted:bg-a-overlay outline-none data-[highlighted]:bg-a-overlay data-[state=checked]:text-a-text"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 outline-none transition-colors data-[highlighted]:bg-a-pressed-fill"
                 >
                   <Select.ItemText>
                     <StatusBadge status={option.value} />

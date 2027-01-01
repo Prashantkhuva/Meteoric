@@ -12,19 +12,19 @@ import {
   voidContract,
   type ContractRow,
 } from "./contract-actions";
+import { cn } from "@/lib/utils";
+import { Button } from "../components/Button";
+import { lineClass } from "../components/FormField";
 import { photoToInk } from "@/lib/contracts/photo-ink";
 
 const LABEL: Record<string, string> = {
   sent: "Waiting",
   viewed: "Opened",
-  signed: "Signed, awaiting countersign",
+  signed: "Signed, your turn",
   completed: "Completed",
   declined: "Declined",
   voided: "Cancelled",
 };
-
-const button =
-  "inline-flex items-center gap-2 border border-a-border px-3 py-2 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text disabled:opacity-40";
 
 export function ContractPanel({ projectId }: { projectId: number }) {
   const [rows, setRows] = useState<ContractRow[]>([]);
@@ -101,10 +101,7 @@ export function ContractPanel({ projectId }: { projectId: number }) {
     } finally {
       URL.revokeObjectURL(img.src);
     }
-    const k = Math.min(
-      1,
-      1000 / Math.max(img.naturalWidth, img.naturalHeight),
-    );
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k));
     const h = Math.max(1, Math.round(img.naturalHeight * k));
     const work = document.createElement("canvas");
@@ -157,50 +154,111 @@ export function ContractPanel({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="border-t border-a-border pt-4">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted">
-        E-signature
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <section className="border-t border-a-border pt-5">
+      <h3 className="font-medium">Signature</h3>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Signer email (blank = client)"
           aria-label="Signer email"
-          className="min-w-0 flex-1 border border-a-border bg-transparent px-3 py-2 text-xs text-a-text outline-none focus:border-a-border rounded-a-md"
+          className={cn(lineClass, "flex-1 basis-[200px] text-base")}
         />
-        <button
-          type="button"
+        <Button
+          size="sm"
+          icon={Send}
           disabled={busy}
           onClick={() =>
             run(() => sendForSignature(projectId, email), "Sent for signature")
           }
-          className={button}
         >
-          <Send size={13} />
           Send for signature
-        </button>
+        </Button>
       </div>
       {message && (
-        <p role="status" className="mt-2 text-xs text-a-text-muted">
+        <p role="status" className="mt-3 text-sm text-a-text-muted">
           {message}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-a-text-muted">
+      {rows.length > 0 && (
+        <ul className="mt-4">
+          {rows.map((c) => (
+            <li
+              key={c.id}
+              className="flex flex-wrap items-center gap-2 border-t border-a-border py-3"
+            >
+              <span className="min-w-0 flex-1 basis-[200px]">
+                <span className="block">{LABEL[c.status] || c.status}</span>
+                <span className="block truncate text-sm text-a-text-muted">
+                  Version {c.version}, {c.signer_email}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => open(c.id)}>
+                PDF
+              </Button>
+              {c.status === "signed" && (
+                <>
+                  <Button
+                    size="sm"
+                    disabled={busy || !saved}
+                    title={saved ? undefined : "Save your signature first"}
+                    onClick={() =>
+                      run(
+                        () => countersign(c.id),
+                        "Countersigned. Both copies emailed.",
+                      )
+                    }
+                  >
+                    Countersign
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    title="Wrong or unreadable signature: cancel this copy, then send a new version"
+                    onClick={() =>
+                      run(
+                        () => voidContract(c.id),
+                        "Rejected. Send a new version when ready.",
+                      )
+                    }
+                  >
+                    Reject
+                  </Button>
+                </>
+              )}
+              {(c.status === "sent" || c.status === "viewed") && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => run(() => voidContract(c.id), "Cancelled")}
+                >
+                  Cancel
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-a-text-muted">
         <span>
-          {saved ? "Countersignature ready" : "No countersignature yet"}
+          {saved
+            ? "Your signature is ready"
+            : "Your signature is not saved yet"}
         </span>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => setSetup((v) => !v)}
-          className={button}
         >
           {saved ? "Change my signature" : "Set my signature"}
-        </button>
+        </Button>
       </div>
       {setup && (
-        <div className="mt-2 space-y-2">
+        <div className="mt-3 space-y-3">
+          {/* White like the contract: the ink is black. */}
           <canvas
             ref={pad}
             width={480}
@@ -210,27 +268,19 @@ export function ContractPanel({ projectId }: { projectId: number }) {
               draw(e);
             }}
             onPointerMove={draw}
-            className="w-full touch-none border border-a-border bg-a-card rounded-a-md"
+            className="w-full touch-none rounded-a-md bg-a-accent"
             aria-label="Draw your countersignature"
           />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                strokes.current = [];
-                const c = pad.current?.getContext("2d");
-                c?.clearRect(0, 0, 480, 160);
-              }}
-              className={button}
-            >
-              Clear
-            </button>
-            <label className={`${button} cursor-pointer`}>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={busy} onClick={saveSignature}>
+              Save signature
+            </Button>
+            <label className="inline-flex h-9 cursor-pointer items-center rounded-full bg-a-overlay px-3.5 text-sm font-medium text-a-text focus-within:outline-2 focus-within:outline-a-accent hover:bg-a-pressed-fill">
               Upload photo
               <input
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -238,74 +288,20 @@ export function ContractPanel({ projectId }: { projectId: number }) {
                 }}
               />
             </label>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={saveSignature}
-              className={button}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                strokes.current = [];
+                const c = pad.current?.getContext("2d");
+                c?.clearRect(0, 0, 480, 160);
+              }}
             >
-              Save signature
-            </button>
+              Clear
+            </Button>
           </div>
         </div>
       )}
-      <ul className="mt-3 space-y-2">
-        {rows.map((c) => (
-          <li
-            key={c.id}
-            className="flex flex-wrap items-center gap-2 text-xs text-a-text-muted"
-          >
-            <span className="min-w-0 flex-1 truncate">
-              v{c.version} · {LABEL[c.status] || c.status} · {c.signer_email}
-            </span>
-            <button type="button" onClick={() => open(c.id)} className={button}>
-              PDF
-            </button>
-            {c.status === "signed" && (
-              <button
-                type="button"
-                disabled={busy || !saved}
-                title={saved ? undefined : "Save your signature first"}
-                onClick={() =>
-                  run(
-                    () => countersign(c.id),
-                    "Countersigned. Both copies emailed.",
-                  )
-                }
-                className={button}
-              >
-                Countersign
-              </button>
-            )}
-            {c.status === "signed" && (
-              <button
-                type="button"
-                disabled={busy}
-                title="Wrong or unreadable signature: cancel this copy, then send a new version"
-                onClick={() =>
-                  run(
-                    () => voidContract(c.id),
-                    "Rejected. Send a new version when ready.",
-                  )
-                }
-                className={button}
-              >
-                Reject
-              </button>
-            )}
-            {(c.status === "sent" || c.status === "viewed") && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => run(() => voidContract(c.id), "Cancelled")}
-                className={button}
-              >
-                Cancel
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+    </section>
   );
 }

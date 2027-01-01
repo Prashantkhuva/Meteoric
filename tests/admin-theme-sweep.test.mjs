@@ -76,11 +76,14 @@ test("index.css defines scoped --a-* admin tokens", () => {
   assert.match(css, /@theme inline/);
 });
 
-test("layout scopes tokens with data-admin and loads admin fonts", () => {
+test("layout scopes tokens with data-admin and uses the website font", () => {
   const src = readFileSync("app/admin/layout.tsx", "utf8");
   assert.match(src, /data-admin/);
-  assert.match(src, /Satoshi/);
-  assert.match(src, /ClashDisplay/);
+  assert.match(src, /font-a-body/);
+  assert.match(
+    readFileSync("src/index.css", "utf8"),
+    /--font-a-body: var\(--font-bricolage\)/,
+  );
 });
 
 // Raw status colors fail 4.5:1 as text on white (emerald 3.0, amber 3.1, red 4.0, sky 4.2); text must use the *-text variants.

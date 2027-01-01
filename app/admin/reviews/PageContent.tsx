@@ -1,14 +1,27 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { getReviewsPaginated, updateReviewStatus, toggleReviewVerified, deleteReview } from "../actions";
+import {
+  getReviewsPaginated,
+  updateReviewStatus,
+  toggleReviewVerified,
+  deleteReview,
+} from "../actions";
 import { Pagination } from "../components/Pagination";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { StatusBadge } from "../components/StatusBadge";
-import { Toolbar, FilterChip, ClearFiltersButton } from "../components/Toolbar";
+import { Button } from "../components/Button";
+import { EmptyState } from "../components/EmptyState";
+import { IconButton } from "../components/IconButton";
+import { PageHeader } from "../components/PageHeader";
+import { Mark } from "../components/Row";
+import { ListSkeleton } from "../components/Skeleton";
+import { initials } from "@/lib/client-color";
+import { formatShort } from "@/lib/supabase/admin";
+import { Toolbar, FilterChip } from "../components/Toolbar";
 import { useToast } from "../components/ToastContext";
 import { useShortcuts } from "@/hooks/useShortcuts";
-import { Star, Check, X, Trash2, ChevronUp, ChevronDown, BadgeCheck } from "lucide-react";
+import { BadgeCheck, Check, Star, Trash2, Undo2, X } from "lucide-react";
 
 const PAGE_SIZE = 15;
 
@@ -31,24 +44,24 @@ const statusFilters = [
   { value: "rejected", label: "Rejected" },
 ];
 
-function formatDate(dateStr: string | null | undefined) {
-  if (!dateStr) return "";
-  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
 function Stars({ count }: { count: number }) {
   return (
-    <span className="inline-flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star key={s} size={12} className={s <= count ? "text-a-amber-text fill-amber-400" : "text-a-text-faint"} />
+    <span
+      role="img"
+      aria-label={`${count} out of 5 stars`}
+      className="inline-flex gap-0.5"
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          size={16}
+          className={
+            n <= count ? "fill-current text-a-text" : "text-a-text-faint"
+          }
+        />
       ))}
     </span>
   );
-}
-
-function SortIcon({ column, col, dir }: { column: string; col: string; dir: string }) {
-  if (col !== column) return null;
-  return dir === "asc" ? <ChevronUp size={11} className="inline ml-0.5 text-a-accent" /> : <ChevronDown size={11} className="inline ml-0.5 text-a-accent" />;
 }
 
 export default function ReviewsPageContent() {
@@ -59,23 +72,30 @@ export default function ReviewsPageContent() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [sortCol, setSortCol] = useState("created_at");
-  const [sortDir, setSortDir] = useState("desc");
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [expanded, setExpanded] = useState<number | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   useShortcuts(
-    useMemo(() => ({
-      "/": () => searchRef.current?.focus(),
-    }), [])
+    useMemo(
+      () => ({
+        "/": () => searchRef.current?.focus(),
+      }),
+      [],
+    ),
   );
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
-    getReviewsPaginated({ page, pageSize: PAGE_SIZE, status: statusFilter || undefined, search: search || undefined, col: sortCol, dir: sortDir }).then((rawRes) => {
+    getReviewsPaginated({
+      page,
+      pageSize: PAGE_SIZE,
+      status: statusFilter || undefined,
+      search: search || undefined,
+      col: "created_at",
+      dir: "desc",
+    }).then((rawRes) => {
       const res = rawRes as { data: ReviewRow[]; total: number };
       if (!cancelled) {
         setReviews(res.data);
@@ -83,18 +103,10 @@ export default function ReviewsPageContent() {
         setLoading(false);
       }
     });
-    return () => { cancelled = true; };
-  }, [page, statusFilter, search, sortCol, sortDir]);
-
-  function handleSort(col: string) {
-    if (sortCol === col) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortCol(col);
-      setSortDir("desc");
-    }
-    setPage(1);
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [page, statusFilter, search]);
 
   async function handleStatusChange(id: number, newStatus: string) {
     const res = await updateReviewStatus(id, newStatus);
@@ -102,7 +114,9 @@ export default function ReviewsPageContent() {
       addToast(res.error, "error");
       return;
     }
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r)));
+    setReviews((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r)),
+    );
     addToast(`Review ${newStatus}`, "success");
   }
 
@@ -112,8 +126,13 @@ export default function ReviewsPageContent() {
       addToast(res.error, "error");
       return;
     }
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, is_verified: !current } : r)));
-    addToast(!current ? "Marked as verified" : "Verification removed", "success");
+    setReviews((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, is_verified: !current } : r)),
+    );
+    addToast(
+      !current ? "Marked as verified" : "Verification removed",
+      "success",
+    );
   }
 
   async function handleDelete() {
@@ -131,203 +150,139 @@ export default function ReviewsPageContent() {
     addToast("Review deleted", "success");
   }
 
-  return (
-    <div className="p-5 lg:p-8 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-a-text">Reviews</h1>
-          <p className="text-sm text-a-text-muted mt-1">{total} total</p>
-        </div>
-      </div>
+  if (loading && !reviews.length && !search && !statusFilter)
+    return <ListSkeleton />;
 
-      {/* Toolbar */}
+  return (
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader title="Reviews" />
       <Toolbar
         search={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
         searchRef={searchRef}
       >
         {statusFilters.map((f) => (
           <FilterChip
             key={f.value}
             active={statusFilter === f.value}
-            onClick={() => { setStatusFilter(f.value); setPage(1); }}
+            onClick={() => {
+              setStatusFilter(f.value);
+              setPage(1);
+            }}
           >
             {f.label}
           </FilterChip>
         ))}
-        {(statusFilter || search) && (
-          <ClearFiltersButton onClick={() => { setStatusFilter(""); setSearch(""); setPage(1); }} />
-        )}
       </Toolbar>
 
-      {/* Desktop Table */}
-      <div className="hidden sm:block rounded-xl border border-a-border bg-a-pressed-fill overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-a-border text-[10px] uppercase tracking-[0.12em] text-a-text-muted">
-              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-a-text-muted" onClick={() => handleSort("name")}>
-                Name <SortIcon column="name" col={sortCol} dir={sortDir} />
-              </th>
-              <th className="text-left px-5 py-3 font-medium">Rating</th>
-              <th className="text-left px-5 py-3 font-medium cursor-pointer hover:text-a-text-muted" onClick={() => handleSort("created_at")}>
-                Date <SortIcon column="created_at" col={sortCol} dir={sortDir} />
-              </th>
-              <th className="text-left px-5 py-3 font-medium">Status</th>
-              <th className="text-right px-5 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={5} className="px-5 py-12 text-center">
-                <div className="flex items-center justify-center gap-2 text-a-text-muted">
-                  <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
-                  <span className="text-sm">Loading reviews...</span>
+      {reviews.length === 0 && !loading ? (
+        <EmptyState
+          title={search || statusFilter ? "No reviews match" : "No reviews yet"}
+          hint={
+            search || statusFilter
+              ? "Try another search or filter."
+              : "When a client writes one, you decide here if it goes on the website."
+          }
+        />
+      ) : (
+        <div
+          className={`mt-7 transition-opacity duration-200 ${loading ? "pointer-events-none opacity-40" : ""}`}
+        >
+          <ul className="grid gap-4 xl:grid-cols-2">
+            {reviews.map((r) => (
+              <li
+                key={r.id}
+                className="flex flex-col rounded-a-lg bg-a-card p-6 sm:p-7"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <Stars count={r.rating} />
+                  <StatusBadge status={r.status} />
                 </div>
-              </td></tr>
-            ) : reviews.length === 0 ? (
-              <tr><td colSpan={5} className="px-5 py-12 text-center text-a-text-muted">No reviews found</td></tr>
-            ) : (
-              reviews.map((r) => (
-                <tr key={r.id} className="border-b border-a-border hover:bg-a-pressed-fill transition-colors">
-                  <td className="px-5 py-3">
-                    <div>
-                      <p className="text-a-text font-medium flex items-center gap-1.5">
-                        {r.name}
-                        {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
-                      </p>
-                      <p className="text-a-text-muted text-xs">{r.email}</p>
-                      {r.company && <p className="text-a-text-muted text-xs">{r.company}</p>}
-                    </div>
-                  </td>
-                  <td className="px-5 py-3"><Stars count={r.rating} /></td>
-                  <td className="px-5 py-3 text-a-text-muted text-xs">{formatDate(r.created_at)}</td>
-                  <td className="px-5 py-3"><StatusBadge status={r.status} /></td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      {r.status === "pending" && (
-                        <>
-                          <button
-                            onClick={() => handleStatusChange(r.id, "approved")}
-                            className="p-1.5 rounded-lg text-a-emerald-text hover:text-a-emerald-text hover:bg-a-success-tint transition-colors"
-                            title="Approve"
-                          >
-                            <Check size={14} />
-                          </button>
-                          <button
-                            onClick={() => handleStatusChange(r.id, "rejected")}
-                            className="p-1.5 rounded-lg text-a-red-text hover:text-a-red-text hover:bg-a-error-tint transition-colors"
-                            title="Reject"
-                          >
-                            <X size={14} />
-                          </button>
-                        </>
+                <p className="mt-5 flex-1 whitespace-pre-wrap text-pretty text-lg leading-relaxed">
+                  {r.content}
+                </p>
+                <div className="mt-6 flex items-center gap-3.5">
+                  <Mark>{initials(r.name)}</Mark>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate font-medium">
+                      {r.name}
+                      {r.is_verified && (
+                        <BadgeCheck
+                          size={17}
+                          className="shrink-0"
+                          aria-label="Checked client"
+                        />
                       )}
-                      {r.status === "approved" && (
-                        <button
-                          onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-a-amber-text hover:text-a-amber-text hover:bg-a-amber-tint transition-colors text-xs"
-                          title="Revoke approval"
-                        >
-                          Undo
-                        </button>
-                      )}
-                      {r.status === "rejected" && (
-                        <button
-                          onClick={() => handleStatusChange(r.id, "pending")}
-                          className="p-1.5 rounded-lg text-a-amber-text hover:text-a-amber-text hover:bg-a-amber-tint transition-colors text-xs"
-                          title="Reconsider"
-                        >
-                          Undo
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleVerifiedToggle(r.id, r.is_verified)}
-                        className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent hover:text-a-accent hover:bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`}
-                        title={r.is_verified ? "Remove verification" : "Mark as verified client"}
-                      >
-                        <BadgeCheck size={14} />
-                      </button>
-                      <button
-                        onClick={() => setConfirmDelete(r.id)}
-                        className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red-text hover:bg-a-error-tint transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <Pagination current={page} total={total} pageSize={PAGE_SIZE} loading={loading} onChange={setPage} />
-      </div>
-
-      {/* Mobile Cards */}
-      <div className="sm:hidden space-y-3">
-        {loading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-a-text-muted">
-            <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
-            <span className="text-sm">Loading reviews...</span>
-          </div>
-        ) : reviews.length === 0 ? (
-          <div className="py-12 text-center text-a-text-muted text-sm">No reviews found</div>
-        ) : (
-          reviews.map((r) => (
-            <div key={r.id} className="rounded-xl border border-a-border bg-a-card shadow-a-card p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <p className="text-a-text font-medium text-sm flex items-center gap-1.5">
-                    {r.name}
-                    {r.is_verified && <BadgeCheck size={13} className="text-a-accent shrink-0" />}
-                  </p>
-                  <p className="text-a-text-muted text-xs">{r.email}</p>
+                    </p>
+                    <p className="truncate text-sm text-a-text-muted">
+                      {[r.company, r.email, formatShort(r.created_at)]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </div>
                 </div>
-                <StatusBadge status={r.status} />
-              </div>
-              <div className="flex items-center gap-3 mb-2">
-                <Stars count={r.rating} />
-                <span className="text-a-text-muted text-xs">{formatDate(r.created_at)}</span>
-              </div>
-              {expanded === r.id ? (
-                <p className="text-a-text-muted text-xs leading-relaxed mb-3">{r.content}</p>
-              ) : (
-                <p className="text-a-text-muted text-xs leading-relaxed mb-3 line-clamp-2">{r.content}</p>
-              )}
-              {r.content?.length > 100 && (
-                <button onClick={() => setExpanded(expanded === r.id ? null : r.id)} className="text-a-accent text-xs hover:text-a-accent mb-3">
-                  {expanded === r.id ? "Show less" : "Read more"}
-                </button>
-              )}
-              <div className="flex items-center gap-2 pt-2 border-t border-a-border">
-                {r.status === "pending" && (
-                  <>
-                    <button onClick={() => handleStatusChange(r.id, "approved")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-success-tint text-a-emerald-text text-xs font-medium hover:bg-a-success-tint transition-colors">
-                      <Check size={12} /> Approve
-                    </button>
-                    <button onClick={() => handleStatusChange(r.id, "rejected")} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-a-error-tint text-a-red-text text-xs font-medium hover:bg-a-error-tint transition-colors">
-                      <X size={12} /> Reject
-                    </button>
-                  </>
-                )}
-                {(r.status === "approved" || r.status === "rejected") && (
-                  <button onClick={() => handleStatusChange(r.id, "pending")} className="px-3 py-1.5 rounded-lg bg-a-amber-tint text-a-amber-text text-xs font-medium hover:bg-a-amber-tint transition-colors">
-                    Reset to Pending
-                  </button>
-                )}
-                <button onClick={() => handleVerifiedToggle(r.id, r.is_verified)} className={`p-1.5 rounded-lg transition-colors ${r.is_verified ? "text-a-accent bg-a-accent-soft" : "text-a-text-faint hover:text-a-accent hover:bg-a-accent-soft"}`} title={r.is_verified ? "Remove verification" : "Mark as verified"}>
-                  <BadgeCheck size={14} />
-                </button>
-                <button onClick={() => setConfirmDelete(r.id)} className="p-1.5 rounded-lg text-a-text-muted hover:text-a-red-text hover:bg-a-error-tint transition-colors">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-a-border pt-4">
+                  {r.status === "pending" ? (
+                    <>
+                      <Button
+                        size="sm"
+                        icon={Check}
+                        onClick={() => handleStatusChange(r.id, "approved")}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={X}
+                        onClick={() => handleStatusChange(r.id, "rejected")}
+                      >
+                        Reject
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={Undo2}
+                      onClick={() => handleStatusChange(r.id, "pending")}
+                    >
+                      Back to pending
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={r.is_verified}
+                    icon={BadgeCheck}
+                    onClick={() => handleVerifiedToggle(r.id, r.is_verified)}
+                  >
+                    {r.is_verified
+                      ? "Remove check mark"
+                      : "Mark as real client"}
+                  </Button>
+                  <IconButton
+                    onClick={() => setConfirmDelete(r.id)}
+                    icon={Trash2}
+                    label={`Delete the review by ${r.name}`}
+                    className="ml-auto"
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            current={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            loading={loading}
+            onChange={setPage}
+          />
+        </div>
+      )}
 
       <ConfirmDialog
         open={!!confirmDelete}

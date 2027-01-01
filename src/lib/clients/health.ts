@@ -47,11 +47,15 @@ export function scoreClientHealth(input: {
 
   if (completed.length) {
     score += Math.min(24, completed.length * 8);
-    reasons.push(`${completed.length} completed project${completed.length > 1 ? "s" : ""}`);
+    reasons.push(
+      `${completed.length} completed project${completed.length > 1 ? "s" : ""}`,
+    );
   }
   if (inProgress.length) {
     score += Math.min(12, inProgress.length * 4);
-    reasons.push(`${inProgress.length} active project${inProgress.length > 1 ? "s" : ""}`);
+    reasons.push(
+      `${inProgress.length} active project${inProgress.length > 1 ? "s" : ""}`,
+    );
   }
   if (overdueProjects.length) {
     score -= Math.min(20, overdueProjects.length * 10);
@@ -70,7 +74,8 @@ export function scoreClientHealth(input: {
     return Number.isFinite(d) && d < now;
   });
   const openInvoices = invoices.filter(
-    (inv) => inv.status !== "paid" && !inv.paid_at && !overdueInvoices.includes(inv),
+    (inv) =>
+      inv.status !== "paid" && !inv.paid_at && !overdueInvoices.includes(inv),
   );
 
   if (paid.length) {
@@ -79,10 +84,14 @@ export function scoreClientHealth(input: {
   }
   if (overdueInvoices.length) {
     score -= Math.min(30, overdueInvoices.length * 15);
-    reasons.push(`${overdueInvoices.length} overdue invoice${overdueInvoices.length > 1 ? "s" : ""}`);
+    reasons.push(
+      `${overdueInvoices.length} overdue invoice${overdueInvoices.length > 1 ? "s" : ""}`,
+    );
   }
   if (openInvoices.length) {
-    reasons.push(`${openInvoices.length} invoice${openInvoices.length > 1 ? "s" : ""} awaiting payment`);
+    reasons.push(
+      `${openInvoices.length} invoice${openInvoices.length > 1 ? "s" : ""} awaiting payment`,
+    );
   }
   if (invoices.length === 0) {
     reasons.push("No invoices linked");
@@ -107,11 +116,4 @@ export const HEALTH_BAND_LABEL: Record<ClientHealthBand, string> = {
   watch: "Watch",
   at_risk: "At risk",
   new: "New",
-};
-
-export const HEALTH_BAND_COLOR: Record<ClientHealthBand, string> = {
-  healthy: "text-emerald-400/80 border-emerald-400/20 bg-emerald-400/5",
-  watch: "text-amber-400/80 border-amber-400/20 bg-amber-400/5",
-  at_risk: "text-red-400/80 border-red-400/20 bg-red-400/5",
-  new: "text-white/40 border-white/10 bg-white/[0.03]",
 };

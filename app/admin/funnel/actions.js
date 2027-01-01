@@ -6,7 +6,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getCallerPermissions } from "@/lib/admin-permissions";
-import { canUseFunnel, planStageChange, validateNote } from "@/lib/lead-hunter/funnel";
+import {
+  canUseFunnel,
+  planStageChange,
+  validateNote,
+} from "@/lib/lead-hunter/funnel";
 
 // One caller check for every action: the role must be superadmin or admin.
 async function requireFunnelUser() {
@@ -29,7 +33,8 @@ export async function changeProspectStage(prospectId, targetStage) {
     .select("id, status")
     .eq("id", prospectId)
     .single();
-  if (readError || !prospect) return { ok: false, error: "Prospect not found." };
+  if (readError || !prospect)
+    return { ok: false, error: "Prospect not found." };
 
   const plan = planStageChange({ currentStatus: prospect.status, targetStage });
   if (!plan.ok) return { ok: false, error: plan.error };

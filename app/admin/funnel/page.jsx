@@ -1,3 +1,5 @@
+import { EmptyState } from "../components/EmptyState";
+import { PageHeader } from "../components/PageHeader";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCallerPermissions } from "@/lib/admin-permissions";
@@ -14,13 +16,12 @@ export default async function FunnelPage() {
 
   if (!canUseFunnel(caller.role)) {
     return (
-      <div className="p-6 text-a-text">
-        <h1 className="text-lg font-semibold tracking-tight text-a-text">
-          Not allowed
-        </h1>
-        <p className="mt-2 text-sm text-a-text-muted">
-          The Lead Hunter funnel is for superadmin and admin accounts only.
-        </p>
+      <div className="p-5 lg:px-11 lg:py-8">
+        <PageHeader title="Found leads" />
+        <EmptyState
+          title="You cannot open this page"
+          hint="Only superadmin and admin accounts can."
+        />
       </div>
     );
   }

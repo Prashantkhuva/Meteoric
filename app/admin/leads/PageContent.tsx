@@ -50,6 +50,7 @@ import { useToast } from "../components/ToastContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { StatusSelect } from "../components/StatusSelect";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ListSkeleton } from "../components/Skeleton";
 import { Pagination } from "../components/Pagination";
 import {
   Toolbar,
@@ -60,7 +61,6 @@ import {
 import {
   LogOutcomeModal,
   LeadActivityHistory,
-  TodayPanel,
   type OutcomeLead,
 } from "../components/LeadOutcome";
 import { bucketFor } from "@/lib/lead-followup";
@@ -77,13 +77,20 @@ import { splitMapsLink } from "@/lib/maps-link";
 import { normalizeImportStatus } from "@/lib/admin-validation";
 import Checkbox from "../components/Checkbox";
 import { LeadFormModal } from "../components/LeadFormModal";
+import { EmptyState } from "../components/EmptyState";
+import { Button } from "../components/Button";
+import { Crest } from "../components/Crest";
+import { PageHeader } from "../components/PageHeader";
+import { Seg } from "../components/Seg";
+import { useOpenOnNew } from "@/hooks/useOpenOnNew";
+import { LeadsBoard } from "./LeadsBoard";
 
 const PAGE_SIZE = 15;
 const statusList = [
   { value: "inquiry", label: "Inquiry" },
   { value: "discovery", label: "Discovery" },
   { value: "proposal", label: "Proposal" },
-  { value: "in_progress", label: "In Progress" },
+  { value: "in_progress", label: "In progress" },
   { value: "completed", label: "Completed" },
   { value: "lost", label: "Lost" },
 ];
@@ -230,6 +237,12 @@ function sourceLabel(source: string) {
 export default function LeadsPage() {
   const [leads, setLeads] = useState<LeadRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [view, setView] = useState<"Board" | "List">(() =>
+    typeof window !== "undefined" &&
+    window.localStorage.getItem("meteoric-leads-view") === "List"
+      ? "List"
+      : "Board",
+  );
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -266,6 +279,11 @@ export default function LeadsPage() {
   }, [searchParams]);
   const [editLead, setEditLead] = useState<LeadRow | null>(null);
   const [showAddLead, setShowAddLead] = useState(false);
+  useOpenOnNew(() => setShowAddLead(true));
+  function changeView(next: "Board" | "List") {
+    setView(next);
+    window.localStorage.setItem("meteoric-leads-view", next);
+  }
   const [showImport, setShowImport] = useState(false);
   const [importKey, setImportKey] = useState(0);
   const [formResetKey, setFormResetKey] = useState(0);
@@ -294,15 +312,25 @@ export default function LeadsPage() {
   }, []);
 
   useEffect(() => {
-    fetchLeads();
-  }, [search, statusFilter, scoreFilter, sourceFilter, sort, page, col, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (view === "List") fetchLeads();
+  }, [
+    view,
+    search,
+    statusFilter,
+    scoreFilter,
+    sourceFilter,
+    sort,
+    page,
+    col,
+    dir,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The outcome form and the drawer announce changes; the table reloads.
   useEffect(() => {
-    const refresh = () => fetchLeads();
+    const refresh = () => view === "List" && fetchLeads();
     window.addEventListener("leads:refresh", refresh);
     return () => window.removeEventListener("leads:refresh", refresh);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }); // every render, so a refresh keeps the filters of the moment
 
   useShortcuts(
     useMemo(
@@ -529,6 +557,7 @@ export default function LeadsPage() {
       setLeads((prev) =>
         prev.map((l) => (l.id === lead.id ? { ...l, status: "completed" } : l)),
       );
+      window.dispatchEvent(new Event("leads:refresh"));
       addToast(`${lead.name || "Lead"} converted to client`, "success");
     } catch (err) {
       addToast((err as Error).message || "Failed to convert", "error");
@@ -552,6 +581,7 @@ export default function LeadsPage() {
         addToast(result.error, "error");
         return;
       }
+      window.dispatchEvent(new Event("leads:refresh"));
       setLeads((prev) => prev.filter((l) => l.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
       if (viewLead?.id === id) setViewLead(null);
@@ -583,26 +613,19 @@ export default function LeadsPage() {
         setShowAddLead(false);
         addToast("Lead added", "success");
       }
-      fetchLeads();
+      window.dispatchEvent(new Event("leads:refresh"));
     } catch (err) {
       addToast((err as Error).message || "Failed to save lead", "error");
     }
   }
 
-  if (loading && !hasLoaded) {
-    return (
-      <div className="flex items-center justify-center h-64 p-6 lg:p-8">
-        <div className="flex items-center gap-3 text-a-text-muted">
-          <div className="h-4 w-4 animate-spin rounded-full border border-a-border border-t-a-accent" />
-          <span className="text-sm">Loading leads...</span>
-        </div>
-      </div>
-    );
+  if (view === "List" && loading && !hasLoaded) {
+    return <ListSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="p-5 lg:px-11 lg:py-8">
         <div className="border border-a-red/30 bg-a-error-tint p-6 text-center">
           <p className="text-sm text-a-red-text">{error}</p>
         </div>
@@ -617,30 +640,25 @@ export default function LeadsPage() {
     sourceFilter !== "all";
 
   return (
-    <div className="p-5 lg:p-8 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[30px] font-semibold tracking-tight text-a-text leading-tight">
-            Leads
-          </h1>
-          <p className="mt-1 text-sm text-a-text-muted tabular-nums">
-            {total} lead{total !== 1 ? "s" : ""}
-          </p>
-        </div>
-        {canWrite && (
-          <button
-            onClick={() => setShowAddLead(true)}
-            className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-          >
-            <Plus size={15} />
-            Add Lead
-          </button>
-        )}
-      </div>
-
-      <div className="mb-4">
-        <TodayPanel canLog={canLog} onLog={(l) => setOutcomeLead(l)} />
-      </div>
+    <div className="space-y-6 p-5 lg:px-11 lg:py-8">
+      <PageHeader
+        title="Leads"
+        actions={
+          <>
+            <Seg
+              label="View"
+              options={["Board", "List"] as const}
+              value={view}
+              onChange={changeView}
+            />
+            {canWrite && (
+              <Button icon={Plus} onClick={() => setShowAddLead(true)}>
+                New lead
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {outcomeLead && (
         <LogOutcomeModal
@@ -653,33 +671,9 @@ export default function LeadsPage() {
       <Toolbar
         search={search}
         onSearchChange={(v) => setFilters({ search: v, page: 1 })}
-        resultCount={total}
+        resultCount={view === "List" ? total : undefined}
         searchRef={searchRef}
       >
-        <button
-          onClick={() => {
-            setImportKey((k) => k + 1);
-            setShowImport(true);
-          }}
-          className="rounded-full border border-a-accent/30 bg-a-accent-soft px-3 py-1 text-xs text-a-accent hover:text-a-accent hover:border-a-accent/30 transition-colors"
-          aria-label="Import CSV"
-        >
-          <Upload size={12} className="inline mr-1" />
-          Import
-        </button>
-        <button
-          onClick={handleExportCSV}
-          disabled={exporting}
-          className="rounded-full border border-a-border bg-transparent px-3 py-1 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
-          aria-label="Export CSV"
-        >
-          {exporting ? (
-            <span className="h-3 w-3 animate-spin rounded-full border border-a-border border-t-a-accent inline-block mr-1" />
-          ) : (
-            <Download size={12} className="inline mr-1" />
-          )}
-          {exporting ? "Exporting..." : "CSV"}
-        </button>
         <ClearFiltersButton
           onClick={() =>
             setFilters({
@@ -692,51 +686,37 @@ export default function LeadsPage() {
           }
           visible={hasFilters}
         />
-        <FilterChip
-          active={statusFilter === "all"}
-          onClick={() => setFilters({ status: "all", page: 1 })}
-        >
-          All
-        </FilterChip>
-        {statusList.map((s) => (
-          <FilterChip
-            key={s.value}
-            active={statusFilter === s.value}
-            onClick={() => setFilters({ status: s.value, page: 1 })}
-          >
-            {s.label}
-          </FilterChip>
-        ))}
-        <FilterChip
-          active={scoreFilter === "all"}
-          onClick={() => setFilters({ score: "all", page: 1 })}
-        >
-          All scores
-        </FilterChip>
-        <FilterChip
-          active={scoreFilter === "hot"}
-          onClick={() => setFilters({ score: "hot", page: 1 })}
-        >
-          Hot (70+)
-        </FilterChip>
-        <FilterChip
-          active={scoreFilter === "warm"}
-          onClick={() => setFilters({ score: "warm", page: 1 })}
-        >
-          Warm (40–69)
-        </FilterChip>
-        <FilterChip
-          active={scoreFilter === "cold"}
-          onClick={() => setFilters({ score: "cold", page: 1 })}
-        >
-          Cold (0–39)
-        </FilterChip>
-        <FilterChip
-          active={scoreFilter === "unscored"}
-          onClick={() => setFilters({ score: "unscored", page: 1 })}
-        >
-          Unscored
-        </FilterChip>
+        {view === "List" && (
+          <>
+            <FilterChip
+              active={statusFilter === "all"}
+              onClick={() => setFilters({ status: "all", page: 1 })}
+            >
+              All
+            </FilterChip>
+            {statusList.map((s) => (
+              <FilterChip
+                key={s.value}
+                active={statusFilter === s.value}
+                onClick={() => setFilters({ status: s.value, page: 1 })}
+              >
+                {s.label}
+              </FilterChip>
+            ))}
+          </>
+        )}
+        <SortDropdown
+          value={scoreFilter}
+          onChange={(v) => setFilters({ score: v, page: 1 })}
+          label="Filter by score"
+          options={[
+            { value: "all", label: "Any score" },
+            { value: "hot", label: "Hot, 70 and up" },
+            { value: "warm", label: "Warm, 40 to 69" },
+            { value: "cold", label: "Cold, under 40" },
+            { value: "unscored", label: "No score" },
+          ]}
+        />
         <SortDropdown
           value={sourceFilter}
           onChange={(v) => setFilters({ source: v, page: 1 })}
@@ -753,25 +733,53 @@ export default function LeadsPage() {
             { value: "name", label: "Name" },
           ]}
         />
+        <button
+          onClick={() => {
+            setImportKey((k) => k + 1);
+            setShowImport(true);
+          }}
+          className="h-9 rounded-full px-3.5 text-sm font-medium transition-colors inline-flex items-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
+          aria-label="Import CSV"
+        >
+          <Upload size={16} className="mr-1.5" />
+          Import
+        </button>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={Download}
+          loading={exporting}
+          onClick={handleExportCSV}
+        >
+          {exporting ? "Exporting" : "Export"}
+        </Button>
       </Toolbar>
 
-      {leads.length === 0 && !loading ? (
-        <div className="border border-a-border bg-a-card p-12 text-center rounded-a-md">
-          <p className="text-sm text-a-text-muted">
-            {hasFilters
-              ? "No leads match your filters"
-              : "No leads yet \u2014 add your first lead to get started"}
-          </p>
-          {!hasFilters && canWrite && (
-            <button
-              onClick={() => setShowAddLead(true)}
-              className="mt-4 inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
-            >
-              <Plus size={15} />
-              Add Lead
-            </button>
-          )}
-        </div>
+      {view === "Board" ? (
+        <LeadsBoard
+          search={search}
+          score={scoreFilter}
+          source={sourceFilter}
+          sort={sort}
+          canWrite={canWrite}
+          onView={(lead) => setViewLead(lead as LeadRow)}
+        />
+      ) : leads.length === 0 && !loading ? (
+        <EmptyState
+          title={hasFilters ? "No leads match" : "No leads yet"}
+          hint={
+            hasFilters
+              ? "Try another name, or clear the filters."
+              : "Add your first lead and it shows up here."
+          }
+          action={
+            !hasFilters && canWrite ? (
+              <Button icon={Plus} onClick={() => setShowAddLead(true)}>
+                New lead
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
           {leads.length > 0 && (
@@ -844,7 +852,7 @@ export default function LeadsPage() {
         onClose={() => setShowImport(false)}
         onImported={() => {
           setShowImport(false);
-          fetchLeads();
+          window.dispatchEvent(new Event("leads:refresh"));
         }}
       />
       <LeadDetailDrawer
@@ -915,11 +923,11 @@ function DesktopTable({
   const allSelected = leads.length > 0 && selected.size === leads.length;
 
   return (
-    <div className="hidden sm:block border border-a-border bg-a-card overflow-x-auto rounded-a-md">
+    <div className="hidden sm:block overflow-x-auto -mx-3">
       <table className="w-full text-left text-sm min-w-max">
         <thead>
           <tr className="border-b border-a-border">
-            <th className="px-5 py-3.5 w-10">
+            <th className="w-10 px-3 py-4">
               <Checkbox
                 checked={allSelected}
                 onChange={onToggleSelectAll}
@@ -927,37 +935,37 @@ function DesktopTable({
               />
             </th>
             <th
-              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
               onClick={() => onColSort("name")}
             >
               Name
               <SortIcon column="name" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+            <th className="px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text">
               Contact
             </th>
             <th
-              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
               onClick={() => onColSort("ai_score")}
             >
               Score
               <SortIcon column="ai_score" col={col} dir={dir} />
             </th>
             <th
-              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
               onClick={() => onColSort("status")}
             >
               Status
               <SortIcon column="status" col={col} dir={dir} />
             </th>
             <th
-              className="px-5 py-3.5 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase cursor-pointer select-none hover:text-a-text-muted transition-colors"
+              className="cursor-pointer select-none transition-colors px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text"
               onClick={() => onColSort("created_at")}
             >
               Created
               <SortIcon column="created_at" col={col} dir={dir} />
             </th>
-            <th className="px-5 py-3.5 text-right text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+            <th className="text-right px-3 pb-2.5 text-sm font-normal text-a-text-faint hover:text-a-text">
               Actions
             </th>
           </tr>
@@ -968,14 +976,14 @@ function DesktopTable({
               key={lead.id}
               className="border-b border-a-border transition-colors hover:bg-a-pressed-fill last:border-0"
             >
-              <td className="px-5 py-3.5">
+              <td className="px-3 py-4">
                 <Checkbox
                   checked={selected.has(lead.id)}
                   onChange={() => onToggleSelect(lead.id)}
                   label={`Select ${lead.name || "lead"}`}
                 />
               </td>
-              <td className="px-5 py-3.5">
+              <td className="px-3 py-4">
                 <button
                   onClick={() => onView(lead)}
                   className="text-left text-sm text-a-text font-medium transition-colors hover:text-a-accent"
@@ -988,12 +996,12 @@ function DesktopTable({
                   </span>
                 )}
                 {lead.source && (
-                  <span className="block text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">
+                  <span className="block text-xs text-a-text-muted mt-0.5">
                     {sourceLabel(lead.source)}
                   </span>
                 )}
               </td>
-              <td className="px-5 py-3.5">
+              <td className="px-3 py-4">
                 <div className="flex flex-col gap-0.5">
                   {lead.email && (
                     <a
@@ -1010,13 +1018,13 @@ function DesktopTable({
                   )}
                 </div>
               </td>
-              <td className="px-5 py-3.5">
+              <td className="px-3 py-4">
                 <AiScoreBadge
                   score={lead.ai_score}
                   category={lead.ai_category}
                 />
               </td>
-              <td className="px-5 py-3.5">
+              <td className="px-3 py-4">
                 <StatusSelect
                   value={lead.status}
                   onChange={(val) => onStatusChange(lead.id, val)}
@@ -1024,13 +1032,13 @@ function DesktopTable({
                   options={statusList}
                 />
               </td>
-              <td className="px-5 py-3.5 text-xs text-a-text-muted tabular-nums">
+              <td className="text-a-text-muted tabular-nums px-3 py-4 text-sm">
                 <span className="flex items-center gap-1.5">
                   <Calendar size={11} className="text-a-text-muted" />
                   {formatDate(lead.created_at)}
                 </span>
               </td>
-              <td className="px-5 py-3.5 text-right">
+              <td className="text-right px-3 py-4">
                 <div className="flex items-center justify-end gap-0.5">
                   <IconButton
                     onClick={() => onView(lead)}
@@ -1076,10 +1084,7 @@ function MobileCards({
   return (
     <div className="sm:hidden space-y-3">
       {leads.map((lead) => (
-        <div
-          key={lead.id}
-          className="border border-a-border bg-a-card p-4 rounded-a-md"
-        >
+        <div key={lead.id} className="bg-a-card p-4 rounded-a-lg">
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Checkbox
@@ -1100,7 +1105,7 @@ function MobileCards({
                   </p>
                 )}
                 {lead.source && (
-                  <p className="text-[10px] text-a-text-muted uppercase tracking-wider mt-0.5">
+                  <p className="text-xs text-a-text-muted mt-0.5">
                     {sourceLabel(lead.source)}
                   </p>
                 )}
@@ -1125,7 +1130,7 @@ function MobileCards({
             )}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-a-text-muted tabular-nums">
+            <span className="text-xs text-a-text-muted tabular-nums">
               {formatDate(lead.created_at)}
             </span>
             <div className="flex items-center gap-1">
@@ -1395,14 +1400,14 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
             <button
               onClick={onClose}
               disabled={busy}
-              className="absolute right-4 top-4 p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill disabled:opacity-30"
+              className="absolute right-4 top-4 text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill disabled:opacity-30 rounded-full p-2.5 transition-colors"
               aria-label="Close dialog"
             >
               <X size={16} />
             </button>
             <h2
               id="import-leads-title"
-              className="text-lg font-semibold tracking-tight text-a-text mb-1"
+              className="text-lg font-medium text-a-text mb-1"
             >
               Import Leads
             </h2>
@@ -1443,15 +1448,15 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                 />
                 <label
                   htmlFor="import-csv-input"
-                  className="inline-flex cursor-pointer items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
+                  className="inline-flex cursor-pointer items-center gap-2 bg-a-accent text-a-on-accent hover:bg-a-navy-deep h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                 >
                   <FileUp size={14} />
                   Choose CSV file
                 </label>
-                <p className="text-[10px] text-a-text-muted">
+                <p className="text-xs text-a-text-muted">
                   .csv only · max 2MB · max 1,000 rows
                 </p>
-                <p className="text-[10px] text-a-text-muted">
+                <p className="text-xs text-a-text-muted">
                   Supported columns: name, email, phone, company, services,
                   budget, details, status, source
                 </p>
@@ -1481,7 +1486,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                             [f.key]: e.target.value,
                           }))
                         }
-                        className="flex-1 border border-a-border bg-a-input-fill px-3 py-2 text-xs text-a-text outline-none focus:border-a-accent/30 rounded-a-md"
+                        className="flex-1 bg-a-input-fill text-xs text-a-text outline-none border border-transparent rounded-a-md px-3 py-2.5 text-[15px] transition-colors focus:border-a-accent"
                       >
                         <option value="">— Not mapped —</option>
                         {headers.map((h) => (
@@ -1497,7 +1502,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   <button
                     type="button"
                     onClick={() => setStep("upload")}
-                    className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
+                    className="flex-1 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                   >
                     Back
                   </button>
@@ -1505,7 +1510,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     type="button"
                     onClick={() => setStep("preview")}
                     disabled={!mapping.name}
-                    className="flex-1 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-40"
+                    className="flex-1 bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-40 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                   >
                     Review ({rawRows.length} rows)
                   </button>
@@ -1515,7 +1520,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
 
             {step === "preview" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 border border-a-emerald/30 bg-a-success-tint px-2 py-0.5 text-a-emerald-text">
                     <CheckCircle2 size={11} /> {validCount} ready
                   </span>
@@ -1533,16 +1538,16 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-a-card">
                       <tr className="border-b border-a-border">
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                        <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                           Row
                         </th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                        <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                           Name
                         </th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                        <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                           Email
                         </th>
-                        <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                        <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                           Status
                         </th>
                       </tr>
@@ -1583,7 +1588,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                   </table>
                 </div>
                 {rawRows.length > 200 && (
-                  <p className="text-[10px] text-a-text-muted">
+                  <p className="text-xs text-a-text-muted">
                     Showing first 200 rows of {rawRows.length}.
                   </p>
                 )}
@@ -1592,7 +1597,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     type="button"
                     onClick={() => setStep("map")}
                     disabled={busy}
-                    className="flex-1 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text disabled:opacity-30 rounded-a-md"
+                    className="flex-1 disabled:opacity-30 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                   >
                     Back
                   </button>
@@ -1600,7 +1605,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     type="button"
                     onClick={handleImport}
                     disabled={busy || validCount === 0}
-                    className="flex-1 inline-flex items-center justify-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-40"
+                    className="flex-1 inline-flex items-center justify-center gap-2 bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-40 h-11 rounded-full px-5 text-[15px] font-medium transition-colors"
                   >
                     {busy ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -1617,7 +1622,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
 
             {step === "importing" && (
               <div className="flex flex-col items-center gap-3 py-10">
-                <Loader2 size={26} className="animate-spin text-a-accent" />
+                <Crest className="ad-crest w-16" />
                 <p className="text-sm text-a-text-muted">Importing leads...</p>
               </div>
             )}
@@ -1626,20 +1631,16 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="border border-a-emerald/30 bg-a-success-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-emerald-text tabular-nums">
+                    <p className="text-2xl font-medium text-a-emerald-text tabular-nums">
                       {result.imported || 0}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-emerald-text mt-1">
-                      Imported
-                    </p>
+                    <p className="text-xs text-a-emerald-text mt-1">Imported</p>
                   </div>
                   <div className="border border-a-amber/30 bg-a-amber-tint p-4 text-center">
-                    <p className="text-2xl font-bold text-a-amber-text tabular-nums">
+                    <p className="text-2xl font-medium text-a-amber-text tabular-nums">
                       {result.skipped || 0}
                     </p>
-                    <p className="text-[10px] uppercase tracking-wider text-a-amber-text mt-1">
-                      Skipped
-                    </p>
+                    <p className="text-xs text-a-amber-text mt-1">Skipped</p>
                   </div>
                 </div>
                 {(result.errors || []).length > 0 && (
@@ -1647,10 +1648,10 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                     <table className="w-full text-left text-xs">
                       <thead className="sticky top-0 bg-a-card">
                         <tr className="border-b border-a-border">
-                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                             Row
                           </th>
-                          <th className="px-3 py-2 text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                          <th className="px-3 py-2 text-xs font-medium text-a-text-muted">
                             Issue
                           </th>
                         </tr>
@@ -1672,7 +1673,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                       </tbody>
                     </table>
                     {(result.errors || []).length > 50 && (
-                      <p className="px-3 py-2 text-[10px] text-a-text-muted">
+                      <p className="px-3 py-2 text-xs text-a-text-muted">
                         +{result.errors!.length - 50} more issues
                       </p>
                     )}
@@ -1681,7 +1682,7 @@ function LeadImportModal({ open, onClose, onImported }: LeadImportModalProps) {
                 <button
                   type="button"
                   onClick={onImported}
-                  className="w-full bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97]"
+                  className="w-full bg-a-accent text-a-on-accent hover:bg-a-navy-deep h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                 >
                   Done
                 </button>
@@ -1736,9 +1737,7 @@ function AiScoreBadge({ score, category, size = "sm" }: AiScoreBadgeProps) {
         </span>
       </span>
       {category && (
-        <span className={`text-[10px] uppercase tracking-wider ${catClass}`}>
-          {category}
-        </span>
+        <span className={`text-[13px] capitalize ${catClass}`}>{category}</span>
       )}
     </span>
   );
@@ -1770,7 +1769,7 @@ function FollowUpStatusBadge({ status }: { status: string }) {
   const meta = FOLLOW_UP_STATUS_META[status] || FOLLOW_UP_STATUS_META.pending;
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${meta.className}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-medium ${meta.className}`}
     >
       {meta.label}
     </span>
@@ -1900,21 +1899,21 @@ function LeadDetailDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg border-l border-a-border bg-a-card shadow-a-float overflow-y-auto"
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-lg bg-a-card shadow-a-float overflow-y-auto sm:rounded-l-a-sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby="lead-detail-title"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-a-border bg-a-card px-6 py-4 z-10">
+            <div className="sticky top-0 flex items-center justify-between bg-a-card z-10 px-7 pt-6 pb-3">
               <h2
                 id="lead-detail-title"
-                className="text-base font-semibold tracking-tight text-a-text"
+                className="text-base font-medium text-a-text"
               >
                 Lead Details
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 text-a-text-faint hover:text-a-text-muted transition-colors hover:bg-a-pressed-fill"
+                className="text-a-text-muted hover:text-a-text hover:bg-a-pressed-fill rounded-full p-2.5 transition-colors"
                 aria-label="Close panel"
               >
                 <X size={18} />
@@ -1923,11 +1922,11 @@ function LeadDetailDrawer({
 
             <div className="p-6 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center text-sm font-bold border border-a-accent/30 bg-a-accent-soft text-a-accent">
+                <div className="flex h-10 w-10 items-center justify-center text-sm rounded-full bg-a-overlay text-a-text font-medium shrink-0">
                   {(lead.name || lead.company || "?").charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-a-text">
+                  <h3 className="text-sm font-medium text-a-text">
                     {lead.name || lead.company || "Unnamed"}
                   </h3>
                   <StatusBadge status={lead.status} className="mt-0.5" />
@@ -1987,7 +1986,7 @@ function LeadDetailDrawer({
                       className="flex items-center gap-3 border-b border-a-border py-3 last:border-0"
                     >
                       <Icon size={13} className="text-a-text-muted shrink-0" />
-                      <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase w-16 shrink-0">
+                      <span className="text-xs font-medium text-a-text-muted w-16 shrink-0">
                         {f.label}
                       </span>
                       {f.href ? (
@@ -2011,8 +2010,8 @@ function LeadDetailDrawer({
               </div>
 
               {lead.details && (
-                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">
+                <div className="bg-a-card p-4 rounded-a-lg">
+                  <p className="text-xs font-medium text-a-text-muted mb-2">
                     Details
                   </p>
                   <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">
@@ -2022,8 +2021,8 @@ function LeadDetailDrawer({
               )}
 
               {splitMapsLink(lead.notes).rest && (
-                <div className="border border-a-border bg-a-card shadow-a-card p-4 rounded-a-lg">
-                  <p className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase mb-2">
+                <div className="bg-a-card p-4 rounded-a-lg">
+                  <p className="text-xs font-medium text-a-text-muted mb-2">
                     Notes
                   </p>
                   <p className="text-sm text-a-text-muted leading-relaxed whitespace-pre-wrap">
@@ -2032,9 +2031,9 @@ function LeadDetailDrawer({
                 </div>
               )}
 
-              <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
+              <div className="bg-a-card p-4 space-y-3 rounded-a-lg">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                  <span className="text-xs font-medium text-a-text-muted">
                     Outcome history
                   </span>
                   {canLog && (
@@ -2066,18 +2065,18 @@ function LeadDetailDrawer({
               )}
 
               {lead.follow_up_at && (
-                <div className="border border-a-border bg-a-card shadow-a-card p-4 space-y-3 rounded-a-lg">
+                <div className="bg-a-card p-4 space-y-3 rounded-a-lg">
                   <div className="flex items-center gap-2">
                     <Calendar
                       size={11}
                       className="text-a-text-muted shrink-0"
                     />
-                    <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                    <span className="text-xs font-medium text-a-text-muted">
                       Follow-up
                     </span>
                     <FollowUpStatusBadge status={followUpStatus} />
                   </div>
-                  <div className="flex items-start gap-1.5 text-[10px] text-a-text-muted tabular-nums">
+                  <div className="flex items-start gap-1.5 text-xs text-a-text-muted tabular-nums">
                     <span>
                       <span
                         className={
@@ -2090,14 +2089,14 @@ function LeadDetailDrawer({
                         {followUpTimeLabel}
                       </span>
                       {followUpOverdue && (
-                        <span className="ml-1.5 font-semibold text-a-red-text uppercase">
+                        <span className="ml-1.5 font-medium text-a-red-text">
                           Overdue
                         </span>
                       )}
                     </span>
                   </div>
                   {lead.follow_up_note && (
-                    <p className="text-[11px] text-a-text-muted normal-case">
+                    <p className="text-xs text-a-text-muted normal-case">
                       {lead.follow_up_note}
                     </p>
                   )}
@@ -2107,7 +2106,7 @@ function LeadDetailDrawer({
                         <button
                           onClick={() => setFollowUp("completed")}
                           disabled={followUpBusy}
-                          className="inline-flex items-center gap-1.5 border border-a-emerald/30 bg-a-success-tint px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-emerald-text transition-all hover:bg-a-success-tint disabled:opacity-40"
+                          className="inline-flex items-center gap-1.5 disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors bg-a-overlay hover:bg-a-pressed-fill text-a-emerald-text"
                         >
                           <CheckCircle2 size={11} />
                           Done
@@ -2115,7 +2114,7 @@ function LeadDetailDrawer({
                         <button
                           onClick={() => setFollowUp("skipped")}
                           disabled={followUpBusy}
-                          className="inline-flex items-center gap-1.5 border border-a-border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-40 rounded-a-md"
+                          className="inline-flex items-center gap-1.5 disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                         >
                           <XCircle size={11} />
                           Skip
@@ -2127,7 +2126,7 @@ function LeadDetailDrawer({
                             setRescheduleOpen((v) => !v);
                           }}
                           disabled={followUpBusy}
-                          className="inline-flex items-center gap-1.5 border border-a-border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-40 rounded-a-md"
+                          className="inline-flex items-center gap-1.5 disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                         >
                           Reschedule
                         </button>
@@ -2136,7 +2135,7 @@ function LeadDetailDrawer({
                       <button
                         onClick={() => setFollowUp("pending")}
                         disabled={followUpBusy}
-                        className="inline-flex items-center gap-1.5 border border-a-border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text-muted disabled:opacity-40 rounded-a-md"
+                        className="inline-flex items-center gap-1.5 disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                       >
                         Reopen
                       </button>
@@ -2144,7 +2143,7 @@ function LeadDetailDrawer({
                     <button
                       onClick={loadDraft}
                       disabled={draftBusy}
-                      className="inline-flex items-center gap-1.5 border border-a-accent/30 bg-a-accent-soft px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-a-accent transition-all hover:bg-a-accent-soft disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                     >
                       {draftBusy ? (
                         <Loader2 size={11} className="animate-spin" />
@@ -2157,7 +2156,7 @@ function LeadDetailDrawer({
                   {draftData && (
                     <div className="space-y-2 border-t border-a-border pt-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-semibold tracking-wider text-a-text-muted uppercase">
+                        <span className="text-xs font-medium text-a-text-muted">
                           Draft{" "}
                           {draftData.source === "template"
                             ? "· template"
@@ -2167,19 +2166,19 @@ function LeadDetailDrawer({
                         </span>
                         <button
                           onClick={() => setDraftData(null)}
-                          className="text-[10px] text-a-text-faint hover:text-a-text-muted"
+                          className="text-xs text-a-text-muted hover:text-a-text"
                         >
                           Clear
                         </button>
                       </div>
                       <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">
+                          <span className="text-xs font-medium text-a-text-muted">
                             WhatsApp
                           </span>
                           <button
                             onClick={() => copyText("wa", draftData.whatsapp)}
-                            className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
+                            className="inline-flex items-center gap-1 text-xs text-a-text-muted hover:text-a-text"
                           >
                             {copiedKey === "wa" ? (
                               <CheckCircle2 size={10} />
@@ -2189,18 +2188,18 @@ function LeadDetailDrawer({
                             {copiedKey === "wa" ? "Copied" : "Copy"}
                           </button>
                         </div>
-                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">
+                        <p className="text-xs text-a-text-muted whitespace-pre-wrap leading-relaxed">
                           {draftData.whatsapp}
                         </p>
                       </div>
                       <div className="border border-a-border bg-a-input-fill p-3 space-y-1 rounded-a-md">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold text-a-text-muted uppercase tracking-wider">
+                          <span className="text-xs font-medium text-a-text-muted">
                             Email · {draftData.subject}
                           </span>
                           <button
                             onClick={() => copyText("em", draftData.email)}
-                            className="inline-flex items-center gap-1 text-[10px] text-a-text-muted hover:text-a-text"
+                            className="inline-flex items-center gap-1 text-xs text-a-text-muted hover:text-a-text"
                           >
                             {copiedKey === "em" ? (
                               <CheckCircle2 size={10} />
@@ -2210,7 +2209,7 @@ function LeadDetailDrawer({
                             {copiedKey === "em" ? "Copied" : "Copy"}
                           </button>
                         </div>
-                        <p className="text-[11px] text-a-text-muted whitespace-pre-wrap leading-relaxed">
+                        <p className="text-xs text-a-text-muted whitespace-pre-wrap leading-relaxed">
                           {draftData.email}
                         </p>
                       </div>
@@ -2244,7 +2243,7 @@ function LeadDetailDrawer({
                           )
                         }
                         disabled={followUpBusy || !rescheduleDate}
-                        className="bg-a-accent px-3 py-2 text-[10px] font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep disabled:opacity-40"
+                        className="bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-40 h-9 rounded-full px-3.5 text-sm font-medium transition-colors justify-center"
                       >
                         {followUpBusy ? "Saving..." : "Save"}
                       </button>
@@ -2253,7 +2252,7 @@ function LeadDetailDrawer({
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 text-[10px] text-a-text-muted tabular-nums">
+              <div className="flex items-center gap-1.5 text-xs text-a-text-muted tabular-nums">
                 <Calendar size={11} />
                 Created {formatDate(lead.created_at)}
               </div>
@@ -2261,7 +2260,7 @@ function LeadDetailDrawer({
               <div className="flex items-center gap-2 border-t border-a-border pt-4">
                 <button
                   onClick={() => onEdit(lead)}
-                  className="inline-flex items-center gap-2 border border-a-border px-4 py-2.5 text-xs font-medium text-a-text-muted transition-all hover:bg-a-pressed-fill hover:text-a-text rounded-a-md"
+                  className="inline-flex items-center gap-2 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-text"
                 >
                   <Pencil size={13} />
                   Edit
@@ -2270,7 +2269,7 @@ function LeadDetailDrawer({
                   <button
                     onClick={() => onConvert(lead)}
                     disabled={converting != null}
-                    className="inline-flex items-center gap-2 bg-a-accent px-4 py-2.5 text-xs font-semibold text-a-on-accent transition-all hover:bg-a-navy-deep active:scale-[0.97] disabled:opacity-40"
+                    className="inline-flex items-center gap-2 bg-a-accent text-a-on-accent hover:bg-a-navy-deep disabled:opacity-40 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center"
                   >
                     <UserPlus size={13} />
                     {converting ? "Converting..." : "Convert to Client"}
@@ -2282,7 +2281,7 @@ function LeadDetailDrawer({
                     onDelete(lead.id);
                     onClose();
                   }}
-                  className="ml-auto inline-flex items-center gap-2 border border-a-red/30 bg-a-error-tint px-4 py-2.5 text-xs font-medium text-a-red-text transition-all hover:bg-a-error-tint hover:text-a-red-text"
+                  className="ml-auto inline-flex items-center gap-2 h-11 rounded-full px-5 text-[15px] font-medium transition-colors justify-center bg-a-overlay hover:bg-a-pressed-fill text-a-red-text"
                 >
                   <Trash2 size={13} />
                   Delete

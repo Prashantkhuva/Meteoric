@@ -39,11 +39,12 @@ function isFormField(target: EventTarget | null) {
   );
 }
 
-export function useShortcuts(shortcuts: Record<string, (e: KeyboardEvent) => void>) {
+export function useShortcuts(
+  shortcuts: Record<string, (e: KeyboardEvent) => void>,
+) {
   const shortcutsRef = useRef(shortcuts);
   const seqRef = useRef<{
-    prefix: string;
-    secondKey: string;
+    first: string;
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
 
@@ -58,12 +59,12 @@ export function useShortcuts(shortcuts: Record<string, (e: KeyboardEvent) => voi
       const bindings = Object.keys(shortcutsRef.current);
 
       if (seqRef.current) {
-        const [, secondKey] = seqRef.current as unknown as [string, string];
+        const pair = `${seqRef.current.first} ${e.key.toLowerCase()}`;
         clearTimeout(seqRef.current.timer);
         seqRef.current = null;
-        if (matches(e, secondKey)) {
+        if (shortcutsRef.current[pair]) {
           e.preventDefault();
-          shortcutsRef.current[`g ${secondKey}`]?.(e);
+          shortcutsRef.current[pair](e);
           return;
         }
       }
@@ -77,15 +78,16 @@ export function useShortcuts(shortcuts: Record<string, (e: KeyboardEvent) => voi
         }
       }
 
-      const prefix = bindings.find(
-        (b) => b.includes(" ") && b.split(" ")[0] === e.key.toLowerCase()
+      const startsPair = bindings.some((b) =>
+        b.startsWith(`${e.key.toLowerCase()} `),
       );
-      if (prefix) {
+      if (startsPair) {
         e.preventDefault();
         seqRef.current = {
-          prefix,
-          secondKey: prefix.split(" ")[1],
-          timer: setTimeout(() => { seqRef.current = null; }, 800),
+          first: e.key.toLowerCase(),
+          timer: setTimeout(() => {
+            seqRef.current = null;
+          }, 800),
         };
       }
     }

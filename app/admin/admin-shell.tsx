@@ -1,56 +1,56 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "./components/Sidebar";
-import { TopBar } from "./components/TopBar";
+import {
+  MobileBar,
+  MobileTop,
+  SectionTabs,
+  Sidebar,
+} from "./components/Sidebar";
+import { CreateMenu } from "./components/CreateMenu";
+import { HomeSkeleton, ListSkeleton } from "./components/Skeleton";
+import type { NavCounts } from "./components/nav";
+import { getNavCounts } from "./actions";
 import { ToastProvider } from "./components/Toast";
 import { ShortcutsModal } from "./components/ShortcutsModal";
 import { GlobalSearchPalette } from "./components/GlobalSearchPalette";
 import { useShortcuts } from "@/hooks/useShortcuts";
+import { useUserRole } from "@/lib/hooks/useUserRole";
 import ErrorBoundary from "@/components/sections/ErrorBoundary";
-
-const pageTitles: Record<string, string> = {
-  "/admin": "Dashboard",
-  "/admin/leads": "Leads",
-  "/admin/clients": "Clients",
-  "/admin/cal-bookings": "Bookings",
-  "/admin/proposals": "Proposals",
-  "/admin/projects": "Projects",
-  "/admin/invoices": "Invoices",
-  "/admin/bank-accounts": "Bank Accounts",
-  "/admin/follow-ups": "Follow-ups",
-  "/admin/funnel": "Lead Hunter funnel",
-  "/admin/search": "Run lead search",
-  "/admin/decisions": "Decisions",
-  "/admin/reviews": "Reviews",
-  "/admin/compose": "Compose Email",
-  "/admin/sent-emails": "Sent Emails",
-  "/admin/users": "Users",
-  "/admin/settings": "Settings",
-} as const;
 
 interface AdminShellProps {
   children: React.ReactNode;
-  portalFontClass: string;
 }
 
-export function AdminShell({ children, portalFontClass }: AdminShellProps) {
+export function AdminShell({ children }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isOnboarding = searchParams.get("onboarding") === "1";
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [userName, setUserName] = useState("Admin");
-  const [userEmail, setUserEmail] = useState<string | undefined | null>(null);
   const [checking, setChecking] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
-  const title = pageTitles[pathname] || "Admin";
+  const [showCreate, setShowCreate] = useState(false);
+  const [counts, setCounts] = useState<NavCounts | null>(null);
+  const { canManageUsers } = useUserRole();
 
-  const openMobile = useCallback(() => setMobileOpen(true), []);
-  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  // Refreshed on every page change, so a paid invoice leaves the badge.
+  useEffect(() => {
+    if (checking) return;
+    let stale = false;
+    getNavCounts().then(
+      (r) => {
+        if (!stale && "late" in r && r.late !== undefined) setCounts(r);
+      },
+      () => {}, // the badges are a hint; the pages report their own errors
+    );
+    return () => {
+      stale = true;
+    };
+  }, [pathname, checking]);
 
   useShortcuts(
     useMemo(() => {
@@ -139,7 +139,6 @@ export function AdminShell({ children, portalFontClass }: AdminShellProps) {
             u.email?.split("@")[0] ||
             "Admin",
         );
-        setUserEmail(u.email ?? null);
 
         // Force onboarding: redirect to settings if password not yet changed
         if (
@@ -158,59 +157,69 @@ export function AdminShell({ children, portalFontClass }: AdminShellProps) {
   useEffect(() => {
     document.body.style.overflow = "hidden";
     document.body.setAttribute("data-admin", "");
-    document.body.classList.add(portalFontClass);
     return () => {
       document.body.style.overflow = "";
       document.body.removeAttribute("data-admin");
-      document.body.classList.remove(portalFontClass);
     };
-  }, [portalFontClass]);
+  }, []);
 
-  if (checking) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-a-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-a-accent border-t-transparent" />
-          <p className="text-sm text-a-text-muted">Loading...</p>
+  const frame = (content: React.ReactNode) => (
+    <div className="flex h-dvh min-h-0 overflow-hidden bg-a-background text-[15px] text-a-text">
+      {!isOnboarding && (
+        <Sidebar
+          userName={userName}
+          canManageUsers={canManageUsers}
+          counts={counts}
+          onSearch={() => setShowSearch(true)}
+          onCreate={() => setShowCreate(true)}
+          onShortcuts={() => setShowShortcuts((v) => !v)}
+        />
+      )}
+      <main className="relative h-full min-w-0 flex-1 overflow-y-auto max-md:pb-28">
+        {!isOnboarding && (
+          <>
+            <MobileTop
+              userName={userName}
+              onSearch={() => setShowSearch(true)}
+            />
+            <SectionTabs canManageUsers={canManageUsers} />
+          </>
+        )}
+        {content}
+      </main>
+      {!isOnboarding && <MobileBar onCreate={() => setShowCreate(true)} />}
+    </div>
+  );
+
+  if (checking)
+    return frame(
+      pathname === "/admin" ? (
+        <div className="p-5 lg:px-11 lg:py-8">
+          <HomeSkeleton />
         </div>
-      </div>
+      ) : (
+        <ListSkeleton />
+      ),
     );
-  }
 
   return (
     <ToastProvider>
-      <div className="hide-scrollbar flex h-dvh min-h-0 overflow-hidden bg-a-background text-a-text">
-        {!isOnboarding && (
-          <Sidebar
-            mobileOpen={mobileOpen}
-            onMobileClose={closeMobile}
-            userName={userName}
-            userEmail={userEmail ?? undefined}
-          />
-        )}
-
-        <div className="relative flex flex-1 flex-col min-w-0 min-h-0 h-full overflow-hidden">
-          {!isOnboarding && (
-            <TopBar
-              title={title}
-              onMenuClick={openMobile}
-              onShortcuts={() => setShowShortcuts((v) => !v)}
-              onSearch={() => setShowSearch(true)}
-            />
-          )}
-          <main className="flex-1 min-h-0 overflow-auto">
-            <ErrorBoundary>{children}</ErrorBoundary>
-          </main>
-        </div>
-      </div>
-      {!isOnboarding && (
-        <ShortcutsModal
-          open={showShortcuts}
-          onClose={() => setShowShortcuts(false)}
-        />
+      {frame(
+        <div key={pathname} className="ad-page">
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </div>,
       )}
-      {!isOnboarding && showSearch && (
-        <GlobalSearchPalette onClose={() => setShowSearch(false)} />
+      {!isOnboarding && (
+        <>
+          <ShortcutsModal
+            open={showShortcuts}
+            onClose={() => setShowShortcuts(false)}
+          />
+          <CreateMenu open={showCreate} onClose={() => setShowCreate(false)} />
+          {showSearch && (
+            <GlobalSearchPalette onClose={() => setShowSearch(false)} />
+          )}
+        </>
       )}
     </ToastProvider>
   );

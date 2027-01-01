@@ -11,7 +11,13 @@ interface CheckboxProps {
   className?: string;
 }
 
-export default function Checkbox({ checked, onChange, label, id, className = "" }: CheckboxProps) {
+export default function Checkbox({
+  checked,
+  onChange,
+  label,
+  id,
+  className = "",
+}: CheckboxProps) {
   return (
     <button
       type="button"
@@ -19,18 +25,25 @@ export default function Checkbox({ checked, onChange, label, id, className = "" 
       aria-checked={checked}
       id={id}
       onClick={onChange}
-      onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onChange?.(); } }}
-      className={`group relative flex items-center justify-center w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-[5px] border transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-a-accent/30 ${checked ? "border-a-accent/30 bg-a-accent" : "border-a-border bg-a-card hover:border-a-accent/30"} ${className}`}
+      onKeyDown={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          onChange?.();
+        }
+      }}
+      className={`group relative flex items-center justify-center w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-md before:absolute before:-inset-3 border transition-all duration-200 ${checked ? "border-a-accent bg-a-accent" : "border-[#5a5a56] hover:border-a-accent"} ${className}`}
       aria-label={label || "Select"}
     >
-      {/* Hover glow */}
-      <div className={`absolute inset-0 rounded-[5px] transition-opacity duration-300 ${checked ? "opacity-0" : "opacity-0 group-hover:opacity-100"}`} />
-
       {checked && (
         <motion.span
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.4 }}
+          transition={{
+            type: "spring",
+            stiffness: 400,
+            damping: 22,
+            mass: 0.4,
+          }}
         >
           <Check size={12} className="text-a-on-accent" strokeWidth={2.5} />
         </motion.span>

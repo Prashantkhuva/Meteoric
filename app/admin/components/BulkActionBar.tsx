@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { X, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Trash2, X } from "lucide-react";
+import { EASE } from "./motion";
 
 interface BulkActionBarProps {
   selectedCount: number;
@@ -12,50 +13,65 @@ interface BulkActionBarProps {
   loading?: boolean;
 }
 
-export function BulkActionBar({ selectedCount, onClear, onDelete, onStatusChange, statusOptions, loading }: BulkActionBarProps) {
-  const [status, setStatus] = useState("");
+const BUTTON =
+  "flex h-[38px] items-center gap-1.5 rounded-full bg-[#11111112] px-4 text-sm font-medium transition-colors hover:bg-[#11111122] disabled:pointer-events-none disabled:opacity-40";
 
-  if (selectedCount === 0) return null;
-
+export function BulkActionBar({
+  selectedCount,
+  onClear,
+  onDelete,
+  onStatusChange,
+  statusOptions,
+  loading,
+}: BulkActionBarProps) {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-a-border bg-a-card px-4 py-3 md:px-6 flex items-center justify-between shadow-a-float">
-      <span className="text-sm text-a-text-muted">
-        {selectedCount} selected
-      </span>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onClear}
-          disabled={loading}
-          className="rounded-lg border border-a-border px-3 py-1.5 text-xs text-a-text-faint hover:text-a-text-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
+    <AnimatePresence>
+      {selectedCount > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 40 }}
+          transition={{ duration: 0.5, ease: EASE }}
+          className="sticky bottom-6 z-30 mx-auto flex w-max max-w-full items-center gap-2 rounded-full bg-a-accent p-1.5 pl-5 text-a-on-accent shadow-a-float max-md:bottom-0"
+          role="toolbar"
+          aria-label="Selected rows"
         >
-          <X size={12} className="inline mr-1" />
-          Clear
-        </button>
-        {onDelete && (
+          <span className="text-sm font-medium whitespace-nowrap">
+            {selectedCount} selected
+          </span>
+          {onStatusChange && statusOptions && (
+            <select
+              aria-label="Change status"
+              value=""
+              onChange={(e) => onStatusChange(e.target.value)}
+              disabled={loading}
+              className={`${BUTTON} min-w-0`}
+              style={{ colorScheme: "light" }}
+            >
+              <option value="">{loading ? "Saving" : "Change status"}</option>
+              {statusOptions.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {onDelete && (
+            <button onClick={onDelete} disabled={loading} className={BUTTON}>
+              <Trash2 size={15} />
+              <span className="max-sm:sr-only">Delete</span>
+            </button>
+          )}
           <button
-            onClick={onDelete}
+            onClick={onClear}
             disabled={loading}
-            className="rounded-lg bg-a-error-tint border border-a-red/30 px-3 py-1.5 text-xs text-a-red-text hover:bg-a-error-tint transition-colors disabled:opacity-40 disabled:pointer-events-none"
+            aria-label="Clear selection"
+            className={`${BUTTON} w-[38px] justify-center px-0`}
           >
-            <Trash2 size={12} className="inline mr-1" />
-            Delete
+            <X size={16} className="shrink-0" />
           </button>
-        )}
-        {onStatusChange && statusOptions && (
-          <select
-            value={status}
-            onChange={(e) => { onStatusChange(e.target.value); setStatus(""); }}
-            disabled={loading}
-            className="rounded-lg border border-a-border bg-a-input-fill px-3 py-1.5 text-xs text-a-text-muted outline-none disabled:opacity-40 disabled:pointer-events-none"
-            style={{ colorScheme: "dark" }}
-          >
-            <option value="">Change status...</option>
-            {statusOptions.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        )}
-      </div>
-    </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

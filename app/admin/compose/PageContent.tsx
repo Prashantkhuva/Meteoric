@@ -7,7 +7,13 @@ import { getRecipients, sendCustomEmailAction } from "../actions";
 import { RichEditor } from "../components/RichEditor";
 import { useToast } from "../components/ToastContext";
 import { useShortcuts } from "@/hooks/useShortcuts";
-import { Send, Paperclip, X, ChevronDown, Mail } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "../components/Button";
+import { Labelled, lineClass } from "../components/FormField";
+import { PageHeader } from "../components/PageHeader";
+import { FilterChip } from "../components/Toolbar";
+import { EASE } from "../components/motion";
+import { Send, Paperclip, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const SENDER_OPTIONS = [
@@ -31,7 +37,6 @@ export default function ComposePageContent() {
   const router = useRouter();
   const addToast = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [from, setFrom] = useState("contact");
   const [to, setTo] = useState<string[]>([]);
@@ -55,7 +60,10 @@ export default function ComposePageContent() {
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setShowDropdown(false);
       }
     }
@@ -92,25 +100,28 @@ export default function ComposePageContent() {
     setTo((prev) => prev.filter((e) => e !== email));
   }, []);
 
-  const handleFiles = useCallback((newFiles: FileList) => {
-    const incoming = Array.from(newFiles);
-    setFiles((prev) => {
-      const remaining = MAX_FILES - prev.length;
-      const tooLarge = incoming.filter((f) => f.size > MAX_FILE_SIZE);
-      const allowed = incoming
-        .filter((f) => f.size <= MAX_FILE_SIZE)
-        .slice(0, remaining);
-      if (prev.length >= MAX_FILES) {
-        addToast(`Max ${MAX_FILES} files allowed`, "error");
-      } else if (tooLarge.length > 0) {
-        addToast(
-          `${tooLarge[0].name} exceeds the ${Math.round(MAX_FILE_SIZE / (1024 * 1024))}MB limit`,
-          "error"
-        );
-      }
-      return [...prev, ...allowed];
-    });
-  }, [addToast]);
+  const handleFiles = useCallback(
+    (newFiles: FileList) => {
+      const incoming = Array.from(newFiles);
+      setFiles((prev) => {
+        const remaining = MAX_FILES - prev.length;
+        const tooLarge = incoming.filter((f) => f.size > MAX_FILE_SIZE);
+        const allowed = incoming
+          .filter((f) => f.size <= MAX_FILE_SIZE)
+          .slice(0, remaining);
+        if (prev.length >= MAX_FILES) {
+          addToast(`Max ${MAX_FILES} files allowed`, "error");
+        } else if (tooLarge.length > 0) {
+          addToast(
+            `${tooLarge[0].name} exceeds the ${Math.round(MAX_FILE_SIZE / (1024 * 1024))}MB limit`,
+            "error",
+          );
+        }
+        return [...prev, ...allowed];
+      });
+    },
+    [addToast],
+  );
 
   const removeFile = useCallback((index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
@@ -130,11 +141,11 @@ export default function ComposePageContent() {
         const path = `attachments/${Date.now()}-${f.name}`;
         const { data, error } = await supabase.storage
           .from("email-attachments")
-          .upload(path, f, { contentType: f.type || "application/octet-stream" });
-        if (error) {
-          console.warn("Storage upload failed:", error.message);
-          continue;
-        }
+          .upload(path, f, {
+            contentType: f.type || "application/octet-stream",
+          });
+        if (error)
+          throw new Error(`${f.name} did not upload, so nothing was sent.`);
         uploadedPaths.push(data.path);
         uploadedFiles.push({ name: f.name, size: f.size, path: data.path });
       }
@@ -161,8 +172,12 @@ export default function ComposePageContent() {
       if (sendFailed && uploadedPaths.length > 0) {
         try {
           const supabase = createClient()!;
-          await supabase.storage.from("email-attachments").remove(uploadedPaths);
-        } catch { /* cleanup is best-effort */ }
+          await supabase.storage
+            .from("email-attachments")
+            .remove(uploadedPaths);
+        } catch {
+          /* cleanup is best-effort */
+        }
       }
       setSending(false);
     }
@@ -171,70 +186,71 @@ export default function ComposePageContent() {
   const canSend = to.length > 0 && subject.trim() && body.trim() && !sending;
 
   useShortcuts(
-    useMemo(() => ({
-      "mod+Enter": () => { if (canSend) handleSend(); },
-    }), [canSend, handleSend])
+    useMemo(
+      () => ({
+        "mod+Enter": () => {
+          if (canSend) handleSend();
+        },
+      }),
+      [canSend, handleSend],
+    ),
   );
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="h-10 w-10 rounded-xl bg-a-accent-soft flex items-center justify-center">
-          <Mail size={20} className="text-a-accent" />
-        </div>
-        <div>
-          <h1 className="text-lg font-semibold text-a-text">Compose Email</h1>
-          <p className="text-xs text-a-text-muted">Write and send emails from your professional addresses</p>
-        </div>
-      </div>
+    <div className="p-5 lg:px-11 lg:py-8">
+      <PageHeader
+        title="Write an email"
+        actions={
+          <Button
+            icon={Send}
+            loading={sending}
+            disabled={!canSend}
+            onClick={handleSend}
+          >
+            {sending ? "Sending" : "Send email"}
+          </Button>
+        }
+      />
+      <div className="max-w-[860px] space-y-7">
+        <Labelled label="From">
+          <select
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className={lineClass}
+          >
+            {SENDER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.email}
+              </option>
+            ))}
+          </select>
+        </Labelled>
 
-      {/* From */}
-      <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">From</label>
-        <div className="flex items-center gap-0">
-          <div className="relative">
-            <select
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="appearance-none bg-a-card border border-a-border border-r-0 text-a-text text-sm rounded-l-xl px-4 py-2.5 pr-8 focus:outline-none focus:border-a-accent/30 cursor-pointer"
-            >
-              {SENDER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-a-text-faint pointer-events-none" />
-          </div>
-          <div className="bg-a-input-fill border border-a-border border-l-0 rounded-r-xl px-4 py-2.5 text-sm text-a-text-muted">
-            @withmeteoric.com
-          </div>
-        </div>
-      </div>
-
-      {/* To */}
-      <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">To</label>
         <div className="relative" ref={dropdownRef}>
-          <div className="flex items-center gap-2 bg-a-card border border-a-border rounded-xl px-3 py-2 min-h-[42px] flex-wrap focus-within:border-a-accent/30 transition-colors">
+          <label htmlFor="to" className="text-sm text-a-text-muted">
+            To
+          </label>
+          <div className="flex flex-wrap items-center gap-2 border-b border-a-border py-1.5 transition-colors focus-within:border-a-accent">
             {to.map((email) => (
               <span
                 key={email}
-                className="inline-flex items-center gap-1 bg-a-accent-soft text-a-accent text-xs px-2.5 py-1 rounded-lg"
+                className="inline-flex h-9 max-w-full items-center rounded-full bg-a-overlay pl-3.5 text-sm"
               >
-                {email}
+                <span className="truncate">{email}</span>
                 <button
                   type="button"
                   onClick={() => removeRecipient(email)}
-                  className="hover:text-a-text-muted transition-colors"
+                  aria-label={`Remove ${email}`}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-a-text-muted hover:text-a-text"
                 >
-                  <X size={12} />
+                  <X size={15} />
                 </button>
               </span>
             ))}
             <input
-              ref={searchInputRef}
+              id="to"
               type="text"
+              autoComplete="off"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -252,144 +268,129 @@ export default function ComposePageContent() {
                 }
                 if (e.key === "Escape") setShowDropdown(false);
               }}
-              placeholder={to.length ? "Add more..." : "Search contacts or type email..."}
-              className="flex-1 min-w-[160px] bg-transparent text-sm text-a-text placeholder:text-a-text-faint focus:outline-none"
+              placeholder={to.length ? "Add more" : "A name or an email"}
+              className="ad-bare min-h-9 min-w-[160px] flex-1 bg-transparent text-lg outline-none placeholder:text-a-text-faint"
             />
           </div>
 
           <AnimatePresence>
             {showDropdown && (search || filteredRecipients.length > 0) && (
               <motion.div
-                initial={{ opacity: 0, y: -4 }}
+                initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                className="absolute z-50 mt-1 w-full bg-a-card border border-a-border rounded-xl shadow-a-float overflow-hidden"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: EASE }}
+                className="absolute z-50 mt-2 w-full overflow-hidden rounded-[24px] bg-a-overlay p-2 shadow-a-float"
               >
-                <div className="flex items-center gap-1 p-1.5 border-b border-a-border">
-                  {["all", "lead", "client"].map((t) => (
-                    <button
+                <div className="flex gap-1 p-1.5">
+                  {(["all", "lead", "client"] as const).map((t) => (
+                    <FilterChip
                       key={t}
-                      type="button"
+                      active={dropdownFilter === t}
                       onClick={() => setDropdownFilter(t)}
-                      className={`text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-lg transition-colors ${
-                        dropdownFilter === t
-                          ? "bg-a-accent-soft text-a-accent"
-                          : "text-a-text-faint hover:text-a-text-muted"
-                      }`}
                     >
-                      {t === "all" ? "All" : t === "lead" ? "Leads" : "Clients"}
-                    </button>
+                      {{ all: "All", lead: "Leads", client: "Clients" }[t]}
+                    </FilterChip>
                   ))}
                 </div>
-
-                <div className="max-h-[240px] overflow-y-auto">
-                  {filteredRecipients.length > 0 ? (
-                    filteredRecipients.map((r) => (
-                      <button
-                        key={`${r.type}-${r.id}`}
-                        type="button"
-                        onClick={() => addRecipient(r.email)}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-a-pressed-fill transition-colors text-left"
-                      >
-                        <div className="h-7 w-7 rounded-full bg-a-pressed-fill flex items-center justify-center text-xs font-medium text-a-text-muted shrink-0">
-                          {(r.name || r.email).charAt(0).toUpperCase()}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-a-text truncate">{r.name || "Unnamed"}</p>
-                          <p className="text-xs text-a-text-muted truncate">{r.email}</p>
-                        </div>
-                        <span className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                          r.type === "lead" ? "bg-a-sky-tint text-a-sky-text" : "bg-a-success-tint text-a-emerald-text"
-                        }`}>
-                          {r.type}
-                        </span>
-                      </button>
-                    ))
-                  ) : search.includes("@") ? (
+                <div className="max-h-[280px] overflow-y-auto">
+                  {filteredRecipients.map((p) => (
                     <button
+                      key={`${p.type}-${p.id}`}
                       type="button"
-                      onClick={addCustomEmail}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-a-pressed-fill transition-colors text-left"
+                      onClick={() => addRecipient(p.email)}
+                      className="flex min-h-[56px] w-full items-center gap-3.5 rounded-[18px] px-3 text-left hover:bg-a-pressed-fill"
                     >
-                      <div className="h-7 w-7 rounded-full bg-a-accent-soft flex items-center justify-center shrink-0">
-                        <Mail size={13} className="text-a-accent" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-a-text truncate">{search}</p>
-                        <p className="text-xs text-a-text-muted">Send to this email</p>
-                      </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {p.name || p.email}
+                        </span>
+                        <span className="block truncate text-sm text-a-text-muted">
+                          {p.email}
+                        </span>
+                      </span>
+                      <span className="text-sm text-a-text-muted">
+                        {p.type === "lead" ? "Lead" : "Client"}
+                      </span>
                     </button>
-                  ) : (
-                    <p className="px-3 py-4 text-xs text-a-text-muted text-center">No contacts found</p>
-                  )}
+                  ))}
+                  {filteredRecipients.length === 0 &&
+                    (search.includes("@") ? (
+                      <button
+                        type="button"
+                        onClick={addCustomEmail}
+                        className="min-h-[56px] w-full truncate rounded-[18px] px-3 text-left font-medium hover:bg-a-pressed-fill"
+                      >
+                        Send to {search}
+                      </button>
+                    ) : (
+                      <p className="px-3 py-4 text-sm text-a-text-muted">
+                        Nobody by that name. Type a full email to use it.
+                      </p>
+                    ))}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
-      </div>
 
-      {/* Subject */}
-      <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Subject</label>
-        <input
-          type="text"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder="Enter email subject..."
-          className="w-full bg-a-card border border-a-border rounded-xl px-4 py-2.5 text-sm text-a-text placeholder:text-a-text-faint focus:outline-none focus:border-a-accent/30 transition-colors"
-        />
-      </div>
+        <Labelled label="Subject">
+          <input
+            type="text"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            className={cn(
+              lineClass,
+              "text-[26px] font-light tracking-[-0.03em]",
+            )}
+          />
+        </Labelled>
 
-      {/* Body */}
-      <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Body</label>
-        <RichEditor
-          content={body}
-          onChange={setBody}
-          placeholder="Write your email..."
-          outputFormat="html"
-        />
-      </div>
+        <div>
+          <p className="mb-2 text-sm text-a-text-muted">Message</p>
+          <RichEditor
+            content={body}
+            onChange={setBody}
+            placeholder="Write your email"
+            outputFormat="html"
+          />
+        </div>
 
-      {/* Attachments */}
-      <div className="space-y-1.5">
-        <label className="block text-[10px] uppercase tracking-wider text-a-text-muted font-medium">Attachments</label>
-        <div className="border border-a-border bg-a-card rounded-xl p-3">
-          {files.length > 0 && (
-            <div className="space-y-1.5 mb-3">
-              {files.map((file, i) => (
-                <div key={i} className="flex items-center gap-2 bg-a-pressed-fill rounded-lg px-3 py-2">
-                  <Paperclip size={13} className="text-a-text-muted shrink-0" />
-                  <span className="text-sm text-a-text-muted truncate flex-1">{file.name}</span>
-                  <span className="text-[10px] text-a-text-muted shrink-0">
-                    {file.size > 1024 * 1024
-                      ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-                      : `${(file.size / 1024).toFixed(0)} KB`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeFile(i)}
-                    className="text-a-text-muted hover:text-a-red-text transition-colors shrink-0"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {files.length < MAX_FILES && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 text-xs text-a-text-faint hover:text-a-text-muted transition-colors"
+        <div className="flex flex-wrap items-center gap-2">
+          {files.map((file, i) => (
+            <span
+              key={`${file.name}-${i}`}
+              className="inline-flex h-11 max-w-full items-center gap-2 rounded-full bg-a-card pl-4 text-sm"
             >
-              <Paperclip size={13} />
-              Add files ({files.length}/{MAX_FILES})
-            </button>
+              <Paperclip size={15} className="shrink-0 text-a-text-muted" />
+              <span className="truncate">{file.name}</span>
+              <span className="shrink-0 text-a-text-muted">
+                {file.size > 1024 * 1024
+                  ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+                  : `${(file.size / 1024).toFixed(0)} KB`}
+              </span>
+              <button
+                type="button"
+                onClick={() => removeFile(i)}
+                aria-label={`Remove ${file.name}`}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-a-text-muted hover:text-a-red-text"
+              >
+                <X size={15} />
+              </button>
+            </span>
+          ))}
+          {files.length < MAX_FILES && (
+            <Button
+              variant="secondary"
+              icon={Paperclip}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Add files
+            </Button>
           )}
-
+          <span className="text-sm text-a-text-faint">
+            Up to {MAX_FILES} files, 10 MB each
+          </span>
           <input
             ref={fileInputRef}
             type="file"
@@ -401,28 +402,6 @@ export default function ComposePageContent() {
             }}
           />
         </div>
-      </div>
-
-      {/* Send Button */}
-      <div className="flex items-center justify-end pt-2">
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={!canSend}
-          className="inline-flex items-center gap-2 bg-a-accent text-a-on-accent font-medium text-sm px-6 py-2.5 rounded-xl hover:bg-a-navy-deep disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-        >
-          {sending ? (
-            <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-a-on-accent border-t-transparent" />
-              Sending...
-            </>
-          ) : (
-            <>
-              <Send size={15} />
-              Send Email
-            </>
-          )}
-        </button>
       </div>
     </div>
   );

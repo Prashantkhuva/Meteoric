@@ -88,14 +88,14 @@ test("brand: light only, new font, new logo", () => {
   assert.doesNotMatch(read("src/components/sections/Logo.tsx"), /new-meteoric/);
 });
 
-test("admin menus portalled into <body> keep Inter", () => {
-  assert.match(read("app/admin/layout.tsx"), /variable:\s*"--font-inter"/);
+test("admin menus portalled into <body> keep the admin font", () => {
+  assert.match(read("app/layout.tsx"), /<html[^>]*bricolage\.variable/);
   assert.match(
     read("app/admin/admin-shell.tsx"),
-    /body\.classList\.add\(portalFontClass\)/,
+    /body\.setAttribute\("data-admin"/,
   );
   assert.match(
     read("src/index.css"),
-    /body\[data-admin\]\s*\{\s*font-family:\s*var\(--font-inter\)/,
+    /^\[data-admin\] \{[^}]*font-family: var\(--font-bricolage\)/m,
   );
 });

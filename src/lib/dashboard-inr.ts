@@ -42,6 +42,10 @@ export async function getInrRevenue(supabase: SupabaseClient) {
   const payments: Array<{ at: string; paid: number; paidInr: number }> = [];
 
   let totalOutstandingInr = 0;
+  let totalOutstandingUsd = 0;
+  let overdueTotalUsd = 0;
+  let draftTotalInr = 0;
+  let draftTotalUsd = 0;
   let totalRevenueInr = 0;
   let overdueTotalInr = 0;
   const monthBuckets: Record<
@@ -75,9 +79,17 @@ export async function getInrRevenue(supabase: SupabaseClient) {
 
     if (inv.status === "sent" || inv.status === "overdue") {
       totalOutstandingInr += amtInr;
+      totalOutstandingUsd += amt;
       monthBuckets[key].outstandingInr += amtInr;
     }
-    if (inv.status === "overdue") overdueTotalInr += amtInr;
+    if (inv.status === "draft") {
+      draftTotalInr += amtInr;
+      draftTotalUsd += amt;
+    }
+    if (inv.status === "overdue") {
+      overdueTotalInr += amtInr;
+      overdueTotalUsd += amt;
+    }
     if (inv.status === "paid") {
       totalRevenueInr += amtInr;
       monthBuckets[key].paidInr += amtInr;
@@ -109,6 +121,11 @@ export async function getInrRevenue(supabase: SupabaseClient) {
     totalOutstandingInr: available ? totalOutstandingInr : null,
     totalRevenueInr: available ? totalRevenueInr : null,
     overdueTotalInr: available ? overdueTotalInr : null,
+    // For the web Home when the rupee rate is missing.
+    totalOutstandingUsd,
+    overdueTotalUsd,
+    draftTotalInr: available ? draftTotalInr : null,
+    draftTotalUsd,
     monthlyRevenueInr,
     payments: payments.map((p) => ({
       ...p,

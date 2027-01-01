@@ -7,32 +7,32 @@ const OLD_MAP: Record<string, string> = {
   won: "completed",
 };
 
-type Tone = { bg: string; text: string; dot: string };
+/** Text colour, and whether the dot is hollow (nothing is happening yet, or it is over). */
+type Tone = { text: string; hollow?: boolean };
 
-const TONES: Record<"neutral" | "accent" | "sky" | "amber" | "emerald" | "red" | "violet", Tone> = {
-  neutral: { bg: "bg-a-overlay", text: "text-a-text-muted", dot: "bg-a-text-faint" },
-  accent: { bg: "bg-a-info-tint", text: "text-a-accent", dot: "bg-a-accent" },
-  sky: { bg: "bg-a-sky-tint", text: "text-[color-mix(in_oklab,var(--a-sky),black_30%)]", dot: "bg-a-sky" },
-  amber: { bg: "bg-a-amber-tint", text: "text-[color-mix(in_oklab,var(--a-amber),black_30%)]", dot: "bg-a-amber" },
-  emerald: { bg: "bg-a-success-tint", text: "text-[color-mix(in_oklab,var(--a-emerald),black_30%)]", dot: "bg-a-emerald" },
-  red: { bg: "bg-a-error-tint", text: "text-[color-mix(in_oklab,var(--a-red),black_30%)]", dot: "bg-a-red" },
-  violet: { bg: "bg-a-violet-tint", text: "text-[color-mix(in_oklab,var(--a-violet),black_30%)]", dot: "bg-a-violet" },
-};
+const TONES: Record<"neutral" | "accent" | "amber" | "emerald" | "red", Tone> =
+  {
+    neutral: { text: "text-a-text-muted", hollow: true },
+    accent: { text: "text-a-text" },
+    amber: { text: "text-a-amber-text" },
+    emerald: { text: "text-a-emerald-text" },
+    red: { text: "text-a-red-text" },
+  };
 
 const colors: Record<string, Tone> = {
-  inquiry: TONES.accent,
-  discovery: TONES.sky,
+  inquiry: TONES.neutral,
+  discovery: TONES.accent,
   proposal: TONES.amber,
   in_progress: TONES.accent,
-  completed: TONES.accent,
+  completed: TONES.emerald,
   lost: TONES.red,
-  onboarding: TONES.sky,
-  active: TONES.accent,
+  onboarding: TONES.amber,
+  active: TONES.emerald,
   at_risk: TONES.amber,
   inactive: TONES.neutral,
   churned: TONES.red,
   draft: TONES.neutral,
-  sent: TONES.sky,
+  sent: TONES.amber,
   viewed: TONES.amber,
   accepted: TONES.emerald,
   rejected: TONES.red,
@@ -55,12 +55,12 @@ const labels: Record<string, string> = {
   inquiry: "Inquiry",
   discovery: "Discovery",
   proposal: "Proposal",
-  in_progress: "In Progress",
+  in_progress: "In progress",
   completed: "Completed",
   lost: "Lost",
   onboarding: "Onboarding",
   active: "Active",
-  at_risk: "At Risk",
+  at_risk: "At risk",
   inactive: "Inactive",
   churned: "Churned",
   draft: "Draft",
@@ -74,7 +74,7 @@ const labels: Record<string, string> = {
   cancelled: "Cancelled",
   planning: "Planning",
   review: "Review",
-  on_hold: "On Hold",
+  on_hold: "On hold",
   pending: "Pending",
   approved: "Approved",
 };
@@ -83,23 +83,65 @@ function label(status: string) {
   return labels[OLD_MAP[status] || status] || status;
 }
 
-export function StatusBadge({ status, className }: { status?: string | null; className?: string }) {
-  const s = resolve(status as string);
+function Badge({
+  tone,
+  children,
+  className,
+}: {
+  tone: Tone;
+  children: string;
+  className?: string;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", s.bg, s.text, className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", s.dot)} />
-      <span>{label(status as string)}</span>
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap",
+        tone.text,
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "h-[7px] w-[7px] shrink-0 rounded-full",
+          tone.hollow ? "ring-[1.5px] ring-current ring-inset" : "bg-current",
+        )}
+      />
+      {children}
     </span>
   );
 }
 
-export function BookingStatusBadge({ status, className }: { status?: string | null; className?: string }) {
-  const s = (status || "PENDING").toUpperCase();
-  const tone = s === "ACCEPTED" ? TONES.emerald : s === "CANCELLED" ? TONES.red : TONES.amber;
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status?: string | null;
+  className?: string;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", tone.bg, tone.text, className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", tone.dot)} />
-      {s}
-    </span>
+    <Badge tone={resolve(status as string)} className={className}>
+      {label(status as string)}
+    </Badge>
+  );
+}
+
+export function BookingStatusBadge({
+  status,
+  className,
+}: {
+  status?: string | null;
+  className?: string;
+}) {
+  const s = (status || "PENDING").toUpperCase();
+  const tone =
+    s === "ACCEPTED"
+      ? TONES.emerald
+      : s === "CANCELLED"
+        ? TONES.red
+        : TONES.amber;
+  return (
+    <Badge tone={tone} className={className}>
+      {s[0] + s.slice(1).toLowerCase()}
+    </Badge>
   );
 }
