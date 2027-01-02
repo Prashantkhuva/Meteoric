@@ -4,6 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { getSiteUrl } from "@/config/site-url";
 import { sendMail } from "@/lib/email/resend";
+import {
+  ContractCode,
+  ContractCompleted,
+  ContractInvite,
+  ContractSigned,
+} from "@/emails/contract-emails";
 import { pushToAllDevices } from "@/lib/notifications";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import {
@@ -67,6 +73,7 @@ export interface Contract {
   completed_pdf_path?: string | null;
   expires_at: string;
   signed_at: string | null;
+  countersigned_at?: string | null;
   created_at: string;
 }
 
@@ -78,9 +85,6 @@ export interface Visitor {
   ip: string | null;
   userAgent: string | null;
 }
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function logEvent(
   db: SupabaseClient,
@@ -194,7 +198,7 @@ export async function createContract(
     from: FROM,
     to: [email],
     subject: `Please sign: ${title}`,
-    // Plain text on purpose: no HTML layout or branding, the link is shown as-is.
+    react: ContractInvite({ name: client?.name, title, link, days: LINK_DAYS }),
     text: `Hi${client?.name ? ` ${client.name}` : ""},
 
 Meteoric has sent you ${title} to review and sign.
@@ -293,9 +297,7 @@ export async function sendCode(
     from: FROM,
     to: [contract.signer_email],
     subject: `${code} is your signing code`,
-    html: `<p>Your code to sign <b>${escapeHtml(contract.title)}</b>:</p>
-<p style="font-size:28px;letter-spacing:6px"><b>${code}</b></p>
-<p>It works for ${CODE_MINUTES} minutes. Never share it.</p>`,
+    react: ContractCode({ code, title: contract.title, minutes: CODE_MINUTES }),
   });
   if (sent.error) return { ok: false, error: "The code could not be emailed" };
   await logEvent(service, contract.id, "code emailed", visitor);
@@ -446,7 +448,11 @@ export async function signContract(
       from: FROM,
       to: [to],
       subject: `Signed: ${contract.title}`,
-      html: `<p><b>${escapeHtml(contract.title)}</b> was signed by ${escapeHtml(name)}. The signed copy is attached.</p>`,
+      react: ContractSigned({
+        name,
+        title: contract.title,
+        attachment: attachments[0].filename,
+      }),
       attachments,
     });
     if (sent.error)
@@ -615,7 +621,10 @@ export async function countersignContract(
       from: FROM,
       to: [to],
       subject: `Completed: ${contract.title}`,
-      html: `<p><b>${escapeHtml(contract.title)}</b> is signed by the client and countersigned by Meteoric. The completed copy is attached.</p>`,
+      react: ContractCompleted({
+        title: contract.title,
+        attachment: attachments[0].filename,
+      }),
       attachments,
     });
   }

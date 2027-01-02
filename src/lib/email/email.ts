@@ -11,10 +11,11 @@ import PaymentConfirmation from "@/emails/payment-confirmation";
 import ReviewThankYou from "@/emails/review-thankyou";
 import InvitationEmail from "@/emails/invitation-email";
 import CustomEmail from "@/emails/custom-email";
+import FinishSetup from "@/emails/finish-setup";
+import { formatDate } from "@/emails/money";
 import { generateProposalPdf, generateInvoicePdf } from "@/lib/pdf/generate";
 import type { CreateEmailOptions, CreateEmailResponse } from "resend";
 import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
-
 
 const FROM = process.env.FROM_EMAIL || "Meteoric <onboarding@resend.dev>";
 const ADMIN = process.env.ADMIN_EMAIL;
@@ -75,7 +76,7 @@ export async function sendHotLeadAlert(
   const result = await sendMail({
     from: ADMIN_FROM,
     to: [ADMIN],
-    subject: `🔥 Hot lead (${score}): ${lead.name || lead.email}`,
+    subject: `Hot lead (${score}): ${lead.name || lead.email}`,
     react: HotLeadAlert({
       lead,
       score: score as number | string,
@@ -102,8 +103,12 @@ export async function sendLeadAutoReply(lead: Lead) {
   const result = await sendMail({
     from: FROM,
     to: [lead.email],
-    subject: "Thank you for reaching out — Meteoric",
-    react: LeadAutoReply({ name: lead.name }),
+    subject: "We have your enquiry",
+    react: LeadAutoReply({
+      name: lead.name,
+      services: lead.services,
+      budget: lead.budget,
+    }),
   });
   if (result?.error) console.error("[resend] auto-reply failed:", result.error);
   return result;
@@ -124,6 +129,7 @@ export async function sendProposalEmail(
   }
 
   const pdfBuffer = await generateProposalPdf(proposal, lead);
+  const attachment = sanitizeFilename(`Proposal-${proposal.title}.pdf`);
 
   let result: CreateEmailResponse;
   try {
@@ -137,10 +143,11 @@ export async function sendProposalEmail(
         timeline: proposal.timeline,
         terms: proposal.terms,
         previewUrl,
+        attachment,
       }),
       attachments: [
         {
-          filename: sanitizeFilename(`Proposal-${proposal.title}.pdf`),
+          filename: attachment,
           content: pdfBuffer,
         },
       ],
@@ -168,7 +175,7 @@ export async function sendClientWelcome(client: Client) {
   const result = await sendMail({
     from: FROM,
     to: [client.email],
-    subject: "Welcome to Meteoric — Let's Build Something Great",
+    subject: "Welcome to Meteoric",
     react: ClientWelcome({ name: client.name }),
   });
   if (result?.error)
@@ -190,19 +197,14 @@ export async function sendInvoiceEmail(
     );
   }
 
-  const dueDate = invoice.due_date
-    ? new Date(invoice.due_date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : null;
+  const dueDate = formatDate(invoice.due_date, invoice.currency);
 
   const pdfBuffer = await generateInvoicePdf(
     invoice,
     client,
     invoice.currency || "USD",
   );
+  const attachment = sanitizeFilename(`Invoice-${invoice.invoice_number}.pdf`);
 
   let result: CreateEmailResponse;
   try {
@@ -218,10 +220,11 @@ export async function sendInvoiceEmail(
         dueDate,
         previewUrl,
         bankAccount: invoice.bank_account || null,
+        attachment,
       }),
       attachments: [
         {
-          filename: sanitizeFilename(`Invoice-${invoice.invoice_number}.pdf`),
+          filename: attachment,
           content: pdfBuffer,
         },
       ],
@@ -245,13 +248,7 @@ export async function sendOverdueReminder(
 ) {
   if (!client?.email) throw new Error("Client has no email address");
 
-  const dueDate = invoice.due_date
-    ? new Date(invoice.due_date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : null;
+  const dueDate = formatDate(invoice.due_date, invoice.currency);
 
   const daysOverdue = invoice.due_date
     ? Math.floor((Date.now() - new Date(invoice.due_date).getTime()) / 86400000)
@@ -262,7 +259,7 @@ export async function sendOverdueReminder(
     result = await sendMail({
       from: BILLING_FROM,
       to: client.email,
-      subject: `Overdue: Invoice ${invoice.invoice_number} — ${daysOverdue} day${daysOverdue !== 1 ? "s" : ""} past due`,
+      subject: `Reminder: invoice ${invoice.invoice_number} is ${daysOverdue} ${daysOverdue === 1 ? "day" : "days"} late`,
       react: OverdueReminder({
         name: client.name,
         invoiceNumber: invoice.invoice_number,
@@ -415,6 +412,25 @@ export async function sendInvitationEmail({
   return result;
 }
 
+/** Reminds an invited person who has not signed in yet. */
+export async function sendFinishSetupEmail(email: string, loginUrl: string) {
+  if (isTestMode() && email !== ADMIN) {
+    testModeWarning(email);
+    throw new Error(
+      "Cannot send — verify a domain in Resend first (test mode only delivers to admin)",
+    );
+  }
+  const result = await sendMail({
+    from: `Meteoric <${SENDER_MAP.admin}>`,
+    to: [email],
+    subject: "Finish setting up Meteoric Admin",
+    react: FinishSetup({ loginUrl }),
+  });
+  if (result?.error)
+    throw new Error(result.error.message || "Failed to send the email");
+  return result;
+}
+
 export async function sendPaymentConfirmation(
   invoice: Invoice,
   client: Client | null,
@@ -433,25 +449,27 @@ export async function sendPaymentConfirmation(
     client,
     invoice.currency || "USD",
   );
+  const attachment = sanitizeFilename(
+    `Invoice-${invoice.invoice_number}-PAID.pdf`,
+  );
 
   let result: CreateEmailResponse;
   try {
     result = await sendMail({
       from: BILLING_FROM,
       to: client.email,
-      subject: `Payment Confirmed — Invoice ${invoice.invoice_number}`,
+      subject: `Payment received: invoice ${invoice.invoice_number}`,
       react: PaymentConfirmation({
         name: client.name,
         invoiceNumber: invoice.invoice_number,
         total: invoice.total,
         currency: invoice.currency || "USD",
         paidAt: invoice.paid_at,
+        attachment,
       }),
       attachments: [
         {
-          filename: sanitizeFilename(
-            `Invoice-${invoice.invoice_number}-PAID.pdf`,
-          ),
+          filename: attachment,
           content: pdfBuffer,
         },
       ],
@@ -485,7 +503,7 @@ export async function sendReviewThankYou(
   const result = await sendMail({
     from: FROM,
     to: [email],
-    subject: "Thank you for your review — Meteoric",
+    subject: "Thank you for your review",
     react: ReviewThankYou({ name }),
   });
   if (result?.error)

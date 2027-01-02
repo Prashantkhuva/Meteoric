@@ -1,48 +1,45 @@
-import { Html, Preview, Body, Container, Text } from "react-email";
-import EmailHead from "./EmailHead";
-import EmailBanner from "./EmailBanner";
-import { page, container, eyebrow, greeting, paragraph, link, closing, signoff, footer } from "./theme";
+import { safeChoices } from "@/lib/enquiry-form";
+import {
+  Button,
+  EmailLayout,
+  P,
+  Rows,
+  SITE_URL,
+  Subtitle,
+  firstName,
+} from "./layout";
+
 interface LeadAutoReplyProps {
   name?: string | null;
-  siteUrl?: string;
+  services?: string | null;
+  budget?: string | null;
 }
 
-
-export default function LeadAutoReply({ name, siteUrl }: LeadAutoReplyProps) {
-  const baseUrl = siteUrl || "https://withmeteoric.com";
+export default function LeadAutoReply(props: LeadAutoReplyProps) {
+  const name = firstName(props.name);
+  const { services, budget } = safeChoices(props);
   return (
-    <Html>
-      <EmailHead />
-      <Preview>We usually reply within one working day.</Preview>
-      <Body className="body email-page" bgcolor="#f5f5f3" style={page}>
-        <EmailBanner label="Auto-reply" />
-        <Container className="email-card" bgcolor="#ffffff" style={container}>
-          <Text style={eyebrow}>Message received</Text>
-          <Text style={greeting}>Hi{name ? ` ${name}` : " there"},</Text>
-          <Text style={paragraph}>
-            Thank you for reaching out. We've received your inquiry and we're
-            excited to learn more about your project.
-          </Text>
-          <Text style={paragraph}>
-            We usually reply within one working day. In the meantime, feel
-            free to browse our work at{" "}
-            <a href={baseUrl} style={link}>
-              {baseUrl.replace("https://", "")}
-            </a>
-            .
-          </Text>
-          <Text style={closing}>
-            Looking forward to hearing more about what you're building.
-          </Text>
-          <Text style={signoff}>Prashant — Founder, Meteoric</Text>
-          <Text style={footer}>
-            <a href={baseUrl} style={link}>
-              withmeteoric.com
-            </a>{" "}
-            · Web development &amp; SaaS agency
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout
+      signed
+      preview="We usually reply within one working day."
+      title={name ? `We have your enquiry, ${name}.` : "We have your enquiry."}
+    >
+      <P>
+        Thank you for writing to us. It went straight to Prashant, who builds
+        the websites.
+      </P>
+      <P>
+        We usually reply within one working day. If you would rather talk, pick
+        a time now.
+      </P>
+      <Button href={`${SITE_URL}/booking`}>Book a call</Button>
+      {(services || budget) && <Subtitle>What you sent</Subtitle>}
+      <Rows
+        rows={[
+          ["You need", services],
+          ["Budget", budget],
+        ]}
+      />
+    </EmailLayout>
   );
 }

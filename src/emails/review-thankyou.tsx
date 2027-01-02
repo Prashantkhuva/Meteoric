@@ -1,42 +1,22 @@
-import { Html, Preview, Body, Container, Text } from "react-email";
-import EmailHead from "./EmailHead";
-import EmailBanner from "./EmailBanner";
-import { page, container, eyebrow, greeting, paragraph, signoff, footer, link } from "./theme";
+import { EmailLayout, P, firstName } from "./layout";
+
 interface ReviewThankYouProps {
   name?: string | null;
 }
 
-
 export default function ReviewThankYou({ name }: ReviewThankYouProps) {
-  const baseUrl = "https://withmeteoric.com";
+  const first = firstName(name);
   return (
-    <Html>
-      <EmailHead />
-      <Preview>Thank you for your review — it means a lot to us</Preview>
-      <Body className="body email-page" bgcolor="#f5f5f3" style={page}>
-        <EmailBanner label="Thank you" />
-        <Container className="email-card" bgcolor="#ffffff" style={container}>
-          <Text style={eyebrow}>Thank you</Text>
-          <Text style={greeting}>Hi{name ? ` ${name}` : " there"},</Text>
-          <Text style={paragraph}>
-            Thank you for taking the time to share your experience with
-            Meteoric. Your feedback means a lot to us and helps us continue to
-            improve.
-          </Text>
-          <Text style={paragraph}>
-            We&apos;ll review your submission and it will appear on our site
-            shortly. If you have any additional thoughts, feel free to reply to
-            this email.
-          </Text>
-          <Text style={signoff}>Prashant — Founder, Meteoric</Text>
-          <Text style={footer}>
-            <a href={baseUrl} style={link}>
-              withmeteoric.com
-            </a>{" "}
-            · Web development &amp; SaaS agency
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout
+      signed
+      preview="We read every one."
+      title={first ? `Thank you, ${first}.` : "Thank you."}
+    >
+      <P>
+        Your review reached us. It helps other businesses decide, and it helps
+        us get better.
+      </P>
+      <P>We read it first, then it can appear on our website.</P>
+    </EmailLayout>
   );
 }
