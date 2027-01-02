@@ -1,4 +1,6 @@
 import { backfillMissingRates, getExchangeRate } from "@/lib/exchange-rate";
+import { istDate } from "@/lib/ist";
+import { invoiceMoney, type InvoicePayment } from "@/lib/invoice-balance";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // INR view for the mobile dashboard, computed beside getStats so its parity test stays untouched.
@@ -8,7 +10,7 @@ export async function getInrRevenue(supabase: SupabaseClient) {
   const { data: rows } = await supabase
     .from("invoices")
     .select(
-      "id, status, total, currency, created_at, paid_at, exchange_rate_to_usd",
+      "id, status, total, currency, created_at, paid_at, due_date, exchange_rate_to_usd, payments:invoice_payments(amount, paid_at)",
     );
   const invoices = await backfillMissingRates(supabase, rows || []);
 
@@ -60,48 +62,57 @@ export async function getInrRevenue(supabase: SupabaseClient) {
     status: string;
     paid_at: string | null;
     created_at: string | null;
+    due_date?: string | null;
+    payments?: Array<Pick<InvoicePayment, "amount" | "paid_at">> | null;
   }>) {
-    const amt =
-      (Number(inv.total) || 0) * (Number(inv.exchange_rate_to_usd) || 1);
-    let amtInr = 0;
-    if ((inv.currency || "USD").toUpperCase() === "INR")
-      amtInr = Number(inv.total) || 0;
-    else if (inrPerUsd !== null) amtInr = amt * inrPerUsd;
-    else available = false;
+    const rate = Number(inv.exchange_rate_to_usd) || 1;
+    const rupees = (inv.currency || "USD").toUpperCase() === "INR";
+    if (!rupees && inrPerUsd === null) available = false;
+    const toInr = (n: number) =>
+      rupees ? n : inrPerUsd !== null ? n * rate * inrPerUsd : 0;
+    const bucket = (d: Date) =>
+      (monthBuckets[
+        `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`
+      ] ??= { paidInr: 0, outstandingInr: 0 });
 
-    const date =
-      inv.status === "paid"
-        ? inv.paid_at || inv.created_at
-        : inv.created_at || now.toISOString();
-    const d = new Date(date as string);
-    const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`;
-    monthBuckets[key] ??= { paidInr: 0, outstandingInr: 0 };
-
-    if (inv.status === "sent" || inv.status === "overdue") {
-      totalOutstandingInr += amtInr;
-      totalOutstandingUsd += amt;
-      monthBuckets[key].outstandingInr += amtInr;
-    }
     if (inv.status === "draft") {
-      draftTotalInr += amtInr;
-      draftTotalUsd += amt;
+      const total = Number(inv.total) || 0;
+      draftTotalInr += toInr(total);
+      draftTotalUsd += total * rate;
+      continue;
     }
-    if (inv.status === "overdue") {
-      overdueTotalInr += amtInr;
-      overdueTotalUsd += amt;
+    if (inv.status === "cancelled") continue;
+
+    const { payments: received, balance } = invoiceMoney(inv);
+    if (balance > 0) {
+      totalOutstandingInr += toInr(balance);
+      totalOutstandingUsd += balance * rate;
+      bucket(new Date(inv.created_at || now)).outstandingInr += toInr(balance);
+      if (
+        inv.status === "overdue" ||
+        (inv.status === "partial" &&
+          inv.due_date &&
+          inv.due_date.slice(0, 10) < istDate(now))
+      ) {
+        overdueTotalInr += toInr(balance);
+        overdueTotalUsd += balance * rate;
+      }
     }
-    if (inv.status === "paid") {
-      totalRevenueInr += amtInr;
-      monthBuckets[key].paidInr += amtInr;
-      payments.push({ at: d.toISOString(), paid: amt, paidInr: amtInr });
+    for (const p of received) {
+      const d = new Date(p.at);
+      const paid = p.amount * rate;
+      const paidInr = toInr(p.amount);
+      totalRevenueInr += paidInr;
+      bucket(d).paidInr += paidInr;
+      payments.push({ at: d.toISOString(), paid, paidInr });
       const t = d.getTime();
-      for (const p of periods) {
-        if (t >= periodStart[p]) {
-          periodTotals[p].paid += amt;
-          periodTotals[p].paidInr += amtInr;
-        } else if (t >= prevStart[p]) {
-          periodTotals[p].prev += amt;
-          periodTotals[p].prevInr += amtInr;
+      for (const period of periods) {
+        if (t >= periodStart[period]) {
+          periodTotals[period].paid += paid;
+          periodTotals[period].paidInr += paidInr;
+        } else if (t >= prevStart[period]) {
+          periodTotals[period].prev += paid;
+          periodTotals[period].prevInr += paidInr;
         }
       }
     }

@@ -9,6 +9,7 @@ import {
   sendInvoice,
   markInvoiceAsPaid,
   recordInvoicePayment,
+  deleteInvoicePayment,
   markInvoiceAsOverdue,
   cancelInvoice,
   updateInvoiceStatus,
@@ -50,6 +51,7 @@ import type {
   BankAccountRow,
   ClientRow,
   InvoiceRow,
+  PaymentInput,
   ProjectOption,
 } from "./types";
 
@@ -87,17 +89,24 @@ function dueNote(inv: InvoiceRow, today: string): string {
     return inv.paid_at ? `paid ${formatShort(inv.paid_at)}` : "paid";
   if (inv.status === "draft") return "not sent yet";
   if (inv.status === "cancelled") return "cancelled";
-  if (!inv.due_date) return "no due date";
+  const left =
+    inv.status === "partial" && inv.balance != null
+      ? `${formatMoney(inv.balance, inv.currency)} left, `
+      : "";
+  if (!inv.due_date) return `${left}no due date`;
   const days = Math.round(
     (Date.parse(inv.due_date.slice(0, 10)) - Date.parse(today)) / 86_400_000,
   );
   const n = Math.abs(days);
   const unit = n === 1 ? "day" : "days";
-  return days === 0
-    ? "due today"
-    : days > 0
-      ? `due in ${n} ${unit}`
-      : `${n} ${unit} late`;
+  return (
+    left +
+    (days === 0
+      ? "due today"
+      : days > 0
+        ? `due in ${n} ${unit}`
+        : `${n} ${unit} late`)
+  );
 }
 
 export default function InvoicesPage() {
@@ -145,6 +154,7 @@ export default function InvoicesPage() {
     setShowNewInvoice(true);
   });
   const [payTarget, setPayTarget] = useState<number | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<number | null>(null);
   const [cancelTarget, setCancelTarget] = useState<number | null>(null);
   const wide = useWide();
   const [formResetKey, setFormResetKey] = useState(0);
@@ -467,14 +477,35 @@ export default function InvoicesPage() {
     window.history.replaceState(null, "", "/admin/invoices");
   }
 
+  /** The open invoice again, with its payments and balance. */
+  async function refreshView(id: number) {
+    if (viewInvoice?.id !== id) return;
+    const row = (await getInvoiceById(id)) as unknown as InvoiceRow | null;
+    if (row && !("error" in row))
+      setViewInvoice((prev) => (prev?.id === id ? row : prev));
+  }
+
+  async function handleRemovePayment(paymentId: number) {
+    setActionLoading("payment-remove");
+    const result = await deleteInvoicePayment(paymentId);
+    setActionLoading(null);
+    if (result?.error) return addToast(result.error, "error");
+    if (viewInvoice) await refreshView(viewInvoice.id);
+    addToast("Payment removed", "success");
+    fetchData();
+  }
+
   /** One installment. The server completes the invoice when the balance hits zero. */
-  async function handleRecordPayment(id: number, amount: number) {
-    if (!Number.isFinite(amount) || amount <= 0) {
+  async function handleRecordPayment(id: number, payment: PaymentInput) {
+    if (!Number.isFinite(payment.amount) || payment.amount <= 0) {
       addToast("Enter an amount above zero", "error");
       return false;
     }
     setActionLoading("payment");
-    const result = (await recordInvoicePayment({ invoiceId: id, amount })) as {
+    const result = (await recordInvoicePayment({
+      invoiceId: id,
+      ...payment,
+    })) as {
       error?: string;
       status?: string;
       balance?: number;
@@ -488,13 +519,11 @@ export default function InvoicesPage() {
     setInvoices((prev) =>
       prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)),
     );
-    setViewInvoice((prev) =>
-      prev && prev.id === id ? { ...prev, status } : prev,
-    );
+    await refreshView(id);
     addToast(
       status === "paid"
         ? "Paid in full, project completed"
-        : `Payment saved, still to come: ${(result?.balance ?? 0).toFixed(2)}`,
+        : `Payment saved, still to pay: ${formatMoney(result?.balance, viewInvoice?.currency ?? invoices.find((i) => i.id === id)?.currency)}`,
       "success",
     );
     fetchData();
@@ -528,6 +557,8 @@ export default function InvoicesPage() {
       window.open(result.whatsappUrl, "_blank");
     }
     setActionLoading(null);
+    refreshView(id);
+    fetchData();
   }
 
   async function handleSendConfirmation(id: number) {
@@ -656,6 +687,7 @@ export default function InvoicesPage() {
       onSend={handleSend}
       onMarkAsPaid={setPayTarget}
       onRecordPayment={handleRecordPayment}
+      onRemovePayment={setRemoveTarget}
       onSendConfirmation={handleSendConfirmation}
       onMarkAsOverdue={handleMarkAsOverdue}
       onDelete={setDeleteTarget}
@@ -793,7 +825,10 @@ export default function InvoicesPage() {
         </div>
 
         {wide && (
-          <section aria-label="Chosen invoice" className="sticky top-8">
+          <section
+            aria-label="Chosen invoice"
+            className="sticky top-8 z-20" // its dialog must cover the list
+          >
             {detail}
           </section>
         )}
@@ -829,6 +864,19 @@ export default function InvoicesPage() {
           setPayTarget(null);
         }}
         onCancel={() => setPayTarget(null)}
+      />
+      <ConfirmDialog
+        open={removeTarget !== null}
+        title="Remove this payment?"
+        message="Use this for a payment entered by mistake. The amount is owed again. The client is not told, and a completed project stays completed."
+        confirmLabel="Remove payment"
+        destructive
+        loading={actionLoading === "payment-remove"}
+        onConfirm={async () => {
+          await handleRemovePayment(removeTarget!);
+          setRemoveTarget(null);
+        }}
+        onCancel={() => setRemoveTarget(null)}
       />
       <ConfirmDialog
         open={cancelTarget !== null}

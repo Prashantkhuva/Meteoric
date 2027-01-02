@@ -1,3 +1,4 @@
+import type { InvoicePayment } from "@/lib/invoice-balance";
 import type { LineItem } from "../components/LineItems";
 
 export interface InvoiceRow {
@@ -19,6 +20,10 @@ export interface InvoiceRow {
   notes?: string | null;
   terms?: string | null;
   items?: LineItem[] | null;
+  /** Recorded payments, newest first, with what came in and what is still owed. */
+  payments?: InvoicePayment[] | null;
+  received?: number;
+  balance?: number;
   client?: {
     name?: string | null;
     email?: string | null;
@@ -26,6 +31,12 @@ export interface InvoiceRow {
     company?: string | null;
   } | null;
   proposal?: { id?: number | string; title?: string | null } | null;
+}
+
+export interface PaymentInput {
+  amount: number;
+  paidAt: string;
+  method?: string;
 }
 
 export interface ClientRow {

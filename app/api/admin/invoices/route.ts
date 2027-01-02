@@ -8,6 +8,7 @@ import {
   sendInvoice,
   markInvoiceAsPaid,
   recordInvoicePayment,
+  deleteInvoicePayment,
   sendPaymentConfirmationAction,
   markInvoiceAsOverdue,
   cancelInvoice,
@@ -36,6 +37,8 @@ export async function POST(request: NextRequest): Promise<Response> {
     update: "write",
     delete: "write",
     paid: "write",
+    payment: "write",
+    "payment-delete": "write",
     overdue: "write",
     cancel: "write",
     status: "write",
@@ -61,9 +64,13 @@ export async function POST(request: NextRequest): Promise<Response> {
       case "send":
         return Response.json(await sendInvoice(payload.id));
       case "paid":
-        return Response.json(await markInvoiceAsPaid(payload.id, payload.paidAt));
+        return Response.json(
+          await markInvoiceAsPaid(payload.id, payload.paidAt),
+        );
       case "payment":
         return Response.json(await recordInvoicePayment(payload));
+      case "payment-delete":
+        return Response.json(await deleteInvoicePayment(payload.paymentId));
       case "confirmation":
         return Response.json(await sendPaymentConfirmationAction(payload.id));
       case "overdue":
@@ -71,13 +78,18 @@ export async function POST(request: NextRequest): Promise<Response> {
       case "cancel":
         return Response.json(await cancelInvoice(payload.id));
       case "status":
-        return Response.json(await updateInvoiceStatus(payload.id, payload.status));
+        return Response.json(
+          await updateInvoiceStatus(payload.id, payload.status),
+        );
       case "share-token":
         return Response.json(await ensureShareToken("invoice", payload.id));
       default:
         return fail(`Unknown action: ${action}`);
     }
   } catch (err) {
-    return fail((err as Error).message || "Failed to process invoice action", 500);
+    return fail(
+      (err as Error).message || "Failed to process invoice action",
+      500,
+    );
   }
 }

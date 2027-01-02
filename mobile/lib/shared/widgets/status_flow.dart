@@ -14,9 +14,10 @@ import 'list_kit.dart';
 class StatusFlow {
   static const Map<String, List<String>> invoices = {
     'draft': ['sent', 'cancelled'],
-    'sent': ['partial', 'paid', 'overdue', 'cancelled'],
+    // Partly paid comes from recording a payment, never from picking it.
+    'sent': ['paid', 'overdue', 'cancelled'],
     'partial': ['paid', 'overdue', 'cancelled'],
-    'overdue': ['partial', 'paid', 'cancelled'],
+    'overdue': ['paid', 'cancelled'],
     'paid': [],
     'cancelled': [],
   };

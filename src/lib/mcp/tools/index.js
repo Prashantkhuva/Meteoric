@@ -9,7 +9,12 @@ import {
   leadAddNote,
 } from "./leads-change.js";
 import { clientCreate, clientUpdate } from "./clients.js";
-import { contractCountersign, contractSend, contractVoid, contractsList } from "./contracts.js";
+import {
+  contractCountersign,
+  contractSend,
+  contractVoid,
+  contractsList,
+} from "./contracts.js";
 import { documentPdf } from "./documents.js";
 import { projectCreate, projectUpdateStatus } from "./projects.js";
 import { reviewsList, reviewSetStatus } from "./reviews.js";
@@ -32,6 +37,7 @@ import {
 import {
   proposalSend,
   invoiceSend,
+  invoiceRecordPayment,
   invoiceMarkPaid,
   emailSend,
 } from "./confirm-send.js";
@@ -99,6 +105,7 @@ export const tools = [
   proposalSend,
   proposalDelete,
   invoiceSend,
+  invoiceRecordPayment,
   invoiceMarkPaid,
   invoiceDelete,
   leadDelete,

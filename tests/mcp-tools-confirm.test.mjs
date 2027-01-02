@@ -21,6 +21,7 @@ const WRITE_NAMES = [
   "sendProposal",
   "deleteProposal",
   "sendInvoice",
+  "recordInvoicePayment",
   "markInvoiceAsPaid",
   "deleteInvoice",
   "deleteLead",
@@ -116,6 +117,7 @@ const INVOICE = {
   client: { name: "Acme Ltd", email: "billing@acme.test" },
   bank_account: { account_number: "1234567890123456" },
 };
+const PARTIAL = { ...INVOICE, status: "partial", received: 680, balance: 500 };
 const LEAD = { id: 5, name: "Bob Lead", status: "inquiry" };
 const LEAD_IMPACT = { activities: 3, sentEmails: 2, proposals: 1 };
 const CLIENT = { id: 6, name: "Carol Client", status: "active" };
@@ -171,6 +173,26 @@ const SPECS = [
       "INR",
       "bank details",
       "sent",
+    ],
+  },
+  {
+    tool: "invoice_record_payment",
+    args: { id: 4, amount: 200, paidAt: "2026-12-05", method: "UPI" },
+    changed: { id: 4, amount: 300, paidAt: "2026-12-05", method: "UPI" },
+    read: { getInvoice: PARTIAL },
+    missing: { getInvoice: null },
+    action: "recordInvoicePayment",
+    expected: [
+      { invoiceId: 4, amount: 200, paidAt: "2026-12-05", method: "UPI" },
+    ],
+    result: { success: true, status: "partial", balance: 300 },
+    must: [
+      "INV-0004",
+      "Acme Ltd",
+      "Record INR 200 received",
+      "balance INR 500",
+      "INR 300 stays owed and the status becomes partial",
+      "Nothing is sent to the client",
     ],
   },
   {
@@ -466,6 +488,45 @@ test("outsider-written names are wrapped as untrusted content", async () => {
 });
 
 // ---- per-tool extras ----
+
+test("invoice_record_payment: clearing the balance says the client is emailed", async () => {
+  const { ctx } = makeCtx({ read: { getInvoice: PARTIAL } });
+  const r = await runTool(
+    getTool("invoice_record_payment"),
+    { id: 4, amount: 500 },
+    ctx,
+  );
+  assert.equal(r.preview.new_status, "paid");
+  assert.equal(r.preview.recipient_email, "billing@acme.test");
+  assert.match(r.preview.summary, /confirmation email is sent to the client/);
+});
+
+test("invoice_record_payment refuses drafts, settled invoices and overpayment", async () => {
+  for (const [invoice, amount, error] of [
+    [INVOICE, 100, /draft/],
+    [{ ...PARTIAL, status: "paid", balance: 0 }, 100, /already fully paid/],
+    [{ ...PARTIAL, status: "cancelled" }, 100, /cancelled/],
+    [PARTIAL, 500.5, /more than the balance \(INR 500\)/],
+  ]) {
+    const { ctx, calls } = makeCtx({ read: { getInvoice: invoice } });
+    const r = await runTool(
+      getTool("invoice_record_payment"),
+      { id: 4, amount },
+      ctx,
+    );
+    assert.match(text(r), error);
+    assert.equal("confirm_token" in r, false);
+    assert.equal(writeCalls(calls).length, 0);
+  }
+});
+
+test("a partly paid invoice: mark paid states the rest, sending again keeps the status", async () => {
+  const { ctx } = makeCtx({ read: { getInvoice: PARTIAL } });
+  const paid = await runTool(getTool("invoice_mark_paid"), { id: 4 }, ctx);
+  assert.match(paid.preview.summary, /INR 500 still owed is recorded/);
+  const sent = await runTool(getTool("invoice_send"), { id: 4 }, ctx);
+  assert.equal(sent.preview.new_status, "partial");
+});
 
 test("invoice_mark_paid without paidAt passes undefined; whatsappUrl is not returned", async () => {
   const { ctx, calls } = makeCtx({

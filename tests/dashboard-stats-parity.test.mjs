@@ -84,6 +84,24 @@ function fakeSupabase(log) {
   return { from, auth: { getUser: async () => ({ data: { user: null } }) } };
 }
 
+test("a part payment counts as revenue and only the rest is outstanding", async () => {
+  const before = await getStats(fakeSupabase([]));
+  fixture.invoices.push({
+    id: 4,
+    status: "partial",
+    total: 900,
+    currency: "USD",
+    created_at: thisMonth,
+    paid_at: null,
+    exchange_rate_to_usd: 1,
+    payments: [{ amount: 300, paid_at: thisMonth }],
+  });
+  const after = await getStats(fakeSupabase([]));
+  fixture.invoices.pop();
+  assert.equal(after.totalRevenue - before.totalRevenue, 300);
+  assert.equal(after.totalOutstanding - before.totalOutstanding, 600);
+});
+
 test("extracted getStats matches legacy overview getStats on identical data and queries", async () => {
   const oldLog = [];
   const newLog = [];
@@ -95,6 +113,9 @@ test("extracted getStats matches legacy overview getStats on identical data and 
   assert.deepEqual(extracted, legacy);
   // Timestamps are taken from the clock at call time, so ms differ between the two runs; mask them only.
   const norm = (log) =>
-    JSON.stringify(log).replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, "<ts>");
+    JSON.stringify(log)
+      // Added after the extraction, for part payments.
+      .replace(", payments:invoice_payments(amount, paid_at)", "")
+      .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, "<ts>");
   assert.equal(norm(newLog), norm(oldLog), "same query chains in same order");
 });

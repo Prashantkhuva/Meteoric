@@ -13,6 +13,7 @@ import InvitationEmail from "@/emails/invitation-email";
 import CustomEmail from "@/emails/custom-email";
 import FinishSetup from "@/emails/finish-setup";
 import { formatDate } from "@/emails/money";
+import { invoiceMoney } from "@/lib/invoice-balance";
 import { generateProposalPdf, generateInvoicePdf } from "@/lib/pdf/generate";
 import type { CreateEmailOptions, CreateEmailResponse } from "resend";
 import type { Client, Invoice, Lead, Proposal } from "@/lib/types";
@@ -253,6 +254,7 @@ export async function sendOverdueReminder(
   const daysOverdue = invoice.due_date
     ? Math.floor((Date.now() - new Date(invoice.due_date).getTime()) / 86400000)
     : 0;
+  const money = invoiceMoney(invoice);
 
   let result: CreateEmailResponse;
   try {
@@ -263,7 +265,8 @@ export async function sendOverdueReminder(
       react: OverdueReminder({
         name: client.name,
         invoiceNumber: invoice.invoice_number,
-        total: invoice.total,
+        total: money.balance,
+        received: money.received,
         currency: invoice.currency,
         dueDate,
         daysOverdue,

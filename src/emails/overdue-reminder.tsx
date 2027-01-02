@@ -4,7 +4,9 @@ import { formatMoney } from "./money";
 interface OverdueReminderProps {
   name?: string | null;
   invoiceNumber?: string | number | null;
+  /** Still owed. */
   total: number | string;
+  received?: number;
   currency?: string | null;
   dueDate?: string | null;
   daysOverdue: number;
@@ -15,6 +17,7 @@ export default function OverdueReminder({
   name,
   invoiceNumber,
   total,
+  received,
   currency,
   dueDate,
   daysOverdue,
@@ -41,6 +44,10 @@ export default function OverdueReminder({
         rows={[
           ["Invoice", invoiceNumber],
           ["Due", dueDate],
+          [
+            "Received so far",
+            received ? formatMoney(received, currency) : null,
+          ],
         ]}
       />
       <P>

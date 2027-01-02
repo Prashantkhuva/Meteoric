@@ -20,7 +20,8 @@ export const invoicesList = defineTool({
 export const invoiceGet = defineTool({
   name: "invoice_get",
   tier: "read",
-  description: "Get one invoice by id.",
+  description:
+    "Get one invoice by id, with its recorded payments, the amount received and the balance still owed.",
   inputSchema: z.object({ id: z.number().int().min(1) }),
   async handler(args, ctx) {
     const r = await ctx.deps.read.getInvoice(args.id);

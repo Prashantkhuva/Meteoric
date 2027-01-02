@@ -63,6 +63,15 @@ export const invoiceView = (row) => {
   let out = wrapJoined(stripShareTokens(row), "client", "invoices.client");
   if (out && out.notes != null)
     out = { ...out, notes: untrusted(out.notes, "invoices.notes") };
+  if (out?.payments)
+    out = {
+      ...out,
+      payments: out.payments.map((p) =>
+        p.note == null
+          ? p
+          : { ...p, note: untrusted(p.note, "invoice_payments.note") },
+      ),
+    };
   return out && "bank_account" in out
     ? { ...out, bank_account: maskBankAccount(out.bank_account) }
     : out;

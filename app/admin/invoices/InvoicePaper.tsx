@@ -13,6 +13,7 @@ export function InvoicePaper({
   items,
   tax,
   total,
+  received = 0,
   currency,
   notes,
   stamp,
@@ -24,6 +25,7 @@ export function InvoicePaper({
   items: LineItem[];
   tax: number;
   total: number;
+  received?: number;
   currency?: string | null;
   notes?: string | null;
   stamp?: ReactNode;
@@ -82,6 +84,18 @@ export function InvoicePaper({
           {formatMoney(total, currency)}
         </span>
       </div>
+      {received > 0 && received < total && (
+        <dl className="mt-3 space-y-1">
+          <div className="flex justify-between gap-4 text-a-text-muted">
+            <dt>Received</dt>
+            <dd>{formatMoney(received, currency)}</dd>
+          </div>
+          <div className="flex justify-between gap-4 font-medium">
+            <dt>Still to pay</dt>
+            <dd>{formatMoney(total - received, currency)}</dd>
+          </div>
+        </dl>
+      )}
       {notes && (
         <p className="mt-5 whitespace-pre-wrap text-sm text-a-text-muted">
           {notes}

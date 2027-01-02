@@ -1,6 +1,7 @@
 "use server";
 
 import { getInrRevenue } from "@/lib/dashboard-inr";
+import { PAYMENTS_SELECT, withBalance } from "@/lib/invoice-balance";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { after } from "next/server";
@@ -1620,7 +1621,7 @@ export async function sendInvoice(id: number | string) {
     const { data: invoice, error: fetchError } = await supabase
       .from("invoices")
       .select(
-        "*, client:clients(name, email, phone), bank_account:bank_accounts(*)",
+        `*, client:clients(name, email, phone), bank_account:bank_accounts(*), ${PAYMENTS_SELECT}`,
       )
       .eq("id", safeId)
       .single();
@@ -1645,7 +1646,10 @@ export async function sendInvoice(id: number | string) {
     const { error } = await supabase
       .from("invoices")
       .update({
-        status: "sent",
+        // Sending again must not hide money that already came in.
+        status: ["partial", "paid"].includes(invoice.status)
+          ? invoice.status
+          : "sent",
         sent_at: new Date().toISOString(),
         share_token: shareToken,
       })
@@ -1684,6 +1688,27 @@ async function paidSum(
     .eq("invoice_id", invoiceId);
   if (error) throw new Error(error.message);
   return (data || []).reduce((sum, r) => sum + Number(r.amount), 0);
+}
+
+/** Whatever is still owed becomes a payment, so the ledger always adds up. */
+async function settleBalance(
+  supabase: Awaited<ReturnType<typeof getSupabase>>,
+  invoiceId: number,
+  paidAt: string,
+) {
+  const { data } = await supabase
+    .from("invoices")
+    .select("total")
+    .eq("id", invoiceId)
+    .single();
+  const owed = Number(data?.total ?? 0) - (await paidSum(supabase, invoiceId));
+  if (owed <= 0.005) return;
+  const { error } = await supabase.from("invoice_payments").insert({
+    invoice_id: invoiceId,
+    amount: Number(owed.toFixed(2)),
+    paid_at: paidAt,
+  });
+  if (error) throw new Error(error.message);
 }
 
 /** Full payment completes the linked project: payment and delivery stay in step. */
@@ -1731,6 +1756,9 @@ export async function recordInvoicePayment(input: unknown) {
       .single();
     if (invErr || !inv) return { error: "Invoice not found" };
     if (inv.status === "cancelled") return { error: "Invoice is cancelled" };
+    if (inv.status === "draft") return { error: "Send the invoice first" };
+    if (inv.status === "paid")
+      return { error: "Invoice is already fully paid" };
 
     const total = Number(inv.total);
     const before = await paidSum(supabase, data.invoiceId);
@@ -1769,6 +1797,53 @@ export async function recordInvoicePayment(input: unknown) {
   }
 }
 
+/** Undo a payment entered by mistake. The invoice goes back to what is still owed. */
+export async function deleteInvoicePayment(paymentId: number | string) {
+  try {
+    const denied = await assertCan("write");
+    if (denied) return denied;
+    const supabase = await getSupabase();
+    const { data: removed, error } = await supabase
+      .from("invoice_payments")
+      .delete()
+      .eq("id", idSchema.parse(paymentId))
+      .select("invoice_id")
+      .maybeSingle();
+    if (error) return { error: error.message };
+    if (!removed) return { error: "Payment not found" };
+
+    const invoiceId = Number(removed.invoice_id);
+    const { data: inv, error: invErr } = await supabase
+      .from("invoices")
+      .select("total, status, due_date")
+      .eq("id", invoiceId)
+      .single();
+    if (invErr) return { error: invErr.message };
+
+    const received = await paidSum(supabase, invoiceId);
+    if (
+      inv.status !== "cancelled" &&
+      inv.status !== "draft" &&
+      received < Number(inv.total) - 0.005
+    ) {
+      const late =
+        inv.due_date && inv.due_date.slice(0, 10) < istDate(new Date());
+      const { error: stErr } = await supabase
+        .from("invoices")
+        .update({
+          status: received > 0 ? "partial" : late ? "overdue" : "sent",
+          paid_at: null,
+        })
+        .eq("id", invoiceId);
+      if (stErr) return { error: stErr.message };
+    }
+    revalidateAdmin("/admin/invoices");
+    return { success: true };
+  } catch (err) {
+    return { error: (err as Error).message || "Failed to remove payment" };
+  }
+}
+
 export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
   try {
     const denied = await assertCan("write");
@@ -1782,22 +1857,7 @@ export async function markInvoiceAsPaid(id: number | string, paidAt?: string) {
       .transform((v) => v || new Date().toISOString())
       .parse(paidAt);
 
-    // Whatever is still owed becomes a payment, so the ledger always adds up.
-    const { data: base } = await supabase
-      .from("invoices")
-      .select("total")
-      .eq("id", safeId)
-      .single();
-    const owed =
-      Number(base?.total ?? 0) - (await paidSum(supabase, Number(safeId)));
-    if (owed > 0.005) {
-      const { error: payErr } = await supabase.from("invoice_payments").insert({
-        invoice_id: Number(safeId),
-        amount: Number(owed.toFixed(2)),
-        paid_at: safeDate,
-      });
-      if (payErr) return { error: payErr.message };
-    }
+    await settleBalance(supabase, Number(safeId), safeDate);
 
     const { error } = await supabase
       .from("invoices")
@@ -1996,10 +2056,35 @@ export async function updateInvoiceStatus(id: number | string, status: string) {
     const supabase = await getSupabase();
     const safeId = idSchema.parse(id);
     const safeStatus = statusSchema(VALID_INVOICE_STATUSES).parse(status);
+    const now = new Date().toISOString();
+
+    // The status must agree with the payments recorded for the invoice.
+    if (safeStatus === "paid") {
+      await settleBalance(supabase, Number(safeId), now);
+    } else if (safeStatus !== "cancelled") {
+      const { data: inv, error: invErr } = await supabase
+        .from("invoices")
+        .select("total")
+        .eq("id", safeId)
+        .single();
+      if (invErr) return { error: invErr.message };
+      const received = await paidSum(supabase, Number(safeId));
+      if (received > 0 && received >= Number(inv.total) - 0.005)
+        return {
+          error:
+            "The full amount is recorded as received. Remove the payment first.",
+        };
+      if (safeStatus === "partial" && received <= 0)
+        return { error: "Record a part payment instead of setting the status" };
+    }
 
     const { error } = await supabase
       .from("invoices")
-      .update({ status: safeStatus, updated_at: new Date().toISOString() })
+      .update({
+        status: safeStatus,
+        updated_at: now,
+        ...(safeStatus === "paid" && { paid_at: now }),
+      })
       .eq("id", safeId);
 
     if (error) return { error: error.message };
@@ -2298,7 +2383,7 @@ export async function getClientSummary(id: number | string) {
     supabase
       .from("invoices")
       .select(
-        "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+        `*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*), ${PAYMENTS_SELECT}`,
       )
       .eq("client_id", safeId)
       .order("created_at", { ascending: false }),
@@ -2567,7 +2652,7 @@ export async function getInvoicesPaginated(params: unknown) {
   let query = supabase
     .from("invoices")
     .select(
-      "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+      `*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*), ${PAYMENTS_SELECT}`,
       { count: "exact" },
     );
   if (search) {
@@ -2589,7 +2674,7 @@ export async function getInvoicesPaginated(params: unknown) {
     console.error("getInvoicesPaginated error:", error.message);
     return { data: [], total: 0, error: error.message };
   }
-  return { data: data || [], total: count || 0 };
+  return { data: (data || []).map(withBalance), total: count || 0 };
 }
 
 export async function getInvoiceById(id: number | string) {
@@ -2601,12 +2686,12 @@ export async function getInvoiceById(id: number | string) {
     const { data, error } = await supabase
       .from("invoices")
       .select(
-        "*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*)",
+        `*, client:clients(name, email, phone, company), proposal:proposals(id, title), bank_account:bank_accounts(*), ${PAYMENTS_SELECT}`,
       )
       .eq("id", safeId)
       .single();
     if (error) return null;
-    return data;
+    return withBalance(data);
   } catch {
     return null;
   }

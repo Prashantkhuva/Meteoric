@@ -28,6 +28,7 @@ import {
   deleteProposal,
   deleteReview,
   markInvoiceAsPaid,
+  recordInvoicePayment,
   sendCustomEmailAction,
   sendInvoice,
   sendProposal,
@@ -118,6 +119,8 @@ export function createWriteDeps(token: string) {
     sendInvoice: (id: number) => asCaller(() => sendInvoice(id)),
     markInvoiceAsPaid: (id: number, paidAt?: string) =>
       asCaller(() => markInvoiceAsPaid(id, paidAt)),
+    recordInvoicePayment: (f: Fields) =>
+      asCaller(() => recordInvoicePayment(f)),
     deleteInvoice: (id: number) => asCaller(() => deleteInvoice(id)),
     deleteLead: (id: number) => asCaller(() => deleteLead(id)),
     deleteClient: (id: number) => asCaller(() => deleteClient(id)),
