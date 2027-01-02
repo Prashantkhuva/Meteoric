@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Phone, Receipt } from "lucide-react";
 import { clientColor, initials } from "@/lib/client-color";
@@ -18,6 +18,7 @@ import { Button } from "./Button";
 import { inputClass } from "./FormField";
 import { Modal } from "./Modal";
 import { ClientMark, Mark, RowLink } from "./Row";
+import { RollingMoney } from "./RollingMoney";
 import { Seg } from "./Seg";
 import { Skeleton } from "./Skeleton";
 
@@ -145,6 +146,8 @@ function Money({ data }: { data: HomeData }) {
       ? `collected ${formatShort(range.from)} to ${formatShort(range.to)}`
       : `collected in ${period === "Year" ? year : monthName(month, "long")}`;
 
+  const inCurrency = (value: number) => money(value, data.currency);
+
   const parts = [
     { value: paid, color: "var(--a-accent)" },
     { value: data.due, color: "#5f5f5b" },
@@ -183,9 +186,11 @@ function Money({ data }: { data: HomeData }) {
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
           <p className="ad-big">
-            <CountUp value={paid} currency={data.currency} />
+            <RollingMoney value={paid} format={inCurrency} spin={label} />
           </p>
-          <p className="mt-2 text-[17px] text-a-text-muted">{label}</p>
+          <p key={label} className="ad-swap mt-2 text-[17px] text-a-text-muted">
+            {label}
+          </p>
           <p
             className={`min-h-[22px] text-[15px] ${change !== null && change >= 0 ? "text-a-emerald-text" : "text-a-text-muted"}`}
           >
@@ -199,7 +204,7 @@ function Money({ data }: { data: HomeData }) {
         <Link href="/admin/invoices" className="order-1">
           <span className="text-sm text-a-text-muted">Due</span>
           <span className="block text-[22px] leading-tight tracking-[-0.03em]">
-            {money(data.due, data.currency)}
+            <RollingMoney value={data.due} format={inCurrency} />
           </span>
         </Link>
         <div className="order-3 sm:order-2">
@@ -213,7 +218,7 @@ function Money({ data }: { data: HomeData }) {
         <Link href="/admin/invoices" className="order-2 sm:order-3">
           <span className="text-sm text-a-red-text">Late</span>
           <span className="block text-[22px] leading-tight tracking-[-0.03em]">
-            {money(data.late, data.currency)}
+            <RollingMoney value={data.late} format={inCurrency} />
           </span>
         </Link>
       </div>
@@ -230,30 +235,6 @@ function Money({ data }: { data: HomeData }) {
       />
     </section>
   );
-}
-
-function CountUp({ value, currency }: { value: number; currency: string }) {
-  const [shown, setShown] = useState(value);
-  const at = useRef(value);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown((at.current = value));
-      return;
-    }
-    let frame = 0;
-    let start: number | null = null;
-    const first = at.current;
-    const step = (t: number) => {
-      start ??= t;
-      const k = Math.min((t - start) / 700, 1);
-      at.current = first + (value - first) * (1 - (1 - k) ** 4);
-      setShown(at.current);
-      if (k < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-  return <>{money(shown, currency)}</>;
 }
 
 function RangeDialog({

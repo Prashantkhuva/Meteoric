@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../shared/widgets/rolling_number.dart';
 
 /// Half-circle of collected, due and late money around the collected total.
 /// It sweeps open on entrance, and glides to new values after that.
@@ -42,7 +43,6 @@ class _MoneyArcState extends State<MoneyArc>
     duration: const Duration(milliseconds: _ms),
   );
   List<_Seg> _from = const [];
-  double _paidFrom = 0;
   int? _epoch;
 
   List<_Seg> get _target {
@@ -73,8 +73,6 @@ class _MoneyArcState extends State<MoneyArc>
       }(),
   ];
 
-  double _paidNow(double to) => _paidFrom + (to - _paidFrom) * _part(0, 1000);
-
   void _play() {
     if (AppMotion.reduce(context)) {
       _run.value = 1;
@@ -90,7 +88,6 @@ class _MoneyArcState extends State<MoneyArc>
     if (epoch == _epoch) return;
     _epoch = epoch;
     _from = [for (final s in _target) (s.$1, 0)];
-    _paidFrom = 0;
     _play();
   }
 
@@ -112,9 +109,7 @@ class _MoneyArcState extends State<MoneyArc>
       was.add((at, share));
       at += share;
     }
-    final paid = _paidNow(old.paid);
     _from = _now(was);
-    _paidFrom = paid;
     _play();
   }
 
@@ -137,20 +132,22 @@ class _MoneyArcState extends State<MoneyArc>
         aspectRatio: 350 / 190,
         child: AnimatedBuilder(
           animation: _run,
-          builder: (context, _) => CustomPaint(
-            painter: _ArcPainter(_now(target)),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                widthFactor: 0.74,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        widget.format(_paidNow(widget.paid).round()),
-                        textScaler: TextScaler.noScaling,
+          builder: (context, child) =>
+              CustomPaint(painter: _ArcPainter(_now(target)), child: child),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              widthFactor: 0.74,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: MediaQuery.withNoTextScaling(
+                      child: RollingNumber(
+                        widget.format(widget.paid.round()),
+                        // Another period: turn even when the amount is the same.
+                        spin: widget.label,
                         style: AppText.display(
                           TextStyle(
                             color: AppColors.text,
@@ -160,11 +157,29 @@ class _MoneyArcState extends State<MoneyArc>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
+                  ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.reduce(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 500),
+                      switchInCurve: AppMotion.out,
+                      switchOutCurve: const Interval(.6, 1),
+                      transitionBuilder: (child, t) => FadeTransition(
+                        opacity: t,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, .5),
+                            end: Offset.zero,
+                          ).animate(t),
+                          child: child,
+                        ),
+                      ),
                       child: Text(
                         widget.label,
+                        key: ValueKey(widget.label),
                         maxLines: 1,
                         style: TextStyle(
                           color: AppColors.textMuted,
@@ -173,23 +188,23 @@ class _MoneyArcState extends State<MoneyArc>
                         ),
                       ),
                     ),
-                    // Held open when empty, so the number never jumps.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        widget.note,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: widget.good
-                              ? AppColors.emerald
-                              : AppColors.textMuted,
-                          fontSize: 13.5,
-                          height: 1.45,
-                        ),
+                  ),
+                  // Held open when empty, so the number never jumps.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.note,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: widget.good
+                            ? AppColors.emerald
+                            : AppColors.textMuted,
+                        fontSize: 13.5,
+                        height: 1.45,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

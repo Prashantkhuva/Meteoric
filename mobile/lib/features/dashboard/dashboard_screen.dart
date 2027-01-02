@@ -18,6 +18,7 @@ import '../../shared/widgets/error_views.dart';
 import '../../shared/widgets/filter_bar.dart';
 import '../../shared/widgets/hub.dart';
 import '../../shared/widgets/list_kit.dart';
+import '../../shared/widgets/rolling_number.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../bookings/booking_detail_screen.dart';
 import '../bookings/bookings_helpers.dart';
@@ -732,7 +733,7 @@ class _CollectedState extends State<_Collected> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
+                child: RollingNumber(
                   money(value),
                   style: AppText.display(
                     TextStyle(color: AppColors.text, fontSize: 23),

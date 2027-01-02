@@ -12,14 +12,18 @@ import '../../core/theme.dart';
 /// and stretch slightly with their own speed. Leading columns grow in and fold
 /// away. Non-digits (₹, commas, L, %) stay in place.
 ///
-/// On first build (a page opening) every column rolls up from 0, and again
-/// whenever [MotionEpoch] changes (a home tab shown again). Reduced motion:
+/// On first build (a page opening) every column rolls up from 0 (a plain 0
+/// makes one full turn), and again whenever [MotionEpoch] changes (a home tab
+/// shown again). Reduced motion:
 /// plain text.
 class RollingNumber extends StatefulWidget {
-  const RollingNumber(this.text, {super.key, required this.style});
+  const RollingNumber(this.text, {super.key, required this.style, this.spin});
 
   final String text;
   final TextStyle style;
+
+  /// When this changes, every digit turns once more, even if [text] is the same.
+  final Object? spin;
 
   @override
   State<RollingNumber> createState() => _RollingNumberState();
@@ -112,6 +116,7 @@ class _RollingNumberState extends State<RollingNumber> {
               visible: c == 0 || c < _parts.digits.length,
               appear: appear,
               epoch: epoch,
+              spin: widget.spin,
               style: style,
             ),
             if (_sepChars[c] != null)
@@ -144,6 +149,7 @@ class _DigitColumn extends StatefulWidget {
     required this.visible,
     required this.appear,
     required this.epoch,
+    required this.spin,
     required this.style,
   });
 
@@ -156,6 +162,9 @@ class _DigitColumn extends StatefulWidget {
 
   /// A change rolls the column up from 0 again.
   final int epoch;
+
+  /// A change adds one turn.
+  final Object? spin;
   final TextStyle style;
 
   @override
@@ -166,13 +175,16 @@ class _DigitColumnState extends State<_DigitColumn>
     with TickerProviderStateMixin {
   late final AnimationController _pos = AnimationController.unbounded(
     vsync: this,
-    value: 0,
+    value: _origin,
   );
   late final AnimationController _width = AnimationController.unbounded(
     vsync: this,
     value: widget.appear || !widget.visible ? 0 : 1,
   );
   Timer? _delay;
+
+  /// Where the column rolls up from. A lone 0 has no distance to cover, so it starts a turn back.
+  double get _origin => widget.column == 0 && widget.target == 0 ? -10 : 0;
 
   // Glyph metrics for this style: line height and the width of each digit.
   TextStyle? _measured;
@@ -193,9 +205,11 @@ class _DigitColumnState extends State<_DigitColumn>
     if (old.epoch != widget.epoch) {
       _delay?.cancel();
       _delay = null;
-      _pos.value = 0;
+      _pos.value = _origin;
       _start();
-    } else if (old.target != widget.target) {
+    } else if (old.target != widget.target || old.spin != widget.spin) {
+      // Same digit at both ends, so the extra turn starts without a jump.
+      if (old.spin != widget.spin && widget.visible) _pos.value -= 10;
       _start();
     }
     if (old.visible != widget.visible) _fold();
@@ -255,8 +269,8 @@ class _DigitColumnState extends State<_DigitColumn>
     super.dispose();
   }
 
-  /// No leading zeros: a higher column showing 0 is blank.
-  bool _blank(int i) => i < 0 || (widget.column > 0 && i == 0);
+  /// A column folding away goes blank. One in use rolls up from 0, so the commas never stand alone.
+  bool _blank(int i) => !widget.visible && i <= 0;
 
   static int _digit(int i) => (i % 10 + 10) % 10;
 
