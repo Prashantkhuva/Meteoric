@@ -8,7 +8,7 @@ function buildCsp(isDev) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
     "img-src 'self' data: blob: https: https://vercel.com https://asset.cloudinary.com",
-    "connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.google-analytics.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com",
+    "connect-src 'self' https://open.er-api.com https://*.supabase.co https://analytics.ahrefs.com https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://vitals.vercel-insights.com https://cal.com https://app.cal.com https://cloudflareinsights.com",
     "frame-src https://challenges.cloudflare.com https://cal.com https://app.cal.com https://embed.cal.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
