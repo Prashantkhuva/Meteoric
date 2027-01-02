@@ -16,6 +16,7 @@ import {
   sendInvoiceEmail,
   sendClientWelcome,
   sendHotLeadAlert,
+  sendFinishSetupEmail,
   sendCustomEmail,
   sendPaymentConfirmation,
   sendInvitationEmail,
@@ -3365,23 +3366,8 @@ export async function resendInvitation(userId: string) {
     }
 
     const loginUrl = `${getSiteUrl()}/login?redirect=/admin`;
-    const resetEmailHtml = `
-      <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Password Reset / First Login</h2>
-        <p>Hello,</p>
-        <p>This is a reminder to complete your first login and set a new password.</p>
-        <p>Login here: <a href="${loginUrl}" style="color: #EAEFFF; text-decoration: underline;">${loginUrl}</a></p>
-        <p>Best regards,<br/>Meteoric Team</p>
-      </div>
-    `;
-
-    await sendCustomEmail({
-      from: "admin",
-      to: [user.user.email],
-      subject: "Complete your first login - Meteoric Admin",
-      html: resetEmailHtml,
-      attachments: [],
-    });
+    if (!user.user.email) return { error: "This user has no email address" };
+    await sendFinishSetupEmail(user.user.email, loginUrl);
 
     return { success: true };
   } catch (err) {
