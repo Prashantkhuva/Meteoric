@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSiteUrl } from "@/config/site-url";
 import { sendOverdueReminder } from "@/lib/email/email";
+import { PAYMENTS_SELECT, withBalance } from "@/lib/invoice-balance";
 import { notifyWhatsappAuto } from "@/lib/whatsapp/notify";
 import { invoiceOverdueMessage } from "@/lib/whatsapp/messages";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
@@ -13,10 +14,10 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
   const { data: overdue, error } = await supabase
     .from("invoices")
     .select(
-      "*, client:clients(name, email, phone, company), bank_account:bank_accounts(*)",
+      `*, client:clients(name, email, phone, company), bank_account:bank_accounts(*), ${PAYMENTS_SELECT}`,
     )
     // The admin invoices page flips past-due invoices from sent to overdue as soon as it opens, so match both.
-    .in("status", ["sent", "overdue"])
+    .in("status", ["sent", "overdue", "partial"])
     .lt("due_date", new Date().toISOString())
     .or(
       `last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${new Date(Date.now() - 86400000 * 3).toISOString()}`,
@@ -30,13 +31,15 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
   const errors: string[] = [];
   let sent = 0;
 
-  for (const invoice of overdue || []) {
+  for (const row of overdue || []) {
+    const invoice = withBalance(row);
+    if (invoice.received > 0 && invoice.balance <= 0) continue;
     await createNotification({
       type: NOTIFICATION_TYPES.INVOICE_OVERDUE,
       title: `Overdue · ${invoice.invoice_number || `#${invoice.id}`}`,
       body:
         invoice.total != null
-          ? `${invoice.currency || "USD"} ${Number(invoice.total).toFixed(2)}${invoice.client?.name ? ` — ${invoice.client.name}` : ""}`
+          ? `${invoice.currency || "USD"} ${invoice.balance.toFixed(2)}${invoice.client?.name ? ` — ${invoice.client.name}` : ""}`
           : null,
       entityType: "invoice",
       entityId: invoice.id,
@@ -55,7 +58,10 @@ export async function runOverdueCheck(supabase: SupabaseClient) {
           kind: "document",
           type: "invoice",
           id: invoice.id,
-          caption: invoiceOverdueMessage(invoice.client.name, invoice),
+          caption: invoiceOverdueMessage(invoice.client.name, {
+            ...invoice,
+            total: invoice.balance,
+          }),
         },
       ]);
       await supabase

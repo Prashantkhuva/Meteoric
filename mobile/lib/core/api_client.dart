@@ -493,8 +493,6 @@ class ApiClient {
     {'action': 'paid', 'id': id, 'paidAt': paidAt},
   );
 
-  /// One installment. The server completes the invoice and its project once
-  /// the balance reaches zero.
   /// Server-rendered document PDF: `invoice` or `receipt` (invoice id,
   /// latest payment unless [payment] is given), or `agreement`, `welcome`,
   /// `acceptance` (project id).
@@ -519,18 +517,27 @@ class ApiClient {
     throw ApiException('Could not load document', status: res.statusCode);
   }
 
+  /// One installment. The server completes the invoice and its project once
+  /// the balance reaches zero. [paidAt] is YYYY-MM-DD, today when null.
   Future<Map<String, dynamic>> invoiceRecordPayment(
     int invoiceId,
     double amount, {
+    String? paidAt,
     String? method,
     String? note,
   }) => _post('/api/admin/invoices', {
     'action': 'payment',
     'invoiceId': invoiceId,
     'amount': amount,
-    'method': method,
-    'note': note,
+    'paidAt': ?paidAt,
+    'method': ?method,
+    'note': ?note,
   });
+
+  Future<Map<String, dynamic>> invoicePaymentDelete(int paymentId) => _post(
+    '/api/admin/invoices',
+    {'action': 'payment-delete', 'paymentId': paymentId},
+  );
 
   Future<Map<String, dynamic>> invoiceConfirmation(int id) =>
       _post('/api/admin/invoices', {'action': 'confirmation', 'id': id});

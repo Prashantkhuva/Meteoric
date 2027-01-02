@@ -1,4 +1,5 @@
 import { backfillMissingRates } from "@/lib/exchange-rate";
+import { invoiceMoney, type InvoicePayment } from "@/lib/invoice-balance";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 interface InvoiceRevenueRow {
@@ -7,6 +8,7 @@ interface InvoiceRevenueRow {
   status: string;
   paid_at: string | null;
   created_at: string | null;
+  payments?: Array<Pick<InvoicePayment, "amount" | "paid_at">> | null;
 }
 
 // Shared by the admin overview route and the MCP dashboard_overview tool. The caller supplies the data client.
@@ -62,7 +64,7 @@ export async function getStats(supabase: SupabaseClient) {
     supabase
       .from("invoices")
       .select(
-        "id, status, total, currency, created_at, paid_at, exchange_rate_to_usd",
+        "id, status, total, currency, created_at, paid_at, exchange_rate_to_usd, payments:invoice_payments(amount, paid_at)",
       ),
     supabase.from("projects").select("*", { count: "exact", head: true }),
     supabase.from("projects").select("status"),
@@ -157,27 +159,20 @@ export async function getStats(supabase: SupabaseClient) {
     { paid: number; outstanding: number }
   > = {};
   (invoiceData || []).forEach((inv: InvoiceRevenueRow) => {
-    const amt =
-      (Number(inv.total) || 0) * (Number(inv.exchange_rate_to_usd) || 1);
-    const date =
-      inv.status === "paid"
-        ? inv.paid_at || inv.created_at
-        : inv.created_at || new Date().toISOString();
-    const d = new Date(date as string);
-    const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`;
-    if (!revenueMonthBuckets[key])
-      revenueMonthBuckets[key] = { paid: 0, outstanding: 0 };
-    if (inv.status === "sent" || inv.status === "overdue") {
-      totalOutstanding += amt;
-      revenueMonthBuckets[key].outstanding += amt;
+    if (inv.status === "draft" || inv.status === "cancelled") return;
+    const rate = Number(inv.exchange_rate_to_usd) || 1;
+    const bucket = (d: Date) =>
+      (revenueMonthBuckets[
+        `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`
+      ] ??= { paid: 0, outstanding: 0 });
+    const { payments, balance } = invoiceMoney(inv);
+    totalOutstanding += balance * rate;
+    bucket(new Date(inv.created_at || now)).outstanding += balance * rate;
+    for (const p of payments) {
+      totalRevenue += p.amount * rate;
+      bucket(new Date(p.at)).paid += p.amount * rate;
     }
-    if (inv.status === "paid") {
-      totalRevenue += amt;
-      revenueMonthBuckets[key].paid += amt;
-    }
-    if (inv.status === "overdue") {
-      overdueCount++;
-    }
+    if (inv.status === "overdue") overdueCount++;
   });
 
   const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {

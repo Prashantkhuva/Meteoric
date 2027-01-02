@@ -5,9 +5,21 @@ import { denyUnlessCan, denyUnlessSelf } from "../src/lib/action-guards.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-const ADMIN = { userId: "u-admin", role: "admin", perms: { view: true, write: true, send_email: true, self_ops: true } };
-const SPEAKER = { userId: "u-speaker", role: "speaker", perms: { view: true, write: false, send_email: false, self_ops: true } };
-const NO_ROLE = { userId: "u-none", role: "none", perms: { view: false, write: false, send_email: false, self_ops: false } };
+const ADMIN = {
+  userId: "u-admin",
+  role: "admin",
+  perms: { view: true, write: true, send_email: true, self_ops: true },
+};
+const SPEAKER = {
+  userId: "u-speaker",
+  role: "speaker",
+  perms: { view: true, write: false, send_email: false, self_ops: true },
+};
+const NO_ROLE = {
+  userId: "u-none",
+  role: "none",
+  perms: { view: false, write: false, send_email: false, self_ops: false },
+};
 
 // --- Behaviour of the guards the two fixed actions use ---
 
@@ -50,8 +62,10 @@ const PUBLIC_ACTIONS = new Set([
 ]);
 
 // requireConsentUser: OAuth consent actions need the caller's own session (approve re-checks the role via consentDecision), not an admin permission.
-const GUARD = /\b(assertCan|assertSelf|requireFunnelUser|requireSearchUser|requireConsentUser)\(/;
-const DATA_ACCESS = /\b(getSupabase|getAdminClient|createClient|createServiceClient|bearerSupabase|runOverdueCheck)\(/;
+const GUARD =
+  /\b(assertCan|assertSelf|requireFunnelUser|requireSearchUser|requireConsentUser)\(/;
+const DATA_ACCESS =
+  /\b(getSupabase|getAdminClient|createClient|createServiceClient|bearerSupabase|runOverdueCheck)\(/;
 
 function exportedActions(src) {
   const out = [];
@@ -71,13 +85,18 @@ test("every exported server action calls a guard before any data access (except 
   let checked = 0;
   for (const file of ACTION_FILES) {
     const src = read(file);
-    assert.match(src, /^["']use server["'];/, `${file} should be a "use server" module`);
+    assert.match(
+      src,
+      /^["']use server["'];/,
+      `${file} should be a "use server" module`,
+    );
     for (const { name, body } of exportedActions(src)) {
       if (PUBLIC_ACTIONS.has(name)) continue;
       checked++;
       const guardAt = body.search(GUARD);
       const dataAt = body.search(DATA_ACCESS);
-      if (guardAt === -1 || (dataAt !== -1 && dataAt < guardAt)) unguarded.push(`${file}: ${name}`);
+      if (guardAt === -1 || (dataAt !== -1 && dataAt < guardAt))
+        unguarded.push(`${file}: ${name}`);
     }
   }
   assert.ok(checked > 50, `expected to scan many actions, scanned ${checked}`);
@@ -102,6 +121,6 @@ test("overdue logic lives outside any 'use server' module, and the cron no longe
 
 test("overdue reminders also cover invoices already flipped to overdue", () => {
   const core = read("src/lib/overdue-invoices.ts");
-  assert.match(core, /\.in\("status", \["sent", "overdue"\]\)/);
+  assert.match(core, /\.in\("status", \["sent", "overdue", "partial"\]\)/);
   assert.doesNotMatch(core, /\.eq\("status", "sent"\)/);
 });

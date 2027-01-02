@@ -8,6 +8,7 @@ import {
   generateReceiptPdf,
   type ProjectDocType,
 } from "@/lib/pdf/generate";
+import { PAYMENTS_SELECT } from "@/lib/invoice-balance";
 import { receiptNumber } from "@/lib/pdf/ReceiptPDF";
 
 export const DOCUMENT_TYPES = [
@@ -53,7 +54,7 @@ export async function renderDocument(
     const { data: invoice, error } = await supabase
       .from("invoices")
       .select(
-        "*, client:clients(name, email, company), bank_account:bank_accounts(*), project:projects(name)",
+        `*, client:clients(name, email, company), bank_account:bank_accounts(*), project:projects(name), ${PAYMENTS_SELECT}`,
       )
       .eq("id", id)
       .single();

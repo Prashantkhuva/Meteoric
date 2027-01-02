@@ -48,6 +48,8 @@ type InvoiceRow = {
   status: string;
   invoice_number?: string | null;
   total?: number | string | null;
+  /** Still owed after part payments. */
+  balance?: number;
   currency?: string | null;
   due_date?: string | null;
   client?: { name?: string | null } | null;
@@ -57,20 +59,29 @@ type InvoiceRow = {
 const CLOSED_PROJECT = new Set(["completed", "cancelled"]);
 
 /** Highest threshold that `days` has reached, or null. */
-export function reachedThreshold(days: number, thresholds: readonly number[]): number | null {
+export function reachedThreshold(
+  days: number,
+  thresholds: readonly number[],
+): number | null {
   let hit: number | null = null;
   for (const t of thresholds) if (days >= t) hit = t;
   return hit;
 }
 
-const daysSince = (iso: string | null | undefined, now: number): number | null => {
+const daysSince = (
+  iso: string | null | undefined,
+  now: number,
+): number | null => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(t) ? null : Math.floor((now - t) / DAY_MS);
 };
 
 const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-export function planContractReminders(contracts: ContractRow[], now = Date.now()): ReminderPlan[] {
+export function planContractReminders(
+  contracts: ContractRow[],
+  now = Date.now(),
+): ReminderPlan[] {
   const plans: ReminderPlan[] = [];
   for (const c of contracts) {
     if (c.project?.status && CLOSED_PROJECT.has(c.project.status)) continue;
@@ -81,7 +92,10 @@ export function planContractReminders(contracts: ContractRow[], now = Date.now()
 
     const days = daysSince(toCountersign ? c.signed_at : c.created_at, now);
     if (days == null) continue;
-    const t = reachedThreshold(days, toCountersign ? COUNTERSIGN_DAYS : UNSIGNED_DAYS);
+    const t = reachedThreshold(
+      days,
+      toCountersign ? COUNTERSIGN_DAYS : UNSIGNED_DAYS,
+    );
     if (t == null) continue;
 
     const who = c.client?.name || "the client";
@@ -89,8 +103,12 @@ export function planContractReminders(contracts: ContractRow[], now = Date.now()
     const expired = waiting && c.expires_at && Date.parse(c.expires_at) < now;
 
     plans.push({
-      type: toCountersign ? REMINDER_TYPES.CONTRACT_COUNTERSIGN : REMINDER_TYPES.CONTRACT_UNSIGNED,
-      title: toCountersign ? `Countersign for ${who}` : `Contract unsigned · ${who}`,
+      type: toCountersign
+        ? REMINDER_TYPES.CONTRACT_COUNTERSIGN
+        : REMINDER_TYPES.CONTRACT_UNSIGNED,
+      title: toCountersign
+        ? `Countersign for ${who}`
+        : `Contract unsigned · ${who}`,
       body: toCountersign
         ? `Signed ${plural(days)} ago, waiting for your countersignature${what}`
         : `Sent ${plural(days)} ago${expired ? ", the link has expired. Send it again" : ""}${what}`,
@@ -102,10 +120,14 @@ export function planContractReminders(contracts: ContractRow[], now = Date.now()
   return plans;
 }
 
-export function planInvoiceReminders(invoices: InvoiceRow[], now = Date.now()): ReminderPlan[] {
+export function planInvoiceReminders(
+  invoices: InvoiceRow[],
+  now = Date.now(),
+): ReminderPlan[] {
   const plans: ReminderPlan[] = [];
   for (const inv of invoices) {
-    if (inv.status !== "sent" && inv.status !== "overdue") continue;
+    if (!["sent", "overdue", "partial"].includes(inv.status)) continue;
+    if (inv.status === "partial" && inv.balance === 0) continue;
     const days = daysSince(inv.due_date, now);
     if (days == null) continue;
     const t = reachedThreshold(days, OVERDUE_DAYS);
@@ -113,11 +135,15 @@ export function planInvoiceReminders(invoices: InvoiceRow[], now = Date.now()): 
 
     const label = inv.invoice_number || `#${inv.id}`;
     const amount =
-      inv.total != null ? `${inv.currency || "USD"} ${Number(inv.total).toFixed(2)}` : null;
+      inv.total != null
+        ? `${inv.currency || "USD"} ${Number(inv.balance ?? inv.total).toFixed(2)}`
+        : null;
     plans.push({
       type: REMINDER_TYPES.INVOICE_OVERDUE,
       title: `Still unpaid · ${label}`,
-      body: [inv.client?.name, amount, `${plural(days)} overdue`].filter(Boolean).join(" · "),
+      body: [inv.client?.name, amount, `${plural(days)} overdue`]
+        .filter(Boolean)
+        .join(" · "),
       entityType: "invoice",
       entityId: inv.id,
       dedupeKey: `invoice_overdue:${inv.id}:${t}`,

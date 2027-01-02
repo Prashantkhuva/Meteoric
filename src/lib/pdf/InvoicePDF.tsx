@@ -12,6 +12,7 @@ import {
   clientLines,
   filled,
 } from "./doc-kit";
+import { invoiceMoney } from "@/lib/invoice-balance";
 import type { Client, Invoice, InvoiceItem } from "@/lib/types";
 
 const s = StyleSheet.create({
@@ -40,6 +41,8 @@ export default function InvoicePDF({
   const total = Number(invoice.total) || subtotal + tax;
   const curr = wiseCurrency || invoice.currency || "USD";
   const isPaid = invoice.status === "paid";
+  const { received, balance } = invoiceMoney({ ...invoice, total });
+  const partPaid = !isPaid && received > 0;
   const bank = invoice.bank_account || null;
   const notes = filled(invoice.notes);
   const terms = filled(invoice.terms);
@@ -106,11 +109,32 @@ export default function InvoicePDF({
               <Text>{money(tax, curr)}</Text>
             </View>
           )}
+          {partPaid && (
+            <>
+              <View style={t.sumRow}>
+                <Text>Total</Text>
+                <Text>{money(total, curr)}</Text>
+              </View>
+              <View style={t.sumRow}>
+                <Text>Received</Text>
+                <Text>{money(received, curr)}</Text>
+              </View>
+            </>
+          )}
           <View style={t.total}>
             <Text style={t.totalLabel}>
-              {isPaid ? "Total paid" : "Total due"}
+              {isPaid
+                ? "Total paid"
+                : partPaid
+                  ? "Balance due"
+                  : // Public links carry no payment rows.
+                    invoice.status === "partial"
+                    ? "Total"
+                    : "Total due"}
             </Text>
-            <Text style={t.totalValue}>{money(total, curr)}</Text>
+            <Text style={t.totalValue}>
+              {money(partPaid ? balance : total, curr)}
+            </Text>
           </View>
         </View>
 

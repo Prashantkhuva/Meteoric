@@ -1,3 +1,4 @@
+import type { InvoicePayment } from "./invoice-balance";
 export interface Lead {
   id?: number;
   name?: string | null;
@@ -103,5 +104,6 @@ export interface Invoice {
   paid_at?: string | null;
   created_at?: string | null;
   share_token?: string | null;
+  payments?: InvoicePayment[] | null;
   bank_account?: BankAccount | null;
 }

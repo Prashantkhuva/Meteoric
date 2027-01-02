@@ -13,22 +13,26 @@ import {
   Trash2,
 } from "lucide-react";
 import { getSiteUrl } from "@/config/site-url";
+import { istDate } from "@/lib/ist";
 import { formatShort } from "@/lib/supabase/admin";
 import { formatMoney } from "@/lib/utils";
 import { ensureShareToken } from "../actions";
 import { Button } from "../components/Button";
-import { FormField } from "../components/FormField";
+import { inputClass, Labelled } from "../components/FormField";
 import { Modal } from "../components/Modal";
 import { StatusBadge } from "../components/StatusBadge";
 import { InvoicePaper } from "./InvoicePaper";
-import type { InvoiceRow } from "./types";
+import type { InvoiceRow, PaymentInput } from "./types";
+
+const METHODS = ["UPI", "Bank transfer", "Cash", "Card", "Cheque"];
 
 export interface InvoiceDetailProps {
   invoice: InvoiceRow;
   onEdit: (inv: InvoiceRow) => void;
   onSend: (id: number) => void;
   onMarkAsPaid: (id: number) => void;
-  onRecordPayment: (id: number, amount: number) => Promise<boolean>;
+  onRecordPayment: (id: number, payment: PaymentInput) => Promise<boolean>;
+  onRemovePayment: (paymentId: number) => void;
   onSendConfirmation: (id: number) => void;
   onMarkAsOverdue: (id: number) => void;
   onDelete: (id: number) => void;
@@ -44,6 +48,7 @@ export function InvoiceDetail({
   onSend,
   onMarkAsPaid,
   onRecordPayment,
+  onRemovePayment,
   onSendConfirmation,
   onMarkAsOverdue,
   onDelete,
@@ -55,6 +60,9 @@ export function InvoiceDetail({
   const { id, status } = invoice;
   const open = status === "sent" || status === "overdue";
   const owed = open || status === "partial";
+  const payments = invoice.payments ?? [];
+  const balance = invoice.balance ?? (Number(invoice.total) || 0);
+  const partPaid = owed && (invoice.received ?? 0) > 0;
   const busy = !!actionLoading;
   const show = (path: string) => window.open(path, "_blank");
 
@@ -69,7 +77,7 @@ export function InvoiceDetail({
     const message =
       status === "paid"
         ? `Hi ${invoice.client!.name}!\n\nPayment received for Invoice ${invoice.invoice_number}\nAmount: ${amount}\n\nThank you for your business!\n\nView receipt:\n${pdfUrl}`
-        : `Hi ${invoice.client!.name}!\n\nInvoice ${invoice.invoice_number} has been issued\nAmount: ${amount}\n\nPlease review at:\n${pdfUrl || "Check your email for the PDF."}\n\nLet me know if you have any questions!`;
+        : `Hi ${invoice.client!.name}!\n\nInvoice ${invoice.invoice_number} has been issued\nAmount: ${amount}${partPaid ? `\nReceived: ${formatMoney(invoice.received, invoice.currency)}\nStill to pay: ${formatMoney(balance, invoice.currency)}` : ""}\n\nPlease review at:\n${pdfUrl || "Check your email for the PDF."}\n\nLet me know if you have any questions!`;
     show(
       `https://wa.me/${invoice.client!.phone!.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(message)}`,
     );
@@ -87,6 +95,7 @@ export function InvoiceDetail({
         items={invoice.items ?? []}
         tax={Number(invoice.tax) || 0}
         total={Number(invoice.total) || 0}
+        received={partPaid ? invoice.received : 0}
         currency={invoice.currency}
         notes={invoice.notes}
         stamp={status === "paid" ? "Paid" : undefined}
@@ -193,6 +202,52 @@ export function InvoiceDetail({
         {invoice.terms && <Line label="Terms">{invoice.terms}</Line>}
       </dl>
 
+      {payments.length > 0 && (
+        <section className="mt-7">
+          <h3 className="text-sm text-a-text-muted">Payments</h3>
+          <ul>
+            {payments.map((p) => {
+              const amount = formatMoney(p.amount, invoice.currency);
+              return (
+                <li
+                  key={p.id}
+                  className="flex items-center gap-2 border-b border-a-border py-2 last:border-0"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{amount}</span>
+                    <span className="block break-words text-sm text-a-text-muted">
+                      {[formatShort(p.paid_at), p.method, p.note]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={Receipt}
+                    aria-label={`Receipt for ${amount}`}
+                    onClick={() =>
+                      show(`/api/documents/receipt/${id}?payment=${p.id}`)
+                    }
+                  >
+                    Receipt
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={Trash2}
+                    aria-label={`Remove the payment of ${amount}`}
+                    disabled={busy}
+                    onClick={() => onRemovePayment(p.id)}
+                    className="text-a-red-text"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {(open || status === "draft") && (
         <div className="mt-5 flex flex-wrap gap-2 border-t border-a-border pt-4">
           {status === "sent" && (
@@ -235,27 +290,62 @@ export function InvoiceDetail({
       <Modal
         open={paying}
         onClose={() => setPaying(false)}
-        title="Record a part payment"
+        title="Record a payment"
       >
         <form
-          className="pb-4"
+          className="space-y-5 pb-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const amount = Number(new FormData(e.currentTarget).get("amount"));
-            if (await onRecordPayment(id, amount)) setPaying(false);
+            const form = new FormData(e.currentTarget);
+            const saved = await onRecordPayment(id, {
+              amount: Number(form.get("amount")),
+              paidAt: String(form.get("paidAt")),
+              method: String(form.get("method")) || undefined,
+            });
+            if (saved) setPaying(false);
           }}
         >
-          <FormField
-            label={`Amount received, of ${formatMoney(invoice.total, invoice.currency)}`}
-            name="amount"
-            type="number"
-            required
-          />
-          <Button
-            type="submit"
-            loading={actionLoading === "payment"}
-            className="mt-5"
-          >
+          <p className="text-a-text-muted">
+            {formatMoney(balance, invoice.currency)} is still to pay. If this
+            clears it, the client gets a receipt by email and the project is
+            completed.
+          </p>
+          <Labelled label="Amount received">
+            <input
+              name="amount"
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              max={balance}
+              step="0.01"
+              required
+              className={inputClass}
+            />
+          </Labelled>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Labelled label="Received on">
+              <input
+                name="paidAt"
+                type="date"
+                defaultValue={istDate(new Date())}
+                max={istDate(new Date())}
+                required
+                className={`${inputClass} [color-scheme:dark]`}
+              />
+            </Labelled>
+            <Labelled label="Paid by">
+              <select
+                name="method"
+                className={`${inputClass} [color-scheme:dark] [&>option]:bg-a-overlay`}
+              >
+                <option value="">Not noted</option>
+                {METHODS.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </Labelled>
+          </div>
+          <Button type="submit" loading={actionLoading === "payment"}>
             Save payment
           </Button>
         </form>

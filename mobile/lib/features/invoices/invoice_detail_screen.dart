@@ -65,6 +65,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
   double get _total => _subtotal + ((_invoice['tax'] as num?)?.toDouble() ?? 0);
 
+  List<Map<String, dynamic>> get _payments => [
+    for (final p in (_invoice['payments'] as List?) ?? const [])
+      if (p is Map) p.cast<String, dynamic>(),
+  ];
+
+  double get _received => (_invoice['received'] as num?)?.toDouble() ?? 0;
+
+  /// Still owed. Older servers send no balance, so the total stands in.
+  double get _balance => (_invoice['balance'] as num?)?.toDouble() ?? _total;
+
   String get _currency => (_invoice['currency'] ?? 'USD') as String;
 
   String _money(num? value) => Fmt.money(value, currency: _currency);
@@ -75,7 +85,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       await ApiClient.instance.invoiceSend((_invoice['id'] as num).toInt());
       if (!mounted) return;
       setState(() {
-        _invoice = {..._invoice, 'status': 'sent'};
+        if (_invoice['status'] != 'partial') {
+          _invoice = {..._invoice, 'status': 'sent'};
+        }
         _changed = true;
       });
       _snack('Invoice sent by email');
@@ -90,7 +102,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Future<void> _recordPayment() async {
     final id = (_invoice['id'] as num?)?.toInt();
     if (id == null) return;
-    final ctrl = TextEditingController(text: _total.toStringAsFixed(2));
+    final ctrl = TextEditingController(text: _balance.toStringAsFixed(2));
+    final today = DateUtils.dateOnly(DateTime.now());
+    var paidOn = today;
     final amount = await showAppSheet<double>(
       context: context,
       builder: (ctx) => Padding(
@@ -113,7 +127,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'The invoice is for ${_money(_total)}.',
+              _received > 0
+                  ? '${_money(_balance)} is left of ${_money(_total)}.'
+                  : 'The invoice is for ${_money(_total)}.',
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
@@ -128,6 +144,30 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 decimal: true,
               ),
               decoration: const InputDecoration(labelText: 'Amount received'),
+            ),
+            const SizedBox(height: 8),
+            StatefulBuilder(
+              builder: (ctx, setSheet) => TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textMuted,
+                  minimumSize: const Size(0, 44),
+                ),
+                icon: const Icon(LucideIcons.calendar, size: 18),
+                label: Text(
+                  paidOn == today
+                      ? 'Received today'
+                      : 'Received on ${Fmt.date(_isoDay(paidOn))}',
+                ),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: paidOn,
+                    firstDate: DateTime(2020),
+                    lastDate: today,
+                  );
+                  if (picked != null) setSheet(() => paidOn = picked);
+                },
+              ),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -148,7 +188,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     if (amount == null || amount <= 0 || !mounted) return;
     setState(() => _busy = true);
     try {
-      final res = await ApiClient.instance.invoiceRecordPayment(id, amount);
+      final res = await ApiClient.instance.invoiceRecordPayment(
+        id,
+        amount,
+        paidAt: paidOn == today ? null : _isoDay(paidOn),
+      );
       if (res['error'] != null) {
         _snack('${res['error']}', isError: true);
         return;
@@ -161,11 +205,45 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         _changed = true;
         _justPaid = status == 'paid';
       });
+      await _reload();
       _snack(
         status == 'paid'
             ? 'Paid in full. Project completed.'
             : 'Recorded. ${_money(balance)} left to pay.',
       );
+    } catch (err) {
+      if (mounted) _snack(err.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  static String _isoDay(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  Future<void> _removePayment(Map<String, dynamic> payment) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Remove this payment?',
+      message:
+          '${_money(payment['amount'] as num?)} is owed again. The client is '
+          'not told, and a completed project stays completed.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final res = await ApiClient.instance.invoicePaymentDelete(
+        (payment['id'] as num).toInt(),
+      );
+      if (!mounted) return;
+      if (res['error'] != null) {
+        _snack('${res['error']}', isError: true);
+        return;
+      }
+      _changed = true;
+      await _reload();
+      if (mounted) _snack('Payment removed');
     } catch (err) {
       if (mounted) _snack(err.toString(), isError: true);
     } finally {
@@ -191,6 +269,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         _justPaid = true;
       });
       _snack('Invoice marked as paid');
+      _reload();
       final wa = res['whatsappUrl'];
       if (wa is String && wa.isNotEmpty) Native.openUrl(wa);
     } catch (err) {
@@ -487,6 +566,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             invoice: _invoice,
             subtotal: _subtotal,
             total: _total,
+            received: status == 'paid' ? 0 : _received,
             money: _money,
             stampLands: _justPaid,
           ),
@@ -499,6 +579,43 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 awaiting: true,
               ),
             ),
+          if (_payments.isNotEmpty) ...[
+            const SectionHead('Payments', padding: EdgeInsets.only(top: 22)),
+            for (final p in _payments)
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _money(p['amount'] as num?),
+                          style: AppText.tabular(
+                            TextStyle(color: AppColors.text, fontSize: 15),
+                          ),
+                        ),
+                        Text(
+                          [
+                            Fmt.date(p['paid_at'] as String?),
+                            p['method'],
+                            p['note'],
+                          ].whereType<String>().join(', '),
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  BarIcon(
+                    icon: LucideIcons.trash,
+                    tooltip: 'Remove payment',
+                    onPressed: _busy ? null : () => _removePayment(p),
+                  ),
+                ],
+              ),
+          ],
           const SizedBox(height: 14),
           KvCard(
             rows: [
@@ -528,6 +645,7 @@ class _Paper extends StatelessWidget {
     required this.invoice,
     required this.subtotal,
     required this.total,
+    required this.received,
     required this.money,
     required this.stampLands,
   });
@@ -535,6 +653,7 @@ class _Paper extends StatelessWidget {
   final Map<String, dynamic> invoice;
   final double subtotal;
   final double total;
+  final double received;
   final String Function(num?) money;
   final bool stampLands;
 
@@ -663,6 +782,10 @@ class _Paper extends StatelessWidget {
                   ],
                 ),
               ),
+              if (received > 0) ...[
+                line('Received', money(received)),
+                line('Still to pay', money(total - received)),
+              ],
             ],
           ),
           if (paid)
