@@ -81,8 +81,8 @@ export function ContractSigned({
       title={`Signed by ${name}.`}
     >
       <P>
-        The signed copy of <Strong>{title}</Strong> is attached. Meteoric signs
-        next, then you get the finished copy.
+        The signed copy of <Strong>{title}</Strong> is attached. When Meteoric
+        has signed too, you get the finished copy.
       </P>
       <Attached name={attachment} />
     </EmailLayout>

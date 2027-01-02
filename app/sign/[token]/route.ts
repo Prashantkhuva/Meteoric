@@ -104,7 +104,7 @@ h2 b svg{width:15px;fill:none;stroke:#FFFFFF;stroke-width:2.4}
 @keyframes fill{0%,65%{fill:transparent}}
 .next{list-style:none;margin:6px 0 30px;max-width:480px}
 .next li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:13px 0}
-.next li span:last-child{color:var(--soft)}
+.next li span:last-child{color:var(--soft);text-align:right}
 @media (max-width:860px){
 .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 .side{position:relative;height:230px;border-radius:0 0 50% 50%/0 0 44px 44px;overflow:hidden;padding:0}
@@ -136,7 +136,7 @@ const day = (iso?: string | null) =>
         year: "numeric",
         timeZone: "UTC",
       })
-    : "Done";
+    : "";
 
 function page(body: string, status = 200) {
   const html = `<!DOCTYPE html>
@@ -186,8 +186,8 @@ export async function GET(
         : "Signed. Thank you.";
     return page(`<div class="wrap">${paper(title, name, "Signed", done ? "Signed" : "")}<main class="form end">${SEAL}
 <h1 class="rise" tabindex="-1">${heading}</h1>
-<p class="lead rise" style="--d:.1s">${done ? "The agreement is complete. We emailed you the finished copy." : "We emailed you your signed copy. Meteoric signs next, and then we email you the finished one."}</p>
-<ul class="next rise" style="--d:.18s"><li><span>You signed</span><span>${day(contract.signed_at)}</span></li><li><span>${done ? "Meteoric signed" : "Meteoric signs"}</span><span>${done ? day(contract.countersigned_at) : "Next"}</span></li></ul>
+<p class="lead rise" style="--d:.1s">${done ? "The agreement is complete. We emailed you the finished copy." : "We emailed you your signed copy. When Meteoric has signed too, we email you the finished one."}</p>
+<ul class="next rise" style="--d:.18s"><li><span>Your signature</span><span>Signed ${day(contract.signed_at)}</span></li><li><span>Meteoric's signature</span><span>${done ? `Signed ${day(contract.countersigned_at)}` : "Waiting"}</span></li></ul>
 <p class="rise" style="--d:.24s"><a class="pill k" href="${base}/document" target="_blank" rel="noopener">${done ? "Open the finished copy" : "Open your signed copy"}</a></p></main></div>`);
   }
   if (!isSignable(contract)) {
