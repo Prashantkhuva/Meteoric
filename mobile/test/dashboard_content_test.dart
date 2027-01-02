@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meteoric_admin/shared/widgets/list_kit.dart';
 import 'package:meteoric_admin/core/theme.dart';
 import 'package:meteoric_admin/features/dashboard/dashboard_screen.dart';
+import 'package:meteoric_admin/shared/widgets/rolling_number.dart';
 
 Map<String, dynamic> _fixture({bool empty = false, bool payments = true}) {
   final months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -152,6 +153,10 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// An amount shown as rolling digits.
+Finder _rolling(String text) =>
+    find.byWidgetPredicate((w) => w is RollingNumber && w.text == text);
+
 void main() {
   for (final scale in [1.0, 1.3]) {
     testWidgets('full data lays out without overflow at text scale $scale', (
@@ -230,14 +235,14 @@ void main() {
     await pick(
       DateTimeRange(start: DateTime(2026, 12, 3), end: DateTime(2026, 12, 4)),
     );
-    expect(find.text('₹50,000'), findsOneWidget);
+    expect(_rolling('₹50,000'), findsOneWidget);
     expect(find.text('3 Dec to 4 Dec'), findsOneWidget);
     expect(find.text('Same as the 2 days before'), findsOneWidget);
 
     // Tapping Custom again changes the dates.
     final day = DateTime(2026, 12, 2);
     await pick(DateTimeRange(start: day, end: day));
-    expect(find.text('₹10,000'), findsOneWidget);
+    expect(_rolling('₹10,000'), findsOneWidget);
     expect(find.text('collected on 2 Dec'), findsOneWidget);
     expect(find.text('75% less than the day before'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -259,7 +264,7 @@ void main() {
       await tester.tap(find.text(name));
       await tester.pumpAndSettle();
       expect(find.text('Choose dates'), findsNothing);
-      expect(find.text(paid), findsOneWidget);
+      expect(_rolling(paid), findsOneWidget);
     }
     expect(find.text('5 Dec 2025 to 4 Dec 2026'), findsOneWidget);
 

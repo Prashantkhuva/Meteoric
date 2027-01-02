@@ -113,6 +113,53 @@
   line-height: 1;
 }
 
+/* Rolling amount: each column shows the digits nearest to --n, which glides to its new value.
+   The columns to the left start a little later, so a change runs through the number. */
+@property --n {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.ad-roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  margin-block: -0.1em;
+}
+.ad-digit {
+  position: relative;
+  width: calc(1ch - 0.045em);
+  height: 1.2em;
+  overflow: hidden;
+  letter-spacing: 0;
+  mask-image: linear-gradient(transparent, #000 16% 84%, transparent);
+  transition:
+    --n 1.15s cubic-bezier(0.22, 1.1, 0.32, 1) var(--d),
+    width 0.5s var(--a-out),
+    opacity 0.35s;
+}
+.ad-digit > span {
+  position: absolute;
+  inset: 0 -0.5em;
+  text-align: center;
+  transform: translateY(calc((mod(var(--i) - var(--n) + 5, 10) - 5) * 1.05em));
+}
+.ad-sep {
+  overflow: hidden;
+  transition: opacity 0.35s;
+}
+.ad-digit[data-off="true"] {
+  width: 0;
+  opacity: 0;
+}
+.ad-sep[data-off="true"] {
+  width: 0;
+  opacity: 0;
+}
+.ad-swap {
+  animation: ad-in 0.5s var(--a-out) backwards;
+}
+
 /* Overlapping client cards */
 .ad-wall > * {
   background: var(--c);
@@ -382,6 +429,7 @@
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 

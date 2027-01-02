@@ -3,10 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meteoric_admin/core/theme.dart';
 import 'package:meteoric_admin/shared/widgets/rolling_number.dart';
 
-Widget _host(String text) => MaterialApp(
+Widget _host(String text, {Object? spin}) => MaterialApp(
   home: Scaffold(
     body: Center(
-      child: RollingNumber(text, style: const TextStyle(fontSize: 20)),
+      child: RollingNumber(
+        text,
+        spin: spin,
+        style: const TextStyle(fontSize: 20),
+      ),
     ),
   ),
 );
@@ -41,5 +45,19 @@ void main() {
     await tester.pumpWidget(_host('₹900'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new spin turns the digits even when the amount is the same', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host('₹0', spin: 'January'));
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.pumpWidget(_host('₹0', spin: '2027'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('₹0'), findsOneWidget);
   });
 }

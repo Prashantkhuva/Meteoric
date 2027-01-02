@@ -39,6 +39,16 @@ export function collected(payments: Payment[], { from, to }: DayRange): number {
   );
 }
 
+/**
+ * How far a rolling digit column turns, in digits. A big change is cut to one turn and a bit but still
+ * lands on the right digit. No change, or the first show, is one full turn.
+ */
+export function rollBy(from: number | null, to: number): number {
+  if (from === null || from === to) return 10;
+  const d = to - from;
+  return Math.abs(d) < 20 ? d : Math.sign(d) * (10 + (Math.abs(d) % 10));
+}
+
 /** Money collected in each of the last 12 months, oldest first. */
 export function byMonth(
   payments: Payment[],

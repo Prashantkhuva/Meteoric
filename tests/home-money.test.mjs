@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-const { rangeShortcuts, collected, byMonth } =
+const { rangeShortcuts, collected, byMonth, rollBy } =
   await import("../src/lib/home-money.ts");
 
 test("range shortcuts cross the year and short months", () => {
@@ -26,4 +26,22 @@ test("both ends of a range count, and months add up", () => {
   assert.deepEqual(months[0], { month: "2026-02", amount: 0 });
   assert.deepEqual(months[10], { month: "2026-12", amount: 6 });
   assert.deepEqual(months[11], { month: "2027-01", amount: 8 });
+});
+
+test("a rolling digit always lands on the right digit, within two turns", () => {
+  for (const [from, to] of [
+    [0, 480000],
+    [480000, 5],
+    [7, 12],
+    [12, 7],
+    [99, 100],
+  ]) {
+    const by = rollBy(from, to);
+    assert.equal((((from + by) % 10) + 10) % 10, to % 10);
+    assert.equal(Math.sign(by), Math.sign(to - from));
+    assert.ok(Math.abs(by) < 20);
+  }
+  // Same amount, or first show: one full turn.
+  assert.equal(rollBy(5, 5), 10);
+  assert.equal(rollBy(null, 5), 10);
 });
